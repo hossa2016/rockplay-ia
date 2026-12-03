@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/app_style.dart';
 import '../services/eq_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
@@ -274,6 +277,7 @@ class _EqScreenState extends State<EqScreen> {
   }
 
   Widget _bands() {
+    if (AppStyleService.amp) return _knobs();
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
       decoration: BoxDecoration(
@@ -339,6 +343,172 @@ class _EqScreenState extends State<EqScreen> {
       ),
     );
   }
+}
+
+extension on _EqScreenState {
+  /// Amplificador: perillas tipo amplificador en vez de deslizadores.
+  Widget _knobs() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Column(children: [
+        for (final row in const [
+          [0, 1, 2, 3, 4],
+          [5, 6, 7, 8, 9],
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              for (final i in row)
+                Expanded(
+                  child: AmpKnob(
+                    value: eq.gains[i],
+                    label: EqService.labels[i],
+                    enabled: eq.enabled,
+                    onChanged: (v) {
+                      if (v != eq.gains[i]) HapticFeedback.selectionClick();
+                      eq.setGain(i, v);
+                    },
+                  ),
+                ),
+            ]),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text('Arrastra cada perilla hacia arriba o abajo. Doble toque: 0.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Perilla de amplificador (−12 a +12 dB): se arrastra en vertical; doble
+/// toque la deja en 0. El lector de pantalla la maneja como un control
+/// deslizante.
+class AmpKnob extends StatefulWidget {
+  final double value;
+  final String label;
+  final bool enabled;
+  final ValueChanged<double> onChanged;
+  const AmpKnob({
+    super.key,
+    required this.value,
+    required this.label,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  State<AmpKnob> createState() => _AmpKnobState();
+}
+
+class _AmpKnobState extends State<AmpKnob> {
+  double _acc = 0;
+
+  void _set(double v) => widget.onChanged(v.clamp(-12, 12).roundToDouble());
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.value;
+    final txt = '${v > 0 ? '+' : ''}${v.round()}';
+    return Semantics(
+      slider: true,
+      label: 'Banda ${widget.label}',
+      value: '$txt decibeles',
+      increasedValue: '${(v + 1).clamp(-12, 12).round()} decibeles',
+      decreasedValue: '${(v - 1).clamp(-12, 12).round()} decibeles',
+      onIncrease: widget.enabled ? () => _set(v + 1) : null,
+      onDecrease: widget.enabled ? () => _set(v - 1) : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onDoubleTap: widget.enabled ? () => _set(0) : null,
+        onVerticalDragStart: widget.enabled ? (_) => _acc = 0 : null,
+        onVerticalDragUpdate: widget.enabled
+            ? (d) {
+                // 8 dp de arrastre = 1 dB.
+                _acc -= d.delta.dy;
+                while (_acc >= 8) {
+                  _acc -= 8;
+                  _set(widget.value + 1);
+                }
+                while (_acc <= -8) {
+                  _acc += 8;
+                  _set(widget.value - 1);
+                }
+              }
+            : null,
+        child: Opacity(
+          opacity: widget.enabled ? 1 : 0.45,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(txt,
+                style: TextStyle(
+                    fontSize: AppType.caption,
+                    fontWeight: FontWeight.w700,
+                    color: v == 0 ? AppColors.textDim : AppColors.amber)),
+            const SizedBox(height: 4),
+            CustomPaint(
+              size: const Size(52, 52),
+              painter: _KnobPainter(v, AppColors.amber, AppColors.red),
+            ),
+            const SizedBox(height: 4),
+            Text(widget.label,
+                style: TextStyle(fontSize: AppType.micro, color: AppColors.textDim)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _KnobPainter extends CustomPainter {
+  final double v;
+  final Color brass, glow;
+  const _KnobPainter(this.v, this.brass, this.glow);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.width / 2;
+    // Escala: puntos de −12 a +12 (270°).
+    const start = 0.75 * math.pi, sweep = 1.5 * math.pi;
+    final tick = Paint()..color = brass.withValues(alpha: 0.5);
+    for (var k = 0; k <= 12; k++) {
+      final a = start + sweep * k / 12;
+      canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * (r - 1.5), 1.3, tick);
+    }
+    // Cuerpo negro con aro dorado.
+    canvas.drawCircle(c, r - 6, Paint()..color = const Color(0xFF0E0C0A));
+    canvas.drawCircle(
+        c,
+        r - 6,
+        Paint()
+          ..color = brass
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+    // Puntero «cabeza de pollo».
+    final a = start + sweep * ((v + 12) / 24);
+    final dir = Offset(math.cos(a), math.sin(a));
+    final tip = c + dir * (r - 9);
+    final back = c - dir * (r * 0.25);
+    final side = Offset(-dir.dy, dir.dx) * 4;
+    final path = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(back.dx + side.dx, back.dy + side.dy)
+      ..lineTo(back.dx - side.dx, back.dy - side.dy)
+      ..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFFEADBB4));
+    canvas.drawCircle(tip, 2.2, Paint()..color = v == 0 ? brass : glow);
+  }
+
+  @override
+  bool shouldRepaint(covariant _KnobPainter old) =>
+      old.v != v || old.brass != brass || old.glow != glow;
 }
 
 class _CurvePainter extends CustomPainter {
