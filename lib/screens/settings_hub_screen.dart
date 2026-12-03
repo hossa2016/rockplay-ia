@@ -169,6 +169,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             'Al terminar, la app se cierra; ábrela de nuevo para ver tus datos.'),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c),
               child: const Text('Cancelar')),
           TextButton(
@@ -208,15 +209,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     exit(0);
   }
 
-  /// Porcentaje de lo que suena que la app cambió por otra versión.
-  String _badPct(int bad) {
-    if (bad == 0) return 'todo suena bien';
-    final total = _plays + bad;
-    final p = (bad * 100 / total).round();
-    return p < 1
-        ? 'menos del 1 % se cambia solo'
-        : '$p % de lo que suena se cambia solo';
-  }
 
   Future<void> _go(Widget page) async {
     await Navigator.of(context)
@@ -510,9 +502,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
@@ -600,7 +589,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
         : ai.groqKey.trim().isNotEmpty
             ? 'Groq activa'
             : 'Sin claves · usa reglas simples';
-    final bad = BadVideos.ids.length;
     final blocked = BlockService.instance.names.length;
     return Scaffold(
       appBar: AppBar(title: AppTitle('Ajustes')),

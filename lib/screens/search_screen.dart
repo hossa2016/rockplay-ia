@@ -320,12 +320,25 @@ class _SearchScreenState extends State<SearchScreen> {
     return n(a) == n(b);
   }
 
+  /// Nombres de la cuadrícula que corresponden a un mix con otro título.
+  static const Map<String, String> _genreAlias = {
+    'grunge': 'Grunge y 90s',
+    'rock alternativo': 'Alternativo 2000s',
+    'indie rock': 'Indie y brit',
+  };
+
+  /// El mix de un género (por nombre exacto o por alias), si existe.
+  static MixDef? _mixFor(String name) {
+    final want = (_genreAlias[name.toLowerCase()] ?? name).toLowerCase();
+    for (final d in MixService.genre) {
+      if (d.title.toLowerCase() == want) return d;
+    }
+    return null;
+  }
+
   /// Un género abre su mix armado (como en Inicio); si no hay, busca.
   void _openGenre(String name) {
-    MixDef? def;
-    for (final d in MixService.genre) {
-      if (d.title.toLowerCase() == name.toLowerCase()) def = d;
-    }
+    final def = _mixFor(name);
     if (def == null) {
       _useSuggestion(name);
       return;
@@ -375,13 +388,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       fontSize: AppType.body,
                       height: 1.1)),
             ),
-            // Suena directo: abre el mix del género.
-            const Positioned(
-              right: 8,
-              bottom: 8,
-              child: Icon(Icons.play_arrow_rounded,
-                  size: 20, color: Colors.white),
-            ),
+            // ▶ solo si el género tiene mix (si no, toca para buscar).
+            if (_mixFor(name) != null)
+              const Positioned(
+                right: 8,
+                bottom: 8,
+                child: Icon(Icons.play_arrow_rounded,
+                    size: 20, color: Colors.white),
+              ),
           ]),
         ),
       ),
@@ -390,21 +404,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   /// Fila «Artista» arriba de las canciones.
   Widget _artistRow() {
-    if (_artistLoading) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: Shimmer(
-          child: Container(
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-            ),
-          ),
-        ),
-      );
-    }
-    final a = _artist;
+    // Sin esqueleto: la fila entra deslizándose solo si hay coincidencia
+    // (antes aparecía un brillo que luego desaparecía y la lista saltaba).
+    final a = _artistLoading ? null : _artist;
     if (a == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -628,7 +630,12 @@ class _SearchScreenState extends State<SearchScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _artistRow(),
+              AnimatedSize(
+                duration: AppMotion.of(context, AppMotion.base),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _artistRow(),
+              ),
               const TipCard(
                   id: 'buscar_resultados',
                   text: 'Mantén pulsada una canción para más opciones.'),
@@ -665,7 +672,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 48)),
                       onPressed: () => playSongs(context, _results, 0,
-                          source: 'BÚSQUEDA'),
+                          source: 'Búsqueda'),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: const Text('Reproducir'),
                     ),
@@ -678,7 +685,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           side: BorderSide(color: AppColors.outline)),
                       onPressed: () {
                         final list = List<Song>.of(_results)..shuffle();
-                        playSongs(context, list, 0, source: 'BÚSQUEDA');
+                        playSongs(context, list, 0, source: 'Búsqueda');
                       },
                       icon: const Icon(Icons.shuffle_rounded),
                       label: const Text('Aleatorio'),
@@ -697,7 +704,7 @@ class _SearchScreenState extends State<SearchScreen> {
           order: idx,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, _results, idx, source: 'BÚSQUEDA'),
+            onTap: () => playSongs(context, _results, idx, source: 'Búsqueda'),
           ),
         );
       },

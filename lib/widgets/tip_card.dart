@@ -34,7 +34,10 @@ class _TipCardState extends State<TipCard> {
     return ValueListenableBuilder<bool>(
       valueListenable: HelpSettings.showTips,
       builder: (context, on, _) {
-        if (!on || _seen) return const SizedBox.shrink();
+        // Los consejos de una sola vez salen aunque las explicaciones de
+        // Ajustes estén apagadas.
+        final once = HelpSettings.onceTips.contains(widget.id);
+        if ((!on && !once) || _seen) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           child: Container(

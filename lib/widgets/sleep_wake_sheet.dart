@@ -15,9 +15,6 @@ void showSleepWakeSheet(BuildContext context, {bool showTimer = true}) {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-    ),
     builder: (ctx) => _SleepWake(showTimer: showTimer),
   );
 }

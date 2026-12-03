@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/app_style.dart';
 import '../services/eq_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
@@ -277,7 +277,7 @@ class _EqScreenState extends State<EqScreen> {
   }
 
   Widget _bands() {
-    if (AppStyleService.amp) return _knobs();
+    if (AppLook.amp) return _knobs();
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
       decoration: BoxDecoration(
@@ -379,7 +379,7 @@ extension on _EqScreenState {
           ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text('Arrastra cada perilla hacia arriba o abajo. Doble toque: 0.',
+          child: Text('Mantén pulsada una perilla y arrástrala hacia arriba o abajo. Doble toque: 0.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
         ),
@@ -409,7 +409,8 @@ class AmpKnob extends StatefulWidget {
 }
 
 class _AmpKnobState extends State<AmpKnob> {
-  double _acc = 0;
+  double _start = 0;
+  bool _held = false;
 
   void _set(double v) => widget.onChanged(v.clamp(-12, 12).roundToDouble());
 
@@ -425,24 +426,40 @@ class _AmpKnobState extends State<AmpKnob> {
       decreasedValue: '${(v - 1).clamp(-12, 12).round()} decibeles',
       onIncrease: widget.enabled ? () => _set(v + 1) : null,
       onDecrease: widget.enabled ? () => _set(v - 1) : null,
-      child: GestureDetector(
+      // Se agarra con una pulsación corta (150 ms) y luego se arrastra: así
+      // deslizar sobre las perillas sigue moviendo la página.
+      child: RawGestureDetector(
         behavior: HitTestBehavior.opaque,
-        onDoubleTap: widget.enabled ? () => _set(0) : null,
-        onVerticalDragStart: widget.enabled ? (_) => _acc = 0 : null,
-        onVerticalDragUpdate: widget.enabled
-            ? (d) {
-                // 8 dp de arrastre = 1 dB.
-                _acc -= d.delta.dy;
-                while (_acc >= 8) {
-                  _acc -= 8;
-                  _set(widget.value + 1);
-                }
-                while (_acc <= -8) {
-                  _acc += 8;
-                  _set(widget.value - 1);
-                }
-              }
-            : null,
+        gestures: {
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            () => LongPressGestureRecognizer(
+                duration: const Duration(milliseconds: 150)),
+            (r) => r
+              ..onLongPressStart = widget.enabled
+                  ? (_) {
+                      _start = widget.value;
+                      HapticFeedback.selectionClick();
+                      setState(() => _held = true);
+                    }
+                  : null
+              ..onLongPressMoveUpdate = widget.enabled
+                  ? (d) {
+                      // 8 dp de arrastre = 1 dB.
+                      final v = (_start - d.offsetFromOrigin.dy / 8)
+                          .clamp(-12.0, 12.0)
+                          .roundToDouble();
+                      if (v != widget.value) widget.onChanged(v);
+                    }
+                  : null
+              ..onLongPressEnd = (_) => setState(() => _held = false),
+          ),
+          DoubleTapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
+            () => DoubleTapGestureRecognizer(),
+            (r) => r..onDoubleTap = widget.enabled ? () => _set(0) : null,
+          ),
+        },
         child: Opacity(
           opacity: widget.enabled ? 1 : 0.45,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -452,9 +469,13 @@ class _AmpKnobState extends State<AmpKnob> {
                     fontWeight: FontWeight.w700,
                     color: v == 0 ? AppColors.textDim : AppColors.amber)),
             const SizedBox(height: 4),
-            CustomPaint(
-              size: const Size(52, 52),
-              painter: _KnobPainter(v, AppColors.amber, AppColors.red),
+            AnimatedScale(
+              scale: _held ? 1.1 : 1,
+              duration: const Duration(milliseconds: 120),
+              child: CustomPaint(
+                size: const Size(52, 52),
+                painter: _KnobPainter(v, AppColors.amber, AppColors.red),
+              ),
             ),
             const SizedBox(height: 4),
             Text(widget.label,

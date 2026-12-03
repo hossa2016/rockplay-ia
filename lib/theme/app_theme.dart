@@ -399,6 +399,10 @@ class AppLook {
   static bool get _min => AppStyleService.minimal;
   static bool get _amp => AppStyleService.amp;
   static bool get classic => !_min && !_amp;
+  /// Estilo Minimal / Amplificador (las pantallas preguntan aquí, no al
+  /// servicio, para que todo lo del estilo viva en un solo lugar).
+  static bool get minimal => _min;
+  static bool get amp => _amp;
 
   /// Fondo difuminado con la carátula (reproductor).
   static bool get blurBackdrop => !_min;
@@ -576,6 +580,14 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      // Hojas inferiores con las esquinas del estilo.
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppLook.r(AppRadius.xl))),
         ),
       ),
       // Botones de texto en el rojo claro (≥4,5:1 sobre las superficies).

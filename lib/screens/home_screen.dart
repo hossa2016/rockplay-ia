@@ -15,7 +15,6 @@ import '../services/library_service.dart';
 import '../services/mix_service.dart';
 import 'song_list_screen.dart';
 import '../services/day_part.dart';
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cover_art.dart';
@@ -38,9 +37,7 @@ import 'search_hub.dart';
 import '../services/help_settings.dart';
 import 'onboarding_screen.dart';
 import 'settings_hub_screen.dart';
-import '../services/track_info_service.dart';
 import '../services/data_saver.dart';
-import '../widgets/app_button.dart';
 import '../services/radio_service.dart';
 import 'radio_screen.dart';
 import '../widgets/nav_signals.dart';
@@ -916,7 +913,7 @@ class _HomeTabState extends State<_HomeTab> {
         final hour = _hourMixes().first;
         final tiles = <Widget>[
           _QuickGridTile(
-            label: AppLook.uppercaseTitles ? 'Tu mix' : 'Tu mix',
+            label: 'Tu mix',
             art: _TileArt.mix,
             onTap: _playMix,
           ),
@@ -953,7 +950,7 @@ class _HomeTabState extends State<_HomeTab> {
               label: _recent.first.title,
               song: _recent.first,
               onTap: () => playSongs(context, _recent, 0,
-                  source: 'SEGUIR ESCUCHANDO'),
+                  source: 'Seguir escuchando'),
             ),
           if (st != null)
             _QuickGridTile(
@@ -966,7 +963,7 @@ class _HomeTabState extends State<_HomeTab> {
               label: _recent[1].title,
               song: _recent[1],
               onTap: () => playSongs(context, _recent, 1,
-                  source: 'SEGUIR ESCUCHANDO'),
+                  source: 'Seguir escuchando'),
             ),
         ];
         // Sin historial: 2 × 2.
@@ -1272,6 +1269,35 @@ class _HomeTabState extends State<_HomeTab> {
     );
   }
 
+  bool _mixStarting = false;
+
+  /// El ▶ redondo: arma Tu mix y suena directo (la tarjeta abre la lista).
+  Future<void> _playMixNow() async {
+    if (_mixStarting) return;
+    final artists = await MixService.personalArtists();
+    if (!mounted) return;
+    if (artists.isEmpty) {
+      _playMix();
+      return;
+    }
+    setState(() => _mixStarting = true);
+    HapticFeedback.mediumImpact();
+    try {
+      final first = await MixService.buildMix(artists, pick: 30, perArtist: 10)
+          .firstWhere((l) => l.isNotEmpty)
+          .timeout(const Duration(seconds: 25));
+      if (!mounted) return;
+      playSongs(context, first, 0, source: 'Tu mix');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No pude armar tu mix. Revisa tu conexión.')));
+      }
+    } finally {
+      if (mounted) setState(() => _mixStarting = false);
+    }
+  }
+
   Widget _personalMix() {
     final r = AppLook.r(AppRadius.xl);
     return Padding(
@@ -1288,7 +1314,7 @@ class _HomeTabState extends State<_HomeTab> {
               gradient: AppColors.heroGradient,
               borderRadius: BorderRadius.circular(r),
               border: Border.all(
-                  color: AppStyleService.minimal
+                  color: AppLook.minimal
                       ? AppColors.outline
                       : AppColors.borderAccent),
             ),
@@ -1298,7 +1324,7 @@ class _HomeTabState extends State<_HomeTab> {
                 // nada (Minimal) u ondas (Clásico).
                 if (AppLook.tolex)
                   const Positioned.fill(child: TolexTexture()),
-                if (AppStyleService.amp)
+                if (AppLook.amp)
                   Positioned(
                     right: 92,
                     top: 0,
@@ -1315,7 +1341,7 @@ class _HomeTabState extends State<_HomeTab> {
                       ),
                     ),
                   )
-                else if (!AppStyleService.minimal)
+                else if (!AppLook.minimal)
                   Positioned(
                     right: 0,
                     bottom: 0,
@@ -1363,12 +1389,19 @@ class _HomeTabState extends State<_HomeTab> {
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: _playMix,
-                            child: const SizedBox(
+                            onTap: _playMixNow,
+                            child: SizedBox(
                               width: 56,
                               height: 56,
-                              child: Icon(Icons.play_arrow_rounded,
-                                  size: 32, color: Color(0xFF111118)),
+                              child: _mixStarting
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(16),
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Color(0xFF111118)),
+                                    )
+                                  : const Icon(Icons.play_arrow_rounded,
+                                      size: 32, color: Color(0xFF111118)),
                             ),
                           ),
                         ),
@@ -1384,26 +1417,6 @@ class _HomeTabState extends State<_HomeTab> {
     );
   }
 
-  Widget _mixRow(List<MixDef> mixes) {
-    return SizedBox(
-      height: rowHeight(context, 176),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: mixes.length,
-        separatorBuilder: (context, i) => const SizedBox(width: 12),
-        itemBuilder: (context, i) {
-          final m = mixes[i];
-          return _MixCard(
-            def: m,
-            onTap: () => _openMix(m.title, m.subtitle, m.colors,
-                MixService.buildMix(MixService.pool(m),
-                    pick: 70, perArtist: 4, keepOrder: true)),
-          );
-        },
-      ),
-    );
-  }
 
   Widget _recentSection() {
     if (_loading) {
@@ -1447,7 +1460,7 @@ class _HomeTabState extends State<_HomeTab> {
             order: i,
             child: _RecentCard(
               song: s,
-              onTap: () => playSongs(context, _recent, i, source: 'SEGUIR ESCUCHANDO'),
+              onTap: () => playSongs(context, _recent, i, source: 'Seguir escuchando'),
             ),
           );
         },
@@ -1456,64 +1469,6 @@ class _HomeTabState extends State<_HomeTab> {
   }
 }
 
-class _QuickTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _QuickTile({
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surfaceHigh,
-      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.lg, vertical: AppSpace.md),
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.redText, size: 26),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(label,
-                          style: const TextStyle(
-                              fontSize: AppType.body,
-                              fontWeight: FontWeight.w700)),
-                      Text(subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: AppType.label,
-                              color: AppColors.textDim)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textDim),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _RecentCard extends StatelessWidget {
   final Song song;
@@ -1833,17 +1788,27 @@ class _QuickGridTile extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          child: Row(children: [
-            _thumb(),
+          // La miniatura ocupa todo el alto de la fila (también con letra
+          // grande, cuando la fila crece).
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: ClipRect(
+                child: FittedBox(fit: BoxFit.cover, child: _thumb()),
+              ),
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: AppType.label,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: AppType.label,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2)),
+              ),
             ),
             // Barras pequeñas si esto es lo que suena.
             if (song != null)
@@ -1854,9 +1819,11 @@ class _QuickGridTile extends StatelessWidget {
                         cur.artist == song!.artist
                     ? ValueListenableBuilder<bool>(
                         valueListenable: PlaybackUi.instance.playing,
-                        builder: (context, p, _) => Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: PlayingBars(playing: p, size: 16),
+                        builder: (context, p, _) => Center(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: PlayingBars(playing: p, size: 16),
+                          ),
                         ),
                       )
                     : const SizedBox(width: 6),

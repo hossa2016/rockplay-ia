@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'settings_hub_screen.dart';
 import 'artist_screen.dart';
 import '../services/radar_service.dart';
+import '../services/artist_info_service.dart';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
@@ -160,6 +161,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             'Se borrarán todas las canciones que has escuchado. Tus favoritos no se tocan.'),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           TextButton(
@@ -306,7 +308,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 AppButton.primary(
                   label: 'Reproducir',
                   icon: Icons.play_arrow_rounded,
-                  onPressed: () => playSongs(context, songs, 0, source: favorites ? 'FAVORITOS' : 'HISTORIAL'),
+                  onPressed: () => playSongs(context, songs, 0, source: favorites ? 'Favoritos' : 'Historial'),
                 ),
               ],
             ),
@@ -319,7 +321,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           enabled: animate,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, songs, idx, source: favorites ? 'FAVORITOS' : 'HISTORIAL'),
+            onTap: () => playSongs(context, songs, idx, source: favorites ? 'Favoritos' : 'Historial'),
             trailing: favorites
                 ? IconButton(
                     tooltip: 'Quitar de favoritos',
@@ -370,6 +372,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -760,8 +763,31 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                     for (final a in _l)
                       ListTile(
                         minVerticalPadding: 12,
-                        leading: Icon(Icons.person_rounded,
-                            color: AppColors.textDim),
+                        // Foto del artista (círculo de 40 dp).
+                        leading: FutureBuilder<ArtistInfo?>(
+                          future: ArtistInfoService.instance.artist(a),
+                          builder: (context, snap) {
+                            final pic = snap.data?.picture ?? '';
+                            return ClipOval(
+                              child: pic.isEmpty
+                                  ? Container(
+                                      width: 40,
+                                      height: 40,
+                                      color: AppColors.surfaceHigh,
+                                      child: Icon(Icons.person_rounded,
+                                          size: 22, color: AppColors.textDim))
+                                  : Image.network(pic,
+                                      width: 40,
+                                      height: 40,
+                                      cacheWidth: 120,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                          width: 40,
+                                          height: 40,
+                                          color: AppColors.surfaceHigh)),
+                            );
+                          },
+                        ),
                         title: Text(a,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         onTap: () => Navigator.of(context).push(

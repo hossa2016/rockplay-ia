@@ -14,30 +14,41 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final head = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(AppLook.title(title),
+            style: Theme.of(context).textTheme.displaySmall),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: TextStyle(
+                color: AppColors.textDim, fontSize: AppType.bodySm),
+          ),
+        ],
+      ],
+    );
+    // Con letra grande, los botones bajan a su propia fila: así el título
+    // no se parte letra por letra.
+    final big = MediaQuery.textScalerOf(context).scale(10) > 12;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
+      child: big && trailing != null
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(AppLook.title(title),
-                    style: Theme.of(context).textTheme.displaySmall),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle!,
-                    style: TextStyle(
-                        color: AppColors.textDim, fontSize: AppType.bodySm),
-                  ),
-                ],
+                head,
+                const SizedBox(height: 6),
+                Align(alignment: Alignment.centerLeft, child: trailing!),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: head),
+                if (trailing != null) trailing!,
               ],
             ),
-          ),
-          if (trailing != null) trailing!,
-        ],
-      ),
     );
   }
 }

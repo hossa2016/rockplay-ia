@@ -10,7 +10,6 @@ import 'player_route.dart';
 import 'playback_ui.dart';
 import '../services/music_mode.dart';
 import '../services/radio_now.dart';
-import '../services/app_style.dart';
 import '../screens/artist_screen.dart';
 
 /// Etiqueta Hero de la carátula: vuela del mini player al reproductor.
@@ -98,6 +97,14 @@ class _MiniBody extends StatelessWidget {
             HapticFeedback.selectionClick();
             openPlayer(context);
           },
+          // Mantener pulsado: ver el artista.
+          onLongPress: song.isRadio
+              ? null
+              : () {
+                  HapticFeedback.mediumImpact();
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ArtistScreen(name: song.artist)));
+                },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -171,10 +178,15 @@ class _MiniBody extends StatelessWidget {
                                             builder: (_) => ArtistScreen(
                                                 name: song.artist)));
                                   },
-                                  child: Padding(
-                                    // Zona de toque más alta que el texto.
-                                    padding: const EdgeInsets.symmetric(vertical: 4),
-                                    child: line,
+                                  // Zona de toque de todo el ancho y más alta
+                                  // que el texto (también: mantener pulsado
+                                  // el mini reproductor).
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 7),
+                                      child: line,
+                                    ),
                                   ),
                                 ),
                               );
@@ -255,7 +267,7 @@ class _MiniBody extends StatelessWidget {
                   return LinearProgressIndicator(
                     value: v,
                     minHeight: 2.5,
-                    color: AppLook.glow || AppStyleService.amp
+                    color: AppLook.glow || AppLook.amp
                         ? AppColors.red
                         : AppColors.text,
                     backgroundColor: AppLook.coverTint

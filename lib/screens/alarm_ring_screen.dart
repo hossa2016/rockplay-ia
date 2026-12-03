@@ -60,7 +60,7 @@ Future<bool> playAlarmSource(Alarm a) async {
   } catch (_) {}
   if (songs.isEmpty) return false;
   if (a.ramp) await PlaybackService.instance.rampUp(const Duration(seconds: 30));
-  nowSource.value = 'DESPERTADOR';
+  nowSource.value = 'Despertador';
   await PlaybackService.instance.playQueue(songs, 0);
   return true;
 }
