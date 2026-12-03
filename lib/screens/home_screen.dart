@@ -15,7 +15,6 @@ import '../services/library_service.dart';
 import '../services/mix_service.dart';
 import 'song_list_screen.dart';
 import '../services/day_part.dart';
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cover_art.dart';
@@ -38,9 +37,7 @@ import 'search_hub.dart';
 import '../services/help_settings.dart';
 import 'onboarding_screen.dart';
 import 'settings_hub_screen.dart';
-import '../services/track_info_service.dart';
 import '../services/data_saver.dart';
-import '../widgets/app_button.dart';
 import '../services/radio_service.dart';
 import 'radio_screen.dart';
 import '../widgets/nav_signals.dart';
@@ -1420,26 +1417,6 @@ class _HomeTabState extends State<_HomeTab> {
     );
   }
 
-  Widget _mixRow(List<MixDef> mixes) {
-    return SizedBox(
-      height: rowHeight(context, 176),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: mixes.length,
-        separatorBuilder: (context, i) => const SizedBox(width: 12),
-        itemBuilder: (context, i) {
-          final m = mixes[i];
-          return _MixCard(
-            def: m,
-            onTap: () => _openMix(m.title, m.subtitle, m.colors,
-                MixService.buildMix(MixService.pool(m),
-                    pick: 70, perArtist: 4, keepOrder: true)),
-          );
-        },
-      ),
-    );
-  }
 
   Widget _recentSection() {
     if (_loading) {
@@ -1492,64 +1469,6 @@ class _HomeTabState extends State<_HomeTab> {
   }
 }
 
-class _QuickTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _QuickTile({
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surfaceHigh,
-      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.lg, vertical: AppSpace.md),
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.redText, size: 26),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(label,
-                          style: const TextStyle(
-                              fontSize: AppType.body,
-                              fontWeight: FontWeight.w700)),
-                      Text(subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: AppType.label,
-                              color: AppColors.textDim)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textDim),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _RecentCard extends StatelessWidget {
   final Song song;

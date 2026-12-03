@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/rock_decor.dart';

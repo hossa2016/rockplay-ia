@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/app_style.dart';
 import '../services/eq_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';

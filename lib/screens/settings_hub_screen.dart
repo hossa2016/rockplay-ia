@@ -209,15 +209,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     exit(0);
   }
 
-  /// Porcentaje de lo que suena que la app cambió por otra versión.
-  String _badPct(int bad) {
-    if (bad == 0) return 'todo suena bien';
-    final total = _plays + bad;
-    final p = (bad * 100 / total).round();
-    return p < 1
-        ? 'menos del 1 % se cambia solo'
-        : '$p % de lo que suena se cambia solo';
-  }
 
   Future<void> _go(Widget page) async {
     await Navigator.of(context)
@@ -598,7 +589,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
         : ai.groqKey.trim().isNotEmpty
             ? 'Groq activa'
             : 'Sin claves · usa reglas simples';
-    final bad = BadVideos.ids.length;
     final blocked = BlockService.instance.names.length;
     return Scaffold(
       appBar: AppBar(title: AppTitle('Ajustes')),

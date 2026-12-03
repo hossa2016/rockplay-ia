@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/song.dart';
 import '../services/artist_info_service.dart';
-import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/state_views.dart';
 import '../widgets/cover_art.dart';
