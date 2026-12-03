@@ -251,9 +251,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
       // Llamadas y otras apps: el video de YouTube no pausa solo; se hace
       // aquí y se reanuda al terminar la interrupción.
       session.interruptionEventStream.listen((e) {
+        // Videos de YouTube: el propio video pide el sonido y eso llega aquí
+        // como si fuera una llamada (la pausaba sin parar). Para ellos las
+        // llamadas las detecta el vigilante (ver _checkStall).
+        if (!_radio) return;
         if (e.begin) {
-          // «unknown» = otra app tomó el sonido para siempre (o el propio
-          // video). No es una llamada: no se pausa ni se espera.
+          // «unknown» = otra app tomó el sonido para siempre.
           if (e.type == AudioInterruptionType.duck) return;
           if (e.type == AudioInterruptionType.unknown) {
             // En radio sí es otra app (Spotify, un video): pausar normal.
@@ -1017,7 +1020,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<bool> _askFocus() async {
     try {
       final session = await AudioSession.instance;
-      return await session.setActive(true);
+      final ok = await session.setActive(true);
+      // Con videos solo es una pregunta: se suelta enseguida para no
+      // quitarle el sonido al propio video.
+      if (ok && !_radio) await session.setActive(false);
+      return ok;
     } catch (_) {
       return true;
     }
