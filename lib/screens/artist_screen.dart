@@ -245,7 +245,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                       if (_bio != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                          child: GestureDetector(
+                          child: InkWell(
                             onTap: () => setState(() => _bioOpen = !_bioOpen),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,7 +284,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                 const SizedBox(width: 12),
                             itemBuilder: (context, i) {
                               final al = _albums[i];
-                              return GestureDetector(
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                                 onTap: () => _openAlbum(al),
                                 child: SizedBox(
                                   width: 140,

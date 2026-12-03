@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/undo.dart';
 import '../widgets/section_header.dart';
@@ -16,14 +21,75 @@ import '../widgets/player_route.dart';
 import '../widgets/playback_ui.dart';
 import 'ai_settings_screen.dart';
 import 'song_list_screen.dart';
-import '../widgets/tip_card.dart';
-import '../services/dj_voice.dart';
 
 class _Msg {
   final bool fromUser;
   final String text;
   final AssistantResult? result;
   _Msg(this.fromUser, this.text, [this.result]);
+
+  Map<String, dynamic> toJson() => {
+        'u': fromUser,
+        't': text,
+        if (result != null)
+          'r': {
+            'reply': result!.reply,
+            'title': result!.title,
+            'source': result!.source,
+            'note': result!.note,
+            'songs': [for (final x in result!.songs) x.toJson()],
+          },
+      };
+
+  static _Msg fromJson(Map<String, dynamic> j) {
+    final r = j['r'] as Map<String, dynamic>?;
+    return _Msg(
+      j['u'] == true,
+      (j['t'] ?? '') as String,
+      r == null
+          ? null
+          : AssistantResult(
+              (r['reply'] ?? '') as String,
+              (r['title'] ?? '') as String,
+              [
+                for (final x in (r['songs'] as List? ?? const []))
+                  Song.fromJson(Map<String, dynamic>.from(x as Map)),
+              ],
+              (r['source'] ?? 'Reglas simples') as String,
+              r['note'] as String?,
+            ),
+    );
+  }
+}
+
+/// La conversación se guarda (una por modo): sobrevive a cerrar la app y a
+/// cambiar de estilo o de modo.
+class _ChatStore {
+  static String get _key => modeKey('assistant_chat_v1');
+
+  static Future<List<_Msg>> load() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_key);
+      if (raw == null) return [];
+      return [
+        for (final e in jsonDecode(raw) as List)
+          _Msg.fromJson(Map<String, dynamic>.from(e as Map)),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> save(List<_Msg> l) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      // Las últimas 20 entradas.
+      final keep = l.length > 20 ? l.sublist(l.length - 20) : l;
+      await sp.setString(
+          _key, jsonEncode([for (final m in keep) m.toJson()]));
+    } catch (_) {}
+  }
 }
 
 /// Pide al asistente algo desde fuera (ej. la tarjeta de Inicio).
@@ -64,6 +130,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void initState() {
     super.initState();
     assistantWantPrompt.addListener(_wantPrompt);
+    _ChatStore.load().then((l) {
+      if (!mounted || l.isEmpty || _msgs.isNotEmpty) return;
+      setState(() => _msgs.addAll(l));
+      _toBottom();
+    });
     AiSettings.instance.load().then((_) {
       final s = AiSettings.instance;
       if (mounted) {
@@ -119,7 +190,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
       _msgs.add(_Msg(false, r.reply, r));
       _busy = false;
     });
+    _persist();
     _toBottom();
+    // Doble toque suave: la lista está lista.
+    if (r.songs.isNotEmpty) {
+      HapticFeedback.lightImpact();
+      Future<void>.delayed(
+          const Duration(milliseconds: 120), HapticFeedback.lightImpact);
+    }
     _loadCovers(r);
     // Si la IA trajo bastante menos del máximo, pide un lote más.
     final mx = AiSettings.instance.maxSongs;
@@ -130,6 +208,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
       await _expand(r);
     }
   }
+
+  void _persist() => _ChatStore.save(_msgs);
 
   final Set<AssistantResult> _covering = {};
 
@@ -193,6 +273,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       _msgs.removeAt(i);
       if (i - 1 >= 0 && _msgs[i - 1].fromUser) q = _msgs.removeAt(i - 1);
     });
+    _persist();
     final at = q != null ? i - 1 : i;
     final mm = ScaffoldMessenger.of(context);
     mm.clearSnackBars();
@@ -213,6 +294,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               _msgs.insert(pos, m);
             }
           });
+          _persist();
         },
       ),
     ));
@@ -367,8 +449,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void _clearChat() {
     final old = List<_Msg>.of(_msgs);
     setState(() => _msgs.clear());
+    _persist();
     showUndo(context, 'Conversación borrada', () {
       if (mounted) setState(() => _msgs..clear()..addAll(old));
+      _persist();
     });
   }
 
@@ -388,19 +472,21 @@ class _AssistantScreenState extends State<AssistantScreen> {
       constraints: const BoxConstraints(maxWidth: 300),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: user
-            ? AppColors.accent
-            : null,
-        color: user ? null : AppColors.surface,
+        // Rojo sólido (≥4,5:1 con texto blanco), sin degradado.
+        color: user ? AppColors.redBtn : AppColors.surface,
         border: user ? null : Border.all(color: AppColors.outline),
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(AppRadius.lg),
-          topRight: const Radius.circular(AppRadius.lg),
-          bottomLeft: Radius.circular(user ? AppRadius.lg : AppRadius.xs),
-          bottomRight: Radius.circular(user ? AppRadius.xs : AppRadius.lg),
+          topLeft: Radius.circular(AppLook.r(AppRadius.lg)),
+          topRight: Radius.circular(AppLook.r(AppRadius.lg)),
+          bottomLeft: Radius.circular(user ? AppLook.r(AppRadius.lg) : AppRadius.xs),
+          bottomRight: Radius.circular(user ? AppRadius.xs : AppLook.r(AppRadius.lg)),
         ),
       ),
-      child: Text(m.text, style: const TextStyle(fontSize: AppType.body, height: 1.45)),
+      child: Text(m.text,
+          style: TextStyle(
+              fontSize: AppType.body,
+              height: 1.45,
+              color: user ? Colors.white : AppColors.text)),
     );
     if (user) {
       return Padding(
@@ -514,20 +600,41 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       style: TextStyle(
                           color: AppColors.textDim, fontSize: AppType.caption)),
                   const SizedBox(height: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceHigh,
-                      border: Border.all(color: AppColors.outline),
+                  // «Hecha con IA» / «Hecha sin IA»; al tocarla dice cuál.
+                  Builder(builder: (context) {
+                    final ai = r.source == 'Gemini' || r.source == 'Groq';
+                    return InkWell(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(r.source,
-                        style: TextStyle(
-                            fontSize: AppType.caption,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.amber)),
-                  ),
+                      onTap: () => ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(SnackBar(
+                            content: Text(ai
+                                ? 'Usé ${r.source}.'
+                                : 'La IA no respondió; usé reglas simples.'))),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceHigh,
+                          border: Border.all(
+                              color: ai ? AppColors.amberLine : AppColors.outline),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (ai) ...[
+                            Icon(Icons.auto_awesome_rounded,
+                                size: 13, color: AppColors.amber),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(ai ? 'Hecha con IA' : 'Hecha sin IA',
+                              style: TextStyle(
+                                  fontSize: AppType.caption,
+                                  fontWeight: FontWeight.w700,
+                                  color: ai ? AppColors.amber : AppColors.textDim)),
+                        ]),
+                      ),
+                    );
+                  }),
                 ],
               ),
             ),
@@ -635,8 +742,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         side: BorderSide(color: AppColors.outline),
                         shape: const StadiumBorder()),
                     onPressed: () => _save(r),
-                    icon: const Icon(Icons.bookmark_border_rounded, size: 20),
-                    label: const Text('Guardar',
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    label: const Text('Guardar como lista',
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -676,7 +783,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         child: InkWell(
           onTap: _busy ? null : () => _send(t[0] as String),
           child: Container(
-            height: 84,
+            height: 64,
             alignment: Alignment.center,
             padding: const EdgeInsets.all(14),
             child: Text(t[0] as String,
@@ -697,7 +804,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: AppColors.heroGradient,
             borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
@@ -708,64 +815,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
             children: [
               Text('¿QUÉ SUENA HOY?', style: AppType.overlineOnAccent),
               const SizedBox(height: 6),
-              Text(byMode('CUÉNTAME CÓMO ESTÁS\nY ARMO TU LISTA', 'Cuéntame cómo estás\ny armo tu lista'),
-                  style: AppType.oswald(AppType.title, height: 1.15)),
-              const SizedBox(height: 14),
-              Text(byMode('Escribe abajo, por ejemplo: rock para estudiar de noche.', 'Escribe abajo, por ejemplo: salsa para una tarde con amigos.'),
-                  style: const TextStyle(
-                      color: Color(0xE6FFFFFF),
-                      fontSize: AppType.bodySm,
-                      height: 1.4)),
+              Text(AppLook.title('Cuéntame cómo estás\ny armo tu lista'),
+                  style: AppType.oswald(20, height: 1.15)),
             ],
           ),
         ),
-        if (_noKeys) ...[
-          const SizedBox(height: 14),
-          Material(
-            color: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              side: BorderSide(color: AppColors.outline),
-            ),
-            child: InkWell(
-              customBorder: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
-              onTap: _openSettings,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                        color: AppColors.surfaceHigh,
-                        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md))),
-                    child: Icon(Icons.key_rounded,
-                        color: AppColors.amber, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Activa la IA gratis',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800, fontSize: AppType.bodySm)),
-                        SizedBox(height: 2),
-                        Text('Sin clave funciona con reglas simples',
-                            style: TextStyle(
-                                color: AppColors.textDim, fontSize: AppType.caption)),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded,
-                      color: AppColors.textDim),
-                ]),
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
         const SectionTitle('Elige un ánimo',
             padding: EdgeInsets.fromLTRB(0, 0, 0, 10)),
         Dense(child: GridView.count(
@@ -774,7 +829,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.9,
+          childAspectRatio: 2.6,
           children: [for (final t in _moodTiles) _moodTile(t)],
         )),
       ],
@@ -799,9 +854,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
+              padding: const EdgeInsets.fromLTRB(16, 10, 4, 6),
               child: Row(children: [
-                _avatar(44),
+                _avatar(36),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -810,11 +865,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(byMode('ASISTENTE', 'Asistente'),
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(fontSize: AppType.title)),
+                        child: Text(AppLook.title('Asistente'),
+                            style: AppType.oswald(20)),
                       ),
                       Text(byMode('Tu guía de rock', 'Tu guía musical'),
                           maxLines: 1,
@@ -824,31 +876,31 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     ],
                   ),
                 ),
-                // Locutor IA: presenta las canciones cada 3.
-                ValueListenableBuilder<bool>(
-                  valueListenable: DjVoice.instance.on,
-                  builder: (context, on, _) => TextButton.icon(
-                    style: TextButton.styleFrom(
-                        foregroundColor: on ? AppColors.amber : AppColors.textDim,
-                        padding: const EdgeInsets.symmetric(horizontal: 8)),
-                    icon: Icon(on ? Icons.record_voice_over_rounded
-                        : Icons.voice_over_off_rounded, size: 20),
-                    label: Text(on ? 'Locutor: sí' : 'Locutor: no',
-                        style: TextStyle(
-                            fontSize: AppType.caption, fontWeight: FontWeight.w700)),
-                    onPressed: () {
-                      DjVoice.instance.set(!on);
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(!on
-                              ? 'Locutor encendido: cada 3 canciones te cuento qué suena.'
-                              : 'Locutor apagado.')));
-                    },
-                  ),
+                // Ajustes de la IA siempre a mano; punto ámbar si falta la clave.
+                IconButton(
+                  tooltip: _noKeys
+                      ? 'Ajustes de la IA (falta la clave)'
+                      : 'Ajustes de la IA',
+                  onPressed: _openSettings,
+                  icon: Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.settings_rounded),
+                    if (_noKeys)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                              shape: BoxShape.circle, color: AppColors.amber),
+                        ),
+                      ),
+                  ]),
                 ),
                 if (_msgs.isNotEmpty)
                   IconButton(
                     tooltip: 'Limpiar conversación',
-                    icon: const Icon(Icons.delete_sweep_rounded),
+                    icon: const Icon(Icons.delete_outline_rounded),
                     onPressed: _clearChat,
                   ),
               ]),
@@ -868,10 +920,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [
-                  const TipCard(
-                      id: 'asistente',
-                      text:
-                          'Toca un ánimo o escribe lo que quieras. El asistente arma la lista y puedes mezclarla, guardarla o ampliarla.'),
                   if (_msgs.isEmpty) _welcome(),
                   for (var i = 0; i < _msgs.length; i++)
                     _bubble(_msgs[i], i == _msgs.length - 1 && !_busy),
@@ -881,26 +929,50 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       child: Row(children: [
                         _avatar(32),
                         const SizedBox(width: 10),
-                        SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: AppColors.amber)),
+                        const _TypingDots(),
                         const SizedBox(width: 10),
                         Text('Armando tu lista…',
-                            style: TextStyle(color: AppColors.textDim)),
+                            style: TextStyle(
+                                fontSize: AppType.caption,
+                                color: AppColors.textFaint)),
                       ]),
                     ),
                 ],
               ),
               ),
             ),
+            if (_noKeys)
+              Material(
+                color: AppColors.surface,
+                child: InkWell(
+                  onTap: _openSettings,
+                  child: Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                        border: Border(
+                            top: BorderSide(color: AppColors.outline))),
+                    child: Row(children: [
+                      Text('Funciona sin IA. ',
+                          style: TextStyle(
+                              fontSize: AppType.label,
+                              color: AppColors.textDim)),
+                      Text('Activar IA gratis ›',
+                          style: TextStyle(
+                              fontSize: AppType.label,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.redText)),
+                    ]),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
               child: Row(children: [
                 Expanded(
                   child: TextField(
                     controller: _input,
+                    onChanged: (_) => setState(() {}),
                     textInputAction: TextInputAction.send,
                     onSubmitted: _send,
                     decoration: InputDecoration(
@@ -929,29 +1001,93 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   color: Colors.transparent,
                   shape: const CircleBorder(),
                   clipBehavior: Clip.antiAlias,
-                  child: Ink(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle, gradient: AppColors.accent),
-                    child: Semantics(
-                      button: true,
-                      label: 'Enviar',
-                      child: InkWell(
-                        onTap: _busy ? null : () => _send(_input.text),
-                        child: const Tooltip(
-                          message: 'Enviar',
-                          child: Icon(Icons.arrow_forward_rounded,
-                              color: Colors.white),
+                  child: Builder(builder: (context) {
+                    final empty = _input.text.trim().isEmpty;
+                    return Ink(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: empty ? AppColors.surfaceHigh : AppColors.redBtn),
+                      child: Semantics(
+                        button: true,
+                        enabled: !empty,
+                        label: 'Enviar',
+                        child: InkWell(
+                          onTap: _busy || empty ? null : () => _send(_input.text),
+                          child: Tooltip(
+                            message: 'Enviar',
+                            child: Icon(Icons.arrow_forward_rounded,
+                                color: empty ? AppColors.textFaint : Colors.white),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ),
               ]),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Tres puntos que laten mientras el asistente piensa.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1100))
+    ..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = AppMotion.reduced(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Opacity(
+                opacity: reduced
+                    ? 0.8
+                    : 0.3 +
+                        0.7 *
+                            (0.5 +
+                                0.5 *
+                                    math.sin(2 * math.pi * (_c.value - i * 0.18))),
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: AppColors.textDim),
+                ),
+              ),
+            ),
+        ]),
       ),
     );
   }

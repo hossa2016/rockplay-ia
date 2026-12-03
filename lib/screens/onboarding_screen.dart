@@ -24,20 +24,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pc = PageController();
   int _i = 0;
 
+  // Guía corta de 3 páginas. El aviso de YouTube ya no va aquí: se explica
+  // la primera vez que de verdad pasa.
   static List<_Page> get _pages => [
-    _Page(Icons.music_note_rounded, 'Bienvenido a ${MusicModeService.appName}',
-        byMode('Tu música rock en un solo lugar, con un asistente que te ayuda a elegir qué escuchar.',
-            'Toda tu música en un solo lugar, con un asistente que te ayuda a elegir qué escuchar.')),
-    _Page(Icons.home_rounded, 'Inicio: tu mix',
-        'Arriba está Tu mix, armado con los artistas que más escuchas. Un toque y suena. Debajo sigues donde lo dejaste, ves los próximos conciertos y descubres música nueva.'),
+    _Page(Icons.home_rounded, 'Bienvenido a ${MusicModeService.appName}',
+        'Arriba tienes tus accesos rápidos y Tu mix, armado con lo que más escuchas: un toque y suena. Debajo, tus mixes del día, lo último que oíste y los próximos conciertos.'),
     _Page(Icons.search_rounded, 'Buscar',
-        'Busca por artista o canción, explora por género, arma un mix de artista o sintoniza radio en vivo.'),
+        'Busca por artista o canción, explora por género, arma un Mix de artista o sintoniza radio en vivo.'),
     _Page(Icons.auto_awesome_rounded, 'Asistente',
-        'Elige un ánimo o escribe lo que quieres, por ejemplo «${byMode('rock para estudiar de noche', 'salsa para una tarde con amigos')}», y el asistente arma la lista por ti.'),
-    _Page(Icons.library_music_rounded, 'Mi música',
-        'Guarda tus favoritas con el corazón, crea tus listas, revisa tu historial y mira Tus números. En el reproductor puedes ver la letra y programar que se apague sola.'),
-    _Page(Icons.info_outline_rounded, 'Si una canción no suena',
-        'A veces YouTube no permite reproducir una canción en apps. La app la salta sola y te avisa. Todo se configura en Ajustes, con el engranaje de Inicio.'),
+        'Elige un ánimo o escribe lo que quieres, por ejemplo «${byMode('rock para estudiar de noche', 'salsa para una tarde con amigos')}», y el asistente arma la lista. Tus favoritas y listas quedan en Mi música.'),
   ];
 
   Future<void> _finish() async {

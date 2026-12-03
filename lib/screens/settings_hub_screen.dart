@@ -393,7 +393,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                         style: TextStyle(
                             fontSize: AppType.caption,
                             height: 1.3,
-                            color: AppColors.amber)),
+                            color: AppColors.textFaint)),
                   ],
                 ],
               ),
