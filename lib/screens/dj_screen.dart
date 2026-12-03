@@ -13,6 +13,9 @@ import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 
+/// Artista pedido desde otra pantalla («Mix ▸» en Buscar).
+final ValueNotifier<String?> djWantArtist = ValueNotifier<String?>(null);
+
 class DjScreen extends StatefulWidget {
   const DjScreen({super.key});
 
@@ -45,6 +48,7 @@ class _DjScreenState extends State<DjScreen> {
   @override
   void initState() {
     super.initState();
+    djWantArtist.addListener(_onWant);
     _loadSuggestions();
   }
 
@@ -124,6 +128,7 @@ class _DjScreenState extends State<DjScreen> {
 
   @override
   void dispose() {
+    djWantArtist.removeListener(_onWant);
     _controller.dispose();
     super.dispose();
   }
@@ -291,6 +296,13 @@ class _DjScreenState extends State<DjScreen> {
       k++;
     }
     return tracks;
+  }
+
+  void _onWant() {
+    final n = djWantArtist.value;
+    if (n == null || n.isEmpty) return;
+    djWantArtist.value = null;
+    _useSuggestion(n);
   }
 
   void _useSuggestion(String name) {

@@ -139,12 +139,15 @@ class StateMessage extends StatelessWidget {
 class FadeIn extends StatelessWidget {
   final Widget child;
   final int order;
+  /// false = sin animación (por ejemplo al volver a una pestaña ya vista).
+  final bool enabled;
 
-  const FadeIn({super.key, required this.child, this.order = 0});
+  const FadeIn(
+      {super.key, required this.child, this.order = 0, this.enabled = true});
 
   @override
   Widget build(BuildContext context) {
-    if (AppMotion.reduced(context)) return child;
+    if (!enabled || AppMotion.reduced(context)) return child;
     final o = order > 8 ? 8 : (order < 0 ? 0 : order);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),

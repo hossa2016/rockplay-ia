@@ -471,7 +471,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    'Aplica a Tu mix, los mixes por género y la emisora de artista. Menos = carga más rápida y menos datos.',
+                    'Aplica a Tu mix, los mixes por género y el Mix de artista. Menos = carga más rápida y menos datos.',
                     style:
                         TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
                 const SizedBox(height: 12),
@@ -698,11 +698,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                     _row(Icons.tune_rounded, 'Mixes',
                         'Hasta ${ds.mixSongs} canciones y ${ds.mixArtists} artistas',
                         _pickMixSize,
-                        tip: 'Cuántas canciones y artistas usan Tu mix, los géneros y la emisora.'),
-                    Divider(height: 1, color: AppColors.outline),
-                    _row(Icons.swap_horiz_rounded, 'Versiones reemplazadas',
-                        _badPct(bad), _showFilters,
-                        tip: 'Si YouTube no deja sonar una versión en apps, la app busca otra sola.'),
+                        tip: 'Cuántas canciones y artistas usan Tu mix, los géneros y el Mix de artista.'),
                   ],
                 ),
               ),

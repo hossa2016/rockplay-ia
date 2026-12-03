@@ -6,6 +6,7 @@ import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/state_views.dart';
 import '../widgets/cover_art.dart';
+import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import 'song_list_screen.dart';
@@ -30,6 +31,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
   bool _notFound = false;
   bool _bioOpen = false;
   bool _following = false;
+  List<Song> _top = const [];
 
   @override
   void initState() {
@@ -61,15 +63,19 @@ class _ArtistScreenState extends State<ArtistScreen> {
       final al = await _svc.albums(a.id);
       if (mounted) setState(() => _albums = al);
     } catch (_) {}
+    try {
+      final t = await _svc.topTracks(a.id, a.name);
+      if (mounted) setState(() => _top = t);
+    } catch (_) {}
   }
 
   Future<void> _playTop() async {
     final a = _artist;
     if (a == null) return;
     try {
-      final l = await _svc.topTracks(a.id, a.name);
+      final l = _top.isNotEmpty ? _top : await _svc.topTracks(a.id, a.name);
       if (!mounted || l.isEmpty) return;
-      playSongs(context, l..shuffle(), 0, source: a.name.toUpperCase());
+      playSongs(context, l, 0, source: a.name.toUpperCase());
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -158,12 +164,42 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                   color: AppColors.textDim, fontSize: AppType.label)),
                         ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                        child: FilledButton.icon(
-                          onPressed: _playTop,
-                          icon: const Icon(Icons.shuffle_rounded),
-                          label: const Text('Escuchar lo más popular'),
-                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
+                        child: Row(children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: _playTop,
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: const Text('Reproducir'),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          // Seguir: el Radar avisa si viene a Colombia.
+                          IconButton(
+                            iconSize: 26,
+                            tooltip: _following ? 'Dejar de seguir' : 'Seguir',
+                            color: _following ? AppColors.amber : AppColors.textDim,
+                            onPressed: () async {
+                              final v = await RadarService.instance.toggleFollow(widget.name);
+                              if (!mounted) return;
+                              setState(() => _following = v);
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                  content: Text(v
+                                      ? 'Te aviso si ${a.name} anuncia concierto en Colombia.'
+                                      : 'Ya no sigues a ${a.name}.')));
+                            },
+                            icon: Icon(_following
+                                ? Icons.notifications_active_rounded
+                                : Icons.notifications_none_rounded),
+                          ),
+                          IconButton(
+                            iconSize: 26,
+                            tooltip: 'Presentaciones en vivo',
+                            color: AppColors.textDim,
+                            onPressed: _openLive,
+                            icon: const Icon(Icons.mic_external_on_rounded),
+                          ),
+                        ]),
                       ),
                       // «Toca pronto en…» si está en Conciertos.
                       Builder(builder: (context) {
@@ -196,33 +232,16 @@ class _ArtistScreenState extends State<ArtistScreen> {
                           ),
                         );
                       }),
-                      // Seguir: el Radar avisa si viene a Colombia.
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            final v = await RadarService.instance.toggleFollow(widget.name);
-                            if (!mounted) return;
-                            setState(() => _following = v);
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                content: Text(v
-                                    ? 'Te aviso si ${a.name} anuncia concierto en Colombia.'
-                                    : 'Ya no sigues a ${a.name}.')));
-                          },
-                          icon: Icon(_following
-                              ? Icons.notifications_active_rounded
-                              : Icons.notifications_none_rounded),
-                          label: Text(_following ? 'Siguiendo' : 'Seguir'),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                        child: OutlinedButton.icon(
-                          onPressed: _openLive,
-                          icon: const Icon(Icons.mic_external_on_rounded),
-                          label: const Text('Presentaciones en vivo'),
-                        ),
-                      ),
+                      // Populares: 5 canciones para tocar directo.
+                      if (_top.isNotEmpty) ...[
+                        const SectionTitle('Populares'),
+                        for (var i = 0; i < _top.length && i < 5; i++)
+                          MusicCard(
+                            song: _top[i],
+                            onTap: () => playSongs(context, _top, i,
+                                source: a.name.toUpperCase()),
+                          ),
+                      ],
                       if (_bio != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
