@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../widgets/player_route.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:just_audio/just_audio.dart';
@@ -58,6 +60,7 @@ Future<bool> playAlarmSource(Alarm a) async {
   } catch (_) {}
   if (songs.isEmpty) return false;
   if (a.ramp) await PlaybackService.instance.rampUp(const Duration(seconds: 30));
+  nowSource.value = 'DESPERTADOR';
   await PlaybackService.instance.playQueue(songs, 0);
   return true;
 }

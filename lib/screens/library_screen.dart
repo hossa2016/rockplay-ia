@@ -289,7 +289,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 AppButton.primary(
                   label: 'Reproducir',
                   icon: Icons.play_arrow_rounded,
-                  onPressed: () => playSongs(context, songs, 0),
+                  onPressed: () => playSongs(context, songs, 0, source: favorites ? 'FAVORITOS' : 'HISTORIAL'),
                 ),
               ],
             ),
@@ -301,7 +301,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           order: idx,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, songs, idx),
+            onTap: () => playSongs(context, songs, idx, source: favorites ? 'FAVORITOS' : 'HISTORIAL'),
             trailing: favorites
                 ? IconButton(
                     tooltip: 'Quitar de favoritos',

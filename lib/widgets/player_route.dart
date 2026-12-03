@@ -43,9 +43,14 @@ Future<void> _safePlay(List<Song> songs, int index) async {
 /// Arranca la cola. La pantalla completa solo se abre la primera vez (cuando
 /// no sonaba nada) o si [openFull] es true; después basta el mini player,
 /// así no se corta la navegación por los resultados.
+/// De dónde viene lo que suena («TU MIX», «LISTA: VIAJE»…). Lo muestra el
+/// reproductor en «SONANDO DESDE».
+final ValueNotifier<String?> nowSource = ValueNotifier<String?>(null);
+
 void playSongs(BuildContext context, List<Song> songs, int index,
-    {bool? openFull}) {
+    {bool? openFull, String? source}) {
   if (songs.isEmpty || index < 0 || index >= songs.length) return;
+  nowSource.value = source;
   final first = PlaybackUi.instance.song.value == null;
   HapticFeedback.mediumImpact();
   _safePlay(List<Song>.of(songs), index);

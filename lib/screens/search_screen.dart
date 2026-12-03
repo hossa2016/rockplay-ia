@@ -497,7 +497,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           minimumSize: const Size(0, 48)),
                       onPressed: () {
                         final list = List<Song>.of(_results)..shuffle();
-                        playSongs(context, list, 0);
+                        playSongs(context, list, 0, source: 'BÚSQUEDA');
                       },
                       icon: const Icon(Icons.shuffle_rounded),
                       label: const Text('Aleatorio'),
@@ -508,7 +508,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 48)),
-                      onPressed: () => playSongs(context, _results, 0),
+                      onPressed: () => playSongs(context, _results, 0, source: 'BÚSQUEDA'),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: const Text('Reproducir'),
                     ),
@@ -524,7 +524,7 @@ class _SearchScreenState extends State<SearchScreen> {
           order: idx,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, _results, idx),
+            onTap: () => playSongs(context, _results, idx, source: 'BÚSQUEDA'),
           ),
         );
       },

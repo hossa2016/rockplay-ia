@@ -86,6 +86,7 @@ class SongQueueMemory {
     final q = queue.value;
     if (q == null || q.isEmpty) return;
     queue.value = null;
+    nowSource.value = null;
     await PlaybackService.instance.playQueue(q, index);
     if (position > const Duration(seconds: 5)) {
       await PlaybackService.instance.seek(position);
@@ -96,7 +97,7 @@ class SongQueueMemory {
 void playStation(BuildContext context, RadioStation s) {
   SongQueueMemory.saveIfSongs();
   RadioService.instance.setLast(s);
-  playSongs(context, [s.toSong()], 0);
+  playSongs(context, [s.toSong()], 0, source: 'RADIO EN VIVO');
 }
 
 class RadioScreen extends StatefulWidget {

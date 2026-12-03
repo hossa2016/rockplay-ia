@@ -603,7 +603,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0, 48),
                       shape: const StadiumBorder()),
-                  onPressed: () => playSongs(context, r.songs, 0),
+                  onPressed: () => playSongs(context, r.songs, 0, source: 'ASISTENTE'),
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: const Text('Reproducir'),
                 ),
@@ -619,7 +619,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         shape: const StadiumBorder()),
                     onPressed: () {
                       final mix = List<Song>.of(r.songs)..shuffle();
-                      playSongs(context, mix, 0);
+                      playSongs(context, mix, 0, source: 'ASISTENTE');
                     },
                     icon: const Icon(Icons.shuffle_rounded, size: 20),
                     label: const Text('Aleatorio',

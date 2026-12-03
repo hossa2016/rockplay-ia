@@ -30,6 +30,8 @@ class PlaybackSubjects {
   final BehaviorSubject<bool> playing = BehaviorSubject<bool>.seeded(false);
   final BehaviorSubject<bool> loading = BehaviorSubject<bool>.seeded(false);
   final BehaviorSubject<String?> error = BehaviorSubject<String?>.seeded(null);
+  /// Estado normal (no es un error): «Cargando…», «Buscando otra versión…».
+  final BehaviorSubject<String?> status = BehaviorSubject<String?>.seeded(null);
   final BehaviorSubject<Duration> position =
       BehaviorSubject<Duration>.seeded(Duration.zero);
   final BehaviorSubject<Duration?> duration =
@@ -250,6 +252,10 @@ class RockPlayAudioHandler extends BaseAudioHandler
       await session.configure(AudioSessionConfiguration.music());
       // Llamadas y otras apps: el video de YouTube no pausa solo; se hace
       // aquí y se reanuda al terminar la interrupción.
+      // Al sonar, el estado «Cargando…» desaparece solo.
+      _s.playing.listen((p) {
+        if (p && _s.status.valueOrNull != null) _s.status.add(null);
+      });
       session.interruptionEventStream.listen((e) {
         // Videos de YouTube: el propio video pide el sonido y eso llega aquí
         // como si fuera una llamada (la pausaba sin parar). Para ellos las
@@ -434,7 +440,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
           return;
         }
         final secs = DateTime.now().difference(t0).inSeconds;
-        _s.error.add(secs < 4 ? null : 'Cargando la canción…');
+        _s.status.add(secs < 2 ? null : 'Cargando…');
       });
       if (fails == 0) _s.error.add(null);
       _broadcast();
@@ -475,6 +481,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _audioFails++;
         _tick?.cancel();
         _s.error.add(null);
+    _s.status.add(null);
         _resolving = false;
         _useEmbed = true;
         try {
@@ -485,7 +492,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
       fails++;
       forceFresh = false;
       resumeAt = null;
-      _emitError(failure ?? 'Error de reproducción.');
+      // El detalle técnico queda en el registro, nunca en pantalla.
+      SkipLog.add('«${song.title}»: ${failure ?? '?'}');
+      _emitError('Esta canción no se puede reproducir aquí. Pasé a la siguiente.');
       if (i + 1 < _songs.length && fails < _maxConsecutiveFailures) {
         i++;
         continue;
@@ -496,7 +505,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
         await _player.stop();
       } catch (_) {}
       if (fails >= _maxConsecutiveFailures) {
-        _emitError('Se detuvo. Último error: ${failure ?? "?"}');
+        _emitError('Varias canciones seguidas no se pudieron reproducir. '
+            'Toca ▶ para reintentar.');
         unawaited(StopLog.record(
             'Se detuvo por varios errores seguidos. Último: ${failure ?? "?"}'));
       }
@@ -559,6 +569,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         final alt = song.withVideoId(id);
         _replaceSong(idx, alt);
         _s.error.add(null);
+    _s.status.add(null);
         EmbedBridge.instance.load(id);
         return;
       }
@@ -597,6 +608,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     final gen = ++_gen;
     _setIndex(index);
     _s.error.add(null);
+    _s.status.add(null);
     _embedPlaying = false;
     unawaited(EmbedBridge.instance.pause());
     _radio = true;
@@ -670,6 +682,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       });
     }
     _s.error.add(null);
+    _s.status.add(null);
     _altTries.remove(index);
     _handledErrFor = '';
     _embedPos = Duration.zero;
@@ -682,7 +695,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       if (song.videoId.isEmpty) {
         final q =
             song.query.isNotEmpty ? song.query : '${song.artist} ${song.title}';
-        _s.error.add('Buscando «${song.title}»…');
+        _s.status.add('Cargando…');
         String? id;
         Object? lastErr;
         final dbg = <String>[];
@@ -708,13 +721,14 @@ class RockPlayAudioHandler extends BaseAudioHandler
           if (gen != _gen) return;
           if (id != null) break;
           dbg.add('${lastErr != null ? 'error ${lastErr.toString().split('\n').first}' : MusicApiService.lastDebug}');
-          _s.error.add('Buscando «${song.title}»…');
+          _s.status.add('Buscando otra versión…');
         }
-        _s.error.add(null);
+        _s.status.add(null);
         if (id == null) {
           _resolving = false;
           _embedFails++;
-          _emitError('Pasando a la siguiente…');
+          _emitError('Esta canción no se puede reproducir aquí. Pasé a la siguiente.',
+              seconds: 8);
           _broadcast();
           if (_embedFails < 3 && index + 1 < _songs.length) {
             Future<void>.delayed(const Duration(milliseconds: 600), () {
@@ -730,7 +744,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
     } catch (e) {
       if (gen != _gen) return;
       _resolving = false;
-      _emitError('Error buscando en YouTube: $e');
+      SkipLog.add('Buscando «${song.title}» en YouTube: $e');
+      _emitError('Se cortó la conexión. Toca ▶ para reintentar.');
       _broadcast();
       return;
     }
@@ -948,7 +963,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<void> _recover() async {
     if (_radio) {
       if (!_resolving) {
-        _emitError('Se cortó la transmisión. Toca play para reconectar.');
+        _emitError('Se cortó la transmisión. Toca ▶ para reconectar.');
         _broadcast();
       }
       return;

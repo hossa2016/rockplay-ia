@@ -43,7 +43,7 @@ class RockPlayApp extends StatelessWidget {
         ],
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           minScaleFactor: 1.0,
-          maxScaleFactor: 1.3,
+          maxScaleFactor: 1.6,
           child: EmbedOverlay(child: child ?? const SizedBox.shrink()),
         ),
         home: const _IntroGate(),
