@@ -95,7 +95,7 @@ class _SongListScreenState extends State<SongListScreen> {
   void _shuffle() {
     if (_songs.isEmpty) return;
     final l = List<Song>.of(_songs)..shuffle();
-    playSongs(context, l, 0, source: widget.title.toUpperCase());
+    playSongs(context, l, 0, source: widget.title);
   }
 
   Widget _header() {
@@ -160,7 +160,7 @@ class _SongListScreenState extends State<SongListScreen> {
                 FilledButton.icon(
                   onPressed: _songs.isEmpty
                       ? null
-                      : () => playSongs(context, _songs, 0, source: widget.title.toUpperCase()),
+                      : () => playSongs(context, _songs, 0, source: widget.title),
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: const Text('Reproducir'),
                 ),
@@ -205,7 +205,7 @@ class _SongListScreenState extends State<SongListScreen> {
             order: idx < 12 ? idx : 0,
             child: MusicCard(
               song: song,
-              onTap: () => playSongs(context, _songs, idx, source: widget.title.toUpperCase()),
+              onTap: () => playSongs(context, _songs, idx, source: widget.title),
               trailing: widget.onRemove == null
                   ? null
                   : IconButton(

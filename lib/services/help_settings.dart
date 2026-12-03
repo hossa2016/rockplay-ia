@@ -7,6 +7,8 @@ class HelpSettings {
   // básico); se encienden en Ajustes → Ayuda.
   static final ValueNotifier<bool> showTips = ValueNotifier<bool>(false);
   static const List<String> tipIds = ['buscar_resultados'];
+  /// Consejos que se muestran una sola vez, con o sin ayudas encendidas.
+  static const Set<String> onceTips = {'buscar_resultados'};
 
   static Future<void> load() async {
     try {

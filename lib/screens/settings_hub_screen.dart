@@ -169,6 +169,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             'Al terminar, la app se cierra; ábrela de nuevo para ver tus datos.'),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c),
               child: const Text('Cancelar')),
           TextButton(
@@ -510,9 +511,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(

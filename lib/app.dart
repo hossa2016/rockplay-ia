@@ -10,12 +10,44 @@ import 'theme/app_theme.dart';
 import 'widgets/embed_overlay.dart';
 import 'widgets/rock_decor.dart';
 
-class RockPlayApp extends StatelessWidget {
+class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
 
-  // Un navegador por modo y estilo: al cambiar cualquiera de los dos, todas
-  // las pantallas se rearman con los colores nuevos.
+  @override
+  State<RockPlayApp> createState() => _RockPlayAppState();
+}
+
+class _RockPlayAppState extends State<RockPlayApp> {
+  // Un navegador por modo: al cambiar de modo se rearma todo (cambian
+  // géneros y datos). Al cambiar solo el estilo, la navegación se conserva
+  // (sigues en Ajustes) y todas las pantallas se repintan.
   static final Map<String, GlobalKey<NavigatorState>> _navKeys = {};
+
+  @override
+  void initState() {
+    super.initState();
+    AppStyleService.style.addListener(_restyle);
+  }
+
+  @override
+  void dispose() {
+    AppStyleService.style.removeListener(_restyle);
+    super.dispose();
+  }
+
+  /// Fuerza a cada pantalla abierta a volver a dibujarse con el estilo
+  /// nuevo, sin perder su estado.
+  void _restyle() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void mark(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(mark);
+      }
+
+      (context as Element).visitChildren(mark);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +59,7 @@ class RockPlayApp extends StatelessWidget {
           [MusicModeService.mode, AppStyleService.style]),
       builder: (context, _) => MaterialApp(
         navigatorKey: _navKeys.putIfAbsent(
-            '${MusicModeService.mode.value.name}/${AppStyleService.style.value.name}',
-            () => GlobalKey<NavigatorState>()),
+            MusicModeService.mode.value.name, () => GlobalKey<NavigatorState>()),
         title: MusicModeService.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark(),

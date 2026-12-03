@@ -75,7 +75,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
     try {
       final l = _top.isNotEmpty ? _top : await _svc.topTracks(a.id, a.name);
       if (!mounted || l.isEmpty) return;
-      playSongs(context, l, 0, source: a.name.toUpperCase());
+      playSongs(context, l, 0, source: a.name);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -239,7 +239,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                           MusicCard(
                             song: _top[i],
                             onTap: () => playSongs(context, _top, i,
-                                source: a.name.toUpperCase()),
+                                source: a.name),
                           ),
                       ],
                       if (_bio != null)
