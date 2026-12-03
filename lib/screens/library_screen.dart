@@ -294,9 +294,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}',
-                    style: TextStyle(color: AppColors.textDim),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}',
+                      maxLines: 1,
+                      style: TextStyle(color: AppColors.textDim),
+                    ),
                   ),
                 ),
                 if (!favorites)

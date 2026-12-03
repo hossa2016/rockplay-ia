@@ -754,8 +754,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         shape: const StadiumBorder()),
                     onPressed: () => _save(r),
                     icon: const Icon(Icons.add_rounded, size: 20),
-                    label: const Text('Guardar como lista',
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Guardar como lista', maxLines: 1)),
                   ),
                 ),
               ]),
