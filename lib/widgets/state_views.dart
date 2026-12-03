@@ -316,3 +316,12 @@ class _Slide extends GradientTransform {
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) =>
       Matrix4.translationValues(bounds.width * p, 0, 0);
 }
+
+/// Brillo de carga para esqueletos propios de una pantalla.
+class Shimmer extends StatelessWidget {
+  final Widget child;
+  const Shimmer({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => _Shimmer(child: child);
+}

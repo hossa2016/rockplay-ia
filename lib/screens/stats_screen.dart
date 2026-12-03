@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import 'artist_screen.dart';
+import 'month_card_screen.dart';
 import '../services/ai_settings.dart';
 import '../widgets/state_views.dart';
 
@@ -18,6 +19,7 @@ class StatsScreen extends StatefulWidget {
 }
 
 class _StatsScreenState extends State<StatsScreen> {
+  Future<MonthSummary?>? _month;
   int _range = 0; // 0 semana, 1 mes, 2 siempre
   List<PlayEntry> _plays = [];
   bool _loading = true;
@@ -148,6 +150,35 @@ class _StatsScreenState extends State<StatsScreen> {
             const PageHeader(
                 title: 'Tus números',
                 subtitle: 'Lo que más escuchas y lo que la app sabe de tu gusto'),
+            // «Tu mes» (antes estaba entre los mixes diarios de Inicio).
+            FutureBuilder<MonthSummary?>(
+              future: _month ??= MonthSummary.previous(),
+              builder: (context, snap) {
+                final m = snap.data;
+                if (m == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Material(
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      minVerticalPadding: 12,
+                      leading: Icon(Icons.insights_rounded,
+                          color: AppColors.amber),
+                      title: Text(AppLook.title('Tu ${m.month}'),
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${m.plays} escuchas · ver tu resumen',
+                          style: TextStyle(color: AppColors.textDim)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => MonthCardScreen(summary: m))),
+                    ),
+                  ),
+                );
+              },
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Wrap(
