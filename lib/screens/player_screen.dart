@@ -242,7 +242,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
+      ..showSnackBar(SnackBar(persist: false, 
         content: Text('Listo: no volverá a salir «$name».'),
         action: SnackBarAction(
           label: 'Deshacer',
