@@ -15,6 +15,7 @@ import '../services/library_service.dart';
 import '../services/mix_service.dart';
 import 'song_list_screen.dart';
 import '../services/day_part.dart';
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cover_art.dart';
@@ -1326,23 +1327,42 @@ class _HomeTabState extends State<_HomeTab> {
             decoration: BoxDecoration(
               gradient: AppColors.heroGradient,
               borderRadius: BorderRadius.circular(AppRadius.xl),
-              border: Border.all(color: AppColors.borderAccent),
+              border: Border.all(
+                  color: AppStyleService.minimal
+                      ? AppColors.outline
+                      : AppColors.borderAccent),
             ),
             child: Stack(
               children: [
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Opacity(
-                    opacity: 0.5,
-                    child: SizedBox(
-                      width: 260,
-                      height: 90,
-                      child: CustomPaint(
-                          painter: WavesPainter(AppColors.borderAccent)),
+                // Decoración según el estilo: casete, nada (Minimal) u ondas.
+                if (AppStyleService.amp)
+                  Positioned(
+                    right: 16,
+                    top: 18,
+                    child: Opacity(
+                      opacity: 0.55,
+                      child: SizedBox(
+                        width: 120,
+                        height: 76,
+                        child: CustomPaint(
+                            painter: CassettePainter(AppColors.amber)),
+                      ),
+                    ),
+                  )
+                else if (!AppStyleService.minimal)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Opacity(
+                      opacity: 0.5,
+                      child: SizedBox(
+                        width: 260,
+                        height: 90,
+                        child: CustomPaint(
+                            painter: WavesPainter(AppColors.borderAccent)),
+                      ),
                     ),
                   ),
-                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
                   child: Column(

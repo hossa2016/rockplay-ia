@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 
 /// Colores de un modo. Rock = negro, rojo y ámbar. Pulso (todos los
@@ -10,6 +11,14 @@ class _Tone {
   final List<Color> accent, hero;
   final List<List<Color>> cards;
   final String head;
+  /// Peso de los títulos (700 = grueso; Minimal usa uno más fino).
+  final double headWeight;
+  /// Espaciado de los títulos; null = el de cada estilo de texto.
+  final double? headLs;
+  /// Fondo del botón elegido en la barra de pestañas.
+  final Color? nav;
+  /// Etiqueta sobre tarjetas de color (TU MIX).
+  final Color onAccent;
   const _Tone({
     required this.bg,
     required this.surface,
@@ -28,6 +37,10 @@ class _Tone {
     required this.hero,
     required this.cards,
     required this.head,
+    this.headWeight = 700,
+    this.headLs,
+    this.nav,
+    this.onAccent = const Color(0xFFFFD27A),
   });
 }
 
@@ -87,9 +100,153 @@ const _pulso = _Tone(
     [Color(0xFF7A5AE0), Color(0xFF1C1440)],
   ],
   head: 'SpaceGrotesk',
+  headLs: -0.3,
+  nav: Color(0xFF26214A),
+  onAccent: Color(0xFFB5F1F6),
 );
 
-_Tone get _t => MusicModeService.general ? _pulso : _rock;
+// ---- Amplificador: tolex, dorado y la luz naranja de las válvulas.
+const _amp = _Tone(
+  bg: Color(0xFF15120F),
+  surface: Color(0xFF1E1A15),
+  surfaceHigh: Color(0xFF2A241C),
+  outline: Color(0xFF3A3226),
+  red: Color(0xFFFF8A3D),
+  redBtn: Color(0xFFB8561A),
+  redDeep: Color(0xFF6A3410),
+  amber: Color(0xFFC9A24A),
+  textDim: Color(0xFFB8A780),
+  textFaint: Color(0xFF9A8C6C),
+  redText: Color(0xFFFF9A5A),
+  redSoft: Color(0xFFFFC08A),
+  surfaceWarm: Color(0xFF221A12),
+  accent: [Color(0xFFD9692A), Color(0xFFA8461A)],
+  hero: [Color(0xFF7A4418), Color(0xFF3A2410), Color(0xFF1A140E)],
+  cards: [
+    [Color(0xFFB8561A), Color(0xFF2E1406)],
+    [Color(0xFF5A4E3A), Color(0xFF1C1812)],
+    [Color(0xFF7A2A14), Color(0xFF22100A)],
+    [Color(0xFF9A7A2A), Color(0xFF2A2008)],
+    [Color(0xFF8A4A24), Color(0xFF2A160B)],
+    [Color(0xFF6A5E48), Color(0xFF1E1A14)],
+    [Color(0xFF6B2A1A), Color(0xFF220E08)],
+    [Color(0xFFA88A3A), Color(0xFF2A220C)],
+  ],
+  head: 'Oswald',
+  nav: Color(0xFF3A2A18),
+  onAccent: Color(0xFFFFE2A8),
+);
+
+const _ampPulso = _Tone(
+  bg: Color(0xFF15120F),
+  surface: Color(0xFF1E1A15),
+  surfaceHigh: Color(0xFF2A241C),
+  outline: Color(0xFF3A3226),
+  red: Color(0xFF8A6CF5),
+  redBtn: Color(0xFF5B3FE0),
+  redDeep: Color(0xFF2A1F6B),
+  amber: Color(0xFFC9A24A),
+  textDim: Color(0xFFB8A780),
+  textFaint: Color(0xFF9A8C6C),
+  redText: Color(0xFFB8A8FF),
+  redSoft: Color(0xFFCFC4FF),
+  surfaceWarm: Color(0xFF1E1822),
+  accent: [Color(0xFF6A4CF0), Color(0xFF4B33C4)],
+  hero: [Color(0xFF4B33A4), Color(0xFF2A1F4B), Color(0xFF1A140E)],
+  cards: [
+    [Color(0xFF5B3FE0), Color(0xFF15103A)],
+    [Color(0xFF5A4E3A), Color(0xFF1C1812)],
+    [Color(0xFF9B3FB5), Color(0xFF2A0F33)],
+    [Color(0xFF9A7A2A), Color(0xFF2A2008)],
+    [Color(0xFFC0407A), Color(0xFF330F22)],
+    [Color(0xFF6A5E48), Color(0xFF1E1A14)],
+    [Color(0xFF17707A), Color(0xFF07262A)],
+    [Color(0xFFA88A3A), Color(0xFF2A220C)],
+  ],
+  head: 'SpaceGrotesk',
+  headLs: -0.3,
+  nav: Color(0xFF3A2A18),
+  onAccent: Color(0xFFFFE2A8),
+);
+
+// ---- Minimal: negro, blanco y un solo acento, sin degradados.
+const _min = _Tone(
+  bg: Color(0xFF0B0B0C),
+  surface: Color(0xFF131315),
+  surfaceHigh: Color(0xFF1C1C1F),
+  outline: Color(0xFF26262A),
+  red: Color(0xFFE5332E),
+  redBtn: Color(0xFFC92B26),
+  redDeep: Color(0xFF3A1A19),
+  amber: Color(0xFFD9D9DC),
+  textDim: Color(0xFF9A9AA0),
+  textFaint: Color(0xFF85858C),
+  redText: Color(0xFFFF6A62),
+  redSoft: Color(0xFFF08A7E),
+  surfaceWarm: Color(0xFF131315),
+  accent: [Color(0xFFC92B26), Color(0xFFC92B26)],
+  hero: [Color(0xFF1C1C1F), Color(0xFF1C1C1F), Color(0xFF1C1C1F)],
+  cards: [
+    [Color(0xFF2A2A2E), Color(0xFF1C1C1F)],
+    [Color(0xFF232326), Color(0xFF18181A)],
+    [Color(0xFF3A1A19), Color(0xFF1C1C1F)],
+    [Color(0xFF303034), Color(0xFF1C1C1F)],
+    [Color(0xFF26262A), Color(0xFF151517)],
+    [Color(0xFF34343A), Color(0xFF1C1C1F)],
+    [Color(0xFF2E2224), Color(0xFF18181A)],
+    [Color(0xFF2C2C30), Color(0xFF1A1A1C)],
+  ],
+  head: 'Inter',
+  headWeight: 500,
+  headLs: -0.6,
+  nav: Color(0xFF26262A),
+  onAccent: Color(0xFFF4F4F6),
+);
+
+const _minPulso = _Tone(
+  bg: Color(0xFF0B0B0C),
+  surface: Color(0xFF131315),
+  surfaceHigh: Color(0xFF1C1C1F),
+  outline: Color(0xFF26262A),
+  red: Color(0xFF7A5CF5),
+  redBtn: Color(0xFF5B3FE0),
+  redDeep: Color(0xFF221C3A),
+  amber: Color(0xFFD9D9DC),
+  textDim: Color(0xFF9A9AA0),
+  textFaint: Color(0xFF85858C),
+  redText: Color(0xFFB8A8FF),
+  redSoft: Color(0xFFCFC4FF),
+  surfaceWarm: Color(0xFF131315),
+  accent: [Color(0xFF5B3FE0), Color(0xFF5B3FE0)],
+  hero: [Color(0xFF1C1C1F), Color(0xFF1C1C1F), Color(0xFF1C1C1F)],
+  cards: [
+    [Color(0xFF2A2A2E), Color(0xFF1C1C1F)],
+    [Color(0xFF232326), Color(0xFF18181A)],
+    [Color(0xFF241E3A), Color(0xFF1C1C1F)],
+    [Color(0xFF303034), Color(0xFF1C1C1F)],
+    [Color(0xFF26262A), Color(0xFF151517)],
+    [Color(0xFF34343A), Color(0xFF1C1C1F)],
+    [Color(0xFF22222E), Color(0xFF18181A)],
+    [Color(0xFF2C2C30), Color(0xFF1A1A1C)],
+  ],
+  head: 'Inter',
+  headWeight: 500,
+  headLs: -0.6,
+  nav: Color(0xFF26262A),
+  onAccent: Color(0xFFF4F4F6),
+);
+
+_Tone get _t {
+  final g = MusicModeService.general;
+  switch (AppStyleService.style.value) {
+    case AppStyle.amplificador:
+      return g ? _ampPulso : _amp;
+    case AppStyle.minimal:
+      return g ? _minPulso : _min;
+    case AppStyle.clasico:
+      return g ? _pulso : _rock;
+  }
+}
 
 /// Paleta de la app. Cambia con el modo de música (ver [MusicModeService]).
 class AppColors {
@@ -185,17 +342,14 @@ class AppType {
         fontSize: size,
         height: height,
         color: color,
-        fontWeight: FontWeight.w700,
-        fontVariations: const [FontVariation('wght', 700)],
-        letterSpacing: MusicModeService.general ? -0.3 : 0.5,
+        fontWeight: _t.headWeight >= 650 ? FontWeight.w700 : FontWeight.w500,
+        fontVariations: [FontVariation('wght', _t.headWeight)],
+        letterSpacing: _t.headLs ?? 0.5,
       );
 
   /// Etiqueta sobre tarjetas de color (rojo o violeta): ámbar claro en
   /// rock y cian claro en Pulso, para pasar 4,5:1 en todo el degradado.
-  static TextStyle get overlineOnAccent => overline.copyWith(
-      color: MusicModeService.general
-          ? const Color(0xFFB5F1F6)
-          : const Color(0xFFFFD27A));
+  static TextStyle get overlineOnAccent => overline.copyWith(color: _t.onAccent);
 
   /// Etiqueta en mayúsculas espaciadas (ej. TU MIX).
   static TextStyle get overline => TextStyle(
@@ -265,10 +419,11 @@ class AppTheme {
 
     TextStyle? osw(TextStyle? t, double ls) => t?.copyWith(
           fontFamily: AppType.head,
-          fontWeight: FontWeight.w700,
-          fontVariations: const [FontVariation('wght', 700)],
-          // Space Grotesk ya es ancha: sin espaciado extra en Pulso.
-          letterSpacing: MusicModeService.general ? -0.2 : ls,
+          fontWeight:
+              _t.headWeight >= 650 ? FontWeight.w700 : FontWeight.w500,
+          fontVariations: [FontVariation('wght', _t.headWeight)],
+          // Space Grotesk e Inter ya son anchas: sin espaciado extra.
+          letterSpacing: _t.headLs == null ? ls : _t.headLs! + 0.1,
         );
 
     final textTheme = base.copyWith(
@@ -306,9 +461,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        indicatorColor: MusicModeService.general
-            ? const Color(0xFF26214A)
-            : AppColors.amber.withValues(alpha: 0.20),
+        indicatorColor: _t.nav ?? AppColors.amber.withValues(alpha: 0.20),
         indicatorShape: const StadiumBorder(),
         height: 68,
         elevation: 0,

@@ -156,3 +156,85 @@ class WavesPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant WavesPainter old) => old.color != color;
 }
+
+
+/// Casete (estilo Amplificador): dos carretes y la ventana de la cinta.
+class CassettePainter extends CustomPainter {
+  final Color color;
+  const CassettePainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final fill = Paint()..color = color.withValues(alpha: 0.25);
+    final body = RRect.fromRectAndRadius(
+        Rect.fromLTWH(1, 1, s.width - 2, s.height - 2),
+        const Radius.circular(10));
+    canvas.drawRRect(body, line);
+    final win = RRect.fromRectAndRadius(
+        Rect.fromLTWH(s.width * 0.18, s.height * 0.28, s.width * 0.64,
+            s.height * 0.40),
+        Radius.circular(s.height * 0.2));
+    canvas.drawRRect(win, fill);
+    canvas.drawRRect(win, line);
+    final r = s.height * 0.13;
+    for (final cx in [s.width * 0.33, s.width * 0.67]) {
+      final c = Offset(cx, s.height * 0.48);
+      canvas.drawCircle(c, r, line);
+      for (var k = 0; k < 6; k++) {
+        final a = k * math.pi / 3;
+        canvas.drawLine(c + Offset(math.cos(a), math.sin(a)) * r * 0.35,
+            c + Offset(math.cos(a), math.sin(a)) * r * 0.85, line);
+      }
+    }
+    // Trapecio inferior del casete.
+    final path = Path()
+      ..moveTo(s.width * 0.22, s.height - 1)
+      ..lineTo(s.width * 0.28, s.height * 0.80)
+      ..lineTo(s.width * 0.72, s.height * 0.80)
+      ..lineTo(s.width * 0.78, s.height - 1);
+    canvas.drawPath(path, line);
+  }
+
+  @override
+  bool shouldRepaint(covariant CassettePainter old) => old.color != color;
+}
+
+/// Brazo del tocadiscos (estilo Amplificador), sobre el disco que gira.
+class TonearmPainter extends CustomPainter {
+  final Color color;
+  const TonearmPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width;
+    final pivot = Offset(w * 0.97, w * 0.05);
+    final elbow = Offset(w * 0.90, w * 0.52);
+    final tip = Offset(w * 0.74, w * 0.70);
+    final arm = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = w * 0.022;
+    canvas.drawLine(pivot, elbow, arm);
+    canvas.drawLine(elbow, tip, arm);
+    final solid = Paint()..color = color;
+    canvas.drawCircle(pivot, w * 0.05, solid);
+    canvas.drawCircle(pivot, w * 0.022, Paint()..color = const Color(0xFF15120F));
+    canvas.save();
+    canvas.translate(tip.dx, tip.dy);
+    canvas.rotate(0.85);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: w * 0.05, height: w * 0.09),
+            Radius.circular(w * 0.01)),
+        solid);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant TonearmPainter old) => old.color != color;
+}
