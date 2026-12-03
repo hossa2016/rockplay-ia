@@ -18,7 +18,7 @@ class ConcertDateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Clásico y Amplificador: fecha con borde perforado, como un boleto.
-    final ticket = !AppStyleService.minimal;
+    final ticket = !AppLook.minimal;
     return CustomPaint(
       foregroundPainter: ticket ? _TicketEdge(AppColors.bg) : null,
       child: Container(
@@ -473,6 +473,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
         ),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           FilledButton(

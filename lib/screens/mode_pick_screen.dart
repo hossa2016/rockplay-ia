@@ -236,9 +236,9 @@ class MusicModeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             // Fondo del estilo elegido (Amplificador, Minimal o Clásico).
-            color: AppStyleService.amp
+            color: AppLook.amp
                 ? const Color(0xFF15120F)
-                : AppStyleService.minimal
+                : AppLook.minimal
                     ? const Color(0xFF0B0B0C)
                     : (rock ? const Color(0xFF0A0A0D) : const Color(0xFF0B0B12)),
             borderRadius: BorderRadius.circular(AppLook.r(14)),
@@ -466,6 +466,7 @@ class MusicModeScreen extends StatelessWidget {
         ),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -489,6 +490,7 @@ class MusicModeScreen extends StatelessWidget {
             'La app se recarga con los nuevos colores y géneros y vuelve a Inicio. La música que suena no se detiene.'),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           FilledButton(

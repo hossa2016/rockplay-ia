@@ -52,6 +52,7 @@ class _StatsScreenState extends State<StatsScreen> {
             'Se borra el registro de lo que has escuchado (Tus números). Tus favoritos y listas no se tocan.'),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           TextButton(

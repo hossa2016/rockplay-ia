@@ -62,11 +62,35 @@ class _PlayerScreenState extends State<PlayerScreen>
   double _swipe = 0;
   /// Último bloque de 10 s al arrastrar la barra (para el «clic» háptico).
   int _dragTick = -1;
+  /// Título largo abierto en varios renglones.
+  bool _titleOpen = false;
+  /// Arrastre hacia abajo acumulado al tope de una lista (letra, radio).
+  double _overPull = 0;
+
+  /// En zonas con scroll: arrastrar hacia abajo estando ya arriba del todo
+  /// también cierra el reproductor.
+  Widget _pullToClose(Widget child) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+          _overPull -= n.overscroll;
+          if (_overPull > 80) {
+            _overPull = 0;
+            Navigator.of(context).maybePop();
+          }
+        } else if (n is ScrollEndNotification) {
+          _overPull = 0;
+        }
+        return false;
+      },
+      child: child,
+    );
+  }
   /// «Ver video»: muestra el reproductor de YouTube (visible, ≥ 200 dp)
   /// en lugar de la portada.
   static bool _showVideo = false;
   // Amplificador arranca en el tocadiscos; los demás, en la portada.
-  bool _disc = AppStyleService.amp;
+  bool _disc = AppLook.amp;
   bool _lyrics = false;
   TrackInfo? _info;
   String _infoKey = '';
@@ -190,6 +214,7 @@ class _PlayerScreenState extends State<PlayerScreen>
             'No volverá a salir «${s.artist}» en búsquedas ni mixes. Lo desbloqueas en Ajustes → Filtros.'),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           TextButton(
@@ -372,6 +397,17 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   Widget build(BuildContext context) {
+    // «Atrás» con la letra abierta vuelve a la portada (no cierra todo).
+    return PopScope(
+      canPop: !_lyrics,
+      onPopInvokedWithResult: (did, _) {
+        if (!did && _lyrics) setState(() => _lyrics = false);
+      },
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -478,27 +514,29 @@ class _PlayerScreenState extends State<PlayerScreen>
               listenable: Listenable.merge([pb.queue, nowSource]),
               builder: (context, _) {
                 final q = pb.queue.value;
-                // El origen real: «TU MIX», «FAVORITOS», «RADIO EN VIVO»…
+                // El origen real («Tu mix», «Favoritos», «Metallica»…), en
+                // su forma normal; las mayúsculas las pone el estilo.
                 final src = radio
-                    ? 'RADIO EN VIVO'
+                    ? 'Radio en vivo'
                     : nowSource.value ??
                         (q.length > 1
                             ? 'Tu cola · ${q.length} canciones'
                             : 'Una canción');
-                final quiet = !AppLook.uppercaseTitles && AppStyleService.minimal;
+                final upper = AppLook.uppercaseTitles;
+                final quiet = AppLook.minimal;
                 return Column(
                   children: [
                     Text(
-                      quiet ? 'Sonando desde' : 'SONANDO DESDE',
+                      upper ? 'SONANDO DESDE' : 'Sonando desde',
                       style: TextStyle(
                         fontSize: AppType.caption,
-                        letterSpacing: quiet ? 0 : 1.5,
+                        letterSpacing: upper ? 1.5 : 0,
                         fontWeight: quiet ? FontWeight.w500 : FontWeight.w700,
                         color: quiet ? AppColors.textFaint : AppColors.textDim,
                       ),
                     ),
                     Text(
-                      quiet ? _sentence(src) : src,
+                      upper ? src.toUpperCase() : src,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -517,9 +555,6 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
-  static String _sentence(String s) => s.isEmpty
-      ? s
-      : s[0].toUpperCase() + s.substring(1).toLowerCase();
 
   /// Fila de «Vista» del menú: portada, disco o video.
   PopupMenuItem<String> _viewItem(String value, String label, bool on) =>
@@ -867,7 +902,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       return Column(
         children: [
           _topBar(context),
-          Expanded(child: LyricsView(song: song)),
+          Expanded(child: _pullToClose(LyricsView(song: song))),
           _status(),
           _progress(),
           _lyricsControls(),
@@ -892,19 +927,34 @@ class _PlayerScreenState extends State<PlayerScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Un renglón con desvanecido al final.
-                      ShaderMask(
-                        shaderCallback: (r) => const LinearGradient(
-                          colors: [Colors.white, Colors.white, Colors.transparent],
-                          stops: [0, 0.88, 1],
-                        ).createShader(r),
-                        blendMode: BlendMode.dstIn,
-                        child: Text(
-                          AppLook.title(rawTitle),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.fade,
-                          style: AppType.oswald(24, height: 1.2),
-                        ),
+                      // Un renglón con desvanecido; al tocarlo se ve entero.
+                      GestureDetector(
+                        onTap: () => setState(() => _titleOpen = !_titleOpen),
+                        child: _titleOpen
+                            ? Text(
+                                AppLook.title(rawTitle),
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.oswald(24, height: 1.2),
+                              )
+                            : ShaderMask(
+                                shaderCallback: (r) => const LinearGradient(
+                                  colors: [
+                                    Colors.white,
+                                    Colors.white,
+                                    Colors.transparent
+                                  ],
+                                  stops: [0, 0.88, 1],
+                                ).createShader(r),
+                                blendMode: BlendMode.dstIn,
+                                child: Text(
+                                  AppLook.title(rawTitle),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.fade,
+                                  style: AppType.oswald(24, height: 1.2),
+                                ),
+                              ),
                       ),
                       const SizedBox(height: 2),
                       // El artista se puede tocar: abre su página.
@@ -921,7 +971,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: AppStyleService.minimal ? 15 : 16,
+                                fontSize: AppLook.minimal ? 15 : 16,
                                 color: AppColors.textDim,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1006,9 +1056,14 @@ class _PlayerScreenState extends State<PlayerScreen>
             const SizedBox(width: 12),
             IconButton.filled(
               iconSize: 32,
+              // Mismo color que el play principal de cada estilo.
               style: IconButton.styleFrom(
-                  backgroundColor: AppColors.text,
-                  foregroundColor: AppColors.bg,
+                  backgroundColor: AppLook.minimal
+                      ? AppColors.text
+                      : AppColors.redBtn,
+                  foregroundColor: AppLook.minimal
+                      ? AppColors.bg
+                      : Colors.white,
                   minimumSize: const Size(56, 56)),
               tooltip: pb.playing.value ? 'Pausar' : 'Reproducir',
               onPressed: () {
@@ -1032,11 +1087,16 @@ class _PlayerScreenState extends State<PlayerScreen>
               icon: const Icon(Icons.skip_next_rounded),
             ),
             const SizedBox(width: 12),
-            IconButton(
-              tooltip: 'Ocultar letra',
-              color: AppColors.amber,
-              onPressed: () => setState(() => _lyrics = false),
-              icon: const Icon(Icons.lyrics_rounded),
+            Flexible(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    foregroundColor: AppColors.amber),
+                onPressed: () => setState(() => _lyrics = false),
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: const Text('Ocultar letra',
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
           ],
         );
@@ -1050,7 +1110,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       children: [
         _topBar(context),
         Expanded(
-          child: SingleChildScrollView(
+          child: _pullToClose(SingleChildScrollView(
             child: Column(
               children: [
                 const SizedBox(height: 12),
@@ -1059,7 +1119,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 _liveBar(),
               ],
             ),
-          ),
+          )),
         ),
         _radioControls(),
         const SizedBox(height: 12),
@@ -1071,9 +1131,11 @@ class _PlayerScreenState extends State<PlayerScreen>
   Widget _stationPlate(Song song) {
     final st = RadioStation(
         id: song.query, name: song.title, url: '', favicon: song.image);
+    // Con letra grande la placa se achica para que todo quepa.
+    final big = MediaQuery.textScalerOf(context).scale(10) > 12;
     return Container(
-      width: 300,
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+      width: big ? 240 : 300,
+      padding: EdgeInsets.symmetric(vertical: big ? 18 : 28, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
@@ -1216,8 +1278,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     Widget btn(IconData icon, String label, VoidCallback onTap,
         {bool on = false}) {
       final c = on
-          ? (AppStyleService.minimal ? AppColors.text : AppColors.amber)
-          : (AppStyleService.minimal ? AppColors.textFaint : AppColors.textDim);
+          ? (AppLook.minimal ? AppColors.text : AppColors.amber)
+          : (AppLook.minimal ? AppColors.textFaint : AppColors.textDim);
       // Flexible: con letra grande o «Dormir 25 min» la etiqueta se encoge
       // en vez de cortarse («A una li…»).
       return Expanded(
@@ -1234,7 +1296,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 child: ExcludeSemantics(child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: AppStyleService.minimal ? 22 : 24, color: c),
+                    Icon(icon, size: AppLook.minimal ? 22 : 24, color: c),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -1336,7 +1398,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           ),
         );
       }
-      final radius = AppLook.r(AppStyleService.minimal ? 16 : AppRadius.md);
+      final radius = AppLook.r(AppLook.minimal ? 16 : AppRadius.md);
       return _swipeable(
         Center(
           child: AnimatedScale(
@@ -1351,10 +1413,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                 height: w,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
-                  border: AppStyleService.minimal
+                  border: AppLook.minimal
                       ? Border.all(color: AppColors.outline)
                       : null,
-                  boxShadow: AppStyleService.minimal
+                  boxShadow: AppLook.minimal
                       ? null
                       : const [
                           BoxShadow(
@@ -1387,26 +1449,61 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   /// Deslizar la portada (o el disco) a los lados cambia de canción.
+  /// true mientras la portada se anima sola (salir, entrar o volver).
+  bool _swipeAnim = false;
+
+  /// Confirma el deslizamiento: la portada sale por un lado, cambia la
+  /// canción y la nueva entra por el otro (antes rebotaba al centro).
+  Future<void> _commitSwipe(bool toNext) async {
+    final svc = PlaybackService.instance;
+    final w = MediaQuery.sizeOf(context).width;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _swipeAnim = true;
+      _swipe = toNext ? -w : w;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 170));
+    if (!mounted) return;
+    toNext ? svc.next() : svc.previous();
+    setState(() {
+      _swipeAnim = false;
+      _swipe = toNext ? w * 0.6 : -w * 0.6;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    setState(() {
+      _swipeAnim = true;
+      _swipe = 0;
+    });
+  }
+
+  /// Deslizar la portada (o el disco) a los lados cambia de canción.
   Widget _swipeable(Widget child) {
     final svc = PlaybackService.instance;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: (_) => _swipeAnim = false,
       onHorizontalDragUpdate: (d) => setState(() => _swipe += d.delta.dx),
       onHorizontalDragEnd: (d) {
         final v = d.primaryVelocity ?? 0;
         if ((_swipe < -80 || v < -500) && svc.hasNext) {
-          HapticFeedback.selectionClick();
-          svc.next();
+          _commitSwipe(true);
         } else if ((_swipe > 80 || v > 500) && svc.hasPrevious) {
-          HapticFeedback.selectionClick();
-          svc.previous();
+          _commitSwipe(false);
+        } else {
+          setState(() {
+            _swipeAnim = true;
+            _swipe = 0;
+          });
         }
-        setState(() => _swipe = 0);
       },
-      onHorizontalDragCancel: () => setState(() => _swipe = 0),
+      onHorizontalDragCancel: () => setState(() {
+        _swipeAnim = true;
+        _swipe = 0;
+      }),
       child: AnimatedContainer(
-        duration: _swipe == 0
-            ? AppMotion.of(context, AppMotion.base)
+        duration: _swipeAnim
+            ? AppMotion.of(context, const Duration(milliseconds: 170))
             : Duration.zero,
         curve: Curves.easeOutCubic,
         transform: Matrix4.translationValues(_swipe, 0, 0),
@@ -1422,7 +1519,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (!_disc || _showVideo) return _cover(song);
     return LayoutBuilder(builder: (context, box) {
       // Amplificador: debajo va el vúmetro (su «firma»).
-      final vu = AppStyleService.amp ? 64.0 : 0.0;
+      final vu = AppLook.amp ? 64.0 : 0.0;
       final disc = math.max(
           120.0, math.min(box.maxWidth - 64, box.maxHeight - 16 - vu));
       return _swipeable(Column(
@@ -1481,7 +1578,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 ),
               ),
               // Brazo dorado (solo Amplificador); no gira con el disco.
-              if (AppStyleService.amp)
+              if (AppLook.amp)
                 IgnorePointer(
                   child: CustomPaint(
                     size: Size.square(disc),
@@ -1490,7 +1587,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 ),
             ],
           ),
-          if (AppStyleService.amp) ...[
+          if (AppLook.amp) ...[
             const SizedBox(height: 12),
             VuMeter(on: pb.playing.value),
           ],
@@ -1508,11 +1605,13 @@ class _PlayerScreenState extends State<PlayerScreen>
         final song = pb.song.value;
         // Cada aviso con el botón que le corresponde, y ninguno más.
         final skipped = err.startsWith('Omitimos');
+        // El video de la canción que FALLÓ (no la que suena ahora).
+        final failedId = pb.errorVideo.value;
         final blocked = err.contains('no se puede reproducir aquí') &&
+            failedId != null &&
             song != null &&
-            song.videoId.isNotEmpty &&
             !song.isRadio;
-        final quiet = AppStyleService.minimal;
+        final quiet = AppLook.minimal;
         final fg = quiet ? AppColors.text : AppColors.amber;
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
@@ -1555,7 +1654,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                       TextButton(
                         onPressed: () => launchUrl(
                             Uri.parse(
-                                'https://www.youtube.com/watch?v=${song.videoId}'),
+                                'https://www.youtube.com/watch?v=$failedId'),
                             mode: LaunchMode.externalApplication),
                         child: const Text('Abrir en YouTube'),
                       ),
@@ -1649,11 +1748,13 @@ class _PlayerScreenState extends State<PlayerScreen>
               ),
               TextButton(
                   onPressed: _showSkipped, child: const Text('Ver cuáles')),
-              if (song != null && song.videoId.isNotEmpty && !song.isRadio)
+              if (song != null &&
+                  (pb.errorVideo.value ?? song.videoId).isNotEmpty &&
+                  !song.isRadio)
                 TextButton(
                   onPressed: () => launchUrl(
                       Uri.parse(
-                          'https://www.youtube.com/watch?v=${song.videoId}'),
+                          'https://www.youtube.com/watch?v=${pb.errorVideo.value ?? song.videoId}'),
                       mode: LaunchMode.externalApplication),
                   child: const Text('Abrir en YouTube'),
                 ),
@@ -1677,7 +1778,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         final shown = Duration(milliseconds: value.round());
         final remaining =
             Duration(milliseconds: total > 0 ? total - value.round() : 0);
-        final minimal = AppStyleService.minimal;
+        final minimal = AppLook.minimal;
         final dragging = _drag != null;
         // Firma de cada estilo en la barra: púa (Clásico), punto solo al
         // tocar y pista fina (Minimal), punto normal (Amplificador).
@@ -1786,7 +1887,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           final svc = PlaybackService.instance;
           final loading = pb.loading.value;
           final playing = pb.playing.value;
-          final minimal = AppStyleService.minimal;
+          final minimal = AppLook.minimal;
           final side = minimal ? AppColors.textFaint : AppColors.textDim;
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1877,7 +1978,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Widget _playButton(PlaybackService svc, bool loading, bool playing) {
-    final minimal = AppStyleService.minimal;
+    final minimal = AppLook.minimal;
     // El color de la carátula va solo aquí, oscurecido para que el ícono
     // blanco se lea (≥3:1).
     final hsl = HSLColor.fromColor(_accent);
@@ -1960,9 +2061,6 @@ class _PlayerScreenState extends State<PlayerScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-      ),
       builder: (sheetContext) {
         return DraggableScrollableSheet(
           expand: false,

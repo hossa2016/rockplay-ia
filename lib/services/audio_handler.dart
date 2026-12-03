@@ -32,6 +32,8 @@ class PlaybackSubjects {
   final BehaviorSubject<String?> error = BehaviorSubject<String?>.seeded(null);
   /// Estado normal (no es un error): «Cargando…», «Buscando otra versión…».
   final BehaviorSubject<String?> status = BehaviorSubject<String?>.seeded(null);
+  /// Video de la canción que falló (para «Abrir en YouTube» la correcta).
+  final BehaviorSubject<String?> errorVideo = BehaviorSubject<String?>.seeded(null);
   final BehaviorSubject<Duration> position =
       BehaviorSubject<Duration>.seeded(Duration.zero);
   final BehaviorSubject<Duration?> duration =
@@ -453,6 +455,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         if (ok == null) return; // reemplazada por otra carga
         if (ok) {
           _resolving = false;
+          _s.status.add(null);
           _audioFails = 0;
           if (_notice.isNotEmpty) {
             _emitError(_notice);
@@ -481,8 +484,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _audioFails++;
         _tick?.cancel();
         _s.error.add(null);
-    _s.status.add(null);
+        _s.status.add(null);
         _resolving = false;
+        _s.status.add(null);
         _useEmbed = true;
         try {
           await _player.stop();
@@ -494,13 +498,22 @@ class RockPlayAudioHandler extends BaseAudioHandler
       resumeAt = null;
       // El detalle técnico queda en el registro, nunca en pantalla.
       SkipLog.add('«${song.title}»: ${failure ?? '?'}');
-      _emitError('Esta canción no se puede reproducir aquí. Pasé a la siguiente.');
-      if (i + 1 < _songs.length && fails < _maxConsecutiveFailures) {
+      final goOn = i + 1 < _songs.length && fails < _maxConsecutiveFailures;
+      // El texto dice la verdad: solo «Pasé a la siguiente» si la hay.
+      _emitError(
+          goOn
+              ? 'Esta canción no se puede reproducir aquí. Pasé a la siguiente.'
+              : 'Esta canción no se puede reproducir aquí.',
+          video: song.videoId);
+      if (goOn) {
         i++;
         continue;
       }
       // Sin más canciones o demasiados fallos seguidos: detenerse.
       _resolving = false;
+      _s.status.add(null);
+      _tick?.cancel();
+      _s.status.add(null);
       try {
         await _player.stop();
       } catch (_) {}
@@ -569,7 +582,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         final alt = song.withVideoId(id);
         _replaceSong(idx, alt);
         _s.error.add(null);
-    _s.status.add(null);
+        _s.status.add(null);
         EmbedBridge.instance.load(id);
         return;
       }
@@ -580,6 +593,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       // Varias seguidas sin sonar: no seguir saltando en silencio.
       _chainSkips = 0;
       _resolving = false;
+      _s.status.add(null);
       _wantPlay = false;
       _broadcast();
       unawaited(StopLog.record(
@@ -621,6 +635,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       unawaited(EqService.instance.applyAndroid());
       if (gen != _gen) return;
       _resolving = false;
+      _s.status.add(null);
       await _icySub?.cancel();
       RadioNow.reset();
       _icySub = _player.icyMetadataStream.listen((m) {
@@ -646,6 +661,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     } catch (_) {
       if (gen != _gen) return;
       _resolving = false;
+      _s.status.add(null);
       _emitError('No se pudo conectar con la emisora.');
       _broadcast();
     }
@@ -726,11 +742,17 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _s.status.add(null);
         if (id == null) {
           _resolving = false;
+          _s.status.add(null);
           _embedFails++;
-          _emitError('Esta canción no se puede reproducir aquí. Pasé a la siguiente.',
-              seconds: 8);
+          final goOn = _embedFails < 3 && index + 1 < _songs.length;
+          _emitError(
+              goOn
+                  ? 'Esta canción no se puede reproducir aquí. Pasé a la siguiente.'
+                  : 'Esta canción no se puede reproducir aquí.',
+              seconds: 8,
+              video: song.videoId);
           _broadcast();
-          if (_embedFails < 3 && index + 1 < _songs.length) {
+          if (goOn) {
             Future<void>.delayed(const Duration(milliseconds: 600), () {
               if (gen == _gen) _startAt(index + 1);
             });
@@ -744,6 +766,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     } catch (e) {
       if (gen != _gen) return;
       _resolving = false;
+      _s.status.add(null);
       SkipLog.add('Buscando «${song.title}» en YouTube: $e');
       _emitError('Se cortó la conexión. Toca ▶ para reintentar.');
       _broadcast();
@@ -758,12 +781,14 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _embedOk.add(song.videoId);
       } else {
         _resolving = false;
+        _s.status.add(null);
         _broadcast();
         _onEmbedError('no incrustable');
         return;
       }
     }
     _resolving = false;
+    _s.status.add(null);
     final rs = _resumeAt;
     _resumeAt = null;
     EmbedBridge.instance.load(song.videoId,
@@ -1008,7 +1033,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
     }();
   }
 
-  void _emitError(String msg, {int seconds = 40}) {
+  void _emitError(String msg, {int seconds = 40, String? video}) {
+    _s.errorVideo.add(video == null || video.isEmpty ? null : video);
     _s.error.add(msg);
     Future<void>.delayed(Duration(seconds: seconds), () {
       if (_s.error.valueOrNull == msg) _s.error.add(null);
@@ -1240,6 +1266,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _wantPlay = false;
     _gen++;
     _resolving = false;
+    _s.status.add(null);
     if (_useEmbed) unawaited(EmbedBridge.instance.pause());
     await _player.stop();
     _radio = false;

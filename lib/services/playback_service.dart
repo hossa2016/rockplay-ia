@@ -83,6 +83,7 @@ class PlaybackService {
   Stream<String?> get error => _s.error.stream;
   /// Estado normal de carga («Cargando…»); no es un error.
   Stream<String?> get status => _s.status.stream;
+  Stream<String?> get errorVideo => _s.errorVideo.stream;
   Stream<Duration> get position => _s.position.stream;
   Stream<Duration?> get duration => _s.duration.stream;
   Stream<List<Song>> get queue => _s.queue.stream;

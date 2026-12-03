@@ -97,7 +97,7 @@ class SongQueueMemory {
 void playStation(BuildContext context, RadioStation s) {
   SongQueueMemory.saveIfSongs();
   RadioService.instance.setLast(s);
-  playSongs(context, [s.toSong()], 0, source: 'RADIO EN VIVO');
+  playSongs(context, [s.toSong()], 0, source: 'Radio en vivo');
 }
 
 class RadioScreen extends StatefulWidget {
@@ -188,8 +188,6 @@ class _RadioScreenState extends State<RadioScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
       builder: (_) => const _AddSheet(),
     );
     if (r != null) {
