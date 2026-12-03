@@ -33,6 +33,7 @@ import 'eq_screen.dart';
 import 'radio_screen.dart';
 import '../widgets/playback_ui.dart';
 import '../widgets/player_route.dart';
+import '../widgets/swipe_change.dart';
 import '../services/radio_service.dart';
 import '../services/dj_voice.dart';
 import '../services/radio_now.dart';
@@ -1113,7 +1114,8 @@ class _PlayerScreenState extends State<PlayerScreen>
             child: Column(
               children: [
                 const SizedBox(height: 12),
-                _stationPlate(song),
+                // Deslizar la placa cambia a otra emisora guardada.
+                _swipeable(_stationPlate(song)),
                 _errorBanner(),
                 _liveBar(),
               ],
@@ -1196,13 +1198,15 @@ class _PlayerScreenState extends State<PlayerScreen>
                         size: 26,
                         color: on ? AppColors.amber : AppColors.textDim),
                     const SizedBox(height: 4),
-                    Text(label,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: AppType.caption,
-                            color: on ? AppColors.amber : AppColors.textDim)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: TextStyle(
+                              fontSize: AppType.caption,
+                              color: on ? AppColors.amber : AppColors.textDim)),
+                    ),
                   ]),
                 ),
               ),
@@ -1455,15 +1459,35 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// canción y la nueva entra por el otro (antes rebotaba al centro).
   Future<void> _commitSwipe(bool toNext) async {
     final svc = PlaybackService.instance;
+    final radio = pb.song.value?.isRadio ?? false;
+    // Sin a dónde ir: vuelve al centro y dice por qué (antes no pasaba nada).
+    if (!radio && (toNext ? !svc.hasNext : !svc.hasPrevious)) {
+      await swipeStep(context, toNext ? 1 : -1);
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _swipeAnim = true;
+        _swipe = 0;
+      });
+      return;
+    }
     final w = MediaQuery.sizeOf(context).width;
-    HapticFeedback.selectionClick();
     setState(() {
       _swipeAnim = true;
       _swipe = toNext ? -w : w;
     });
     await Future<void>.delayed(const Duration(milliseconds: 170));
     if (!mounted) return;
-    toNext ? svc.next() : svc.previous();
+    // Canción siguiente/anterior, o emisora guardada siguiente/anterior.
+    final ok = await swipeStep(context, toNext ? 1 : -1);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _swipeAnim = true;
+        _swipe = 0;
+      });
+      return;
+    }
     setState(() {
       _swipeAnim = false;
       _swipe = toNext ? w * 0.6 : -w * 0.6;
@@ -1478,16 +1502,15 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   /// Deslizar la portada (o el disco) a los lados cambia de canción.
   Widget _swipeable(Widget child) {
-    final svc = PlaybackService.instance;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragStart: (_) => _swipeAnim = false,
       onHorizontalDragUpdate: (d) => setState(() => _swipe += d.delta.dx),
       onHorizontalDragEnd: (d) {
         final v = d.primaryVelocity ?? 0;
-        if ((_swipe < -80 || v < -500) && svc.hasNext) {
+        if (_swipe < -70 || v < -400) {
           _commitSwipe(true);
-        } else if ((_swipe > 80 || v > 500) && svc.hasPrevious) {
+        } else if (_swipe > 70 || v > 400) {
           _commitSwipe(false);
         } else {
           setState(() {

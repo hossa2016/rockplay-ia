@@ -6,6 +6,7 @@ import '../services/playback_service.dart';
 import '../services/cover_color.dart';
 import '../theme/app_theme.dart';
 import 'cover_art.dart';
+import 'swipe_change.dart';
 import 'player_route.dart';
 import 'playback_ui.dart';
 import '../services/music_mode.dart';
@@ -36,6 +37,9 @@ class MiniPlayer extends StatelessWidget {
     );
   }
 }
+
+/// Arrastre vertical acumulado (abrir el reproductor deslizando hacia arriba).
+double _miniUp = 0;
 
 class _MiniBody extends StatelessWidget {
   final Song song;
@@ -81,16 +85,19 @@ class _MiniBody extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
-        child: GestureDetector(
+        // A los lados: sigue al dedo y cambia de canción (o de emisora).
+        child: SwipeToChange(
+          threshold: 60,
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            final svc = PlaybackService.instance;
-            if (v < -300 && svc.hasNext) svc.next();
-            if (v > 300 && svc.hasPrevious) svc.previous();
-          },
+          // Hacia arriba: abre el reproductor (también despacio).
+          onVerticalDragUpdate: (d) => _miniUp += d.delta.dy,
+          onVerticalDragStart: (_) => _miniUp = 0,
           onVerticalDragEnd: (d) {
-            if ((d.primaryVelocity ?? 0) < -300) openPlayer(context);
+            if ((d.primaryVelocity ?? 0) < -250 || _miniUp < -40) {
+              openPlayer(context);
+            }
+            _miniUp = 0;
           },
           child: InkWell(
           onTap: () {
@@ -278,6 +285,7 @@ class _MiniBody extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
         ),
       ),

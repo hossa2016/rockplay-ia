@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/state_views.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/music_card.dart';
+import '../widgets/mini_player.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import 'song_list_screen.dart';
@@ -62,10 +63,18 @@ class _ArtistScreenState extends State<ArtistScreen> {
       final al = await _svc.albums(a.id);
       if (mounted) setState(() => _albums = al);
     } catch (_) {}
-    try {
-      final t = await _svc.topTracks(a.id, a.name);
-      if (mounted) setState(() => _top = t);
-    } catch (_) {}
+    // Populares: si Deezer no responde a la primera (pasa cuando se arma
+    // un mix al mismo tiempo), se reintenta dos veces.
+    for (var k = 0; k < 3 && _top.isEmpty; k++) {
+      try {
+        final t = await _svc.topTracks(a.id, a.name);
+        if (mounted && t.isNotEmpty) setState(() => _top = t);
+      } catch (_) {}
+      if (_top.isEmpty) {
+        await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
+      }
+      if (!mounted) return;
+    }
   }
 
   Future<void> _playTop() async {
@@ -110,6 +119,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
   Widget build(BuildContext context) {
     final a = _artist;
     return Scaffold(
+      // Lo que suena sigue a la mano (antes esta página no lo mostraba).
+      bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: SafeArea(
         child: _loading
             ? const SkeletonList()
