@@ -69,7 +69,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
     try {
       final l = await _svc.topTracks(a.id, a.name);
       if (!mounted || l.isEmpty) return;
-      playSongs(context, l..shuffle(), 0);
+      playSongs(context, l..shuffle(), 0, source: a.name.toUpperCase());
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

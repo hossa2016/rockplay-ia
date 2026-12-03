@@ -301,14 +301,14 @@ class _DjScreenState extends State<DjScreen> {
   void _play(int index) {
     final r = _radio;
     if (r == null) return;
-    playSongs(context, r.tracks, index);
+    playSongs(context, r.tracks, index, source: 'MIX DE ARTISTA');
   }
 
   void _shuffle() {
     final r = _radio;
     if (r == null) return;
     final list = List<Song>.of(r.tracks)..shuffle();
-    playSongs(context, list, 0);
+    playSongs(context, list, 0, source: 'MIX DE ARTISTA');
   }
 
   Widget _intro() {

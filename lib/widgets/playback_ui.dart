@@ -20,6 +20,8 @@ class PlaybackUi {
   final ValueNotifier<bool> playing = ValueNotifier<bool>(false);
   final ValueNotifier<bool> loading = ValueNotifier<bool>(false);
   final ValueNotifier<String?> error = ValueNotifier<String?>(null);
+  /// «Cargando…» y similares: se muestran en gris, no como error.
+  final ValueNotifier<String?> status = ValueNotifier<String?>(null);
   final ValueNotifier<Duration> position = ValueNotifier<Duration>(Duration.zero);
   final ValueNotifier<Duration?> duration = ValueNotifier<Duration?>(null);
   final ValueNotifier<List<Song>> queue = ValueNotifier<List<Song>>(const <Song>[]);
@@ -48,6 +50,7 @@ class PlaybackUi {
     p.playing.listen((v) => playing.value = v, onError: (Object _) {});
     p.loading.listen((v) => loading.value = v, onError: (Object _) {});
     p.error.listen((v) => error.value = v, onError: (Object _) {});
+    p.status.listen((v) => status.value = v, onError: (Object _) {});
     p.position.listen((v) => position.value = v, onError: (Object _) {});
     p.duration.listen((v) => duration.value = v, onError: (Object _) {});
     p.queue.listen((v) => queue.value = v, onError: (Object _) {});

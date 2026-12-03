@@ -1464,7 +1464,7 @@ class _HomeTabState extends State<_HomeTab> {
             order: i,
             child: _RecentCard(
               song: s,
-              onTap: () => playSongs(context, _recent, i),
+              onTap: () => playSongs(context, _recent, i, source: 'SEGUIR ESCUCHANDO'),
             ),
           );
         },
