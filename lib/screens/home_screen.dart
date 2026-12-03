@@ -20,6 +20,7 @@ import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/music_card.dart';
 import '../widgets/playback_ui.dart';
 import '../widgets/player_route.dart';
 import '../widgets/rock_decor.dart';
@@ -46,7 +47,6 @@ import '../widgets/nav_signals.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
-import 'month_card_screen.dart';
 
 /// Contenedor principal: pestañas + mini-reproductor sobre la navegación.
 class HomeScreen extends StatefulWidget {
@@ -57,7 +57,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  int _tab = 0;
+  /// Pestaña abierta: se conserva al cambiar de estilo (la app se rearma).
+  static int lastTab = 0;
+  int _tab = lastTab;
   bool _ringOpen = false;
 
   /// Si hay una alarma sonando, abre su pantalla (al abrir o volver a la app).
@@ -149,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _go(int i) {
     HapticFeedback.selectionClick();
     ScaffoldMessenger.of(context).clearSnackBars();
-    setState(() => _tab = i);
+    setState(() => _tab = lastTab = i);
   }
 
   @override
@@ -228,6 +230,9 @@ class _HomeTab extends StatefulWidget {
 class _HomeTabState extends State<_HomeTab> {
   List<Song> _recent = [];
   bool _loading = true;
+  int _favCount = 0;
+  /// Mixes diarios ya armados (la cuadrícula usa el primero).
+  List<MixDef> _dailyCache = const [];
 
   @override
   void initState() {
@@ -255,36 +260,22 @@ class _HomeTabState extends State<_HomeTab> {
 
   Future<void> _load() async {
     List<Song> h = [];
+    var fav = 0;
     try {
       h = await LibraryService.instance.history();
+      fav = (await LibraryService.instance.favorites()).length;
     } catch (_) {}
     if (!mounted) return;
     setState(() {
       _recent = h.take(12).toList();
+      _favCount = fav;
       _loading = false;
     });
   }
 
   // Portada nítida: la carátula de Deezer (500 px) en lugar de la miniatura
   // de YouTube ampliada; mientras llega, la miniatura.
-  String? _coverFor;
-  String _coverHd = '';
 
-  String _sharpCover(Song s) {
-    final key = '${s.artist}|${s.title}';
-    if (_coverFor != key) {
-      _coverFor = key;
-      _coverHd = '';
-      // La misma fuente que el reproductor (TrackInfoService), para que
-      // Inicio y el reproductor muestren la misma carátula.
-      TrackInfoService.instance.fetch(s.artist, s.title).then((i) {
-        final u = i?.artwork ?? '';
-        if (!mounted || _coverFor != key || u.isEmpty) return;
-        setState(() => _coverHd = u);
-      }).catchError((_) {});
-    }
-    return _coverHd.isNotEmpty ? _coverHd : s.image;
-  }
 
   String _greeting() {
     final base = switch (dayPart()) {
@@ -297,21 +288,6 @@ class _HomeTabState extends State<_HomeTab> {
     return n.isEmpty ? base : '$base, $n';
   }
 
-  /// Frase grande de portada según la hora (estilo revista).
-  String _coverLine() {
-    final weekend = DateTime.now().weekday >= DateTime.saturday;
-    final g = MusicModeService.general;
-    return switch (dayPart()) {
-      DayPart.manana => g
-          ? (weekend ? 'Mañana\nsin afán' : 'Empieza con\nlo tuyo')
-          : (weekend ? 'MAÑANA DE\nCARRETERA' : 'ARRANCA\nCON RIFFS'),
-      DayPart.tarde => g
-          ? (weekend ? 'Tarde\npara salir' : 'Tu tarde\nsuena así')
-          : (weekend ? 'TARDE DE\nCARRETERA' : 'TARDE\nDE GUITARRAS'),
-      DayPart.noche => g ? 'Tu noche\nsuena así' : 'NOCHE\nDE RIFFS',
-      DayPart.madrugada => g ? 'Madrugada\nen calma' : 'MADRUGADA\nEN CALMA',
-    };
-  }
 
   /// Mixes de ánimo ordenados para esta hora: tranquilo de noche, con
   /// energía de mañana, de carretera el fin de semana.
@@ -336,23 +312,18 @@ class _HomeTabState extends State<_HomeTab> {
     return l;
   }
 
-  String _hourTitle() {
-    return switch (dayPart()) {
-      DayPart.madrugada => 'Para esta madrugada',
-      DayPart.manana => 'Para esta mañana',
-      DayPart.tarde => 'Para esta tarde',
-      DayPart.noche => 'Para esta noche',
-    };
-  }
 
   Future<List<MixDef>>? _dailyFuture;
 
   /// 3 o 4 mixes diarios que se renuevan solos cada mañana (5 a. m.).
-  MonthSummary? _monthData;
 
   Future<List<MixDef>> _loadDaily() async {
-    // Días 1–10: «Tu mes» como tarjeta dentro de los mixes diarios.
-    _monthData = DateTime.now().day <= 10 ? await MonthSummary.previous() : null;
+    final l = await _buildDaily();
+    if (mounted) setState(() => _dailyCache = l);
+    return l;
+  }
+
+  Future<List<MixDef>> _buildDaily() async {
     var arts = <String>[];
     try {
       arts = await MixService.personalArtists();
@@ -427,32 +398,10 @@ class _HomeTabState extends State<_HomeTab> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            // Primera tarjeta: el mix de la hora (antes una fila aparte).
-            itemCount: l.length + 1 + (_monthData != null ? 1 : 0),
+            itemCount: l.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
-              if (i == 1 && _monthData != null) {
-                final m = _monthData!;
-                return _MixCard(
-                  def: MixDef(byMode('Tu ${m.month} en rock', 'Tu ${m.month}'),
-                      '${m.plays} escuchas', Icons.insights_rounded,
-                      AppPalettes.cards[3], const []),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => MonthCardScreen(summary: m))),
-                );
-              }
-              if (i > 1 && _monthData != null) i--;
-              if (i == 0) {
-                final h = _hourMixes().first;
-                final m = MixDef(h.title, _hourTitle(), h.icon, h.colors, h.artists);
-                return _MixCard(
-                  def: m,
-                  onTap: () => _openMix(h.title, h.subtitle, h.colors,
-                      MixService.buildMix(MixService.pool(h),
-                          pick: 70, perArtist: 4, keepOrder: true)),
-                );
-              }
-              final m = l[i - 1];
+              final m = l[i];
               return _MixCard(
                 def: m,
                 photos: true,
@@ -521,7 +470,7 @@ class _HomeTabState extends State<_HomeTab> {
           child: Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               side: BorderSide(color: AppColors.outline),
             ),
             clipBehavior: Clip.antiAlias,
@@ -588,25 +537,22 @@ class _HomeTabState extends State<_HomeTab> {
 
   /// Cabecera que se encoge al hacer scroll: frase grande + última portada.
   Widget _sliverHeader(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    const minH = 64.0, maxH = 190.0;
-    final cover = _recent.isEmpty ? '' : _sharpCover(_recent.first);
+    // Cabecera fija y baja: más música a la vista (se quitaron la frase
+    // grande y la carátula girada).
     return SliverAppBar(
       pinned: true,
       automaticallyImplyLeading: false,
       backgroundColor: AppColors.bg,
       surfaceTintColor: Colors.transparent,
-      toolbarHeight: minH,
-      collapsedHeight: minH,
-      expandedHeight: maxH,
+      toolbarHeight: 64,
       titleSpacing: 16,
       title: Row(children: [
-        const PickLogo(size: 34),
+        const PickLogo(size: 28),
         const SizedBox(width: 10),
         ValueListenableBuilder<String>(
             valueListenable: PulsoPrefs.brand,
             builder: (context, b, _) => Text(byMode('ROCKPLAY', b),
-                style: AppType.oswald(AppType.title))),
+                style: AppType.oswald(20))),
       ]),
       actions: [
         IconButton(
@@ -617,75 +563,28 @@ class _HomeTabState extends State<_HomeTab> {
         ),
         const SizedBox(width: 4),
       ],
-      flexibleSpace: LayoutBuilder(builder: (context, box) {
-        final t = ((box.maxHeight - minH - top) / (maxH - minH))
-            .clamp(0.0, 1.0);
-        return Stack(fit: StackFit.expand, children: [
-          if (cover.isNotEmpty)
-            Positioned(
-              right: 20,
-              bottom: 16,
-              child: Opacity(
-                opacity: t,
-                child: Transform.rotate(
-                  // Pulso: sin girar.
-                  angle: MusicModeService.general ? 0 : 0.06,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    child: DecoratedBox(
-                      key: ValueKey(cover),
-                      // Pulso: esquinas de 20 y brillo violeta.
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(
-                            MusicModeService.general ? 20 : AppRadius.md),
-                        boxShadow: MusicModeService.general
-                            ? [
-                                BoxShadow(
-                                    color: const Color(0xFF6A4CF0)
-                                        .withValues(alpha: 0.45),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 8)),
-                              ]
-                            : null,
-                      ),
-                      child: CoverArt(
-                          url: cover,
-                          size: 92,
-                          radius: MusicModeService.general ? 20 : AppRadius.md,
-                          shadow: !MusicModeService.general,
-                          seed: _recent.first.artist),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          Positioned(
-            left: 20,
-            right: cover.isEmpty ? 20 : 128,
-            bottom: 16,
-            child: Opacity(
-              opacity: t,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ValueListenableBuilder<String>(
-                      valueListenable: PulsoPrefs.userName,
-                      builder: (context, _, __) => Text(
-                          _greeting().toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.overline)),
-                  const SizedBox(height: 4),
-                  Text(_coverLine(),
-                      maxLines: 2,
-                      style: AppType.oswald(AppType.display, height: 1.0)),
-                ],
-              ),
+    );
+  }
+
+  /// Saludo corto bajo la cabecera.
+  Widget _greetingLine() {
+    return ValueListenableBuilder<String>(
+      valueListenable: PulsoPrefs.userName,
+      builder: (context, _, __) => SizedBox(
+        height: 36,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              AppLook.uppercaseTitles ? _greeting().toUpperCase() : _greeting(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.overline,
             ),
           ),
-        ]);
-      }),
+        ),
+      ),
     );
   }
 
@@ -709,16 +608,15 @@ class _HomeTabState extends State<_HomeTab> {
           slivers: [
             _sliverHeader(context),
             SliverPadding(
-              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              padding: const EdgeInsets.only(top: 0, bottom: 24),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _stopNotice(),
                   _backupNotice(),
-                  _personalMix(),
-                  const SizedBox(height: 12),
-                  _nudgeCard(),
-                  _dailyRow(),
+                  _greetingLine(),
                   _quickAccess(),
+                  _personalMix(),
+                  _dailyRow(),
                   const SizedBox(height: 4),
                   SectionTitle(
                     'Seguir escuchando',
@@ -731,6 +629,8 @@ class _HomeTabState extends State<_HomeTab> {
                   _recentSection(),
                   const SizedBox(height: 24),
                   ConcertsCard(onListen: _listenBand),
+                  const SizedBox(height: 12),
+                  _nudgeCard(),
                   const SectionTitle('Descubrir'),
                   _discoverChips(),
                   const SizedBox(height: 14),
@@ -750,7 +650,6 @@ class _HomeTabState extends State<_HomeTab> {
     final labels = [
       byMode('Bandas nuevas', 'Artistas nuevos'),
       'Lanzamientos',
-      'Mixes',
       'Hecho en Colombia',
     ];
     return Dense(child: SizedBox(
@@ -865,20 +764,8 @@ class _HomeTabState extends State<_HomeTab> {
         return _emergingRow();
       case 1:
         return _releasesRow();
-      case 3:
-        return _localScene();
       default:
-        // En Pulso, tus géneros favoritos van primero.
-        final gs = List<MixDef>.of(MixService.genre);
-        if (MusicModeService.general) {
-          final fav = PulsoPrefs.favGenres.value;
-          int rank(MixDef d) {
-            final i = fav.indexOf(d.title);
-            return i < 0 ? 99 : i;
-          }
-          gs.sort((a, b) => rank(a).compareTo(rank(b)));
-        }
-        return _mixRow(gs);
+        return _localScene();
     }
   }
 
@@ -910,7 +797,7 @@ class _HomeTabState extends State<_HomeTab> {
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border: Border.all(color: AppColors.outline),
             ),
             child: Row(children: [
@@ -958,7 +845,7 @@ class _HomeTabState extends State<_HomeTab> {
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
               color: AppColors.amberTint,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border:
                   Border.all(color: AppColors.amberLine),
             ),
@@ -1018,15 +905,83 @@ class _HomeTabState extends State<_HomeTab> {
     return FutureBuilder<RadioStation?>(
       future: _lastRadio,
       builder: (context, snap) {
+        if (_loading) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: _QuickSkeleton(),
+          );
+        }
         final st = snap.data;
-        if (st == null) return const SizedBox.shrink();
+        final daily = _dailyCache;
+        final hour = _hourMixes().first;
+        final tiles = <Widget>[
+          _QuickGridTile(
+            label: AppLook.uppercaseTitles ? 'Tu mix' : 'Tu mix',
+            art: _TileArt.mix,
+            onTap: _playMix,
+          ),
+          _QuickGridTile(
+            label: _favCount == 0 ? 'Aún sin favoritas' : 'Favoritos',
+            art: _TileArt.favorites,
+            onTap: () {
+              if (_favCount == 0) {
+                widget.onNavigate(1);
+              } else {
+                widget.onNavigate(2);
+                libraryWantTab.value = 0;
+              }
+            },
+          ),
+          if (daily.isNotEmpty)
+            _QuickGridTile(
+              label: daily.first.title,
+              colors: daily.first.colors,
+              onTap: () => _openMix(daily.first.title, daily.first.subtitle,
+                  daily.first.colors,
+                  MixService.buildMix(daily.first.artists,
+                      pick: 40, perArtist: 6)),
+            ),
+          _QuickGridTile(
+            label: hour.title,
+            colors: hour.colors,
+            onTap: () => _openMix(hour.title, hour.subtitle, hour.colors,
+                MixService.buildMix(MixService.pool(hour),
+                    pick: 70, perArtist: 4, keepOrder: true)),
+          ),
+          if (_recent.isNotEmpty)
+            _QuickGridTile(
+              label: _recent.first.title,
+              song: _recent.first,
+              onTap: () => playSongs(context, _recent, 0,
+                  source: 'SEGUIR ESCUCHANDO'),
+            ),
+          if (st != null)
+            _QuickGridTile(
+              label: st.shortName,
+              station: st,
+              onTap: () => playStation(context, st),
+            )
+          else if (_recent.length > 1)
+            _QuickGridTile(
+              label: _recent[1].title,
+              song: _recent[1],
+              onTap: () => playSongs(context, _recent, 1,
+                  source: 'SEGUIR ESCUCHANDO'),
+            ),
+        ];
+        // Sin historial: 2 × 2.
+        final shown = tiles.length >= 6 ? tiles.take(6).toList() : tiles.take(4).toList();
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: _QuickTile(
-            icon: Icons.sensors_rounded,
-            label: 'Seguir con ${st.shortName}',
-            subtitle: 'Radio en vivo',
-            onTap: () => playStation(context, st),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 175 / (56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4)),
+            children: shown,
           ),
         );
       },
@@ -1108,7 +1063,9 @@ class _HomeTabState extends State<_HomeTab> {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
               final r = list[i];
-              return GestureDetector(
+              // InkWell: el lector de pantalla lo anuncia como botón.
+              return InkWell(
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SongListScreen(
@@ -1261,7 +1218,8 @@ class _HomeTabState extends State<_HomeTab> {
             separatorBuilder: (_, __) => const SizedBox(width: 14),
             itemBuilder: (context, i) {
               final a = list[i];
-              return GestureDetector(
+              return InkWell(
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         builder: (_) => ArtistScreen(name: a.name))),
@@ -1315,18 +1273,20 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   Widget _personalMix() {
+    final r = AppLook.r(AppRadius.xl);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _playMix,
           child: Container(
+            constraints: const BoxConstraints(minHeight: 120),
             decoration: BoxDecoration(
               gradient: AppColors.heroGradient,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
+              borderRadius: BorderRadius.circular(r),
               border: Border.all(
                   color: AppStyleService.minimal
                       ? AppColors.outline
@@ -1334,18 +1294,24 @@ class _HomeTabState extends State<_HomeTab> {
             ),
             child: Stack(
               children: [
-                // Decoración según el estilo: casete, nada (Minimal) u ondas.
+                // Decoración según el estilo: tolex y casete (Amplificador),
+                // nada (Minimal) u ondas (Clásico).
+                if (AppLook.tolex)
+                  const Positioned.fill(child: TolexTexture()),
                 if (AppStyleService.amp)
                   Positioned(
-                    right: 16,
-                    top: 18,
-                    child: Opacity(
-                      opacity: 0.55,
-                      child: SizedBox(
-                        width: 120,
-                        height: 76,
-                        child: CustomPaint(
-                            painter: CassettePainter(AppColors.amber)),
+                    right: 92,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Opacity(
+                        opacity: 0.45,
+                        child: SizedBox(
+                          width: 76,
+                          height: 48,
+                          child: CustomPaint(
+                              painter: CassettePainter(AppColors.amber)),
+                        ),
                       ),
                     ),
                   )
@@ -1354,41 +1320,58 @@ class _HomeTabState extends State<_HomeTab> {
                     right: 0,
                     bottom: 0,
                     child: Opacity(
-                      opacity: 0.5,
+                      opacity: 0.35,
                       child: SizedBox(
-                        width: 260,
-                        height: 90,
+                        width: 200,
+                        height: 60,
                         child: CustomPaint(
                             painter: WavesPainter(AppColors.borderAccent)),
                       ),
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+                  child: Row(
                     children: [
-                      Text('TU MIX', style: AppType.overlineOnAccent),
-                      const SizedBox(height: 6),
-                      Text(byMode('SUENA COMO\nTÚ ERES', 'Lo que más\nte suena'),
-                          style: AppType.oswald(AppType.display)),
-                      const SizedBox(height: 8),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 230),
-                        child: const Text(
-                            'Armado con tus favoritos y lo último que escuchaste.',
-                            style: TextStyle(
-                                fontSize: AppType.label,
-                                height: 1.35,
-                                color: Color(0xE6FFFFFF))),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(AppLook.uppercaseTitles ? 'TU MIX' : 'Tu mix',
+                                style: AppType.overlineOnAccent),
+                            const SizedBox(height: 4),
+                            Text(
+                                AppLook.title(byMode(
+                                    'Suena como tú eres', 'Lo que más te suena')),
+                                maxLines: 2,
+                                style: AppType.oswald(24, height: 1.1)),
+                            const SizedBox(height: 4),
+                            const Text('Tus favoritos y lo último que oíste',
+                                style: TextStyle(
+                                    fontSize: AppType.label,
+                                    color: Color(0xE6FFFFFF))),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      // Botón con la regla común (blanco sobre tarjeta de color).
-                      AppButton.primary(
-                        label: 'Reproducir',
-                        icon: Icons.play_arrow_rounded,
-                        onColor: true,
-                        onPressed: _playMix,
+                      const SizedBox(width: 12),
+                      Semantics(
+                        button: true,
+                        label: 'Reproducir tu mix',
+                        child: Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _playMix,
+                            child: const SizedBox(
+                              width: 56,
+                              height: 56,
+                              child: Icon(Icons.play_arrow_rounded,
+                                  size: 32, color: Color(0xFF111118)),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1433,7 +1416,7 @@ class _HomeTabState extends State<_HomeTab> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(color: AppColors.outline),
           ),
           child: Row(
@@ -1464,7 +1447,7 @@ class _HomeTabState extends State<_HomeTab> {
             order: i,
             child: _RecentCard(
               song: s,
-              onTap: () => playSongs(context, _recent, i),
+              onTap: () => playSongs(context, _recent, i, source: 'SEGUIR ESCUCHANDO'),
             ),
           );
         },
@@ -1490,7 +1473,7 @@ class _QuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surfaceHigh,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1548,7 +1531,7 @@ class _RecentCard extends StatelessWidget {
       width: 140,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1594,7 +1577,7 @@ class _MixCard extends StatelessWidget {
     return SizedBox(
       width: 150,
       child: Material(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         color: Colors.transparent,
         child: Ink(
@@ -1604,7 +1587,7 @@ class _MixCard extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: def.colors,
             ),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(color: AppColors.borderSubtle),
           ),
           child: InkWell(
@@ -1613,7 +1596,7 @@ class _MixCard extends StatelessWidget {
               children: [
                 if (photos)
                   Positioned.fill(child: _ArtistCollage(def.artists, def.colors))
-                else ...[
+                else if (AppLook.cardPattern) ...[
                 Positioned.fill(
                   child: CustomPaint(
                       painter: MusicModeService.general
@@ -1641,11 +1624,13 @@ class _MixCard extends StatelessWidget {
                     children: [
                       const Spacer(),
                       Text(
-                        MusicModeService.general ? def.title : def.title.toUpperCase(),
+                        AppLook.title(def.title),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontSize: AppType.titleSm, height: 1.05, letterSpacing: 0.6),
+                            fontSize: AppType.titleSm,
+                            height: 1.05,
+                            letterSpacing: AppLook.classic && MusicModeService.rock ? 0.6 : null),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -1776,5 +1761,140 @@ class _ArtistCollageState extends State<_ArtistCollage> {
         ),
       ),
     ]);
+  }
+}
+
+
+/// Qué dibuja la miniatura de un acceso rápido.
+enum _TileArt { none, mix, favorites }
+
+/// Acceso rápido de Inicio (2 × 3): miniatura de 56 dp + título.
+class _QuickGridTile extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final _TileArt art;
+  final List<Color>? colors;
+  final Song? song;
+  final RadioStation? station;
+
+  const _QuickGridTile({
+    required this.label,
+    required this.onTap,
+    this.art = _TileArt.none,
+    this.colors,
+    this.song,
+    this.station,
+  });
+
+  Widget _thumb() {
+    if (song != null) return SongCover(song!, size: 56, radius: 0);
+    if (station != null) {
+      return StationLogo(station: station!, size: 56, radius: 0);
+    }
+    switch (art) {
+      case _TileArt.mix:
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          child: const Center(child: PickLogo(size: 26)),
+        );
+      case _TileArt.favorites:
+        return Container(
+          width: 56,
+          height: 56,
+          color: AppColors.redDeep,
+          child: const Icon(Icons.favorite_rounded, color: Colors.white),
+        );
+      case _TileArt.none:
+        final c = colors ?? AppPalettes.wine;
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: c)),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = AppLook.r(AppRadius.sm);
+    return Pressable(
+      child: Material(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(r),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Row(children: [
+            _thumb(),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: AppType.label,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2)),
+            ),
+            // Barras pequeñas si esto es lo que suena.
+            if (song != null)
+              ValueListenableBuilder<Song?>(
+                valueListenable: PlaybackUi.instance.song,
+                builder: (context, cur, _) => cur != null &&
+                        cur.title == song!.title &&
+                        cur.artist == song!.artist
+                    ? ValueListenableBuilder<bool>(
+                        valueListenable: PlaybackUi.instance.playing,
+                        builder: (context, p, _) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: PlayingBars(playing: p, size: 16),
+                        ),
+                      )
+                    : const SizedBox(width: 6),
+              )
+            else
+              const SizedBox(width: 6),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Esqueleto de la cuadrícula de accesos mientras carga.
+class _QuickSkeleton extends StatelessWidget {
+  const _QuickSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 175 / 56,
+      children: [
+        for (var i = 0; i < 6; i++)
+          Shimmer(
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

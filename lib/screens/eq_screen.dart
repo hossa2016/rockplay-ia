@@ -74,7 +74,7 @@ class _EqScreenState extends State<EqScreen> {
           child: Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               side: BorderSide(color: on ? rockRed : AppColors.outline),
             ),
             clipBehavior: Clip.antiAlias,
@@ -161,7 +161,7 @@ class _EqScreenState extends State<EqScreen> {
           Row(
             children: [
               Icon(eq.embedStatus == 'activo' ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                  size: 16, color: eq.embedStatus == 'activo' ? const Color(0xFF7FB38A) : AppColors.textFaint),
+                  size: 16, color: eq.embedStatus == 'activo' ? AppColors.amber : AppColors.textFaint),
               const SizedBox(width: 8),
               Expanded(child: Text(_statusText, style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint))),
             ],
@@ -190,7 +190,7 @@ class _EqScreenState extends State<EqScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         gradient: LinearGradient(colors: [rockRed.withOpacity(0.24), AppColors.amber.withOpacity(0.08)]),
         border: Border.all(color: rockRed.withOpacity(0.4)),
       ),
@@ -278,7 +278,7 @@ class _EqScreenState extends State<EqScreen> {
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         border: Border.all(color: AppColors.outline),
       ),
       child: SizedBox(

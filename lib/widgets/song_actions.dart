@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../screens/artist_screen.dart';
+
 import '../models/song.dart';
 import '../services/playback_service.dart';
 import '../theme/app_theme.dart';
@@ -52,9 +54,19 @@ void showSongActions(BuildContext context, Song song) {
                 done('Añadida a la cola');
               },
             ),
+            if (!song.isRadio)
+              ListTile(
+                leading: const Icon(Icons.person_outline_rounded),
+                title: const Text('Ver artista'),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ArtistScreen(name: song.artist)));
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.playlist_add_rounded),
-              title: const Text('Guardar en una lista'),
+              title: const Text('Añadir a lista'),
               onTap: () {
                 Navigator.of(sheet).pop();
                 showAddToPlaylist(context, song);

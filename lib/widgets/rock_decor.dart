@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 
@@ -86,7 +87,9 @@ class _PickPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 0.025
-          ..color = const Color.fromRGBO(255, 226, 170, 0.6));
+          ..color = AppStyleService.minimal
+              ? const Color.fromRGBO(255, 255, 255, 0.35)
+              : const Color.fromRGBO(255, 226, 170, 0.6));
     final bolt = Path()
       ..moveTo(w * 0.56, h * 0.20)
       ..lineTo(w * 0.34, h * 0.52)
@@ -237,4 +240,91 @@ class TonearmPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant TonearmPainter old) => old.color != color;
+}
+
+/// Textura de tolex (el forro de los amplificadores), muy sutil. Solo en el
+/// estilo Amplificador y solo en una o dos zonas.
+class TolexTexture extends StatelessWidget {
+  const TolexTexture({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const CustomPaint(painter: _TolexPainter(), size: Size.infinite);
+}
+
+class _TolexPainter extends CustomPainter {
+  const _TolexPainter();
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..color = const Color.fromRGBO(255, 255, 255, 0.025)
+      ..strokeWidth = 1;
+    for (var x = -s.height; x < s.width; x += 5) {
+      canvas.drawLine(Offset(x, s.height), Offset(x + s.height, 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// Vúmetro de aguja (firma del estilo Amplificador). No finge leer el
+/// audio: la aguja sube al sonar y baja al pausar.
+class VuMeter extends StatelessWidget {
+  final bool on;
+  const VuMeter({super.key, required this.on});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: on ? 'Sonando' : 'En pausa',
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: on ? 0.72 : 0.06),
+        duration: AppMotion.of(context, const Duration(milliseconds: 900)),
+        curve: Curves.easeOutBack,
+        builder: (context, v, _) => CustomPaint(
+          size: const Size(132, 52),
+          painter: _VuPainter(v, AppColors.amber, AppColors.red),
+        ),
+      ),
+    );
+  }
+}
+
+class _VuPainter extends CustomPainter {
+  final double v;
+  final Color face, needle;
+  const _VuPainter(this.v, this.face, this.needle);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = RRect.fromRectAndRadius(
+        Offset.zero & s, const Radius.circular(6));
+    canvas.drawRRect(r, Paint()..color = face.withValues(alpha: 0.92));
+    final pivot = Offset(s.width / 2, s.height + 10);
+    final arc = Paint()
+      ..color = const Color(0xFF1A140C)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final rad = s.height * 0.95;
+    canvas.drawArc(Rect.fromCircle(center: pivot, radius: rad), -2.4, 1.68,
+        false, arc);
+    // Zona roja al final de la escala.
+    canvas.drawArc(Rect.fromCircle(center: pivot, radius: rad), -1.05, 0.33,
+        false, arc..color = needle..strokeWidth = 3);
+    for (var i = 0; i <= 8; i++) {
+      final a = -2.4 + 1.68 * i / 8;
+      final o = pivot + Offset(math.cos(a), math.sin(a)) * rad;
+      final o2 = pivot + Offset(math.cos(a), math.sin(a)) * (rad - 6);
+      canvas.drawLine(o, o2, Paint()..color = const Color(0xFF1A140C)..strokeWidth = 1.2);
+    }
+    final a = -2.4 + 1.68 * v.clamp(0.0, 1.0);
+    canvas.drawLine(pivot, pivot + Offset(math.cos(a), math.sin(a)) * (rad + 2),
+        Paint()..color = needle..strokeWidth = 2..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant _VuPainter old) =>
+      old.v != v || old.face != face || old.needle != needle;
 }

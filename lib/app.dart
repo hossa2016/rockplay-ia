@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
@@ -43,7 +44,7 @@ class RockPlayApp extends StatelessWidget {
         ],
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           minScaleFactor: 1.0,
-          maxScaleFactor: 1.3,
+          maxScaleFactor: 1.6,
           child: EmbedOverlay(child: child ?? const SizedBox.shrink()),
         ),
         home: const _IntroGate(),
@@ -65,7 +66,7 @@ class _IntroGateState extends State<_IntroGate>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1100));
-  bool _done = _shown;
+  bool _done = _shown || IntroDay.seenToday;
   // La animación de entrada solo al abrir la app, no al cambiar de modo.
   static bool _shown = false;
 
@@ -77,6 +78,7 @@ class _IntroGateState extends State<_IntroGate>
       _c.value = 1;
       return;
     }
+    IntroDay.mark();
     _c.forward().whenComplete(() {
       if (mounted) setState(() => _done = true);
     });
@@ -147,5 +149,31 @@ class _IntroGateState extends State<_IntroGate>
           },
         ),
     ]);
+  }
+}
+
+
+/// La animación de entrada se ve la primera vez de cada día, no en cada
+/// arranque.
+class IntroDay {
+  static bool seenToday = false;
+  static const _key = 'intro_day_v1';
+  static String get _today {
+    final d = DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  static Future<void> load() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      seenToday = sp.getString(_key) == _today;
+    } catch (_) {}
+  }
+
+  static Future<void> mark() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(_key, _today);
+    } catch (_) {}
   }
 }

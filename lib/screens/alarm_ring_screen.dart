@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../widgets/player_route.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:just_audio/just_audio.dart';
@@ -58,6 +60,7 @@ Future<bool> playAlarmSource(Alarm a) async {
   } catch (_) {}
   if (songs.isEmpty) return false;
   if (a.ramp) await PlaybackService.instance.rampUp(const Duration(seconds: 30));
+  nowSource.value = 'DESPERTADOR';
   await PlaybackService.instance.playQueue(songs, 0);
   return true;
 }
@@ -209,7 +212,11 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
             gradient: RadialGradient(
               center: Alignment(0, -0.4),
               radius: 1.1,
-              colors: [Color(0xFF5A0F0D), Color(0xFF1A0C0B), AppColors.bg],
+              colors: [
+                AppColors.redDeep,
+                Color.lerp(AppColors.redDeep, AppColors.bg, 0.7)!,
+                AppColors.bg,
+              ],
               stops: [0, 0.5, 0.85],
             ),
           ),
@@ -292,7 +299,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                         backgroundColor: AppColors.surfaceHigh,
                         side: BorderSide(color: AppColors.outline),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg)),
+                            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
                         textStyle: const TextStyle(
                             fontSize: AppType.body, fontWeight: FontWeight.w800),
                       ),
@@ -310,7 +317,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                         backgroundColor: AppColors.redBtn,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg)),
+                            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
                         textStyle: const TextStyle(
                             fontSize: AppType.body, fontWeight: FontWeight.w800),
                       ),

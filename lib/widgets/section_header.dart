@@ -22,7 +22,7 @@ class PageHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(MusicModeService.general ? title : title.toUpperCase(),
+                Text(AppLook.title(title),
                     style: Theme.of(context).textTheme.displaySmall),
                 if (subtitle != null) ...[
                   const SizedBox(height: 4),
@@ -63,16 +63,21 @@ class SectionTitle extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          if (MusicModeService.rock) Container(
+          // Barra junto al título: degradado en Clásico, lisa en
+          // Amplificador y ninguna en Minimal.
+          if (MusicModeService.rock && AppLook.sectionBar) Container(
             width: 4,
             height: 22,
             margin: const EdgeInsets.only(right: 10),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.red, AppColors.amber],
-              ),
+              color: AppLook.sectionGradient ? null : AppColors.amber,
+              gradient: AppLook.sectionGradient
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [AppColors.red, AppColors.amber],
+                    )
+                  : null,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -80,7 +85,7 @@ class SectionTitle extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(MusicModeService.general ? text : text.toUpperCase(),
+              child: Text(AppLook.title(text),
                   maxLines: 1, style: Theme.of(context).textTheme.titleLarge),
             ),
           ),
@@ -153,5 +158,5 @@ class AppTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(MusicModeService.general ? text : text.toUpperCase());
+      Text(AppLook.title(text));
 }

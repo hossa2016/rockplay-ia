@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../services/app_style.dart';
@@ -373,15 +374,80 @@ class AppRadius {
 
 class AppShadow {
   AppShadow._();
-  static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x73000000), blurRadius: 18, offset: Offset(0, 6)),
-  ];
-  static List<BoxShadow> get glow => [
-        BoxShadow(
-            color: AppColors.red.withValues(alpha: 0.45),
-            blurRadius: 28,
-            offset: const Offset(0, 10)),
-      ];
+  /// Sombra de tarjeta según el estilo (Minimal: ninguna).
+  static List<BoxShadow> get card => AppStyleService.minimal
+      ? const <BoxShadow>[]
+      : const [
+          BoxShadow(
+              color: Color(0x73000000), blurRadius: 18, offset: Offset(0, 6)),
+        ];
+  /// Brillo de color: solo en Clásico.
+  static List<BoxShadow> get glow => AppLook.glow
+      ? [
+          BoxShadow(
+              color: AppColors.red.withValues(alpha: 0.45),
+              blurRadius: 28,
+              offset: const Offset(0, 10)),
+        ]
+      : const <BoxShadow>[];
+}
+
+/// Lo que cambia entre estilos además de los colores. Cada pantalla pregunta
+/// aquí en vez de preguntar por el estilo.
+class AppLook {
+  AppLook._();
+  static bool get _min => AppStyleService.minimal;
+  static bool get _amp => AppStyleService.amp;
+  static bool get classic => !_min && !_amp;
+
+  /// Fondo difuminado con la carátula (reproductor).
+  static bool get blurBackdrop => !_min;
+  /// Color de la carátula en fondos y en el mini reproductor.
+  static bool get coverTint => !_min;
+  /// Brillos y sombras de color.
+  static bool get glow => classic;
+  /// Barra de color junto a los títulos de sección.
+  static bool get sectionBar => !_min;
+  /// Barra en degradado (si no, color liso).
+  static bool get sectionGradient => classic;
+  /// Patrón de púas e ícono de marca de agua en las tarjetas.
+  static bool get cardPattern => classic;
+  /// Títulos en mayúsculas (solo rock y no Minimal).
+  static bool get uppercaseTitles => !MusicModeService.general && !_min;
+  /// Textura de tolex (Amplificador).
+  static bool get tolex => _amp;
+
+  /// Esquinas: Minimal más rectas; Amplificador «de gabinete».
+  static double r(double base) {
+    if (_min) return math.max(4, base * 0.5);
+    if (_amp) return math.max(4, base * 0.42);
+    return base;
+  }
+
+  /// Sombra de tarjeta (Minimal sin sombra).
+  static List<BoxShadow> get shadow => _min
+      ? const <BoxShadow>[]
+      : const [
+          BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.35),
+              blurRadius: 16,
+              offset: Offset(0, 6)),
+        ];
+
+  /// Color de respaldo del fondo del reproductor (sin carátula).
+  static Color get backdrop {
+    if (_min) return AppColors.bg;
+    return Color.lerp(AppColors.redDeep, AppColors.bg, 0.25)!;
+  }
+
+  /// Fondo de relleno (logos, esqueletos, carátulas vacías) en el tono del
+  /// estilo, no azulado.
+  static Color get fill => AppColors.surfaceHigh;
+  static Color get shimmer =>
+      Color.lerp(AppColors.surfaceHigh, AppColors.text, 0.08)!;
+
+  /// Escribe un título con la regla de mayúsculas del estilo.
+  static String title(String s) => uppercaseTitles ? s.toUpperCase() : s;
 }
 
 class AppMotion {
@@ -465,9 +531,23 @@ class AppTheme {
         indicatorShape: const StadiumBorder(),
         height: 68,
         elevation: 0,
-        labelTextStyle: const WidgetStatePropertyAll<TextStyle>(
-          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
+        // El ícono elegido en blanco y los demás en gris: sin esto Flutter
+        // pinta el elegido en negro y casi no se ve.
+        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+              size: 24,
+              color: s.contains(WidgetState.selected)
+                  ? AppColors.text
+                  : AppColors.textDim,
+            )),
+        labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+              fontSize: 12,
+              fontWeight: s.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: s.contains(WidgetState.selected)
+                  ? AppColors.text
+                  : AppColors.textDim,
+            )),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -497,6 +577,10 @@ class AppTheme {
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
+      ),
+      // Botones de texto en el rojo claro (≥4,5:1 sobre las superficies).
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.redText),
       ),
       // Chip elegido: ámbar con texto oscuro (11:1). Blanco sobre ámbar
       // daba 1,8:1 y no se leía.
@@ -552,7 +636,7 @@ class AppTheme {
 class Dense extends StatelessWidget {
   final Widget child;
   final double max;
-  const Dense({super.key, required this.child, this.max = 1.1});
+  const Dense({super.key, required this.child, this.max = 1.2});
 
   @override
   Widget build(BuildContext context) =>
