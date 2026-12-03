@@ -162,9 +162,9 @@ class _LyricsViewState extends State<LyricsView> {
                 visualDensity: VisualDensity.compact,
                 tapTargetSize: MaterialTapTargetSize.padded),
             segments: const [
-              ButtonSegment(value: 0, label: Text('Original')),
-              ButtonSegment(value: 1, label: Text('Español')),
-              ButtonSegment(value: 2, label: Text('Ambas')),
+              ButtonSegment(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Original', maxLines: 1, softWrap: false))),
+              ButtonSegment(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Español', maxLines: 1, softWrap: false))),
+              ButtonSegment(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Ambas', maxLines: 1, softWrap: false))),
             ],
             selected: {_view},
             onSelectionChanged: _translating ? null : (v) => _setView(v.first),
