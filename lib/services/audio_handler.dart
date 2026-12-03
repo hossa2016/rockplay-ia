@@ -56,6 +56,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   final PlaybackSubjects _s;
   final AudioPlayer _player = AudioPlayer(
+    // Las llamadas se manejan en _init (pausa, espera y reconexión).
+    handleInterruptions: false,
     audioPipeline: AudioPipeline(androidAudioEffects: [EqService.instance.androidEq]),
   );
   final MusicApiService _api = MusicApiService();
@@ -95,6 +97,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
   bool _wantPlay = false;
   /// Llamada u otra app con audio: no pelear por el sonido.
   bool _interrupted = false;
+  /// Cuándo empezó la interrupción (para no esperar para siempre).
+  DateTime? _interruptedAt;
+  /// La interrupción parece una llamada: se sondea si ya terminó.
+  bool _callWait = false;
+  bool _probing = false;
   Duration _wdLastPos = Duration.zero;
   int _wdStuck = 0;
   Timer? _watchdog;
@@ -244,25 +251,32 @@ class RockPlayAudioHandler extends BaseAudioHandler
       // Llamadas y otras apps: el video de YouTube no pausa solo; se hace
       // aquí y se reanuda al terminar la interrupción.
       session.interruptionEventStream.listen((e) {
-        if (!_useEmbed || _radio) return;
         if (e.begin) {
-          if (e.type != AudioInterruptionType.duck && _wantPlay) {
-            _interrupted = true;
+          // «unknown» = otra app tomó el sonido para siempre (o el propio
+          // video). No es una llamada: no se pausa ni se espera.
+          if (e.type == AudioInterruptionType.duck) return;
+          if (e.type == AudioInterruptionType.unknown) {
+            // En radio sí es otra app (Spotify, un video): pausar normal.
+            if (_radio && _wantPlay) unawaited(pause());
+            return;
+          }
+          if (!_wantPlay) return;
+          _markCall();
+          if (_radio) {
+            unawaited(_player.pause());
+          } else if (_useEmbed) {
             unawaited(EmbedBridge.instance.pause());
           }
         } else if (_interrupted) {
-          _interrupted = false;
-          if (_wantPlay && e.type != AudioInterruptionType.unknown) {
-            unawaited(EmbedBridge.instance.play());
-          }
+          // Terminó la llamada: Android a veces avisa y a veces no; si no
+          // avisa, el vigilante lo descubre (ver _checkStall).
+          unawaited(_resumeAfterCall());
         }
       });
       // Audífonos desconectados: pausar (no seguir por el parlante).
       session.becomingNoisyEventStream.listen((_) {
-        if (_useEmbed && !_radio) unawaited(pause());
+        if (_wantPlay) unawaited(pause());
       });
-      // just_audio (handleInterruptions: true) ya pausa/reanuda con las
-      // interrupciones de audio_session (llamadas, otras apps, auriculares).
     } catch (_) {}
 
     _player.playbackEventStream.listen(
@@ -988,8 +1002,71 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// Cada 4 s: si debería sonar y el video está quieto (YouTube no arrancó
   /// la siguiente con la pantalla apagada, se quedó cargando o el WebView
   /// se pausó), lo reanima: play → recargar en el mismo punto → siguiente.
+  /// Pausa por llamada: se conserva la notificación (para que HyperOS no
+  /// congele la app) y se reanuda al colgar.
+  void _markCall() {
+    _interrupted = true;
+    _callWait = true;
+    _interruptedAt = DateTime.now();
+    _wdStuck = 0;
+    _broadcast();
+  }
+
+  /// Pide el sonido a Android. Durante una llamada lo niega: así se sabe si
+  /// la llamada sigue.
+  Future<bool> _askFocus() async {
+    try {
+      final session = await AudioSession.instance;
+      return await session.setActive(true);
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> _resumeAfterCall() async {
+    if (_probing) return;
+    _probing = true;
+    try {
+      if (!await _askFocus()) return; // la llamada sigue
+      _interrupted = false;
+      _callWait = false;
+      _interruptedAt = null;
+      _wdStuck = 0;
+      if (!_wantPlay || _index < 0 || _index >= _songs.length) {
+        _broadcast();
+        return;
+      }
+      if (_radio) {
+        // En vivo: reconectar en vez de tocar el búfer viejo.
+        if (!_resolving) unawaited(_startRadio(_index));
+      } else if (_useEmbed) {
+        unawaited(EmbedBridge.instance.play());
+      } else {
+        unawaited(_player.play());
+      }
+      _broadcast();
+    } finally {
+      _probing = false;
+    }
+  }
+
   void _checkStall() {
-    if (!_wantPlay || _interrupted || !_useEmbed || _radio || _resolving) {
+    if (_interrupted) {
+      final since = _interruptedAt;
+      if (since != null &&
+          DateTime.now().difference(since) > const Duration(minutes: 45)) {
+        // Llamada muy larga: no seguir esperando; queda en pausa.
+        _interrupted = false;
+        _callWait = false;
+        _interruptedAt = null;
+        _wantPlay = false;
+        _broadcast();
+      } else if (_callWait && _wantPlay) {
+        unawaited(_resumeAfterCall());
+      }
+      return;
+    }
+    if (!_wantPlay || !_useEmbed || _radio || _resolving) {
       _wdStuck = 0;
       return;
     }
@@ -1005,7 +1082,18 @@ class RockPlayAudioHandler extends BaseAudioHandler
     final eb = EmbedBridge.instance;
     final vid = _songs[_index].videoId;
     if (_wdStuck == 2) {
-      unawaited(eb.play()); // ~8 s quieta
+      // ~8 s quieta. Si Android no da el sonido, hay una llamada: esperar
+      // en vez de recargar y saltar canciones.
+      unawaited(() async {
+        if (!await _askFocus()) {
+          if (_wantPlay && !_interrupted) {
+            _markCall();
+            unawaited(eb.pause());
+          }
+          return;
+        }
+        if (!_interrupted) unawaited(eb.play());
+      }());
     } else if (_wdStuck == 4 && vid.isNotEmpty) {
       // ~16 s: recargar el video donde iba.
       eb.load(vid, start: pos.inMilliseconds / 1000.0);
@@ -1030,7 +1118,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
     // carga), la app sigue «sonando»: así el servicio en primer plano no se
     // cae y HyperOS no congela la app entre canciones.
     final keep = playing ||
-        (_useEmbed && !_radio && _wantPlay && !_interrupted);
+        (_useEmbed && !_radio && _wantPlay) ||
+        // En llamada: la notificación sigue para poder reanudar al colgar.
+        (_interrupted && _wantPlay);
     final ps = _useEmbed && !_radio
         ? ProcessingState.ready
         : _player.processingState;
@@ -1083,6 +1173,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<void> play() async {
     _wantPlay = true;
     _interrupted = false;
+    _callWait = false;
+    _interruptedAt = null;
     _wdStuck = 0;
     if (_radio) {
       // En vivo: reconecta en vez de reanudar lo que quedó en el búfer.
@@ -1114,6 +1206,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> pause() async {
     _wantPlay = false;
+    _interrupted = false;
+    _callWait = false;
     if (_radio) return _player.pause();
     if (_useEmbed) return EmbedBridge.instance.pause();
     await _player.pause();
