@@ -60,14 +60,17 @@ class _SearchHubState extends State<SearchHub> {
               color: on ? AppColors.redBtn : Colors.transparent,
               borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
             ),
-            child: Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: AppType.bodySm,
-                    // No solo color: el elegido también va en negrita.
-                    fontWeight: on ? FontWeight.w800 : FontWeight.w500,
-                    color: on ? Colors.white : AppColors.textDim)),
+            // Con letra grande, «Mix de artista» se achica en vez de cortarse.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1,
+                  style: TextStyle(
+                      fontSize: AppType.bodySm,
+                      // No solo color: el elegido también va en negrita.
+                      fontWeight: on ? FontWeight.w800 : FontWeight.w500,
+                      color: on ? Colors.white : AppColors.textDim)),
+            ),
           ),
         ),
       ),
@@ -92,7 +95,7 @@ class _SearchHubState extends State<SearchHub> {
               ),
               child: Dense(child: Row(children: [
                 _seg('Canciones', 0),
-                _seg('Mezclar', 1),
+                _seg('Mix de artista', 1),
                 _seg('Radio', 2),
               ])),
             ),
