@@ -11,6 +11,7 @@ import 'playback_ui.dart';
 import '../services/music_mode.dart';
 import '../services/radio_now.dart';
 import '../services/app_style.dart';
+import '../screens/artist_screen.dart';
 
 /// Etiqueta Hero de la carátula: vuela del mini player al reproductor.
 const String kNowPlayingHero = 'now-playing-cover';
@@ -137,12 +138,12 @@ class _MiniBody extends StatelessWidget {
                               final now = song.isRadio ? rn : null;
                               // «Cargando…» va en gris: no es un error.
                               final hasSt = !hasErr && st != null && st.isNotEmpty;
-                              return Text(
+                              final line = Text(
                                 hasErr
                                     ? err
                                     : hasSt
                                         ? st
-                                        : (now != null ? 'Ahora: ${now.$1} — ${now.$2}' : (song.isRadio ? 'Radio en vivo' : song.artist)),
+                                        : (now != null ? 'Ahora: ${now.$1} — ${now.$2}' : (song.isRadio ? 'Radio en vivo' : '${song.artist} ›')),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -150,6 +151,31 @@ class _MiniBody extends StatelessWidget {
                                   color: hasErr
                                       ? AppColors.amber
                                       : AppColors.textDim,
+                                ),
+                              );
+                              // El artista se puede tocar: abre su página
+                              // (el resto del mini reproductor abre el
+                              // reproductor completo).
+                              if (hasErr || hasSt || song.isRadio || now != null) {
+                                return line;
+                              }
+                              return Semantics(
+                                button: true,
+                                label: 'Ver artista ${song.artist}',
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                            builder: (_) => ArtistScreen(
+                                                name: song.artist)));
+                                  },
+                                  child: Padding(
+                                    // Zona de toque más alta que el texto.
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    child: line,
+                                  ),
                                 ),
                               );
                             })),
