@@ -1799,15 +1799,19 @@ class _QuickGridTile extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
+              // Letra contenida (máx. 1,15×) para no partir palabras.
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: AppType.label,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2)),
+                child: Dense(
+                  max: 1.15,
+                  child: Text(label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: AppType.label,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2)),
+                ),
               ),
             ),
             // Barras pequeñas si esto es lo que suena.

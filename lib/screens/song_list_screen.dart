@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/mini_player.dart';
+
 import '../models/song.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_card.dart';
@@ -181,6 +183,7 @@ class _SongListScreenState extends State<SongListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
+      bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: ListView.builder(
         padding: const EdgeInsets.only(bottom: 24),
         itemCount: _songs.length + 2,
