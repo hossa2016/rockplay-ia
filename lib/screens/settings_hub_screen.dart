@@ -229,8 +229,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     return '${(b / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
   }
 
-;
-
   Future<void> _pickStyle() async {
     final cur = AppStyleService.style.value;
     final picked = await showModalBottomSheet<AppStyle>(
