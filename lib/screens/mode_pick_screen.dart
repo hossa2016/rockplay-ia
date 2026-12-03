@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/rock_decor.dart';
@@ -109,7 +110,7 @@ class ModeOption extends StatelessWidget {
       child: Material(
         color: const Color(0xFF15151F),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           side: BorderSide(
               color: selected ? ring : const Color(0xFF2E2E40),
               width: selected ? 2 : 1),
@@ -234,8 +235,13 @@ class MusicModeScreen extends StatelessWidget {
           height: 150,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: rock ? const Color(0xFF0A0A0D) : const Color(0xFF0B0B12),
-            borderRadius: BorderRadius.circular(14),
+            // Fondo del estilo elegido (Amplificador, Minimal o Clásico).
+            color: AppStyleService.amp
+                ? const Color(0xFF15120F)
+                : AppStyleService.minimal
+                    ? const Color(0xFF0B0B0C)
+                    : (rock ? const Color(0xFF0A0A0D) : const Color(0xFF0B0B12)),
+            borderRadius: BorderRadius.circular(AppLook.r(14)),
             border: Border.all(
                 color: active
                     ? (rock ? const Color(0xFFFFB02E) : const Color(0xFFB8A8FF))
@@ -376,7 +382,7 @@ class MusicModeScreen extends StatelessWidget {
   Widget _card(List<Widget> rows) => Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           border: Border.all(color: AppColors.outline),
         ),
         child: Column(children: [

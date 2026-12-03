@@ -319,7 +319,7 @@ class _DjScreenState extends State<DjScreen> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,13 +327,8 @@ class _DjScreenState extends State<DjScreen> {
               Icon(Icons.person_search_rounded, color: AppColors.amber, size: 34),
               SizedBox(height: 14),
               Text(
-                byMode('MEZCLA POR ARTISTA', 'Mezcla por artista'),
-                style: TextStyle(
-                  fontFamily: AppType.head,
-                  fontSize: AppType.title,
-                  fontWeight: FontWeight.w700,
-                  fontVariations: [FontVariation('wght', 700)],
-                ),
+                AppLook.title('Mix de artista'),
+                style: AppType.oswald(AppType.title),
               ),
               SizedBox(height: 6),
               Text(
@@ -409,7 +404,7 @@ class _DjScreenState extends State<DjScreen> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           gradient: AppColors.heroGradient,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

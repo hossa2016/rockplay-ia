@@ -237,7 +237,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
       child: Material(
         color: on ? AppColors.redBtn.withValues(alpha: 0.12) : AppColors.surfaceHigh,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
           side: BorderSide(color: on ? AppColors.redBtn : AppColors.outline),
         ),
         clipBehavior: Clip.antiAlias,
@@ -319,7 +319,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                 backgroundColor: AppColors.redBtn,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg)),
+                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
                 textStyle: const TextStyle(
                     fontSize: AppType.body, fontWeight: FontWeight.w800),
               ),
@@ -334,7 +334,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
         children: [
           Center(
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               onTap: _pickTime,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -442,7 +442,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border: Border.all(color: AppColors.outline),
             ),
             child: Column(children: [

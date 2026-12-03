@@ -130,7 +130,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   width: k == _i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: k == _i ? AppColors.red : const Color(0xFF3A3A44),
+                    color: k == _i ? AppColors.red : AppColors.outline,
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                 ),

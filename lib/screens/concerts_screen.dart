@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/concert_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
+import '../widgets/section_header.dart';
 import '../services/radar_service.dart';
 import 'prep_screen.dart';
 
@@ -20,7 +21,7 @@ class ConcertDateBox extends StatelessWidget {
       height: size * 1.15,
       decoration: BoxDecoration(
         color: AppColors.surfaceWarm,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
       ),
       child: date == null
           ? Center(
@@ -236,7 +237,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         border: Border.all(color: AppColors.outline),
       ),
       child: Column(
@@ -525,8 +526,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('Conciertos',
-            style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const AppTitle('Conciertos'),
         actions: [
           IconButton(
             tooltip: 'Mis bares',

@@ -144,7 +144,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          MusicModeService.general ? a.name : a.name.toUpperCase(),
+                          AppLook.title(a.name),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),

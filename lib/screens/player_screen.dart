@@ -1121,7 +1121,7 @@ class _PlayerScreenState extends State<PlayerScreen>
             SizedBox(
               width: 96,
               child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1220,7 +1220,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           button: true,
           label: label,
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
@@ -1579,7 +1579,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.amberTint,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           border:
               Border.all(color: AppColors.amberLine),
         ),

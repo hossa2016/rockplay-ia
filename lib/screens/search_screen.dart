@@ -85,7 +85,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           side: BorderSide(color: AppColors.outline),
         ),
         clipBehavior: Clip.antiAlias,
@@ -295,11 +295,11 @@ class _SearchScreenState extends State<SearchScreen> {
     final c = AppPalettes.cards[i % AppPalettes.cards.length];
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

@@ -573,7 +573,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
                   border: Border.all(color: AppColors.outline),
                 ),
                 child: Dense(child: TabBar(
@@ -581,7 +581,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   indicatorSize: TabBarIndicatorSize.tab,
                   indicator: BoxDecoration(
                     color: AppColors.redBtn,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                   ),
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColors.textDim,

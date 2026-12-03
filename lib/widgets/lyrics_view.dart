@@ -245,7 +245,7 @@ class _LyricsViewState extends State<LyricsView> {
       key: _keys[i],
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
         onTap: () {
           HapticFeedback.selectionClick();
           PlaybackService.instance.seek(l.synced[i].at);
