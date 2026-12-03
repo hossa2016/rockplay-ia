@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 
@@ -86,7 +87,9 @@ class _PickPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 0.025
-          ..color = const Color.fromRGBO(255, 226, 170, 0.6));
+          ..color = AppStyleService.minimal
+              ? const Color.fromRGBO(255, 255, 255, 0.35)
+              : const Color.fromRGBO(255, 226, 170, 0.6));
     final bolt = Path()
       ..moveTo(w * 0.56, h * 0.20)
       ..lineTo(w * 0.34, h * 0.52)

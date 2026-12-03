@@ -152,7 +152,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
           child: Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.xl),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
               side: BorderSide(color: AppColors.borderAccent),
             ),
             clipBehavior: Clip.antiAlias,

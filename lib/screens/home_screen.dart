@@ -57,7 +57,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  int _tab = 0;
+  /// Pestaña abierta: se conserva al cambiar de estilo (la app se rearma).
+  static int lastTab = 0;
+  int _tab = lastTab;
   bool _ringOpen = false;
 
   /// Si hay una alarma sonando, abre su pantalla (al abrir o volver a la app).
@@ -149,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _go(int i) {
     HapticFeedback.selectionClick();
     ScaffoldMessenger.of(context).clearSnackBars();
-    setState(() => _tab = i);
+    setState(() => _tab = lastTab = i);
   }
 
   @override
@@ -521,7 +523,7 @@ class _HomeTabState extends State<_HomeTab> {
           child: Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               side: BorderSide(color: AppColors.outline),
             ),
             clipBehavior: Clip.antiAlias,
@@ -910,7 +912,7 @@ class _HomeTabState extends State<_HomeTab> {
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border: Border.all(color: AppColors.outline),
             ),
             child: Row(children: [
@@ -958,7 +960,7 @@ class _HomeTabState extends State<_HomeTab> {
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
               color: AppColors.amberTint,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border:
                   Border.all(color: AppColors.amberLine),
             ),
@@ -1319,14 +1321,14 @@ class _HomeTabState extends State<_HomeTab> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _playMix,
           child: Container(
             decoration: BoxDecoration(
               gradient: AppColors.heroGradient,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
               border: Border.all(
                   color: AppStyleService.minimal
                       ? AppColors.outline
@@ -1433,7 +1435,7 @@ class _HomeTabState extends State<_HomeTab> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(color: AppColors.outline),
           ),
           child: Row(
@@ -1490,7 +1492,7 @@ class _QuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surfaceHigh,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1548,7 +1550,7 @@ class _RecentCard extends StatelessWidget {
       width: 140,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1594,7 +1596,7 @@ class _MixCard extends StatelessWidget {
     return SizedBox(
       width: 150,
       child: Material(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         color: Colors.transparent,
         child: Ink(
@@ -1604,7 +1606,7 @@ class _MixCard extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: def.colors,
             ),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(color: AppColors.borderSubtle),
           ),
           child: InkWell(
@@ -1613,7 +1615,7 @@ class _MixCard extends StatelessWidget {
               children: [
                 if (photos)
                   Positioned.fill(child: _ArtistCollage(def.artists, def.colors))
-                else ...[
+                else if (AppLook.cardPattern) ...[
                 Positioned.fill(
                   child: CustomPaint(
                       painter: MusicModeService.general
@@ -1641,11 +1643,13 @@ class _MixCard extends StatelessWidget {
                     children: [
                       const Spacer(),
                       Text(
-                        MusicModeService.general ? def.title : def.title.toUpperCase(),
+                        AppLook.title(def.title),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontSize: AppType.titleSm, height: 1.05, letterSpacing: 0.6),
+                            fontSize: AppType.titleSm,
+                            height: 1.05,
+                            letterSpacing: AppLook.classic && MusicModeService.rock ? 0.6 : null),
                       ),
                       const SizedBox(height: 4),
                       Text(

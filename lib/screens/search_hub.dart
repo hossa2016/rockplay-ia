@@ -58,7 +58,7 @@ class _SearchHubState extends State<SearchHub> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: on ? AppColors.redBtn : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
             ),
             child: Text(label,
                 maxLines: 1,
@@ -87,7 +87,7 @@ class _SearchHubState extends State<SearchHub> {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
                 border: Border.all(color: AppColors.outline),
               ),
               child: Dense(child: Row(children: [

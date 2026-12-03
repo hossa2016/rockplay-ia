@@ -32,7 +32,7 @@ class StationLogo extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2A2A34), Color(0xFF14141A)],
+          colors: [AppColors.surfaceHigh, AppColors.surface],
         ),
       ),
       child: Text(c,
@@ -222,10 +222,10 @@ class _RadioScreenState extends State<RadioScreen> {
               border: Border.all(
                   color: current || failed ? AppColors.red : AppColors.outline,
                   width: current ? 1.5 : 1),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               onTap: () => playStation(context, s),
               // Alto mínimo (no fijo): con nombres de 2 líneas el
               // subtítulo ya no se sale de la tarjeta.
@@ -374,12 +374,12 @@ class _RadioScreenState extends State<RadioScreen> {
             )),
           ),
           if (_saved.isNotEmpty) ...[
-            _label('MIS EMISORAS'),
+            _label(AppLook.title('Mis emisoras')),
             for (final s in _saved) _tile(s),
           ],
           _label(_lastQuery.isEmpty
               ? (_colombia ? 'Populares en Colombia' : byMode('Rock en el mundo', 'Populares en el mundo'))
-              : 'RESULTADOS'),
+              : AppLook.title('Resultados')),
           if (_loading)
             const SkeletonList(count: 5, shrinkWrap: true)
           else if (_offline)

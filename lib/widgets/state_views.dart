@@ -36,7 +36,7 @@ class StateMessage extends StatelessWidget {
               AppSpace.lg, AppSpace.md, AppSpace.sm, AppSpace.md),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(color: AppColors.outline),
           ),
           child: Row(children: [
@@ -204,7 +204,7 @@ class _ShimmerState extends State<_Shimmer>
           shaderCallback: (rect) => LinearGradient(
             colors: [
               AppColors.surfaceHigh,
-              Color(0xFF30303B),
+              AppLook.shimmer,
               AppColors.surfaceHigh,
             ],
             stops: const [0.35, 0.5, 0.65],

@@ -212,7 +212,11 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
             gradient: RadialGradient(
               center: Alignment(0, -0.4),
               radius: 1.1,
-              colors: [Color(0xFF5A0F0D), Color(0xFF1A0C0B), AppColors.bg],
+              colors: [
+                AppColors.redDeep,
+                Color.lerp(AppColors.redDeep, AppColors.bg, 0.7)!,
+                AppColors.bg,
+              ],
               stops: [0, 0.5, 0.85],
             ),
           ),
@@ -295,7 +299,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                         backgroundColor: AppColors.surfaceHigh,
                         side: BorderSide(color: AppColors.outline),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg)),
+                            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
                         textStyle: const TextStyle(
                             fontSize: AppType.body, fontWeight: FontWeight.w800),
                       ),
@@ -313,7 +317,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                         backgroundColor: AppColors.redBtn,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.lg)),
+                            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
                         textStyle: const TextStyle(
                             fontSize: AppType.body, fontWeight: FontWeight.w800),
                       ),

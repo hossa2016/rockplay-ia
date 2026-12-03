@@ -41,7 +41,7 @@ class _TipCardState extends State<TipCard> {
             padding: const EdgeInsets.fromLTRB(14, 8, 2, 8),
             decoration: BoxDecoration(
               color: AppColors.amberTint,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border:
                   Border.all(color: AppColors.amberLine),
             ),

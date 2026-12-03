@@ -288,7 +288,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.amberTint,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
         border: Border.all(color: AppColors.amberLine),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -347,7 +347,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: AppColors.amberTint,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
           border: Border.all(color: AppColors.amberLine),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -456,7 +456,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Widget _mosaic(double size, List<Song> songs) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
       child: SizedBox(
         width: size,
         height: size,
@@ -492,7 +492,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.outline),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,11 +662,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget _moodTile(List<Object> t) {
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -700,7 +700,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
             border: Border.all(color: AppColors.borderAccent),
           ),
           child: Column(
@@ -724,12 +724,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
           Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               side: BorderSide(color: AppColors.outline),
             ),
             child: InkWell(
               customBorder: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg)),
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
               onTap: _openSettings,
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -739,7 +739,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     height: 40,
                     decoration: BoxDecoration(
                         color: AppColors.surfaceHigh,
-                        borderRadius: BorderRadius.circular(AppRadius.md)),
+                        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md))),
                     child: Icon(Icons.key_rounded,
                         color: AppColors.amber, size: 20),
                   ),
