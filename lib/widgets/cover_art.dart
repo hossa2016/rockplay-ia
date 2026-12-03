@@ -30,8 +30,16 @@ class CoverArt extends StatelessWidget {
     this.seed,
   });
 
-  static List<List<Color>> get _tones =>
-      MusicModeService.general ? _tonesPulso : _tonesRock;
+  static List<List<Color>> get _tones {
+    // Amplificador y Minimal: rellenos en los tonos de su paleta.
+    if (!AppLook.classic) {
+      return [
+        for (final c in AppPalettes.cards.take(5))
+          [Color.lerp(c.first, AppColors.bg, 0.35)!, AppColors.surface],
+      ];
+    }
+    return MusicModeService.general ? _tonesPulso : _tonesRock;
+  }
 
   static const List<List<Color>> _tonesPulso = [
     [Color(0xFF3A2C8C), Color(0xFF15142A)],

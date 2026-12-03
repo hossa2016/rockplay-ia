@@ -13,6 +13,9 @@ import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 
+/// Artista pedido desde otra pantalla («Mix ▸» en Buscar).
+final ValueNotifier<String?> djWantArtist = ValueNotifier<String?>(null);
+
 class DjScreen extends StatefulWidget {
   const DjScreen({super.key});
 
@@ -45,6 +48,7 @@ class _DjScreenState extends State<DjScreen> {
   @override
   void initState() {
     super.initState();
+    djWantArtist.addListener(_onWant);
     _loadSuggestions();
   }
 
@@ -124,6 +128,7 @@ class _DjScreenState extends State<DjScreen> {
 
   @override
   void dispose() {
+    djWantArtist.removeListener(_onWant);
     _controller.dispose();
     super.dispose();
   }
@@ -293,6 +298,13 @@ class _DjScreenState extends State<DjScreen> {
     return tracks;
   }
 
+  void _onWant() {
+    final n = djWantArtist.value;
+    if (n == null || n.isEmpty) return;
+    djWantArtist.value = null;
+    _useSuggestion(n);
+  }
+
   void _useSuggestion(String name) {
     _controller.text = name;
     _create();
@@ -301,14 +313,14 @@ class _DjScreenState extends State<DjScreen> {
   void _play(int index) {
     final r = _radio;
     if (r == null) return;
-    playSongs(context, r.tracks, index);
+    playSongs(context, r.tracks, index, source: 'MIX DE ARTISTA');
   }
 
   void _shuffle() {
     final r = _radio;
     if (r == null) return;
     final list = List<Song>.of(r.tracks)..shuffle();
-    playSongs(context, list, 0);
+    playSongs(context, list, 0, source: 'MIX DE ARTISTA');
   }
 
   Widget _intro() {
@@ -319,7 +331,7 @@ class _DjScreenState extends State<DjScreen> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,13 +339,8 @@ class _DjScreenState extends State<DjScreen> {
               Icon(Icons.person_search_rounded, color: AppColors.amber, size: 34),
               SizedBox(height: 14),
               Text(
-                byMode('MEZCLA POR ARTISTA', 'Mezcla por artista'),
-                style: TextStyle(
-                  fontFamily: AppType.head,
-                  fontSize: AppType.title,
-                  fontWeight: FontWeight.w700,
-                  fontVariations: [FontVariation('wght', 700)],
-                ),
+                AppLook.title('Mix de artista'),
+                style: AppType.oswald(AppType.title),
               ),
               SizedBox(height: 6),
               Text(
@@ -409,7 +416,7 @@ class _DjScreenState extends State<DjScreen> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           gradient: AppColors.heroGradient,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -25,6 +25,7 @@ Future<void> main() async {
   // Primero el modo de música: define colores, textos y géneros.
   await MusicModeService.load();
   await AppStyleService.load();
+  await IntroDay.load();
   unawaited(SongArtwork.warm());
   unawaited(Future<void>.delayed(const Duration(seconds: 20), ReleaseWatch.check));
   await ModeCleanup.run();

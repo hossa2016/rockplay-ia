@@ -15,6 +15,12 @@ import '../widgets/section_header.dart';
 import '../widgets/undo.dart';
 import '../widgets/state_views.dart';
 import '../services/lyrics_service.dart';
+import 'song_list_screen.dart';
+import 'search_hub.dart';
+import 'dj_screen.dart';
+import 'artist_screen.dart';
+import '../services/mix_service.dart';
+import '../services/artist_info_service.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
@@ -42,6 +48,9 @@ class _SearchScreenState extends State<SearchScreen> {
   final MusicApiService _api = MusicApiService();
   List<Song> _results = [];
   bool _loading = false;
+  /// Artista que coincide con la búsqueda (fila «Artista» arriba).
+  ArtistInfo? _artist;
+  bool _artistLoading = false;
   bool _searched = false;
   String? _error;
   int _searchId = 0;
@@ -85,7 +94,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           side: BorderSide(color: AppColors.outline),
         ),
         clipBehavior: Clip.antiAlias,
@@ -203,6 +212,19 @@ class _SearchScreenState extends State<SearchScreen> {
     final id = ++_searchId;
     _results = [];
     _more = true;
+    _artist = null;
+    _artistLoading = true;
+    // ¿La búsqueda es un artista? Entonces se muestra su fila arriba.
+    ArtistInfoService.instance.artist(q).then((a) {
+      if (!mounted || id != _searchId) return;
+      final match = a != null && _sameName(a.name, q);
+      setState(() {
+        _artist = match ? a : null;
+        _artistLoading = false;
+      });
+    }).catchError((_) {
+      if (mounted && id == _searchId) setState(() => _artistLoading = false);
+    });
     try {
       var first = true;
       await for (final r
@@ -290,16 +312,48 @@ class _SearchScreenState extends State<SearchScreen> {
           onAction: onAction,
           padding: const EdgeInsets.fromLTRB(0, 8, 0, 8));
 
+  static bool _sameName(String a, String b) {
+    String n(String x) => x
+        .toLowerCase()
+        .replaceAll(RegExp(r'^the\s+'), '')
+        .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
+    return n(a) == n(b);
+  }
+
+  /// Un género abre su mix armado (como en Inicio); si no hay, busca.
+  void _openGenre(String name) {
+    MixDef? def;
+    for (final d in MixService.genre) {
+      if (d.title.toLowerCase() == name.toLowerCase()) def = d;
+    }
+    if (def == null) {
+      _useSuggestion(name);
+      return;
+    }
+    final d = def;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SongListScreen(
+        title: d.title,
+        subtitle: d.subtitle,
+        colors: d.colors,
+        stream: MixService.buildMix(MixService.pool(d),
+            pick: 70, perArtist: 4, keepOrder: true),
+        emptyMessage:
+            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',
+      ),
+    ));
+  }
+
   Widget _genreTile(int i) {
     final name = _genres[i];
     final c = AppPalettes.cards[i % AppPalettes.cards.length];
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -307,16 +361,119 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ),
         child: InkWell(
-          onTap: () => _useSuggestion(name),
+          onTap: () => _openGenre(name),
+          child: Stack(children: [
+            Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(14),
+              child: Text(name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: AppType.body,
+                      height: 1.1)),
+            ),
+            // Suena directo: abre el mix del género.
+            const Positioned(
+              right: 8,
+              bottom: 8,
+              child: Icon(Icons.play_arrow_rounded,
+                  size: 20, color: Colors.white),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Fila «Artista» arriba de las canciones.
+  Widget _artistRow() {
+    if (_artistLoading) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Shimmer(
           child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(14),
-            child: Text(name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800, fontSize: AppType.body, height: 1.1)),
+            height: 80,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+            ),
+          ),
+        ),
+      );
+    }
+    final a = _artist;
+    if (a == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => ArtistScreen(name: a.name))),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 80),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.outline),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+            ),
+            child: Row(children: [
+              ClipOval(
+                child: a.picture.isEmpty
+                    ? Container(
+                        width: 56,
+                        height: 56,
+                        color: AppColors.surfaceHigh,
+                        child: Icon(Icons.person_rounded,
+                            color: AppColors.textDim))
+                    : Image.network(a.picture,
+                        width: 56,
+                        height: 56,
+                        cacheWidth: 168,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                            width: 56,
+                            height: 56,
+                            color: AppColors.surfaceHigh)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(a.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text('Artista · Ver discos ›',
+                        style: TextStyle(
+                            fontSize: AppType.label, color: AppColors.textDim)),
+                  ],
+                ),
+              ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  foregroundColor: AppColors.redText,
+                  side: BorderSide(color: AppColors.outline),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () {
+                  // Abre «Mix de artista» con este artista.
+                  searchHubWantMode.value = 1;
+                  djWantArtist.value = a.name;
+                },
+                child: const Text('Mix ▸'),
+              ),
+            ]),
           ),
         ),
       ),
@@ -468,18 +625,30 @@ class _SearchScreenState extends State<SearchScreen> {
       itemCount: _results.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {
-          return Padding(
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _artistRow(),
+              const TipCard(
+                  id: 'buscar_resultados',
+                  text: 'Mantén pulsada una canción para más opciones.'),
+              Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _more
-                      ? '${_results.length} canciones · cargando más…'
-                      : '${_results.length} canciones',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 16),
-                ),
+                Row(children: [
+                  Expanded(
+                    child: SectionTitle('Canciones',
+                        padding: const EdgeInsets.fromLTRB(0, 8, 0, 4)),
+                  ),
+                  Text(
+                      _more
+                          ? '${_results.length} · cargando más…'
+                          : '${_results.length}',
+                      style: TextStyle(
+                          fontSize: AppType.label, color: AppColors.textFaint)),
+                ]),
                 // Frase larga: quizá es un pedazo de la letra.
                 if (_controller.text.trim().split(RegExp(r'\s+')).length >= 4)
                   TextButton.icon(
@@ -495,27 +664,31 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 48)),
-                      onPressed: () {
-                        final list = List<Song>.of(_results)..shuffle();
-                        playSongs(context, list, 0);
-                      },
-                      icon: const Icon(Icons.shuffle_rounded),
-                      label: const Text('Aleatorio'),
+                      onPressed: () => playSongs(context, _results, 0,
+                          source: 'BÚSQUEDA'),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Reproducir'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48)),
-                      onPressed: () => playSongs(context, _results, 0),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Reproducir'),
+                          minimumSize: const Size(0, 48),
+                          side: BorderSide(color: AppColors.outline)),
+                      onPressed: () {
+                        final list = List<Song>.of(_results)..shuffle();
+                        playSongs(context, list, 0, source: 'BÚSQUEDA');
+                      },
+                      icon: const Icon(Icons.shuffle_rounded),
+                      label: const Text('Aleatorio'),
                     ),
                   ),
                 ]),
               ],
             ),
+          ),
+            ],
           );
         }
         final idx = i - 1;
@@ -524,7 +697,7 @@ class _SearchScreenState extends State<SearchScreen> {
           order: idx,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, _results, idx),
+            onTap: () => playSongs(context, _results, idx, source: 'BÚSQUEDA'),
           ),
         );
       },
@@ -549,10 +722,6 @@ class _SearchScreenState extends State<SearchScreen> {
               onSubmit: _search,
             ),
             if (_showSugs) _suggestBox(),
-            const TipCard(
-                id: 'buscar',
-                text:
-                    'Escribe un artista o una canción. Con los tres puntos de cada canción la guardas en una lista o la agregas a la cola.'),
             const SizedBox(height: 4),
             Expanded(
               child: AnimatedSwitcher(

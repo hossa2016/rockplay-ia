@@ -127,7 +127,7 @@ class _SleepWake extends StatelessWidget {
                     foregroundColor: AppColors.redText,
                     side: BorderSide(color: AppColors.redBtn),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg)),
+                        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
                     textStyle: const TextStyle(
                         fontSize: AppType.body, fontWeight: FontWeight.w800),
                   ),
@@ -169,7 +169,7 @@ class _AlarmList extends StatelessWidget {
           return Container(
             decoration: BoxDecoration(
               color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
               border: Border.all(color: AppColors.outline),
             ),
             child: Column(children: [

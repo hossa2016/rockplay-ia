@@ -36,7 +36,7 @@ class StateMessage extends StatelessWidget {
               AppSpace.lg, AppSpace.md, AppSpace.sm, AppSpace.md),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(color: AppColors.outline),
           ),
           child: Row(children: [
@@ -139,12 +139,15 @@ class StateMessage extends StatelessWidget {
 class FadeIn extends StatelessWidget {
   final Widget child;
   final int order;
+  /// false = sin animación (por ejemplo al volver a una pestaña ya vista).
+  final bool enabled;
 
-  const FadeIn({super.key, required this.child, this.order = 0});
+  const FadeIn(
+      {super.key, required this.child, this.order = 0, this.enabled = true});
 
   @override
   Widget build(BuildContext context) {
-    if (AppMotion.reduced(context)) return child;
+    if (!enabled || AppMotion.reduced(context)) return child;
     final o = order > 8 ? 8 : (order < 0 ? 0 : order);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -204,7 +207,7 @@ class _ShimmerState extends State<_Shimmer>
           shaderCallback: (rect) => LinearGradient(
             colors: [
               AppColors.surfaceHigh,
-              Color(0xFF30303B),
+              AppLook.shimmer,
               AppColors.surfaceHigh,
             ],
             stops: const [0.35, 0.5, 0.65],
@@ -315,4 +318,13 @@ class _Slide extends GradientTransform {
   @override
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) =>
       Matrix4.translationValues(bounds.width * p, 0, 0);
+}
+
+/// Brillo de carga para esqueletos propios de una pantalla.
+class Shimmer extends StatelessWidget {
+  final Widget child;
+  const Shimmer({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => _Shimmer(child: child);
 }

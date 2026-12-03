@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'settings_hub_screen.dart';
+import 'artist_screen.dart';
+import '../services/radar_service.dart';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
@@ -37,9 +40,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Playlist> _others = [];
   int _otherFavs = 0;
   bool _loading = true;
-  String _q = '';
-  int _sort = 0;
-  final TextEditingController _qc = TextEditingController();
+  // Búsqueda y orden propios de cada pestaña (0 favoritos, 1 historial):
+  // lo que filtras en una no aparece filtrado en la otra.
+  final List<String> _qs = ['', ''];
+  final List<int> _sorts = [0, 0];
+  final List<TextEditingController> _qcs = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
+  /// Las entradas escalonadas solo la primera vez que se ve cada pestaña.
+  final List<bool> _shown = [false, false];
   bool _failed = false;
 
   @override
@@ -52,7 +62,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     PlaybackUi.instance.libraryRevision.removeListener(_load);
-    _qc.dispose();
+    for (final c in _qcs) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -204,8 +216,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
               message: 'Lo que escuches aparecerá en tu historial.',
             );
     }
+    final k = favorites ? 0 : 1;
+    final animate = !_shown[k];
+    if (animate) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _shown[k] = true);
+    }
     final all = songs;
-    final q = _q.trim().toLowerCase();
+    final q = _qs[k].trim().toLowerCase();
     if (q.isNotEmpty) {
       songs = songs
           .where((x) =>
@@ -213,10 +230,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
               x.artist.toLowerCase().contains(q))
           .toList();
     }
-    if (_sort == 1) {
+    if (_sorts[k] == 1) {
       songs = List<Song>.of(songs)
         ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-    } else if (_sort == 2) {
+    } else if (_sorts[k] == 2) {
       songs = List<Song>.of(songs)
         ..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase()));
     }
@@ -232,19 +249,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
               children: [
                 if (all.length > 6)
                   TextField(
-                    controller: _qc,
-                    onChanged: (v) => setState(() => _q = v),
+                    controller: _qcs[k],
+                    onChanged: (v) => setState(() => _qs[k] = v),
                     decoration: InputDecoration(
                       hintText: 'Buscar en esta lista',
                       prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _q.isEmpty
+                      suffixIcon: _qs[k].isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'Borrar búsqueda',
                               icon: const Icon(Icons.close_rounded),
                               onPressed: () => setState(() {
-                                    _qc.clear();
-                                    _q = '';
+                                    _qcs[k].clear();
+                                    _qs[k] = '';
                                   }),
                             ),
                     ),
@@ -260,8 +277,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ])
                       ChoiceChip(
                         label: Text(e[1] as String),
-                        selected: _sort == e[0],
-                        onSelected: (_) => setState(() => _sort = e[0] as int),
+                        selected: _sorts[k] == e[0],
+                        onSelected: (_) => setState(() => _sorts[k] = e[0] as int),
                       ),
                   ],
                 ),
@@ -289,7 +306,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 AppButton.primary(
                   label: 'Reproducir',
                   icon: Icons.play_arrow_rounded,
-                  onPressed: () => playSongs(context, songs, 0),
+                  onPressed: () => playSongs(context, songs, 0, source: favorites ? 'FAVORITOS' : 'HISTORIAL'),
                 ),
               ],
             ),
@@ -299,9 +316,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         final song = songs[idx];
         return FadeIn(
           order: idx,
+          enabled: animate,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, songs, idx),
+            onTap: () => playSongs(context, songs, idx, source: favorites ? 'FAVORITOS' : 'HISTORIAL'),
             trailing: favorites
                 ? IconButton(
                     tooltip: 'Quitar de favoritos',
@@ -397,6 +415,37 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
+        // Artistas que sigues: antes no había dónde verlos.
+        FutureBuilder<List<String>>(
+          future: RadarService.instance.followed(),
+          builder: (context, snap) {
+            final n = snap.data?.length ?? 0;
+            if (n == 0) return const SizedBox.shrink();
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              minVerticalPadding: 8,
+              leading: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceHigh,
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
+                ),
+                child: Icon(Icons.notifications_active_rounded,
+                    color: AppColors.amber),
+              ),
+              title: Text('Artistas que sigues ($n)',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Te aviso si anuncian concierto en Colombia',
+                  style: TextStyle(color: AppColors.textDim)),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const FollowedArtistsScreen()));
+                if (mounted) setState(() {});
+              },
+            );
+          },
+        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           minVerticalPadding: 8,
@@ -557,23 +606,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
             children: [
               PageHeader(
                 title: 'Mi música',
-                trailing: TextButton.icon(
-                  style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      foregroundColor: AppColors.amber),
-                  icon: const Icon(Icons.insights_rounded),
-                  label: const Text('Tus números'),
-                  onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const StatsScreen())),
-                ),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        foregroundColor: AppColors.amber),
+                    icon: const Icon(Icons.insights_rounded),
+                    label: const Text('Tus números'),
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const StatsScreen())),
+                  ),
+                  // Ajustes también desde aquí (antes solo desde Inicio).
+                  IconButton(
+                    tooltip: 'Ajustes',
+                    icon: const Icon(Icons.settings_rounded),
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const SettingsHubScreen())),
+                  ),
+                ]),
               ),
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
                   border: Border.all(color: AppColors.outline),
                 ),
                 child: Dense(child: TabBar(
@@ -581,7 +640,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   indicatorSize: TabBarIndicatorSize.tab,
                   indicator: BoxDecoration(
                     color: AppColors.redBtn,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                   ),
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColors.textDim,
@@ -651,4 +710,78 @@ class _TabJumpState extends State<_TabJump> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+
+/// Artistas que sigues (avisos de concierto): verlos, abrirlos y dejar de
+/// seguirlos sin entrar a cada uno.
+class FollowedArtistsScreen extends StatefulWidget {
+  const FollowedArtistsScreen({super.key});
+
+  @override
+  State<FollowedArtistsScreen> createState() => _FollowedArtistsScreenState();
+}
+
+class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
+  List<String> _l = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final l = await RadarService.instance.followed();
+    if (mounted) {
+      setState(() {
+        _l = l;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const AppTitle('Artistas que sigues')),
+      body: _loading
+          ? const SkeletonList(count: 6)
+          : _l.isEmpty
+              ? const StateMessage(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'No sigues a nadie todavía',
+                  message:
+                      'En la página de un artista toca la campana para que te avise de sus conciertos.',
+                )
+              : ListView(
+                  children: [
+                    for (final a in _l)
+                      ListTile(
+                        minVerticalPadding: 12,
+                        leading: Icon(Icons.person_rounded,
+                            color: AppColors.textDim),
+                        title: Text(a,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => ArtistScreen(name: a))),
+                        trailing: TextButton(
+                          onPressed: () async {
+                            await RadarService.instance.toggleFollow(a);
+                            if (!context.mounted) return;
+                            showUndo(context, 'Ya no sigues a $a', () async {
+                              await RadarService.instance.toggleFollow(a);
+                              await _load();
+                            });
+                            await _load();
+                          },
+                          child: const Text('Dejar de seguir'),
+                        ),
+                      ),
+                  ],
+                ),
+    );
+  }
 }

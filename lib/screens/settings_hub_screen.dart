@@ -229,12 +229,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     return '${(b / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
   }
 
-  static const _styleDots = {
-    AppStyle.clasico: [Color(0xFF0A0A0D), Color(0xFFE5332E), Color(0xFFFFB02E)],
-    AppStyle.amplificador: [Color(0xFF15120F), Color(0xFFFF8A3D), Color(0xFFC9A24A)],
-    AppStyle.minimal: [Color(0xFF0B0B0C), Color(0xFFF4F4F6), Color(0xFFE5332E)],
-  };
-
   Future<void> _pickStyle() async {
     final cur = AppStyleService.style.value;
     final picked = await showModalBottomSheet<AppStyle>(
@@ -252,77 +246,35 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 child: Text('Estilo', style: AppType.oswald(AppType.title)),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                child: Text('Al cambiarlo, la app vuelve a Inicio. La música sigue sonando.',
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                child: Text(
+                    'Así se ve cada uno. La música sigue sonando al cambiarlo.',
                     style: TextStyle(
                         fontSize: AppType.label, color: AppColors.textDim)),
               ),
-              for (final st in AppStyle.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Material(
-                    color: st == cur ? AppColors.surfaceHigh : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      onTap: () => Navigator.pop(ctx, st),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 64),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(
-                              color: st == cur
-                                  ? AppColors.red
-                                  : AppColors.outline),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final st in AppStyle.values)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _StylePreview(
+                          style: st,
+                          selected: st == cur,
+                          onTap: () => Navigator.pop(ctx, st),
                         ),
-                        child: Row(children: [
-                          SizedBox(
-                            width: 52,
-                            height: 40,
-                            child: Stack(children: [
-                              for (var i = 0; i < 3; i++)
-                                Positioned(
-                                  left: i * 14.0,
-                                  top: 6,
-                                  child: Container(
-                                    width: 26,
-                                    height: 26,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: _styleDots[st]![i],
-                                      border: Border.all(
-                                          color: const Color(0x33FFFFFF)),
-                                    ),
-                                  ),
-                                ),
-                            ]),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(AppStyleService.label(st),
-                                    style: const TextStyle(
-                                        fontSize: AppType.body,
-                                        fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 2),
-                                Text(AppStyleService.describe(st),
-                                    style: TextStyle(
-                                        fontSize: AppType.label,
-                                        color: AppColors.textDim)),
-                              ],
-                            ),
-                          ),
-                          if (st == cur)
-                            Icon(Icons.check_rounded, color: AppColors.redText),
-                        ]),
                       ),
                     ),
-                  ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(AppStyleService.describe(cur),
+                    style: TextStyle(
+                        fontSize: AppType.label, color: AppColors.textFaint)),
+              ),
             ],
           ),
         ),
@@ -338,7 +290,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
         height: 40,
         decoration: BoxDecoration(
           color: AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
         ),
         child: Icon(icon, size: 22),
       );
@@ -393,7 +345,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
   Widget _box(List<Widget> rows) => Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           border: Border.all(color: AppColors.outline),
         ),
         clipBehavior: Clip.antiAlias,
@@ -419,7 +371,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               height: 40,
               decoration: BoxDecoration(
                 color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
               ),
               child: Icon(icon, size: 22),
             ),
@@ -441,7 +393,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                         style: TextStyle(
                             fontSize: AppType.caption,
                             height: 1.3,
-                            color: AppColors.amber)),
+                            color: AppColors.textFaint)),
                   ],
                 ],
               ),
@@ -519,7 +471,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    'Aplica a Tu mix, los mixes por género y la emisora de artista. Menos = carga más rápida y menos datos.',
+                    'Aplica a Tu mix, los mixes por género y el Mix de artista. Menos = carga más rápida y menos datos.',
                     style:
                         TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
                 const SizedBox(height: 12),
@@ -723,7 +675,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             child: Container(
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
                 border: Border.all(color: AppColors.outline),
               ),
               clipBehavior: Clip.antiAlias,
@@ -746,11 +698,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                     _row(Icons.tune_rounded, 'Mixes',
                         'Hasta ${ds.mixSongs} canciones y ${ds.mixArtists} artistas',
                         _pickMixSize,
-                        tip: 'Cuántas canciones y artistas usan Tu mix, los géneros y la emisora.'),
-                    Divider(height: 1, color: AppColors.outline),
-                    _row(Icons.swap_horiz_rounded, 'Versiones reemplazadas',
-                        _badPct(bad), _showFilters,
-                        tip: 'Si YouTube no deja sonar una versión en apps, la app busca otra sola.'),
+                        tip: 'Cuántas canciones y artistas usan Tu mix, los géneros y el Mix de artista.'),
                   ],
                 ),
               ),
@@ -861,3 +809,134 @@ Future<void> showSkippedDialog(BuildContext context) {
   );
 }
 
+
+
+/// Vista previa de un estilo: una tarjeta *Tu mix* y un botón de play
+/// dibujados con sus colores (M10).
+class _StylePreview extends StatelessWidget {
+  final AppStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+  const _StylePreview(
+      {required this.style, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = MusicModeService.general;
+    late Color bg, playBg, playIcon, line;
+    late List<Color> card;
+    late double r;
+    var glow = false;
+    switch (style) {
+      case AppStyle.clasico:
+        bg = g ? const Color(0xFF0B0A14) : const Color(0xFF0A0A0D);
+        card = g
+            ? const [Color(0xFF5B3FE0), Color(0xFF15103A)]
+            : const [Color(0xFFB3201B), Color(0xFF1A1014)];
+        playBg = g ? const Color(0xFF6A4CF0) : const Color(0xFFE5332E);
+        playIcon = Colors.white;
+        line = const Color(0x33FFB02E);
+        r = 12;
+        glow = true;
+      case AppStyle.amplificador:
+        bg = const Color(0xFF15120F);
+        card = g
+            ? const [Color(0xFF5B3FE0), Color(0xFF15103A)]
+            : const [Color(0xFFB8561A), Color(0xFF2E1406)];
+        playBg = g ? const Color(0xFF5B3FE0) : const Color(0xFFB8561A);
+        playIcon = Colors.white;
+        line = const Color(0xFF3A3226);
+        r = 5;
+      case AppStyle.minimal:
+        bg = const Color(0xFF0B0B0C);
+        card = const [Color(0xFF1C1C1F), Color(0xFF1C1C1F)];
+        playBg = const Color(0xFFF4F4F6);
+        playIcon = const Color(0xFF0B0B0C);
+        line = const Color(0xFF26262A);
+        r = 6;
+    }
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Estilo ${AppStyleService.label(style)}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Column(children: [
+            AnimatedContainer(
+              duration: AppMotion.of(context, AppMotion.fast),
+              height: 150,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                border: Border.all(
+                    color: selected ? AppColors.red : AppColors.outline,
+                    width: selected ? 2 : 1),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 70,
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(r),
+                      gradient: LinearGradient(colors: card),
+                      border: Border.all(color: line),
+                    ),
+                    child: Text(
+                        style == AppStyle.minimal ? 'Tu mix' : 'TU MIX',
+                        style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: style == AppStyle.minimal
+                                ? const Color(0xFFF4F4F6)
+                                : const Color(0xFFFFD27A))),
+                  ),
+                  const Spacer(),
+                  Row(children: [
+                    Expanded(
+                      child: Container(
+                          height: 3,
+                          color: style == AppStyle.minimal
+                              ? const Color(0xFF26262A)
+                              : playBg.withValues(alpha: 0.6)),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: playBg,
+                        boxShadow: glow
+                            ? [
+                                BoxShadow(
+                                    color: playBg.withValues(alpha: 0.5),
+                                    blurRadius: 10)
+                              ]
+                            : null,
+                      ),
+                      child: Icon(Icons.play_arrow_rounded,
+                          size: 22, color: playIcon),
+                    ),
+                  ]),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(AppStyleService.label(style),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: AppType.label,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? AppColors.text : AppColors.textDim)),
+          ]),
+        ),
+      ),
+    );
+  }
+}

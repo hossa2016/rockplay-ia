@@ -108,7 +108,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         border: Border.all(color: AppColors.outline),
       ),
       child: Column(

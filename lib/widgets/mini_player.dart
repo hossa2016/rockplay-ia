@@ -10,6 +10,7 @@ import 'player_route.dart';
 import 'playback_ui.dart';
 import '../services/music_mode.dart';
 import '../services/radio_now.dart';
+import '../services/app_style.dart';
 
 /// Etiqueta Hero de la carátula: vuela del mini player al reproductor.
 const String kNowPlayingHero = 'now-playing-cover';
@@ -52,25 +53,33 @@ class _MiniBody extends StatelessWidget {
         builder: (context, snap) => AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.borderSubtle),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+            border: Border.all(
+                color: AppLook.coverTint
+                    ? AppColors.borderSubtle
+                    : AppColors.outline),
             boxShadow: AppShadow.card,
-            gradient: LinearGradient(colors: [
-              Color.lerp(
-                      AppColors.surfaceHigh,
-                      snap.data == null
-                          ? AppColors.surfaceHigh
-                          : MusicModeService.general
-                              ? Color.lerp(snap.data, const Color(0xFF6A4CF0), 0.5)!
-                              : snap.data!,
-                      0.7) ??
-                  AppColors.surfaceHigh,
-              AppColors.surfaceHigh,
-            ]),
+            // Minimal: fondo liso; los demás, teñido con la carátula.
+            color: AppLook.coverTint ? null : AppColors.surface,
+            gradient: !AppLook.coverTint
+                ? null
+                : LinearGradient(colors: [
+                    Color.lerp(
+                            AppColors.surfaceHigh,
+                            snap.data == null
+                                ? AppColors.surfaceHigh
+                                : MusicModeService.general
+                                    ? Color.lerp(
+                                        snap.data, AppColors.red, 0.5)!
+                                    : snap.data!,
+                            0.7) ??
+                        AppColors.surfaceHigh,
+                    AppColors.surfaceHigh,
+                  ]),
           ),
           child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -118,16 +127,22 @@ class _MiniBody extends StatelessWidget {
                           const SizedBox(height: 2),
                           ValueListenableBuilder<String?>(
                             valueListenable: pb.error,
-                            builder: (context, err, _) => ValueListenableBuilder<(String, String)?>(
+                            builder: (context, err, _) => ValueListenableBuilder<String?>(
+                              valueListenable: pb.status,
+                              builder: (context, st, _) => ValueListenableBuilder<(String, String)?>(
                               valueListenable: RadioNow.song,
                               builder: (context, rn, _) {
                               final hasErr = err != null && err.isNotEmpty;
                               // Radio: lo que suena ahora (confirmado con Deezer).
                               final now = song.isRadio ? rn : null;
+                              // «Cargando…» va en gris: no es un error.
+                              final hasSt = !hasErr && st != null && st.isNotEmpty;
                               return Text(
                                 hasErr
                                     ? err
-                                    : (now != null ? 'Ahora: ${now.$1} — ${now.$2}' : (song.isRadio ? 'Radio en vivo' : song.artist)),
+                                    : hasSt
+                                        ? st
+                                        : (now != null ? 'Ahora: ${now.$1} — ${now.$2}' : (song.isRadio ? 'Radio en vivo' : song.artist)),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -137,7 +152,7 @@ class _MiniBody extends StatelessWidget {
                                       : AppColors.textDim,
                                 ),
                               );
-                            }),
+                            })),
                           ),
                         ],
                       ),
@@ -214,8 +229,12 @@ class _MiniBody extends StatelessWidget {
                   return LinearProgressIndicator(
                     value: v,
                     minHeight: 2.5,
-                    color: AppColors.red,
-                    backgroundColor: const Color.fromRGBO(255, 255, 255, 0.08),
+                    color: AppLook.glow || AppStyleService.amp
+                        ? AppColors.red
+                        : AppColors.text,
+                    backgroundColor: AppLook.coverTint
+                        ? const Color.fromRGBO(255, 255, 255, 0.08)
+                        : AppColors.outline,
                   );
                 },
               ),

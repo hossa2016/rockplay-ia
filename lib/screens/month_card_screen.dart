@@ -82,9 +82,8 @@ class _MonthCardScreenState extends State<MonthCardScreen> {
   Widget build(BuildContext context) {
     final s = widget.summary;
     final g = MusicModeService.general;
-    final colors = g
-        ? const [Color(0xFF6A4CF0), Color(0xFF2EC5D3), Color(0xFF0E0E16)]
-        : const [Color(0xFFC0392B), Color(0xFFE8A33D), Color(0xFF0E0E10)];
+    // Colores del estilo y del modo elegidos (no fijos).
+    final colors = [AppColors.redBtn, AppColors.amber, AppColors.bg];
     return Scaffold(
       appBar: AppBar(title: AppTitle('Tu mes')),
       body: ListView(
