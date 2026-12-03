@@ -28,6 +28,7 @@ Future<bool> confirmAction(
       content: Text(message),
       actions: [
         TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
             onPressed: () => Navigator.pop(c, false),
             child: const Text('Cancelar')),
         TextButton(

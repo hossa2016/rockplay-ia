@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/concert_service.dart';
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
@@ -18,7 +17,7 @@ class ConcertDateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Clásico y Amplificador: fecha con borde perforado, como un boleto.
-    final ticket = !AppStyleService.minimal;
+    final ticket = !AppLook.minimal;
     return CustomPaint(
       foregroundPainter: ticket ? _TicketEdge(AppColors.bg) : null,
       child: Container(
@@ -473,6 +472,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
         ),
         actions: [
           TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           FilledButton(

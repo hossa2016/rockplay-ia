@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 
@@ -87,7 +86,7 @@ class _PickPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 0.025
-          ..color = AppStyleService.minimal
+          ..color = AppLook.minimal
               ? const Color.fromRGBO(255, 255, 255, 0.35)
               : const Color.fromRGBO(255, 226, 170, 0.6));
     final bolt = Path()
@@ -285,7 +284,8 @@ class VuMeter extends StatelessWidget {
         curve: Curves.easeOutBack,
         builder: (context, v, _) => CustomPaint(
           size: const Size(132, 52),
-          painter: _VuPainter(v, AppColors.amber, AppColors.red),
+          // Cara crema y aguja oscura (antes naranja sobre dorado: 1:1).
+          painter: _VuPainter(v, const Color(0xFFEADBB4), AppColors.red),
         ),
       ),
     );
@@ -320,8 +320,18 @@ class _VuPainter extends CustomPainter {
       canvas.drawLine(o, o2, Paint()..color = const Color(0xFF1A140C)..strokeWidth = 1.2);
     }
     final a = -2.4 + 1.68 * v.clamp(0.0, 1.0);
-    canvas.drawLine(pivot, pivot + Offset(math.cos(a), math.sin(a)) * (rad + 2),
-        Paint()..color = needle..strokeWidth = 2..strokeCap = StrokeCap.round);
+    final dir = Offset(math.cos(a), math.sin(a));
+    // Aguja oscura (contraste alto) con la punta en el naranja del estilo.
+    canvas.drawLine(pivot, pivot + dir * (rad + 2),
+        Paint()
+          ..color = const Color(0xFF1A140C)
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round);
+    canvas.drawLine(pivot + dir * (rad - 8), pivot + dir * (rad + 2),
+        Paint()
+          ..color = needle
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round);
   }
 
   @override

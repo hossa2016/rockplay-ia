@@ -22,6 +22,7 @@ Future<String?> askPlaylistName(BuildContext context) {
       ),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
           onPressed: () => Navigator.of(ctx).pop(),
           child: const Text('Cancelar'),
         ),
@@ -47,9 +48,6 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-    ),
     builder: (sheetCtx) {
       return StatefulBuilder(builder: (ctx, _) {
         Future<void> addTo(Playlist p) async {

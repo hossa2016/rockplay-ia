@@ -134,6 +134,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
       if (!mounted || l.isEmpty || _msgs.isNotEmpty) return;
       setState(() => _msgs.addAll(l));
       _toBottom();
+      // Al volver, completar las portadas que faltaran en la última lista.
+      for (final m in _msgs.reversed) {
+        if (m.result != null) {
+          _loadCovers(m.result!);
+          break;
+        }
+      }
     });
     AiSettings.instance.load().then((_) {
       final s = AiSettings.instance;
@@ -241,6 +248,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
         await Future<void>.delayed(const Duration(milliseconds: 150));
       }
       if (mounted) setState(() {});
+      // Las portadas también quedan guardadas en la conversación.
+      _persist();
     } finally {
       _covering.remove(r);
     }
@@ -328,6 +337,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
       }
       if (!mounted) return;
       setState(() => _busy = false);
+      // Lo que agrega «Ampliar» también se guarda.
+      _persist();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 3),
           content: Text(added > 0
@@ -710,7 +721,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0, 48),
                       shape: const StadiumBorder()),
-                  onPressed: () => playSongs(context, r.songs, 0, source: 'ASISTENTE'),
+                  onPressed: () => playSongs(context, r.songs, 0, source: 'Asistente'),
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: const Text('Reproducir'),
                 ),
@@ -726,7 +737,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         shape: const StadiumBorder()),
                     onPressed: () {
                       final mix = List<Song>.of(r.songs)..shuffle();
-                      playSongs(context, mix, 0, source: 'ASISTENTE');
+                      playSongs(context, mix, 0, source: 'Asistente');
                     },
                     icon: const Icon(Icons.shuffle_rounded, size: 20),
                     label: const Text('Aleatorio',
@@ -783,9 +794,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
         child: InkWell(
           onTap: _busy ? null : () => _send(t[0] as String),
           child: Container(
-            height: 64,
+            constraints: const BoxConstraints(minHeight: 64),
             alignment: Alignment.center,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Text(t[0] as String,
                 textAlign: TextAlign.center,
                 maxLines: 2,
@@ -823,13 +834,16 @@ class _AssistantScreenState extends State<AssistantScreen> {
         const SizedBox(height: 16),
         const SectionTitle('Elige un ánimo',
             padding: EdgeInsets.fromLTRB(0, 0, 0, 10)),
-        Dense(child: GridView.count(
-          crossAxisCount: 2,
+        Dense(child: GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 2.6,
+          // Alto según la letra (con letra grande la casilla crece).
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: rowHeight(context, 64),
+          ),
           children: [for (final t in _moodTiles) _moodTile(t)],
         )),
       ],

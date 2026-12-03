@@ -13,9 +13,6 @@ void showSongActions(BuildContext context, Song song) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-    ),
     builder: (sheet) {
       void done(String msg) {
         Navigator.of(sheet).pop();
