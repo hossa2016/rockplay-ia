@@ -197,23 +197,27 @@ class _ConcertsCardState extends State<ConcertsCard> {
                     ],
                     const SizedBox(height: AppSpace.md),
                     // «Ver todos ›» se ve como enlace; la fecha, aparte.
-                    Row(children: [
-                      Text(
-                          items.isEmpty && venueRow == null
-                              ? 'Ver todos y tus bares ›'
-                              : 'Ver todos ›',
-                          style: const TextStyle(
-                              fontSize: AppType.label,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textBody)),
-                      const Spacer(),
-                      if (items.isNotEmpty || venueRow != null)
-                        Text(concertsUpdatedLabel(s.updatedAt),
-                            style: TextStyle(
-                                fontSize: AppType.caption,
-                                color: AppColors.textDim)),
-                      const SizedBox(width: AppSpace.sm),
-                    ]),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpace.md,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                            items.isEmpty && venueRow == null
+                                ? 'Ver todos y tus bares ›'
+                                : 'Ver todos ›',
+                            style: const TextStyle(
+                                fontSize: AppType.label,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textBody)),
+                        if (items.isNotEmpty || venueRow != null)
+                          Text(concertsUpdatedLabel(s.updatedAt),
+                              style: TextStyle(
+                                  fontSize: AppType.caption,
+                                  color: AppColors.textDim)),
+                      ],
+                    ),
                   ],
                 ),
               ),
