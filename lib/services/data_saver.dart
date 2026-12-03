@@ -176,7 +176,9 @@ class DataSaver {
       if (f != null &&
           f.existsSync() &&
           DateTime.now().difference(f.lastModifiedSync()) < ttl) {
-        return jsonDecode(f.readAsStringSync());
+        final c = jsonDecode(f.readAsStringSync());
+        // Una respuesta de error guardada antes no sirve: se pide de nuevo.
+        if (!(c is Map && c['error'] != null)) return c;
       }
     } catch (_) {}
     final r = await http
@@ -184,12 +186,18 @@ class DataSaver {
         .timeout(const Duration(seconds: 8));
     if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
     final text = utf8.decode(r.bodyBytes);
+    final data = jsonDecode(text);
+    // Deezer avisa «demasiadas peticiones» con código 200 y un campo
+    // «error»: no se guarda y se trata como fallo para que se reintente.
+    if (data is Map && data['error'] != null) {
+      throw Exception('Servicio ocupado');
+    }
     if (f != null) {
       try {
         f.writeAsStringSync(text);
       } catch (_) {}
     }
-    return jsonDecode(text);
+    return data;
   }
 
   List<File> _files() {
