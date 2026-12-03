@@ -59,10 +59,6 @@ class _ArtistScreenState extends State<ArtistScreen> {
     _svc.bio(a.name).then((b) {
       if (mounted) setState(() => _bio = b);
     });
-    try {
-      final al = await _svc.albums(a.id);
-      if (mounted) setState(() => _albums = al);
-    } catch (_) {}
     // Populares: si Deezer no responde a la primera (pasa cuando se arma
     // un mix al mismo tiempo), se reintenta dos veces.
     for (var k = 0; k < 3 && _top.isEmpty; k++) {
@@ -71,6 +67,17 @@ class _ArtistScreenState extends State<ArtistScreen> {
         if (mounted && t.isNotEmpty) setState(() => _top = t);
       } catch (_) {}
       if (_top.isEmpty) {
+        await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
+      }
+      if (!mounted) return;
+    }
+    // Discos: también con reintento.
+    for (var k = 0; k < 3 && _albums.isEmpty; k++) {
+      try {
+        final al = await _svc.albums(a.id);
+        if (mounted && al.isNotEmpty) setState(() => _albums = al);
+      } catch (_) {}
+      if (_albums.isEmpty) {
         await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
       }
       if (!mounted) return;
