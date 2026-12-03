@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/concert_service.dart';
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';

@@ -10,7 +10,6 @@ import 'player_route.dart';
 import 'playback_ui.dart';
 import '../services/music_mode.dart';
 import '../services/radio_now.dart';
-import '../services/app_style.dart';
 import '../screens/artist_screen.dart';
 
 /// Etiqueta Hero de la carátula: vuela del mini player al reproductor.

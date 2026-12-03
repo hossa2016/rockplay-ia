@@ -19,7 +19,6 @@ import '../services/block_service.dart';
 import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
 import '../services/playback_service.dart';
-import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../widgets/rock_decor.dart';
 import '../theme/app_theme.dart';
