@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/mode_pick_screen.dart';
+import 'services/app_style.dart';
 import 'services/music_mode.dart';
 import 'theme/app_theme.dart';
 import 'widgets/embed_overlay.dart';
@@ -11,20 +12,22 @@ import 'widgets/rock_decor.dart';
 class RockPlayApp extends StatelessWidget {
   const RockPlayApp({super.key});
 
-  static final Map<MusicMode, GlobalKey<NavigatorState>> _navKeys = {
-    for (final m in MusicMode.values) m: GlobalKey<NavigatorState>(),
-  };
+  // Un navegador por modo y estilo: al cambiar cualquiera de los dos, todas
+  // las pantallas se rearman con los colores nuevos.
+  static final Map<String, GlobalKey<NavigatorState>> _navKeys = {};
 
   @override
   Widget build(BuildContext context) {
     // Al cambiar de modo se recrea la navegación (colores, fuentes, textos
     // y géneros) y se vuelve a Inicio. El reproductor oculto de YouTube
     // (EmbedOverlay) queda fuera de esa parte, así la música no se corta.
-    return ValueListenableBuilder<MusicMode>(
-      valueListenable: MusicModeService.mode,
-      builder: (context, mode, _) => MaterialApp(
-        // Un navegador nuevo por modo: todas las pantallas se rearman.
-        navigatorKey: _navKeys[mode],
+    return AnimatedBuilder(
+      animation: Listenable.merge(
+          [MusicModeService.mode, AppStyleService.style]),
+      builder: (context, _) => MaterialApp(
+        navigatorKey: _navKeys.putIfAbsent(
+            '${MusicModeService.mode.value.name}/${AppStyleService.style.value.name}',
+            () => GlobalKey<NavigatorState>()),
         title: MusicModeService.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark(),

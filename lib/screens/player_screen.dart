@@ -19,7 +19,9 @@ import '../services/block_service.dart';
 import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
 import '../services/playback_service.dart';
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
+import '../widgets/rock_decor.dart';
 import '../theme/app_theme.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/music_card.dart';
@@ -57,7 +59,8 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// «Ver video»: muestra el reproductor de YouTube (visible, ≥ 200 dp)
   /// en lugar de la portada.
   static bool _showVideo = false;
-  bool _disc = false;
+  // Amplificador arranca en el tocadiscos; los demás, en la portada.
+  bool _disc = AppStyleService.amp;
   bool _lyrics = false;
   TrackInfo? _info;
   String _infoKey = '';
@@ -933,6 +936,9 @@ class _PlayerScreenState extends State<PlayerScreen>
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
           RotationTransition(
             turns: _spin,
             child: SizedBox(
@@ -976,6 +982,16 @@ class _PlayerScreenState extends State<PlayerScreen>
                 ],
               ),
             ),
+          ),
+              // Brazo dorado (solo Amplificador); no gira con el disco.
+              if (AppStyleService.amp)
+                IgnorePointer(
+                  child: CustomPaint(
+                    size: Size.square(disc),
+                    painter: TonearmPainter(AppColors.amber),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 22),
           SizedBox(

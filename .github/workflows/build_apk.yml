@@ -22,6 +22,7 @@ jobs:
       - name: Fuente del modo Pulso (Space Grotesk)
         run: |
           curl -fsSL -o assets/fonts/SpaceGrotesk-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+          curl -fsSL -o assets/fonts/Inter-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
           ls -la assets/fonts
       - run: python3 tools/setup_android.py
       - run: python3 tools/add_deps.py

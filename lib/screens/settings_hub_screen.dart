@@ -17,6 +17,7 @@ import '../widgets/undo.dart';
 import '../widgets/sleep_wake_sheet.dart';
 import 'onboarding_screen.dart';
 import '../services/help_settings.dart';
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../services/stats_service.dart';
 import 'mode_pick_screen.dart';
@@ -226,6 +227,109 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
   String _size(int b) {
     if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(0)} KB';
     return '${(b / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
+  }
+
+  static const _styleDots = {
+    AppStyle.clasico: [Color(0xFF0A0A0D), Color(0xFFE5332E), Color(0xFFFFB02E)],
+    AppStyle.amplificador: [Color(0xFF15120F), Color(0xFFFF8A3D), Color(0xFFC9A24A)],
+    AppStyle.minimal: [Color(0xFF0B0B0C), Color(0xFFF4F4F6), Color(0xFFE5332E)],
+  };
+
+  Future<void> _pickStyle() async {
+    final cur = AppStyleService.style.value;
+    final picked = await showModalBottomSheet<AppStyle>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                child: Text('Estilo', style: AppType.oswald(AppType.title)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                child: Text('Al cambiarlo, la app vuelve a Inicio. La música sigue sonando.',
+                    style: TextStyle(
+                        fontSize: AppType.label, color: AppColors.textDim)),
+              ),
+              for (final st in AppStyle.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: st == cur ? AppColors.surfaceHigh : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      onTap: () => Navigator.pop(ctx, st),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 64),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(
+                              color: st == cur
+                                  ? AppColors.red
+                                  : AppColors.outline),
+                        ),
+                        child: Row(children: [
+                          SizedBox(
+                            width: 52,
+                            height: 40,
+                            child: Stack(children: [
+                              for (var i = 0; i < 3; i++)
+                                Positioned(
+                                  left: i * 14.0,
+                                  top: 6,
+                                  child: Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _styleDots[st]![i],
+                                      border: Border.all(
+                                          color: const Color(0x33FFFFFF)),
+                                    ),
+                                  ),
+                                ),
+                            ]),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(AppStyleService.label(st),
+                                    style: const TextStyle(
+                                        fontSize: AppType.body,
+                                        fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 2),
+                                Text(AppStyleService.describe(st),
+                                    style: TextStyle(
+                                        fontSize: AppType.label,
+                                        color: AppColors.textDim)),
+                              ],
+                            ),
+                          ),
+                          if (st == cur)
+                            Icon(Icons.check_rounded, color: AppColors.redText),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == cur) return;
+    await AppStyleService.set(picked);
   }
 
   /// Caja de ícono común (la misma de cada fila de Ajustes).
@@ -563,6 +667,13 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                     : 'Solo rock · RockPlay',
                 () => _go(const MusicModeScreen()),
                 tip: 'Decide si la app es solo de rock o de todos los géneros. Cambia colores, textos, mixes, asistente y conciertos.'),
+          ]),
+          _group('APARIENCIA'),
+          _box([
+            _row(Icons.palette_outlined, 'Estilo',
+                AppStyleService.label(AppStyleService.style.value),
+                _pickStyle,
+                tip: 'Cambia el aspecto de toda la app: Clásico, Amplificador o Minimal. Tu música y tus listas no cambian.'),
           ]),
           _group('ASISTENTE Y MIXES'),
           _box([
