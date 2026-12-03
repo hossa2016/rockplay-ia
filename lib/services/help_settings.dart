@@ -3,13 +3,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Ayudas de la app: guía de bienvenida, explicaciones en Ajustes y consejos.
 class HelpSettings {
-  static final ValueNotifier<bool> showTips = ValueNotifier<bool>(true);
-  static const List<String> tipIds = ['asistente', 'buscar'];
+  // Explicaciones de Ajustes apagadas por defecto (la guía ya explica lo
+  // básico); se encienden en Ajustes → Ayuda.
+  static final ValueNotifier<bool> showTips = ValueNotifier<bool>(false);
+  static const List<String> tipIds = ['buscar_resultados'];
 
   static Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      showTips.value = p.getBool('help_tips') ?? true;
+      showTips.value = p.getBool('help_tips') ?? false;
     } catch (_) {}
   }
 

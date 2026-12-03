@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/concert_service.dart';
+import '../services/app_style.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
@@ -16,7 +17,11 @@ class ConcertDateBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // Clásico y Amplificador: fecha con borde perforado, como un boleto.
+    final ticket = !AppStyleService.minimal;
+    return CustomPaint(
+      foregroundPainter: ticket ? _TicketEdge(AppColors.bg) : null,
+      child: Container(
       width: size,
       height: size * 1.15,
       decoration: BoxDecoration(
@@ -49,8 +54,28 @@ class ConcertDateBox extends StatelessWidget {
                   fontSize: AppType.title, fontFamily: AppType.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700, height: 1.1)),
         ],
       ),
-    );
+    ));
   }
+}
+
+/// Borde perforado a la derecha y dos muescas, como un boleto.
+class _TicketEdge extends CustomPainter {
+  final Color bg;
+  const _TicketEdge(this.bg);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final hole = Paint()..color = bg;
+    canvas.drawCircle(Offset(s.width, 0), 5, hole);
+    canvas.drawCircle(Offset(s.width, s.height), 5, hole);
+    final dot = Paint()..color = bg.withValues(alpha: 0.9);
+    for (var y = 9.0; y < s.height - 8; y += 6) {
+      canvas.drawCircle(Offset(s.width - 1, y), 1.2, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TicketEdge old) => old.bg != bg;
 }
 
 const String concertTbd = 'Lugar por confirmar';

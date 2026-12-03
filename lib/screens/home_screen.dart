@@ -1063,7 +1063,9 @@ class _HomeTabState extends State<_HomeTab> {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
               final r = list[i];
-              return GestureDetector(
+              // InkWell: el lector de pantalla lo anuncia como botón.
+              return InkWell(
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SongListScreen(
@@ -1216,7 +1218,8 @@ class _HomeTabState extends State<_HomeTab> {
             separatorBuilder: (_, __) => const SizedBox(width: 14),
             itemBuilder: (context, i) {
               final a = list[i];
-              return GestureDetector(
+              return InkWell(
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         builder: (_) => ArtistScreen(name: a.name))),
