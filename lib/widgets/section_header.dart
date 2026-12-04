@@ -121,6 +121,8 @@ class AppSearchField extends StatelessWidget {
   final String hint;
   final IconData icon;
   final VoidCallback onSubmit;
+  /// Si se da, con el campo vacío aparece el micrófono «¿Qué suena?».
+  final VoidCallback? onMic;
 
   const AppSearchField({
     super.key,
@@ -128,6 +130,7 @@ class AppSearchField extends StatelessWidget {
     required this.hint,
     required this.onSubmit,
     this.icon = Icons.search_rounded,
+    this.onMic,
   });
 
   @override
@@ -147,7 +150,14 @@ class AppSearchField extends StatelessWidget {
               hintText: hint,
               prefixIcon: Icon(icon, color: AppColors.textDim),
               suffixIcon: value.text.isEmpty
-                  ? null
+                  ? (onMic == null
+                      ? null
+                      : IconButton(
+                          tooltip: '¿Qué suena? Reconocer canción',
+                          icon: Icon(Icons.hearing_rounded,
+                              color: AppColors.amber),
+                          onPressed: onMic,
+                        ))
                   : IconButton(
                       tooltip: 'Borrar búsqueda',
                       icon: Icon(Icons.close_rounded,

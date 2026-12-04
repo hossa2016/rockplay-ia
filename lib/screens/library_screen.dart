@@ -265,7 +265,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Flexible(
+                    // El botón ocupa el espacio libre: «Reproducir» no se
+                    // parte en dos renglones («Repro/ducir»).
+                    Expanded(
                       child: AppButton.primary(
                         label: 'Reproducir',
                         icon: Icons.play_arrow_rounded,
@@ -275,7 +277,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 source: favorites ? 'Favoritos' : 'Historial'),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 4),
                     if (all.length > 6)
                       IconButton(
                         tooltip: 'Buscar en esta lista',

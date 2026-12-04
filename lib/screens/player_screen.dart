@@ -228,6 +228,29 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (ok == true) await _block();
   }
 
+  /// Chromecast / TV: abre el mismo video en la app de YouTube, en el
+  /// mismo segundo, y pausa aquí. Allí se toca el botón de transmitir.
+  Future<void> _watchOnTv() async {
+    final s = pb.song.value;
+    if (s == null) return;
+    final t = pb.position.value.inSeconds;
+    final url = s.videoId.isNotEmpty
+        ? 'https://www.youtube.com/watch?v=${s.videoId}&t=${t}s'
+        : 'https://www.youtube.com/results?search_query=${Uri.encodeQueryComponent('${s.artist} ${s.title}')}';
+    await PlaybackService.instance.pause();
+    final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 6),
+        content: Text(ok
+            ? 'Se abrió en YouTube: toca el ícono de transmitir para verla en la TV.'
+            : 'No pude abrir YouTube en este teléfono.'),
+      ));
+  }
+
   /// Solo esta canción (el artista sigue sonando). Pasa a la siguiente.
   Future<void> _blockSong() async {
     final s = pb.song.value;
@@ -627,6 +650,8 @@ class _PlayerScreenState extends State<PlayerScreen>
           case 'share':
             final s = pb.song.value;
             if (s != null) ShareService.song(s);
+          case 'tv':
+            _watchOnTv();
           case 'nosong':
             _blockSong();
           case 'block':
@@ -682,6 +707,14 @@ class _PlayerScreenState extends State<PlayerScreen>
             dense: true,
             leading: Icon(Icons.share_rounded),
             title: Text('Compartir'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'tv',
+          child: ListTile(
+            dense: true,
+            leading: Icon(Icons.cast_rounded),
+            title: Text('Ver en la TV'),
           ),
         ),
         const PopupMenuItem(

@@ -48,6 +48,7 @@ FREE = [
     "home_widget",
     "timezone",
     "flutter_volume_controller",
+    "record",
 ]
 
 try:
