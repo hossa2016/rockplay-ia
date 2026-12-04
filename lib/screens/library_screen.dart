@@ -1,3 +1,5 @@
+import 'offline_screen.dart';
+import '../services/download_service.dart';
 import 'package:flutter/material.dart';
 import 'settings_hub_screen.dart';
 import 'artist_screen.dart';
@@ -512,6 +514,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
           subtitle: Text('Enlace de YouTube o texto «Artista - Canción»',
               style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
           onTap: _importList,
+        ),
+        // Sin internet: descargas y MP3 propios.
+        ValueListenableBuilder<int>(
+          valueListenable: DownloadService.instance.revision,
+          builder: (context, _, __) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            minVerticalPadding: 8,
+            leading: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: AppColors.outline),
+              ),
+              child: Icon(Icons.download_for_offline_rounded, color: AppColors.amber),
+            ),
+            title: const Text('Sin internet',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+                '${DownloadService.instance.items.length} canciones guardadas · tus MP3',
+                style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const OfflineScreen())),
+          ),
         ),
         // Mismo estilo de estado vacío que Favoritos e Historial.
         if (_lists.isEmpty && _others.isEmpty)

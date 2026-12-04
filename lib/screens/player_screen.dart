@@ -1,3 +1,5 @@
+import '../widgets/download_action.dart';
+import '../services/download_service.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -652,6 +654,9 @@ class _PlayerScreenState extends State<PlayerScreen>
             if (s != null) ShareService.song(s);
           case 'tv':
             _watchOnTv();
+          case 'dl':
+            final s = pb.song.value;
+            if (s != null) toggleDownload(context, s);
           case 'nosong':
             _blockSong();
           case 'block':
@@ -707,6 +712,20 @@ class _PlayerScreenState extends State<PlayerScreen>
             dense: true,
             leading: Icon(Icons.share_rounded),
             title: Text('Compartir'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'dl',
+          child: ListTile(
+            dense: true,
+            leading: Icon(pb.song.value != null &&
+                    DownloadService.instance.isSaved(pb.song.value!)
+                ? Icons.download_done_rounded
+                : Icons.download_rounded),
+            title: Text(pb.song.value != null &&
+                    DownloadService.instance.isSaved(pb.song.value!)
+                ? 'Quitar descarga'
+                : 'Descargar (sin internet)'),
           ),
         ),
         const PopupMenuItem(

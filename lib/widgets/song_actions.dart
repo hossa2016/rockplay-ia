@@ -1,3 +1,5 @@
+import 'download_action.dart';
+import '../services/download_service.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/artist_screen.dart';
@@ -79,6 +81,19 @@ void showSongActions(BuildContext context, Song song) {
                 ShareService.song(song);
               },
             ),
+            if (!song.isRadio)
+              ListTile(
+                leading: Icon(DownloadService.instance.isSaved(song)
+                    ? Icons.download_done_rounded
+                    : Icons.download_rounded),
+                title: Text(DownloadService.instance.isSaved(song)
+                    ? 'Quitar descarga'
+                    : 'Descargar (sin internet)'),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  toggleDownload(context, song);
+                },
+              ),
             if (!song.isRadio)
               ListTile(
                 leading: const Icon(Icons.thumb_down_alt_outlined),
