@@ -16,11 +16,30 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
           persist: false, content: Text('Se quitó «${song.title}» de Sin internet.')));
     return;
   }
+  final k = DownloadService.keyOf(song);
+  // Aviso que muestra el avance (%) mientras descarga.
   m
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
         persist: false,
-        content: Text('Descargando «${song.title}»… la ves en Mi música → Listas → Sin internet.')));
+        duration: const Duration(minutes: 10),
+        content: ValueListenableBuilder<Map<String, double>>(
+          valueListenable: dl.progress,
+          builder: (context, p, _) {
+            final v = p[k];
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(v == null || v == 0
+                    ? 'Preparando «${song.title}»…'
+                    : 'Descargando «${song.title}» · ${(v * 100).round()} %'),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: v == null || v == 0 ? null : v),
+              ],
+            );
+          },
+        )));
   try {
     await dl.download(song);
     m

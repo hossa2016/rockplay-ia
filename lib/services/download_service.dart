@@ -144,42 +144,74 @@ class DownloadService {
           } catch (_) {}
         }
       }
-      final rs = await StreamResolver.instance.resolve(song.videoId, force: true);
+      var rs = await StreamResolver.instance.resolve(song.videoId, force: true);
       final dir = await _dir();
       final ext = rs.source.contains('webm') ? 'webm' : 'm4a';
       final path = '${dir.path}/${song.videoId}.$ext';
       tmp = File('$path.part');
+      if (tmp.existsSync()) tmp.deleteSync();
       final sink = tmp.openWrite();
       final client = http.Client();
       var got = 0;
-      int? total;
-      // Por partes de 2 MB: YouTube frena las descargas de un solo tirón.
-      const chunk = 2 * 1024 * 1024;
+      int? total = int.tryParse(rs.uri.queryParameters['clen'] ?? '');
+      // Por partes de 1 MB. En los servidores de YouTube la parte va en la
+      // dirección («&range=»): así no frenan la descarga a la velocidad de
+      // reproducción, que era lo que la dejaba «descargando» sin avanzar.
+      const chunk = 1024 * 1024;
+      var fails = 0;
       try {
         while (total == null || got < total) {
-          final end = got + chunk - 1;
-          final req = http.Request('GET', rs.uri)
-            ..headers.addAll(rs.headers)
-            ..headers['Range'] = 'bytes=$got-$end';
-          final res = await client.send(req).timeout(const Duration(seconds: 30));
-          if (res.statusCode != 206 && res.statusCode != 200) {
+          var end = got + chunk - 1;
+          if (total != null && end >= total) end = total - 1;
+          final gv = rs.uri.host.contains('googlevideo');
+          final uri = gv
+              ? rs.uri.replace(queryParameters: {
+                  ...rs.uri.queryParameters,
+                  'range': '$got-$end',
+                })
+              : rs.uri;
+          final headers = <String, String>{
+            ...rs.headers,
+            if (!gv) 'Range': 'bytes=$got-$end',
+          };
+          http.Response res;
+          try {
+            res = await client
+                .get(uri, headers: headers)
+                .timeout(const Duration(seconds: 25));
+          } catch (_) {
+            if (++fails > 3) throw 'Se cortó la conexión. Prueba de nuevo.';
+            continue;
+          }
+          if (res.statusCode == 403 || res.statusCode == 410) {
+            // Dirección vencida: se pide una nueva y se sigue donde iba.
+            if (++fails > 3) {
+              throw 'YouTube no dejó descargarla (error ${res.statusCode}).';
+            }
+            StreamResolver.instance.invalidate(song.videoId);
+            rs = await StreamResolver.instance.resolve(song.videoId, force: true);
+            total ??= int.tryParse(rs.uri.queryParameters['clen'] ?? '');
+            continue;
+          }
+          if (res.statusCode != 200 && res.statusCode != 206) {
             throw 'YouTube no dejó descargarla (error ${res.statusCode}).';
           }
           final cr = res.headers['content-range'];
-          if (cr != null && cr.contains('/')) {
+          if (total == null && cr != null && cr.contains('/')) {
             total = int.tryParse(cr.split('/').last);
-          } else if (res.statusCode == 200) {
-            total = res.contentLength;
           }
-          var n = 0;
-          await for (final b in res.stream) {
-            sink.add(b);
-            n += b.length;
-            got += b.length;
-            if (total != null && total > 0) _setProgress(k, got / total);
+          final bytes = res.bodyBytes;
+          if (bytes.isEmpty) break;
+          // Respuesta completa sin partes (otro servidor): es el archivo entero.
+          final whole = !gv && res.statusCode == 200;
+          sink.add(bytes);
+          got += bytes.length;
+          fails = 0;
+          if (total != null && total > 0) {
+            _setProgress(k, (got / total).clamp(0.0, 1.0));
           }
-          if (n == 0) break;
-          if (res.statusCode == 200) break;
+          if (whole) break;
+          if (total == null && bytes.length < chunk) break;
         }
       } finally {
         await sink.close();
