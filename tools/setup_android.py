@@ -95,5 +95,22 @@ if uses_audio_service:
 '''
         m = m.replace("</application>", extra + "    </application>", 1)
 
+# --- Android Auto: la app aparece como reproductor de música en el carro ---
+if "com.google.android.gms.car.application" not in m:
+    meta = ('        <meta-data android:name="com.google.android.gms.car.application"\n'
+            '            android:resource="@xml/automotive_app_desc"/>\n')
+    m = m.replace("</application>", meta + "    </application>", 1)
+xml_dir = os.path.join("android", "app", "src", "main", "res", "xml")
+os.makedirs(xml_dir, exist_ok=True)
+with open(os.path.join(xml_dir, "automotive_app_desc.xml"), "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<automotiveApp>\n    <uses name="media"/>\n</automotiveApp>\n')
+
+# --- Reconocer canción: micrófono ---
+if 'android.permission.RECORD_AUDIO' not in m:
+    m = re.sub(r"(<manifest\b[^>]*>\s*\n)",
+               lambda x: x.group(1) + '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n',
+               m, count=1)
+
 open(MANIFEST, "w", encoding="utf-8").write(m)
 print("AndroidManifest.xml parcheado")

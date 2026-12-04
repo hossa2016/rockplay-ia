@@ -724,10 +724,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         shape: const StadiumBorder()),
                     onPressed: () => _save(r),
                     icon: const Icon(Icons.add_rounded, size: 20),
-                    label: const Text('Guardar como lista',
+                    label: const Text('Guardar',
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                   );
-                if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+                if (MediaQuery.textScalerOf(context).scale(10) > 13) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [shuffleBtn, const SizedBox(height: 8), saveBtn],

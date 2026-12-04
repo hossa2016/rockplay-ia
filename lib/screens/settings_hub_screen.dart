@@ -544,6 +544,39 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     );
   }
 
+  Future<void> _pickFade() async {
+    final v = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: const Text('Paso entre canciones'),
+        children: [
+          for (var i = 0; i < FadePrefs.labels.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, i),
+              child: Row(children: [
+                Icon(
+                    FadePrefs.mode.value == i
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    color: FadePrefs.mode.value == i
+                        ? AppColors.amber
+                        : AppColors.textDim),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(const [
+                    'Sin transición (corte directo)',
+                    'Suave (2 segundos)',
+                    'Larga (6 segundos)'
+                  ][i]),
+                ),
+              ]),
+            ),
+        ],
+      ),
+    );
+    if (v != null) await FadePrefs.set(v);
+  }
+
   void _showBlocked() {
     showDialog<void>(
       context: context,
@@ -684,6 +717,15 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'Al acabar la cola, la música no se detiene',
                   on,
                   (v) => AutoContinue.set(v)),
+            ),
+            ValueListenableBuilder<int>(
+              valueListenable: FadePrefs.mode,
+              builder: (context, m, _) => _row(
+                  Icons.swap_calls_rounded,
+                  'Paso entre canciones',
+                  FadePrefs.labels[m],
+                  _pickFade,
+                  tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente. YouTube ya iguala el volumen entre canciones.'),
             ),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',

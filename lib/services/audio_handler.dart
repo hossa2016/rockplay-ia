@@ -22,6 +22,7 @@ import 'music_mode.dart';
 import 'radio_now.dart';
 import 'song_fix.dart';
 import 'auto_continue.dart';
+import 'radio_service.dart';
 
 
 /// Estado observable compartido entre el handler y PlaybackService.
@@ -157,9 +158,10 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// Baja el volumen en los últimos segundos y lo sube al empezar la
   /// siguiente, para que el cambio no sea un corte seco.
   void _edgeFade(Duration pos, Duration? dur) {
-    const outMs = 2500, inMs = 1500;
+    final outMs = FadePrefs.outMs, inMs = FadePrefs.inMs;
     var e = 1.0;
     final p = pos.inMilliseconds;
+    if (_fadeIn && inMs == 0) _fadeIn = false;
     if (_fadeIn) {
       e = p / inMs;
       if (e < 0.3) e = 0.3;
@@ -171,7 +173,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     final d = dur?.inMilliseconds ?? 0;
     if (d > 20000 && hasNextTrack && _s.repeat.value != 2) {
       final left = d - p;
-      if (left < outMs) {
+      if (outMs > 0 && left < outMs) {
         final o = left <= 0 ? 0.3 : 0.3 + 0.7 * left / outMs;
         if (o < e) e = o;
       }
@@ -1330,6 +1332,80 @@ class RockPlayAudioHandler extends BaseAudioHandler
     }
     await _player.seek(position);
     _s.position.add(position);
+  }
+
+  // -------------------------------------------- Android Auto (modo carro)
+
+  static const Map<String, String> _browse = {
+    'cola': 'Cola actual',
+    'fav': 'Favoritos',
+    'hist': 'Historial',
+    'radio': 'Mis emisoras',
+  };
+
+  Future<List<Song>> _browseList(String cat) async {
+    try {
+      switch (cat) {
+        case 'cola':
+          return List<Song>.of(_songs);
+        case 'fav':
+          return await LibraryService.instance.favorites();
+        case 'hist':
+          return await LibraryService.instance.history();
+        case 'radio':
+          return [for (final r in await RadioService.instance.saved()) r.toSong()];
+      }
+    } catch (_) {}
+    return <Song>[];
+  }
+
+  /// Menú que muestra el carro: Cola, Favoritos, Historial y emisoras.
+  @override
+  Future<List<MediaItem>> getChildren(String parentMediaId,
+      [Map<String, dynamic>? options]) async {
+    if (parentMediaId == AudioService.browsableRootId) {
+      return [
+        for (final e in _browse.entries)
+          MediaItem(id: 'cat:${e.key}', title: e.value, playable: false)
+      ];
+    }
+    if (parentMediaId == AudioService.recentRootId) {
+      final m = mediaItem.valueOrNull;
+      return m == null ? <MediaItem>[] : [m];
+    }
+    if (!parentMediaId.startsWith('cat:')) return <MediaItem>[];
+    final cat = parentMediaId.substring(4);
+    final l = await _browseList(cat);
+    return [
+      for (var i = 0; i < l.length && i < 100; i++)
+        MediaItem(
+          id: 'p:$cat:$i',
+          title: _unescape(l[i].title),
+          artist: _unescape(l[i].artist),
+          artUri: l[i].image.isEmpty ? null : Uri.tryParse(l[i].image),
+          playable: true,
+        )
+    ];
+  }
+
+  @override
+  Future<void> playFromMediaId(String mediaId,
+      [Map<String, dynamic>? extras]) async {
+    final parts = mediaId.split(':');
+    if (parts.length != 3 || parts[0] != 'p') return;
+    final cat = parts[1];
+    final i = int.tryParse(parts[2]) ?? 0;
+    if (cat == 'cola') {
+      if (i >= 0 && i < _songs.length) await _startAt(i);
+      return;
+    }
+    final l = await _browseList(cat);
+    if (i < 0 || i >= l.length) return;
+    if (cat == 'radio') {
+      await playQueue([l[i]], 0);
+      return;
+    }
+    await playQueue(l, i);
   }
 
   @override

@@ -25,3 +25,32 @@ class AutoContinue {
     } catch (_) {}
   }
 }
+
+/// Paso entre canciones: 0 = corte directo, 1 = suave (2,5 s),
+/// 2 = largo (6 s de bajada y 3 s de subida).
+class FadePrefs {
+  static const String _key = 'fade_mode_v1';
+  static final ValueNotifier<int> mode = ValueNotifier<int>(1);
+  static bool _loaded = false;
+  static const List<String> labels = ['Sin transición', 'Suave', 'Larga'];
+
+  static Future<void> load() async {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final p = await SharedPreferences.getInstance();
+      mode.value = (p.getInt(_key) ?? 1).clamp(0, 2);
+    } catch (_) {}
+  }
+
+  static Future<void> set(int v) async {
+    mode.value = v.clamp(0, 2);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setInt(_key, mode.value);
+    } catch (_) {}
+  }
+
+  static int get outMs => const [0, 2500, 6000][mode.value];
+  static int get inMs => const [0, 1500, 3000][mode.value];
+}

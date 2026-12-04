@@ -944,7 +944,8 @@ class _HomeTabState extends State<_HomeTab> {
         final tiles = <Widget>[
           // «Tu mix» ya es la tarjeta grande de abajo: aquí, Lanzamientos.
           _QuickGridTile(
-            label: 'Lanzamientos',
+            // Palabra corta: «Lanzamientos» se partía («Lanzamie/ntos»).
+            label: 'Lo nuevo',
             art: _TileArt.releases,
             onTap: _openReleases,
           ),

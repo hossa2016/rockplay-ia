@@ -37,6 +37,7 @@ class PlaybackService {
       }
     } catch (_) {}
     unawaited(AutoContinue.load());
+    unawaited(FadePrefs.load());
     _handler = await AudioService.init<RockPlayAudioHandler>(
       builder: () => RockPlayAudioHandler(_s),
       config: const AudioServiceConfig(

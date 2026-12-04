@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/recognize_sheet.dart';
 import '../services/deezer_service.dart';
 import '../widgets/tip_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -727,6 +728,12 @@ class _SearchScreenState extends State<SearchScreen> {
                   ? 'Artista, canción o género'
                   : widget.hint,
               onSubmit: _search,
+              onMic: () async {
+                final q = await showRecognizeSheet(context);
+                if (q == null || !mounted) return;
+                _controller.text = q;
+                _search();
+              },
             ),
             if (_showSugs) _suggestBox(),
             const SizedBox(height: 4),
