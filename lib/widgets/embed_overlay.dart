@@ -43,7 +43,11 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
                 final size = MediaQuery.of(context).size;
                 final rect = full
                     ? Rect.fromLTWH(0, 0, size.width, size.height)
-                    : (r ?? const Rect.fromLTWH(-600, 0, 320, 180));
+                    // Reproductor escondido: 640×360. YouTube elige la
+                    // calidad según el tamaño; con 320×180 bajaba a la
+                    // mínima a los pocos segundos y el audio perdía volumen
+                    // y nitidez.
+                    : (r ?? const Rect.fromLTWH(-700, 0, 640, 360));
                 return Positioned(
                   left: rect.left,
                   top: rect.top,

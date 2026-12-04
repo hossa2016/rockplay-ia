@@ -123,9 +123,9 @@ class LoudnessService {
   }
 
   /// Para el reproductor de YouTube (que ya baja lo muy fuerte a 0 dB):
-  /// todo queda cerca de -4 dB para que lo bajito no se note tanto.
+  /// lo fuerte baja apenas 2 dB para que lo bajito no se note tanto.
   static double embedFactor(double db) {
-    const target = -4.0;
+    const target = -2.0;
     final level = db > 0 ? 0.0 : db;
     if (level <= target) return 1;
     return math.pow(10, (target - level) / 20).toDouble();
