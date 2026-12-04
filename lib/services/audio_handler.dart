@@ -24,6 +24,7 @@ import 'song_fix.dart';
 import 'auto_continue.dart';
 import 'radio_service.dart';
 import 'download_service.dart';
+import 'loudness_service.dart';
 
 
 /// Estado observable compartido entre el handler y PlaybackService.
@@ -65,8 +66,53 @@ class RockPlayAudioHandler extends BaseAudioHandler
   final AudioPlayer _player = AudioPlayer(
     // Las llamadas se manejan en _init (pausa, espera y reconexión).
     handleInterruptions: false,
-    audioPipeline: AudioPipeline(androidAudioEffects: [EqService.instance.androidEq]),
+    audioPipeline: AudioPipeline(
+        androidAudioEffects: [EqService.instance.androidEq, _boost]),
   );
+  /// «Volumen parejo» en archivos guardados: sube lo que suena bajito.
+  static final AndroidLoudnessEnhancer _boost = AndroidLoudnessEnhancer();
+  double _normVol = 1; // «Volumen parejo»: factor de la canción actual
+  String _normFor = '';
+
+  /// Ajusta el volumen según cuánto suena el video (dato de YouTube).
+  void _applyLoudness(Song song, {required bool file}) {
+    final id = song.videoId;
+    _normFor = id;
+    if (!LoudnessService.on.value || id.isEmpty || song.isRadio) {
+      _normVol = 1;
+      unawaited(_boost.setEnabled(false).catchError((_) {}));
+      _appliedVol = -1;
+      _applyVol();
+      return;
+    }
+    void apply(double db) {
+      if (_normFor != id) return;
+      if (file) {
+        final (f, gain) = LoudnessService.fileAdjust(db);
+        _normVol = f;
+        unawaited(() async {
+          try {
+            await _boost.setTargetGain(gain);
+            await _boost.setEnabled(gain > 0.1);
+          } catch (_) {}
+        }());
+      } else {
+        _normVol = LoudnessService.embedFactor(db);
+        unawaited(_boost.setEnabled(false).catchError((_) {}));
+      }
+      _appliedVol = -1;
+      _applyVol();
+    }
+    final c = LoudnessService.instance.cached(id);
+    if (c != null) {
+      apply(c);
+    } else {
+      _normVol = 1;
+      LoudnessService.instance.loudnessDb(id).then((db) {
+        if (db != null) apply(db);
+      });
+    }
+  }
   final MusicApiService _api = MusicApiService();
   final StreamResolver _resolver = StreamResolver.instance;
 
@@ -145,6 +191,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     var v = _sleepVol < _edgeVol ? _sleepVol : _edgeVol;
     if (_rampVol < v) v = _rampVol;
     if (_duckVol < v) v = _duckVol;
+    v *= _normVol;
     if (v < 0) v = 0;
     if (v > 1) v = 1;
     if ((v - _appliedVol).abs() < 0.04 && v != 1 && v != 0) return;
@@ -641,6 +688,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _replaceSong(idx, alt);
         _s.error.add(null);
         _s.status.add(null);
+        _applyLoudness(alt, file: false);
         EmbedBridge.instance.load(id);
         return;
       }
@@ -849,6 +897,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _s.status.add(null);
     final rs = _resumeAt;
     _resumeAt = null;
+    _applyLoudness(song, file: false);
     EmbedBridge.instance.load(song.videoId,
         start: rs == null ? 0 : rs.inMilliseconds / 1000.0);
     _broadcast();
@@ -957,6 +1006,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     var song = _songs[i];
     final lf = DownloadService.instance.fileFor(song);
     if (lf != null) {
+      _applyLoudness(song, file: true);
       try {
         _stage = 'archivo guardado';
         await _player.setAudioSource(AudioSource.file(lf));

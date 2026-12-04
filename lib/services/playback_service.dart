@@ -8,6 +8,7 @@ import '../models/song.dart';
 import 'audio_handler.dart';
 import 'auto_continue.dart';
 import 'download_service.dart';
+import 'loudness_service.dart';
 
 /// Fachada de reproducción para la UI. Audio puro (just_audio) dentro de un
 /// servicio en primer plano (audio_service): sigue sonando con la pantalla
@@ -39,6 +40,7 @@ class PlaybackService {
     } catch (_) {}
     unawaited(AutoContinue.load());
     unawaited(FadePrefs.load());
+    unawaited(LoudnessService.instance.load());
     await DownloadService.instance.load();
     _handler = await AudioService.init<RockPlayAudioHandler>(
       builder: () => RockPlayAudioHandler(_s),
