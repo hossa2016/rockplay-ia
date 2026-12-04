@@ -82,7 +82,7 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text('Guardar en una lista',
+                    child: Text('Añadir a una lista',
                         style: Theme.of(ctx).textTheme.titleLarge),
                   ),
                 ),

@@ -53,24 +53,23 @@ class _SearchHubState extends State<SearchHub> {
           },
           child: AnimatedContainer(
             duration: AppMotion.of(context, AppMotion.fast),
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: on ? AppColors.redBtn : Colors.transparent,
               borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
             ),
-            // Con letra grande, «Mix de artista» se achica en vez de cortarse.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label,
-                  maxLines: 1,
+            // Misma letra en las 3 pestañas; si no cabe, 2 renglones.
+            child: Text(label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: AppType.bodySm,
                       // No solo color: el elegido también va en negrita.
                       fontWeight: on ? FontWeight.w800 : FontWeight.w500,
                       color: on ? Colors.white : AppColors.textDim)),
-            ),
           ),
         ),
       ),
@@ -93,11 +92,13 @@ class _SearchHubState extends State<SearchHub> {
                 borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
                 border: Border.all(color: AppColors.outline),
               ),
-              child: Dense(child: Row(children: [
+              child: Dense(child: IntrinsicHeight(child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 _seg('Canciones', 0),
-                _seg('Mix de artista', 1),
+                _seg('Por artista', 1),
                 _seg('Radio', 2),
-              ])),
+              ]))),
             ),
             Expanded(
               child: IndexedStack(

@@ -243,6 +243,7 @@ class _HomeTabState extends State<_HomeTab> {
   @override
   void dispose() {
     PlaybackUi.instance.libraryRevision.removeListener(_load);
+    _homeScroll.dispose();
     homeWantAction.removeListener(_wantAction);
     if (_disc == 1) _leaveReleases(); // NUEVO visto al salir de Inicio
     super.dispose();
@@ -602,6 +603,7 @@ class _HomeTabState extends State<_HomeTab> {
           await _load();
         },
         child: CustomScrollView(
+          controller: _homeScroll,
           slivers: [
             _sliverHeader(context),
             SliverPadding(
@@ -629,7 +631,7 @@ class _HomeTabState extends State<_HomeTab> {
                   const SizedBox(height: 12),
                   _nudgeCard(),
                   const SectionTitle('Descubrir'),
-                  _discoverChips(),
+                  KeyedSubtree(key: _discKey, child: _discoverChips()),
                   const SizedBox(height: 14),
                   _discoverBody(),
                 ]),
@@ -642,6 +644,34 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   int _disc = 0;
+  final GlobalKey _discKey = GlobalKey();
+
+  /// Acceso rápido «Lanzamientos»: baja hasta Descubrir con esa pestaña.
+  void _openReleases() {
+    HapticFeedback.selectionClick();
+    setState(() => _disc = 1);
+    // Descubrir puede no estar construido todavía (lista perezosa): se
+    // baja de a poco hasta que aparece y luego se centra.
+    var tries = 0;
+    void step(_) {
+      if (!mounted) return;
+      final ctx = _discKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx,
+            alignment: 0.1,
+            duration: AppMotion.of(context, AppMotion.slow),
+            curve: Curves.easeOutCubic);
+        return;
+      }
+      if (!_homeScroll.hasClients || tries++ > 8) return;
+      final p = _homeScroll.position;
+      _homeScroll.jumpTo((p.pixels + 700).clamp(0.0, p.maxScrollExtent));
+      WidgetsBinding.instance.addPostFrameCallback(step);
+    }
+    WidgetsBinding.instance.addPostFrameCallback(step);
+  }
+
+  final ScrollController _homeScroll = ScrollController();
 
   Widget _discoverChips() {
     final labels = [
@@ -912,10 +942,11 @@ class _HomeTabState extends State<_HomeTab> {
         final daily = _dailyCache;
         final hour = _hourMixes().first;
         final tiles = <Widget>[
+          // «Tu mix» ya es la tarjeta grande de abajo: aquí, Lanzamientos.
           _QuickGridTile(
-            label: 'Tu mix',
-            art: _TileArt.mix,
-            onTap: _playMix,
+            label: 'Lanzamientos',
+            art: _TileArt.releases,
+            onTap: _openReleases,
           ),
           _QuickGridTile(
             label: _favCount == 0 ? 'Aún sin favoritas' : 'Favoritos',
@@ -956,7 +987,7 @@ class _HomeTabState extends State<_HomeTab> {
             ),
           if (st != null)
             _QuickGridTile(
-              label: st.shortName,
+              label: _tileStationName(st.shortName),
               station: st,
               onTap: () => playStation(context, st),
             )
@@ -1728,7 +1759,7 @@ class _ArtistCollageState extends State<_ArtistCollage> {
 
 
 /// Qué dibuja la miniatura de un acceso rápido.
-enum _TileArt { none, mix, favorites }
+enum _TileArt { none, mix, favorites, releases }
 
 /// Acceso rápido de Inicio (2 × 3): miniatura de 56 dp + título.
 class _QuickGridTile extends StatelessWidget {
@@ -1763,6 +1794,29 @@ class _QuickGridTile extends StatelessWidget {
           height: 56,
           decoration: BoxDecoration(gradient: AppColors.heroGradient),
           child: const Center(child: PickLogo(size: 26)),
+        );
+      case _TileArt.releases:
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          child: Stack(alignment: Alignment.center, children: [
+            Icon(Icons.new_releases_rounded, color: AppColors.amber),
+            Positioned(
+              top: 6,
+              right: 6,
+              child: ValueListenableBuilder<int>(
+                valueListenable: ReleaseWatch.fresh,
+                builder: (_, n, __) => n == 0
+                    ? const SizedBox.shrink()
+                    : Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                            color: Colors.white, shape: BoxShape.circle)),
+              ),
+            ),
+          ]),
         );
       case _TileArt.favorites:
         return Container(
@@ -1881,4 +1935,19 @@ class _QuickSkeleton extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Nombre corto para el acceso rápido: sin «.FM», «Radio», «Online»…
+/// («Best Of Rock.FM Alternative Rock» → «Best Of Rock»).
+String _tileStationName(String n) {
+  final cut = n.split(RegExp(r'\.fm\b|\s[-–|·]\s', caseSensitive: false)).first;
+  final words = cut
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty &&
+          !RegExp(r'^(radio|online|internet|fm|stream|live|en vivo)$',
+                  caseSensitive: false)
+              .hasMatch(w))
+      .toList();
+  final out = words.join(' ').trim();
+  return out.isEmpty ? n : out;
 }

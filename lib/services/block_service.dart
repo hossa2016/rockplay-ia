@@ -13,6 +13,12 @@ class BlockService {
   final List<String> _names = <String>[];
   bool _loaded = false;
   static const String _showKey = 'show_blocked_v1';
+  static const String _songKey = 'blocked_songs_v1';
+
+  /// Canciones sueltas que no se quieren volver a escuchar
+  /// («Título — Artista»). El artista sigue sonando con sus otras canciones.
+  final List<String> _songs = <String>[];
+  List<String> get songs => List<String>.unmodifiable(_songs);
 
   /// Si es true, los artistas bloqueados vuelven a aparecer (sin borrarlos).
   bool showBlocked = false;
@@ -26,6 +32,9 @@ class BlockService {
       _names
         ..clear()
         ..addAll(prefs.getStringList(_key) ?? const <String>[]);
+      _songs
+        ..clear()
+        ..addAll(prefs.getStringList(_songKey) ?? const <String>[]);
       showBlocked = prefs.getBool(_showKey) ?? false;
     } catch (_) {}
     _loaded = true;
@@ -35,6 +44,7 @@ class BlockService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_key, _names);
+      await prefs.setStringList(_songKey, _songs);
     } catch (_) {}
   }
 
@@ -61,6 +71,42 @@ class BlockService {
     await _save();
   }
 
+  static String songLabel(Song s) => '${s.title} — ${s.artist}';
+
+  /// Clave de una canción: título sin versión («(Live)», «/ Remaster»)
+  /// y artista, normalizados.
+  static String songKeyOf(String title, String artist) {
+    final t = title
+        .split(RegExp(r'\s+[/|·\-–]\s+|\s*[\(\[]'))
+        .first;
+    return '${norm(t)}|${normName(artist)}';
+  }
+
+  String _keyOfLabel(String l) {
+    final i = l.lastIndexOf(' — ');
+    return i < 0 ? norm(l) : songKeyOf(l.substring(0, i), l.substring(i + 3));
+  }
+
+  Future<void> addSong(Song song) async {
+    await ensureLoaded();
+    final k = songKeyOf(song.title, song.artist);
+    if (_songs.any((x) => _keyOfLabel(x) == k)) return;
+    _songs.add(songLabel(song));
+    await _save();
+  }
+
+  Future<void> removeSong(String label) async {
+    await ensureLoaded();
+    _songs.removeWhere((x) => x == label);
+    await _save();
+  }
+
+  bool _songBlocked(Song s) {
+    if (_songs.isEmpty) return false;
+    final k = songKeyOf(s.title, s.artist);
+    return _songs.any((x) => _keyOfLabel(x) == k);
+  }
+
   /// Minúsculas, sin acentos y solo letras/números.
   static String norm(String s) {
     const from = 'áàäâãéèëêíìïîóòöôõúùüûñç';
@@ -82,7 +128,9 @@ class BlockService {
   /// ¿La canción es de (o con) un artista bloqueado? Revisa también colaboraciones
   /// como "Sido feat. Alpa Gun" o "A, B & C".
   bool isBlockedSong(Song s) {
-    if (showBlocked || _names.isEmpty) return false;
+    if (showBlocked) return false;
+    if (_songBlocked(s)) return true;
+    if (_names.isEmpty) return false;
     if (isBlockedAuthor(s.artist)) return true;
     final parts = s.artist.split(RegExp(r'\s*(,|&|/|\+|\bfeat\.?|\bft\.?|\bx\b|\by\b|\band\b)\s*', caseSensitive: false));
     for (final p in parts) {
@@ -103,7 +151,9 @@ class BlockService {
 
   /// Quita de la lista las canciones de artistas bloqueados.
   List<Song> filter(List<Song> songs) =>
-      (showBlocked || _names.isEmpty) ? songs : songs.where((s) => !isBlockedSong(s)).toList();
+      (showBlocked || (_names.isEmpty && _songs.isEmpty))
+          ? songs
+          : songs.where((s) => !isBlockedSong(s)).toList();
 
   /// ¿El canal [author] corresponde a un artista bloqueado?
   bool isBlockedAuthor(String author) {

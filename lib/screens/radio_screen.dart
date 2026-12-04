@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/song.dart';
 import '../services/playback_service.dart';
@@ -113,6 +114,7 @@ class _RadioScreenState extends State<RadioScreen> {
   final RadioService _svc = RadioService.instance;
   final TextEditingController _q = TextEditingController();
   List<RadioStation> _saved = [];
+  List<RadioStation> _recent = [];
   List<RadioStation> _results = [];
   bool _colombia = true;
   bool _loading = true;
@@ -123,6 +125,7 @@ class _RadioScreenState extends State<RadioScreen> {
   void initState() {
     super.initState();
     _svc.revision.addListener(_loadSaved);
+    _svc.lastChanged.addListener(_loadSaved);
     _loadSaved();
     _search();
   }
@@ -130,13 +133,20 @@ class _RadioScreenState extends State<RadioScreen> {
   @override
   void dispose() {
     _svc.revision.removeListener(_loadSaved);
+    _svc.lastChanged.removeListener(_loadSaved);
     _q.dispose();
     super.dispose();
   }
 
   Future<void> _loadSaved() async {
     final s = await _svc.saved();
-    if (mounted) setState(() => _saved = s);
+    final r = await _svc.recent();
+    if (mounted) {
+      setState(() {
+        _saved = s;
+        _recent = r;
+      });
+    }
   }
 
   Future<void> _search() async {
@@ -206,6 +216,9 @@ class _RadioScreenState extends State<RadioScreen> {
         final playing = current && PlaybackUi.instance.playing.value;
         final failed = current &&
             (PlaybackUi.instance.error.value ?? '').contains('emisora');
+        // Con letra grande, renglones más justos: la tarjeta no ocupa 1/5
+        // de la pantalla.
+        final big = MediaQuery.textScalerOf(context).scale(10) > 13;
         // TalkBack: la tarjeta es un botón «reproducir» con nombre limpio; el
         // botón de guardar sigue accesible por separado.
         return Semantics(
@@ -214,7 +227,7 @@ class _RadioScreenState extends State<RadioScreen> {
           label: '${s.shortName}, ${s.subtitle}${playing ? ', sonando' : ''}',
           onTapHint: 'reproducir',
           child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            margin: EdgeInsets.fromLTRB(16, 0, 16, big ? 8 : 10),
             decoration: BoxDecoration(
               color: current ? AppColors.surfaceHigh : AppColors.surface,
               border: Border.all(
@@ -230,7 +243,7 @@ class _RadioScreenState extends State<RadioScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 72),
                 child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: EdgeInsets.symmetric(vertical: big ? 6 : 10),
                 child: Row(
                   children: [
                     const SizedBox(width: 12),
@@ -258,7 +271,7 @@ class _RadioScreenState extends State<RadioScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(s.shortName,
-                              maxLines: 2,
+                              maxLines: big ? 1 : 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   fontSize: AppType.body,
@@ -271,7 +284,7 @@ class _RadioScreenState extends State<RadioScreen> {
                               failed
                                   ? 'No se pudo reproducir · toca para reintentar'
                                   : (current ? 'EN VIVO' : s.subtitle),
-                              maxLines: 2,
+                              maxLines: big ? 1 : 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   fontSize: AppType.caption,
@@ -304,6 +317,45 @@ class _RadioScreenState extends State<RadioScreen> {
   }
 
   Widget _label(String t) => SectionTitle(t);
+
+  /// Fila horizontal con las últimas emisoras escuchadas.
+  Widget _recentRow() {
+    return SizedBox(
+      height: rowHeight(context, 112),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _recent.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, i) {
+          final s = _recent[i];
+          return Semantics(
+            button: true,
+            label: 'Escuchar ${s.shortName}',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+              onTap: () => playStation(context, s),
+              child: SizedBox(
+                width: 84,
+                child: Column(children: [
+                  StationLogo(station: s, size: 64),
+                  const SizedBox(height: 6),
+                  Text(s.shortName,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: AppType.caption,
+                          height: 1.15,
+                          color: AppColors.textDim)),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -371,9 +423,42 @@ class _RadioScreenState extends State<RadioScreen> {
               },
             )),
           ),
+          if (_recent.length > 1 && _lastQuery.isEmpty) ...[
+            _label(AppLook.title('Escuchadas hace poco')),
+            _recentRow(),
+          ],
           if (_saved.isNotEmpty) ...[
             _label(AppLook.title('Mis emisoras')),
-            for (final s in _saved) _tile(s),
+            if (_saved.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text('Mantén pulsada una emisora para cambiarla de lugar',
+                    style: TextStyle(
+                        fontSize: AppType.caption, color: AppColors.textFaint)),
+              ),
+            // Se ordenan manteniendo pulsada una emisora y arrastrando.
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              padding: EdgeInsets.zero,
+              onReorder: (a, b) {
+                HapticFeedback.selectionClick();
+                final l = List<RadioStation>.of(_saved);
+                final to = b > a ? b - 1 : b;
+                l.insert(to, l.removeAt(a));
+                setState(() => _saved = l);
+                _svc.move(a, b);
+              },
+              children: [
+                for (var i = 0; i < _saved.length; i++)
+                  ReorderableDelayedDragStartListener(
+                    key: ValueKey('saved-${_saved[i].id}'),
+                    index: i,
+                    child: _tile(_saved[i]),
+                  ),
+              ],
+            ),
           ],
           _label(_lastQuery.isEmpty
               ? (_colombia ? 'Populares en Colombia' : byMode('Rock en el mundo', 'Populares en el mundo'))

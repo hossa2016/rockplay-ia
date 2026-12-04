@@ -26,6 +26,27 @@ class MonthSummary {
   final int hours;
   const MonthSummary(this.month, this.plays, this.artists, this.songs, this.hours);
 
+  /// «Tu año en rock»: en diciembre, el año en curso; en enero, el que
+  /// terminó. El resto del año no aparece.
+  static Future<MonthSummary?> year() async {
+    final now = DateTime.now();
+    final int y;
+    if (now.month == 12) {
+      y = now.year;
+    } else if (now.month == 1) {
+      y = now.year - 1;
+    } else {
+      return null;
+    }
+    final start = DateTime(y, 1, 1).millisecondsSinceEpoch ~/ 1000;
+    final end = DateTime(y + 1, 1, 1).millisecondsSinceEpoch ~/ 1000;
+    final all = await StatsService.instance.plays();
+    final l = [for (final p in all) if (p.ts >= start && p.ts < end) p];
+    if (l.length < 30) return null;
+    return MonthSummary('$y', l.length, StatsService.topArtists(l, n: 5),
+        StatsService.topSongs(l, n: 3), (l.length * 3.5 / 60).round());
+  }
+
   static Future<MonthSummary?> previous() async {
     final now = DateTime.now();
     final start = DateTime(now.year, now.month - 1, 1);
@@ -85,7 +106,8 @@ class _MonthCardScreenState extends State<MonthCardScreen> {
     // Colores del estilo y del modo elegidos (no fijos).
     final colors = [AppColors.redBtn, AppColors.amber, AppColors.bg];
     return Scaffold(
-      appBar: AppBar(title: AppTitle('Tu mes')),
+      appBar: AppBar(
+          title: AppTitle(RegExp(r'^\d{4}$').hasMatch(s.month) ? 'Tu año' : 'Tu mes')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [

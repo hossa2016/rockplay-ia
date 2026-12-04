@@ -51,6 +51,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   ];
   /// Las entradas escalonadas solo la primera vez que se ve cada pestaña.
   final List<bool> _shown = [false, false];
+  /// Buscador escondido tras la lupa (así la lista se ve antes).
+  final List<bool> _searchOpen = [false, false];
   bool _failed = false;
 
   @override
@@ -244,81 +246,100 @@ class _LibraryScreenState extends State<LibraryScreen> {
       itemCount: songs.length + 2,
       itemBuilder: (context, i) {
         if (i == 0) {
+          // Una sola fila: Reproducir a la izquierda; lupa, orden y borrar
+          // como íconos. El buscador solo aparece al tocar la lupa.
+          const sortNames = ['Recientes', 'A–Z', 'Artista'];
+          final searching = _searchOpen[k] || _qs[k].isNotEmpty;
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (all.length > 6)
-                  TextField(
-                    controller: _qcs[k],
-                    onChanged: (v) => setState(() => _qs[k] = v),
-                    decoration: InputDecoration(
-                      hintText: 'Buscar en esta lista',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _qs[k].isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Borrar búsqueda',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () => setState(() {
-                                    _qcs[k].clear();
-                                    _qs[k] = '';
-                                  }),
-                            ),
-                    ),
-                  ),
-                if (all.length > 6) const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
+                Text(
+                  '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}'
+                  ' · ${sortNames[_sorts[k]]}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
+                ),
+                const SizedBox(height: 6),
+                Row(
                   children: [
-                    for (final e in const [
-                      [0, 'Recientes'],
-                      [1, 'A–Z'],
-                      [2, 'Artista']
-                    ])
-                      ChoiceChip(
-                        label: Text(e[1] as String),
-                        selected: _sorts[k] == e[0],
-                        onSelected: (_) => setState(() => _sorts[k] = e[0] as int),
+                    Flexible(
+                      child: AppButton.primary(
+                        label: 'Reproducir',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: songs.isEmpty
+                            ? null
+                            : () => playSongs(context, songs, 0,
+                                source: favorites ? 'Favoritos' : 'Historial'),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (all.length > 6)
+                      IconButton(
+                        tooltip: 'Buscar en esta lista',
+                        isSelected: searching,
+                        icon: const Icon(Icons.search_rounded),
+                        onPressed: () => setState(() {
+                          _searchOpen[k] = !searching;
+                          if (searching) {
+                            _qcs[k].clear();
+                            _qs[k] = '';
+                          }
+                        }),
+                      ),
+                    PopupMenuButton<int>(
+                      tooltip: 'Ordenar',
+                      icon: const Icon(Icons.sort_rounded),
+                      initialValue: _sorts[k],
+                      onSelected: (v) => setState(() => _sorts[k] = v),
+                      itemBuilder: (_) => [
+                        for (var j = 0; j < sortNames.length; j++)
+                          CheckedPopupMenuItem(
+                            value: j,
+                            checked: _sorts[k] == j,
+                            child: Text(sortNames[j]),
+                          ),
+                      ],
+                    ),
+                    if (!favorites)
+                      IconButton(
+                        tooltip: 'Borrar historial',
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: _confirmClearHistory,
                       ),
                   ],
                 ),
-              ],
-            ),
-          );
-        }
-        if (i == 1) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}',
-                      maxLines: 1,
-                      style: TextStyle(color: AppColors.textDim),
+                if (searching) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: TextField(
+                      controller: _qcs[k],
+                      autofocus: _qs[k].isEmpty,
+                      onChanged: (v) => setState(() => _qs[k] = v),
+                      decoration: InputDecoration(
+                        hintText: 'Buscar en esta lista',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: IconButton(
+                          tooltip: 'Cerrar búsqueda',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() {
+                            _qcs[k].clear();
+                            _qs[k] = '';
+                            _searchOpen[k] = false;
+                          }),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                if (!favorites)
-                  IconButton(
-                    tooltip: 'Borrar historial',
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: _confirmClearHistory,
-                  ),
-                AppButton.primary(
-                  label: 'Reproducir',
-                  icon: Icons.play_arrow_rounded,
-                  onPressed: () => playSongs(context, songs, 0, source: favorites ? 'Favoritos' : 'Historial'),
-                ),
+                ],
               ],
             ),
           );
         }
+        if (i == 1) return const SizedBox(height: 4);
         final idx = i - 2;
         final song = songs[idx];
         return FadeIn(

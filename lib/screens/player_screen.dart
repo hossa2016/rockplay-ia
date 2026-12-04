@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/song.dart';
+import '../services/auto_continue.dart';
 import '../services/cover_color.dart';
 import 'settings_hub_screen.dart';
 import '../services/embed_bridge.dart';
@@ -225,6 +226,31 @@ class _PlayerScreenState extends State<PlayerScreen>
       ),
     );
     if (ok == true) await _block();
+  }
+
+  /// Solo esta canción (el artista sigue sonando). Pasa a la siguiente.
+  Future<void> _blockSong() async {
+    final s = pb.song.value;
+    if (s == null) return;
+    await BlockService.instance.addSong(s);
+    final label = BlockService.songLabel(s);
+    pb.bumpLibrary();
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        persist: false,
+        content: Text('No volverá a sonar «${s.title}».'),
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () async {
+            await BlockService.instance.removeSong(label);
+            pb.bumpLibrary();
+          },
+        ),
+      ));
+    PlaybackService.instance.next();
   }
 
   Future<void> _block() async {
@@ -601,6 +627,8 @@ class _PlayerScreenState extends State<PlayerScreen>
           case 'share':
             final s = pb.song.value;
             if (s != null) ShareService.song(s);
+          case 'nosong':
+            _blockSong();
           case 'block':
             _confirmBlock();
         }
@@ -654,6 +682,14 @@ class _PlayerScreenState extends State<PlayerScreen>
             dense: true,
             leading: Icon(Icons.share_rounded),
             title: Text('Compartir'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'nosong',
+          child: ListTile(
+            dense: true,
+            leading: Icon(Icons.thumb_down_alt_outlined),
+            title: Text('No volver a poner esta canción'),
           ),
         ),
         PopupMenuItem(
@@ -926,7 +962,6 @@ class _PlayerScreenState extends State<PlayerScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Un renglón con desvanecido al final.
                       // Un renglón con desvanecido; al tocarlo se ve entero.
                       GestureDetector(
                         onTap: () => setState(() => _titleOpen = !_titleOpen),
@@ -937,24 +972,37 @@ class _PlayerScreenState extends State<PlayerScreen>
                                 overflow: TextOverflow.ellipsis,
                                 style: AppType.oswald(24, height: 1.2),
                               )
-                            : ShaderMask(
-                                shaderCallback: (r) => const LinearGradient(
-                                  colors: [
-                                    Colors.white,
-                                    Colors.white,
-                                    Colors.transparent
-                                  ],
-                                  stops: [0, 0.88, 1],
-                                ).createShader(r),
-                                blendMode: BlendMode.dstIn,
-                                child: Text(
-                                  AppLook.title(rawTitle),
+                            : LayoutBuilder(builder: (context, c) {
+                                final t = AppLook.title(rawTitle);
+                                final st = AppType.oswald(24, height: 1.2);
+                                // Solo se desvanece si de verdad no cabe.
+                                final tp = TextPainter(
+                                  text: TextSpan(text: t, style: st),
                                   maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.fade,
-                                  style: AppType.oswald(24, height: 1.2),
-                                ),
-                              ),
+                                  textDirection: TextDirection.ltr,
+                                  textScaler: MediaQuery.textScalerOf(context),
+                                )..layout();
+                                final fits = tp.width <= c.maxWidth;
+                                tp.dispose();
+                                final line = Text(t,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.fade,
+                                    style: st);
+                                if (fits) return line;
+                                return ShaderMask(
+                                  shaderCallback: (r) => const LinearGradient(
+                                    colors: [
+                                      Colors.white,
+                                      Colors.white,
+                                      Colors.transparent
+                                    ],
+                                    stops: [0, 0.88, 1],
+                                  ).createShader(r),
+                                  blendMode: BlendMode.dstIn,
+                                  child: SizedBox(width: c.maxWidth, child: line),
+                                );
+                              }),
                       ),
                       const SizedBox(height: 2),
                       // El artista se puede tocar: abre su página.
@@ -1301,15 +1349,17 @@ class _PlayerScreenState extends State<PlayerScreen>
                   children: [
                     Icon(icon, size: AppLook.minimal ? 22 : 24, color: c),
                     const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          maxLines: 1,
-                          style: TextStyle(
-                              fontSize: AppType.caption,
-                              fontWeight: FontWeight.w600,
-                              color: c)),
-                    ),
+                    // Misma letra para todos: si no cabe, pasa a 2 renglones
+                    // en vez de encogerse.
+                    Text(label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: AppType.caption,
+                            fontWeight: FontWeight.w600,
+                            height: 1.1,
+                            color: c)),
                   ],
                 )),
               ),
@@ -1327,7 +1377,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             if (!song.isRadio) ...[
-              btn(Icons.playlist_add_rounded, 'Añadir a lista',
+              btn(Icons.playlist_add_rounded, 'Añadir',
                   () => showAddToPlaylist(context, song)),
               btn(_lyrics ? Icons.lyrics_rounded : Icons.lyrics_outlined,
                   'Letra', () => setState(() => _lyrics = !_lyrics),
@@ -1881,7 +1931,15 @@ class _PlayerScreenState extends State<PlayerScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(_fmt(shown), style: _timeStyle),
-                    Text(total > 0 ? '-${_fmt(remaining)}' : '--:--',
+                    // Antes de que cargue: la duración conocida de la
+                    // canción (Deezer o la lista), no «--:--».
+                    Text(
+                        total > 0
+                            ? '-${_fmt(remaining)}'
+                            : ((pb.song.value?.durationMs ?? 0) > 0
+                                ? _fmt(Duration(
+                                    milliseconds: pb.song.value!.durationMs))
+                                : '--:--'),
                         style: _timeStyle),
                   ],
                 ),
@@ -2111,7 +2169,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                         children: [
                           Expanded(
                             child: Text(
-                              'A continuación',
+                              'Cola',
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
@@ -2139,17 +2197,6 @@ class _PlayerScreenState extends State<PlayerScreen>
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, 6),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Mantén pulsada una fila para moverla · desliza para quitarla',
-                          style: TextStyle(
-                              fontSize: AppType.caption, color: AppColors.textFaint),
-                        ),
-                      ),
-                    ),
                     Expanded(
                       child: q.isEmpty
                           ? Center(
@@ -2158,43 +2205,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                                 style: TextStyle(color: AppColors.textDim),
                               ),
                             )
-                          : ReorderableListView.builder(
-                              scrollController: scroll,
-                              itemCount: q.length,
-                              onReorder: (a, b) =>
-                                  PlaybackService.instance.queueMove(a, b),
-                              itemBuilder: (context, i) {
-                                final card = MusicCard(
-                                  song: q[i],
-                                  actions: false,
-                                  onTap: () {
-                                    PlaybackService.instance
-                                        .playQueue(List<Song>.of(q), i);
-                                    Navigator.of(sheetContext).pop();
-                                  },
-                                );
-                                final k = ValueKey<String>(
-                                    '$i|${q[i].videoId}|${q[i].title}');
-                                if (i == (pb.index.value ?? -1)) {
-                                  return KeyedSubtree(key: k, child: card);
-                                }
-                                return Dismissible(
-                                  key: k,
-                                  direction: DismissDirection.endToStart,
-                                  onDismissed: (_) =>
-                                      PlaybackService.instance.queueRemove(i),
-                                  background: Container(
-                                    color: AppColors.red.withValues(alpha: 0.33),
-                                    alignment: Alignment.centerRight,
-                                    padding:
-                                        const EdgeInsets.only(right: 24),
-                                    child: const Icon(
-                                        Icons.delete_outline_rounded),
-                                  ),
-                                  child: card,
-                                );
-                              },
-                            ),
+                          : _queueBody(sheetContext, scroll, q),
                     ),
                   ],
                 );
@@ -2203,6 +2214,129 @@ class _PlayerScreenState extends State<PlayerScreen>
           },
         );
       },
+    );
+  }
+
+  /// Cola en tres partes: «Sonando ahora», «A continuación» (se puede
+  /// mover y quitar) y «Ya sonaron» (plegada, en gris).
+  Widget _queueBody(BuildContext sheetContext, ScrollController scroll, List<Song> q) {
+    final cur = (pb.index.value ?? -1).clamp(-1, q.length - 1);
+    final next = cur + 1;
+    final upcoming = q.length - next;
+    void playAt(int i) {
+      PlaybackService.instance.playQueue(List<Song>.of(q), i);
+      Navigator.of(sheetContext).pop();
+    }
+
+    Widget head(String t, {String? hint}) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(AppLook.title(t),
+                  style: TextStyle(
+                      fontSize: AppType.label,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: AppColors.amber)),
+              if (hint != null)
+                Text(hint,
+                    style: TextStyle(
+                        fontSize: AppType.caption, color: AppColors.textFaint)),
+            ],
+          ),
+        );
+
+    return CustomScrollView(
+      controller: scroll,
+      slivers: [
+        if (cur >= 0) ...[
+          SliverToBoxAdapter(child: head('Sonando ahora')),
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                border: Border.all(color: AppColors.red.withValues(alpha: 0.5)),
+              ),
+              child: MusicCard(song: q[cur], actions: false, onTap: () => Navigator.of(sheetContext).pop()),
+            ),
+          ),
+        ],
+        SliverToBoxAdapter(
+          child: head(
+              upcoming > 0 ? 'A continuación · $upcoming' : 'A continuación',
+              hint: upcoming > 1
+                  ? 'Mantén pulsada una fila para moverla · desliza para quitarla'
+                  : null),
+        ),
+        if (upcoming == 0)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                pb.repeat.value == 1
+                    ? 'Al terminar, vuelve a empezar la lista.'
+                    : AutoContinue.on.value
+                        ? 'Al terminar, sigo con música parecida.'
+                        : 'No hay más canciones después de esta.',
+                style: TextStyle(color: AppColors.textDim),
+              ),
+            ),
+          )
+        else
+          SliverReorderableList(
+            itemCount: upcoming,
+            onReorder: (a, b) =>
+                PlaybackService.instance.queueMove(next + a, next + b),
+            itemBuilder: (context, j) {
+              final i = next + j;
+              final k = ValueKey<String>('$i|${q[i].videoId}|${q[i].title}');
+              return ReorderableDelayedDragStartListener(
+                key: k,
+                index: j,
+                child: Dismissible(
+                  key: ValueKey<String>('d$k'),
+                  direction: DismissDirection.endToStart,
+                  onDismissed: (_) => PlaybackService.instance.queueRemove(i),
+                  background: Container(
+                    color: AppColors.red.withValues(alpha: 0.33),
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 24),
+                    child: const Icon(Icons.delete_outline_rounded),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: MusicCard(song: q[i], actions: false, onTap: () => playAt(i)),
+                  ),
+                ),
+              );
+            },
+          ),
+        if (cur > 0)
+          SliverToBoxAdapter(
+            child: Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+                title: Text('Ya sonaron · $cur',
+                    style: TextStyle(
+                        fontSize: AppType.label,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDim)),
+                children: [
+                  for (var i = cur - 1; i >= 0; i--)
+                    Opacity(
+                      opacity: 0.6,
+                      child: MusicCard(song: q[i], actions: false, onTap: () => playAt(i)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
     );
   }
 }
