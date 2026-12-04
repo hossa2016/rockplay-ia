@@ -21,6 +21,7 @@ import 'block_service.dart';
 import 'music_mode.dart';
 import 'radio_now.dart';
 import 'song_fix.dart';
+import 'auto_continue.dart';
 
 
 /// Estado observable compartido entre el handler y PlaybackService.
@@ -241,10 +242,14 @@ class RockPlayAudioHandler extends BaseAudioHandler
       } else if (rep == 1 && _songs.isNotEmpty) {
         _startAt(0);
       } else {
-        _wantPlay = false; // terminó la cola
-        _embedPlaying = false;
-        _s.playing.add(false);
-        _broadcast();
+        // Terminó la cola: si se puede, sigue con música parecida.
+        _tryContinue().then((ok) {
+          if (ok) return;
+          _wantPlay = false;
+          _embedPlaying = false;
+          _s.playing.add(false);
+          _broadcast();
+        });
       }
     };
     eb.onError = (m) => _onEmbedError(m);
@@ -313,15 +318,54 @@ class RockPlayAudioHandler extends BaseAudioHandler
       if (st == ProcessingState.completed && !_resolving && !_radio) {
         if (hasNextTrack) {
           _startAt(_index + 1);
+        } else if (_s.repeat.value == 1 && _songs.isNotEmpty) {
+          _startAt(0);
         } else {
-          _player.pause();
-          _player.seek(Duration.zero);
+          _tryContinue().then((ok) {
+            if (ok) return;
+            _player.pause();
+            _player.seek(Duration.zero);
+          });
         }
       }
     });
   }
 
   bool get hasNextTrack => _index >= 0 && _index + 1 < _songs.length;
+
+  bool _continuing = false;
+
+  /// Al acabar la cola: agrega canciones parecidas al último artista y
+  /// sigue sonando (se puede apagar en Ajustes). Devuelve si lo hizo.
+  Future<bool> _tryContinue() async {
+    if (_continuing || _radio || _songs.isEmpty || _index < 0) return false;
+    await AutoContinue.load();
+    if (!AutoContinue.on.value) return false;
+    _continuing = true;
+    try {
+      final last = _songs[_index];
+      if (last.isRadio || last.artist.trim().isEmpty) return false;
+      _s.status.add('Sigo con música parecida a ${last.artist}…');
+      final skip = <String>{
+        for (final s in _songs) BlockService.songKeyOf(s.title, s.artist)
+      };
+      final more = await DeezerService().continueAfter(last.artist, skip: skip);
+      if (more.isEmpty) {
+        _s.status.add(null);
+        return false;
+      }
+      final at = _songs.length;
+      _songs = [..._songs, ...more];
+      _publishQueue();
+      await _startAt(at);
+      return true;
+    } catch (_) {
+      _s.status.add(null);
+      return false;
+    } finally {
+      _continuing = false;
+    }
+  }
   bool get hasPreviousTrack => _index > 0;
 
   // ---------------------------------------------------------- API de cola
@@ -1294,6 +1338,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
       await _startAt(_index + 1);
     } else if (_s.repeat.value == 1 && _songs.isNotEmpty) {
       await _startAt(0);
+    } else {
+      await _tryContinue();
     }
   }
 

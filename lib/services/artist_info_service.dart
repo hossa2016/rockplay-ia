@@ -98,6 +98,8 @@ class ArtistInfoService {
         album: albumTitle,
         image: img,
         query: '$artist $title',
+        // Deezer da la duración en segundos: se muestra antes de dar play.
+        durationMs: ((t['duration'] as num?) ?? 0).toInt() * 1000,
       ));
     }
     return out;

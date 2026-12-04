@@ -268,8 +268,41 @@ class RadioService {
     try {
       final sp = await SharedPreferences.getInstance();
       await sp.setString(modeKey('radio_last'), jsonEncode(s.toJson()));
+      // Escuchadas hace poco: las últimas 10, sin repetir.
+      final rec = await recent();
+      rec.removeWhere((x) => x.id == s.id);
+      rec.insert(0, s);
+      await sp.setString(modeKey('radio_recent'),
+          jsonEncode([for (final r in rec.take(10)) r.toJson()]));
       lastChanged.value++;
     } catch (_) {}
+  }
+
+  /// Emisoras escuchadas hace poco (la más reciente primero).
+  Future<List<RadioStation>> recent() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(modeKey('radio_recent'));
+      if (raw == null) return <RadioStation>[];
+      return [
+        for (final e in jsonDecode(raw) as List)
+          if (e is Map<String, dynamic>) RadioStation.fromJson(e)
+      ];
+    } catch (_) {
+      return <RadioStation>[];
+    }
+  }
+
+  /// Ordenar «Mis emisoras» arrastrando (mismo criterio que ReorderableList).
+  Future<void> move(int from, int to) async {
+    await saved();
+    final l = _saved!;
+    if (from < 0 || from >= l.length) return;
+    if (to > from) to--;
+    to = to.clamp(0, l.length - 1);
+    if (to == from) return;
+    l.insert(to, l.removeAt(from));
+    await _persist();
   }
 
   Future<RadioStation?> last() async {

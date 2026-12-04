@@ -583,6 +583,8 @@ class AppTheme {
         ),
       ),
       // Hojas inferiores con las esquinas del estilo.
+      // Rayas divisorias casi invisibles (antes salían blancas).
+      dividerTheme: DividerThemeData(color: AppColors.outline, thickness: 1, space: 1),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(

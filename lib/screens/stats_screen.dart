@@ -20,6 +20,7 @@ class StatsScreen extends StatefulWidget {
 
 class _StatsScreenState extends State<StatsScreen> {
   Future<MonthSummary?>? _month;
+  Future<MonthSummary?>? _year;
   int _range = 0; // 0 semana, 1 mes, 2 siempre
   List<PlayEntry> _plays = [];
   bool _loading = true;
@@ -151,6 +152,35 @@ class _StatsScreenState extends State<StatsScreen> {
             const PageHeader(
                 title: 'Tus números',
                 subtitle: 'Lo que más escuchas y lo que la app sabe de tu gusto'),
+            // «Tu año en rock» (solo en diciembre y enero).
+            FutureBuilder<MonthSummary?>(
+              future: _year ??= MonthSummary.year(),
+              builder: (context, snap) {
+                final m = snap.data;
+                if (m == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Material(
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      minVerticalPadding: 12,
+                      leading: Icon(Icons.emoji_events_rounded,
+                          color: AppColors.amber),
+                      title: Text(AppLook.title('Tu ${m.month} en rock'),
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${m.plays} escuchas · ver tu año',
+                          style: TextStyle(color: AppColors.textDim)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => MonthCardScreen(summary: m))),
+                    ),
+                  ),
+                );
+              },
+            ),
             // «Tu mes» (antes estaba entre los mixes diarios de Inicio).
             FutureBuilder<MonthSummary?>(
               future: _month ??= MonthSummary.previous(),

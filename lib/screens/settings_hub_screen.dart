@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 
+import '../services/auto_continue.dart';
 import '../services/backup_service.dart';
 import '../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -516,9 +517,9 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           ListTile(
             minVerticalPadding: 12,
             leading: const Icon(Icons.block_rounded),
-            title: const Text('Artistas bloqueados'),
+            title: const Text('Bloqueados'),
             subtitle: Text(
-                '${BlockService.instance.names.length} en total · no salen en búsquedas ni mixes',
+                '${BlockService.instance.names.length} artistas y ${BlockService.instance.songs.length} canciones · no salen en búsquedas ni mixes',
                 style: TextStyle(color: AppColors.textDim)),
             onTap: () {
               Navigator.pop(c);
@@ -548,13 +549,20 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, set) {
         final names = BlockService.instance.names;
+        final songs = BlockService.instance.songs;
         return AlertDialog(
-          title: const Text('Artistas bloqueados'),
+          title: const Text('Bloqueados'),
           content: SizedBox(
             width: double.maxFinite,
-            child: names.isEmpty
-                ? const Text('No has bloqueado ningún artista.')
+            child: names.isEmpty && songs.isEmpty
+                ? const Text('No has bloqueado ningún artista ni canción.')
                 : ListView(shrinkWrap: true, children: [
+                    if (names.isNotEmpty)
+                      Text('ARTISTAS',
+                          style: TextStyle(
+                              fontSize: AppType.caption,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.amber)),
                     for (final n in names)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -567,6 +575,26 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                           child: const Text('Desbloquear'),
                         ),
                       ),
+                    if (songs.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('CANCIONES',
+                          style: TextStyle(
+                              fontSize: AppType.caption,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.amber)),
+                      for (final n in songs)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(n),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              await BlockService.instance.removeSong(n);
+                              set(() {});
+                            },
+                            child: const Text('Desbloquear'),
+                          ),
+                        ),
+                    ],
                   ]),
           ),
           actions: [
@@ -647,6 +675,15 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'Cada 3 canciones baja la música y te cuenta qué suena',
                   on,
                   (v) => DjVoice.instance.set(v)),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: AutoContinue.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.all_inclusive_rounded,
+                  'Seguir con música parecida',
+                  'Al acabar la cola, la música no se detiene',
+                  on,
+                  (v) => AutoContinue.set(v)),
             ),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',

@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +10,7 @@ import '../services/lyrics_service.dart';
 import '../services/lyrics_translate.dart';
 import '../theme/app_theme.dart';
 import 'playback_ui.dart';
+import 'lyric_share.dart';
 
 /// Letra de la canción: sincronizada (resalta la línea actual) si existe,
 /// o texto simple desplazable.
@@ -224,8 +224,9 @@ class _LyricsViewState extends State<LyricsView> {
   Widget _line(Lyrics l, int i, bool reduced) {
     final d = _cur < 0 ? (i + 1) : (i - _cur).abs();
     final active = i == _cur;
-    final blur = reduced || active ? 0.0 : (d.clamp(0, 4) * 0.6).toDouble();
-    final opacity = active ? 1.0 : (d == 1 ? 0.55 : 0.32);
+    // Sin difuminado: todas las líneas se leen. Las que no suenan van en
+    // gris (mínimo 50 %) y, antes de la primera línea, todo nítido.
+    final opacity = _cur < 0 || active ? 1.0 : (d == 1 ? 0.7 : 0.5);
     final orig = l.synced[i].text.isEmpty ? '♪' : l.synced[i].text;
     final es = _trLine(i);
     final Widget text = _view == 1 && es.isNotEmpty
@@ -250,23 +251,27 @@ class _LyricsViewState extends State<LyricsView> {
           HapticFeedback.selectionClick();
           PlaybackService.instance.seek(l.synced[i].at);
         },
+        // Mantener pulsada: compartir la frase como imagen.
+        onLongPress: l.synced[i].text.trim().isEmpty
+            ? null
+            : () {
+                final song = PlaybackUi.instance.song.value;
+                if (song == null) return;
+                HapticFeedback.mediumImpact();
+                showLyricShare(context,
+                    line: l.synced[i].text.trim(), translation: es, song: song);
+              },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
           child: AnimatedScale(
-            scale: active ? 1.0 : 0.94,
+            scale: active || _cur < 0 ? 1.0 : 0.94,
             alignment: Alignment.centerLeft,
             duration: reduced ? Duration.zero : const Duration(milliseconds: 420),
             curve: Curves.easeOutBack,
             child: AnimatedOpacity(
               opacity: opacity,
               duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
-              child: blur == 0
-                  ? text
-                  : ImageFiltered(
-                      imageFilter:
-                          ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                      child: text,
-                    ),
+              child: text,
             ),
           ),
         ),

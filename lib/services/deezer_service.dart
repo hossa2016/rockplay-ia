@@ -202,13 +202,43 @@ class DeezerService {
       final image =
           albumMap is Map ? (albumMap['cover_medium'] ?? '') as String : '';
       if (title.isEmpty) continue;
-      if (BlockService.instance.isBlockedAuthor(artist)) continue;
-      out.add(Song(
+      final song = Song(
         title: title,
         artist: artist,
         image: image,
         query: '$artist $title',
-      ));
+        durationMs: ((t['duration'] as num?) ?? 0).toInt() * 1000,
+      );
+      // Artistas bloqueados y canciones sueltas que no quieres oír.
+      if (BlockService.instance.isBlockedSong(song)) continue;
+      out.add(song);
+    }
+    return out;
+  }
+
+  /// Para seguir cuando se acaba la cola: la «radio» de Deezer del
+  /// artista (canciones suyas y de parecidos), sin repetir lo que ya
+  /// estaba en la cola ([skip] = claves de BlockService.songKeyOf).
+  Future<List<Song>> continueAfter(String name,
+      {Set<String> skip = const {}, int take = 25}) async {
+    await BlockService.instance.ensureLoaded();
+    final found = await _get('/search/artist', {'q': name, 'limit': '1'});
+    final list = (found['data'] as List?) ?? <dynamic>[];
+    if (list.isEmpty) return <Song>[];
+    final id = (list.first as Map<String, dynamic>)['id'].toString();
+    final radio = _tracks(await _get('/artist/$id/radio', {'limit': '60'},
+        ttl: const Duration(minutes: 30)));
+    final seen = <String>{...skip};
+    final out = <Song>[];
+    final perArtist = <String, int>{};
+    for (final s in radio..shuffle()) {
+      if (!seen.add(BlockService.songKeyOf(s.title, s.artist))) continue;
+      // Variedad: máximo 3 por artista.
+      final a = BlockService.normName(s.artist);
+      if ((perArtist[a] ?? 0) >= 3) continue;
+      perArtist[a] = (perArtist[a] ?? 0) + 1;
+      out.add(s);
+      if (out.length >= take) break;
     }
     return out;
   }

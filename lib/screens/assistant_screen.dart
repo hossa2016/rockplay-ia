@@ -403,37 +403,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
-  /// Convierte notas técnicas («Gemini: error 503») en algo entendible.
-  /// La nota puede traer varias partes separadas por « · ».
-  static String _humanNote(String note, String source) {
-    final rules = source.isEmpty || source.toLowerCase().contains('regla');
-    final other = rules ? 'reglas simples' : source;
-    final parts = <String>{};
-    for (final raw in note.split(RegExp(r'\s+·\s+|;\s*'))) {
-      final n = raw.toLowerCase().trim();
-      if (n.isEmpty) continue;
-      if (n.contains('lanzamiento')) {
-        parts.add('No pude consultar los lanzamientos ahora.');
-        continue;
-      }
-      final who = n.startsWith('groq')
-          ? 'Groq'
-          : n.startsWith('gemini')
-              ? 'Gemini'
-              : 'La IA';
-      if (n.contains('límite') || n.contains('limite') || n.contains('429') || n.contains('quota')) {
-        parts.add('$who llegó a su límite gratis de hoy.');
-      } else if (n.contains('503') || n.contains('500') || n.contains('overload')) {
-        parts.add('$who estaba saturado en este momento.');
-      } else if (n.contains('conexi') || n.contains('socket') || n.contains('internet')) {
-        parts.add('No había conexión estable con $who.');
-      } else {
-        parts.add('$who no respondió bien.');
-      }
-    }
-    if (parts.isEmpty) return note;
-    return '${parts.join(' ')} Armé la lista con $other.';
-  }
 
   Widget _infoBanner(String text) => Container(
         margin: const EdgeInsets.only(top: AppSpace.sm),
@@ -520,8 +489,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 if (r != null && r.songs.isNotEmpty) _playlistCard(r, () => _close(m)),
                 if (r != null && r.source == 'Reglas simples' && !_noKeys)
                   _quotaBanner(r.note ?? ''),
-                if (r != null && r.note != null && r.source != 'Reglas simples')
-                  _infoBanner(_humanNote(r.note!, r.source)),
+                // Si la lista salió con IA (aunque fuera con el segundo
+                // servicio), no se habla de servicios: solo lo que le
+                // importa al usuario (p. ej. lanzamientos no consultados).
+                if (r != null && r.note != null && r.source != 'Reglas simples' &&
+                    r.note!.toLowerCase().contains('lanzamiento'))
+                  _infoBanner('No pude consultar los lanzamientos ahora.'),
                 if (r != null && last && r.songs.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),

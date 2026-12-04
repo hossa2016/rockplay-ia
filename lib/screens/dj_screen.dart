@@ -327,33 +327,28 @@ class _DjScreenState extends State<DjScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
+        // Explicación en una franja corta (antes ocupaba un tercio de pantalla).
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
+            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Icon(Icons.person_search_rounded, color: AppColors.amber, size: 34),
-              SizedBox(height: 14),
-              Text(
-                AppLook.title('Mix de artista'),
-                style: AppType.oswald(AppType.title),
-              ),
-              SizedBox(height: 6),
-              Text(
-                byMode('Escribe un artista y armo un mix con sus canciones y las de bandas parecidas.', 'Escribe un artista y armo un mix con sus canciones y las de artistas parecidos.'),
-                style: TextStyle(
-                  color: Color(0xE6FFFFFF),
-                  height: 1.4,
+              Icon(Icons.person_search_rounded, color: AppColors.amber, size: 26),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  byMode('Escribe un artista y armo un mix con él y bandas parecidas.',
+                      'Escribe un artista y armo un mix con él y artistas parecidos.'),
+                  style: const TextStyle(color: Color(0xE6FFFFFF), height: 1.3),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
         SectionTitle('Prueba con',
             actionLabel: 'Otras ↻',
             onAction: _loadSuggestions,

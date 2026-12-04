@@ -7,6 +7,8 @@ import '../services/playback_service.dart';
 import '../theme/app_theme.dart';
 import 'add_to_playlist.dart';
 import '../services/share_service.dart';
+import '../services/block_service.dart';
+import 'playback_ui.dart';
 
 /// Menú al mantener pulsada una canción: cola y listas.
 void showSongActions(BuildContext context, Song song) {
@@ -77,6 +79,29 @@ void showSongActions(BuildContext context, Song song) {
                 ShareService.song(song);
               },
             ),
+            if (!song.isRadio)
+              ListTile(
+                leading: const Icon(Icons.thumb_down_alt_outlined),
+                title: const Text('No volver a poner esta canción'),
+                onTap: () async {
+                  await BlockService.instance.addSong(song);
+                  PlaybackUi.instance.bumpLibrary();
+                  if (!sheet.mounted) return;
+                  Navigator.of(sheet).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    persist: false,
+                    content: Text('No volverá a sonar «${song.title}».'),
+                    action: SnackBarAction(
+                      label: 'Deshacer',
+                      onPressed: () async {
+                        await BlockService.instance
+                            .removeSong(BlockService.songLabel(song));
+                        PlaybackUi.instance.bumpLibrary();
+                      },
+                    ),
+                  ));
+                },
+              ),
             const SizedBox(height: 8),
           ],
         ),

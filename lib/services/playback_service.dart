@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'audio_handler.dart';
+import 'auto_continue.dart';
 
 /// Fachada de reproducción para la UI. Audio puro (just_audio) dentro de un
 /// servicio en primer plano (audio_service): sigue sonando con la pantalla
@@ -35,6 +36,7 @@ class PlaybackService {
         await Permission.ignoreBatteryOptimizations.request();
       }
     } catch (_) {}
+    unawaited(AutoContinue.load());
     _handler = await AudioService.init<RockPlayAudioHandler>(
       builder: () => RockPlayAudioHandler(_s),
       config: const AudioServiceConfig(
@@ -92,8 +94,11 @@ class PlaybackService {
   bool get hasNext {
     final i = _s.currentIndex.valueOrNull;
     if (i == null) return false;
-    final n = _s.queue.value.length;
-    return i + 1 < n || (_s.repeat.value == 1 && n > 0);
+    final q = _s.queue.value;
+    final n = q.length;
+    if (i + 1 < n || (_s.repeat.value == 1 && n > 0)) return true;
+    // Con «Seguir con música parecida», siempre hay una siguiente.
+    return AutoContinue.on.value && n > 0 && i < n && !q[i].isRadio;
   }
 
   bool get hasPrevious {

@@ -263,6 +263,29 @@ class MixService {
     return out;
   }
 
+  /// Canciones que sonaron en los últimos 3 días (videoId y título|artista).
+  /// Los mixes las dejan al final: así no salen siempre las mismas.
+  static Set<String> _heard = <String>{};
+  static DateTime? _heardAt;
+
+  static Future<void> _loadHeard() async {
+    final at = _heardAt;
+    if (at != null && DateTime.now().difference(at).inMinutes < 10) return;
+    _heardAt = DateTime.now();
+    try {
+      final out = <String>{};
+      for (final p in await StatsService.instance.plays(days: 3)) {
+        if (p.videoId.isNotEmpty) out.add(p.videoId);
+        out.add(BlockService.songKeyOf(p.title, p.artist));
+      }
+      _heard = out;
+    } catch (_) {}
+  }
+
+  static bool _wasHeard(Song s) =>
+      (s.videoId.isNotEmpty && _heard.contains(s.videoId)) ||
+      _heard.contains(BlockService.songKeyOf(s.title, s.artist));
+
   /// Emite la lista acumulada (intercalando artistas) a medida que llegan
   /// resultados de YouTube.
   static Stream<List<Song>> buildMix(List<String> artists,
@@ -284,9 +307,14 @@ class MixService {
       final out = <Song>[];
       var i = 0;
       var any = true;
+      // Lo escuchado hace poco va al final de cada artista.
+      final lists = [
+        for (final l in got)
+          [...l.where((s) => !_wasHeard(s)), ...l.where(_wasHeard)]
+      ];
       while (any) {
         any = false;
-        for (final l in got) {
+        for (final l in lists) {
           if (i < l.length) {
             any = true;
             if (!BlockService.instance.isBlockedSong(l[i]) && seen.add(l[i].videoId)) out.add(l[i]);
@@ -308,6 +336,7 @@ class MixService {
       ctrl.close();
       return ctrl.stream;
     }
+    unawaited(_loadHeard());
     Future<void> job(int i) async {
       try {
         // Sufijo aleatorio y reserva: cada mix sale distinto.

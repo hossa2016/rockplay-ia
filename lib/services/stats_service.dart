@@ -188,18 +188,43 @@ class StatsService {
   }
 
   static List<CountItem> topSongs(List<PlayEntry> plays, {int n = 10}) {
+    // Versiones de la misma canción («Seven Nation Army / Rocking…»,
+    // «Seven Nation Army (Live)») cuentan como una sola. Se muestra la
+    // variante más escuchada.
     final m = <String, int>{};
+    final variants = <String, Map<String, int>>{};
     final sample = <String, PlayEntry>{};
     for (final p in plays) {
-      final k = '${p.artist}|${p.title}';
+      final k = _songKey(p.title);
+      if (k.isEmpty) continue;
       m[k] = (m[k] ?? 0) + 1;
-      sample[k] = p;
+      final v = variants.putIfAbsent(k, () => <String, int>{});
+      final vk = '${p.artist}|${p.title}';
+      v[vk] = (v[vk] ?? 0) + 1;
+      final best = sample[k];
+      if (best == null ||
+          v[vk]! > (v['${best.artist}|${best.title}'] ?? 0)) {
+        sample[k] = p;
+      }
     }
     final l = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    String clean(String t) {
+      final c = t.split(RegExp(r'\s+[/|·\-–]\s+|\s*[\(\[]')).first.trim();
+      return c.isEmpty ? t : c;
+    }
     return [
       for (final e in l.take(n))
-        CountItem('${sample[e.key]!.title} · ${sample[e.key]!.artist}', e.value,
-            sample[e.key])
+        CountItem('${clean(sample[e.key]!.title)} · ${sample[e.key]!.artist}',
+            e.value, sample[e.key])
     ];
   }
+
+  /// Título sin versión ni extras, para agrupar.
+  static String _songKey(String title) => title
+      .toLowerCase()
+      .split(RegExp(r'\s+[/|·\-–]\s+|\s*[\(\[]'))
+      .first
+      .replaceAll(RegExp(r'[^a-z0-9áéíóúñü ]'), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }

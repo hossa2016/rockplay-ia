@@ -98,6 +98,42 @@ class _ArtistScreenState extends State<ArtistScreen> {
     }
   }
 
+  Widget _labeledIcon({
+    required IconData icon,
+    required String label,
+    required String tooltip,
+    required VoidCallback onTap,
+    bool on = false,
+  }) {
+    final c = on ? AppColors.amber : AppColors.textDim;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 24, color: c),
+              const SizedBox(height: 2),
+              Dense(
+                max: 1.2,
+                child: Text(label,
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: AppType.caption,
+                        fontWeight: FontWeight.w600,
+                        color: c)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openLive() {
     final a = _artist!;
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -192,11 +228,15 @@ class _ArtistScreenState extends State<ArtistScreen> {
                           ),
                           const SizedBox(width: 4),
                           // Seguir: el Radar avisa si viene a Colombia.
-                          IconButton(
-                            iconSize: 26,
+                          // Íconos con nombre debajo: se sabe qué hacen.
+                          _labeledIcon(
+                            icon: _following
+                                ? Icons.notifications_active_rounded
+                                : Icons.notifications_none_rounded,
+                            label: _following ? 'Siguiendo' : 'Seguir',
                             tooltip: _following ? 'Dejar de seguir' : 'Seguir',
-                            color: _following ? AppColors.amber : AppColors.textDim,
-                            onPressed: () async {
+                            on: _following,
+                            onTap: () async {
                               final v = await RadarService.instance.toggleFollow(widget.name);
                               if (!mounted) return;
                               setState(() => _following = v);
@@ -205,16 +245,12 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                       ? 'Te aviso si ${a.name} anuncia concierto en Colombia.'
                                       : 'Ya no sigues a ${a.name}.')));
                             },
-                            icon: Icon(_following
-                                ? Icons.notifications_active_rounded
-                                : Icons.notifications_none_rounded),
                           ),
-                          IconButton(
-                            iconSize: 26,
+                          _labeledIcon(
+                            icon: Icons.mic_external_on_rounded,
+                            label: 'En vivo',
                             tooltip: 'Presentaciones en vivo',
-                            color: AppColors.textDim,
-                            onPressed: _openLive,
-                            icon: const Icon(Icons.mic_external_on_rounded),
+                            onTap: _openLive,
                           ),
                         ]),
                       ),
