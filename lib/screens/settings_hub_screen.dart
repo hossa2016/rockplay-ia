@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 
 import '../services/auto_continue.dart';
+import '../services/loudness_service.dart';
 import '../services/backup_service.dart';
 import '../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -718,6 +719,15 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   on,
                   (v) => AutoContinue.set(v)),
             ),
+            ValueListenableBuilder<bool>(
+              valueListenable: LoudnessService.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.equalizer_rounded,
+                  'Volumen parejo',
+                  'Baja lo muy fuerte y sube lo bajito',
+                  on,
+                  (v) => LoudnessService.instance.set(v)),
+            ),
             ValueListenableBuilder<int>(
               valueListenable: FadePrefs.mode,
               builder: (context, m, _) => _row(
@@ -725,7 +735,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'Paso entre canciones',
                   FadePrefs.labels[m],
                   _pickFade,
-                  tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente. YouTube ya iguala el volumen entre canciones.'),
+                  tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente.'),
             ),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',
