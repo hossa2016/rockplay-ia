@@ -50,6 +50,15 @@ class DownloadService {
   final ValueNotifier<Map<String, double>> progress =
       ValueNotifier<Map<String, double>>(<String, double>{});
 
+  final Set<String> _cancel = <String>{};
+
+  /// Detiene una descarga en curso (se revisa entre partes).
+  void cancel(String key) => _cancel.add(key);
+
+  void _checkCancel(String k) {
+    if (_cancel.remove(k)) throw 'cancelada';
+  }
+
   static String keyOf(Song s) => s.videoId.isNotEmpty
       ? 'v:${s.videoId}'
       : 'k:${BlockService.songKeyOf(s.title, s.artist)}';
@@ -127,6 +136,7 @@ class DownloadService {
     if (isSaved(input)) return;
     final k = keyOf(input);
     if (progress.value.containsKey(k)) return;
+    _cancel.remove(k);
     _setProgress(k, 0);
     File? tmp;
     try {
@@ -144,7 +154,9 @@ class DownloadService {
           } catch (_) {}
         }
       }
+      _checkCancel(k);
       var rs = await StreamResolver.instance.resolve(song.videoId, force: true);
+      _checkCancel(k);
       final dir = await _dir();
       final ext = rs.source.contains('webm') ? 'webm' : 'm4a';
       final path = '${dir.path}/${song.videoId}.$ext';
@@ -161,6 +173,7 @@ class DownloadService {
       var fails = 0;
       try {
         while (total == null || got < total) {
+          _checkCancel(k);
           var end = got + chunk - 1;
           if (total != null && end >= total) end = total - 1;
           final gv = rs.uri.host.contains('googlevideo');
@@ -203,7 +216,9 @@ class DownloadService {
           final bytes = res.bodyBytes;
           if (bytes.isEmpty) break;
           // Respuesta completa sin partes (otro servidor): es el archivo entero.
-          final whole = !gv && res.statusCode == 200;
+          // Si el servidor no hizo caso a la parte y mandó todo, se termina
+          // ahí (antes podía repetir el archivo entero sin fin).
+          final whole = (!gv && res.statusCode == 200) || bytes.length > chunk * 1.5;
           sink.add(bytes);
           got += bytes.length;
           fails = 0;
