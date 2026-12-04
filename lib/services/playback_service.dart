@@ -69,6 +69,7 @@ class PlaybackService {
   /// Despertador: sube el volumen poco a poco durante [d].
   Future<void> rampUp(Duration d) async => (await _h()).rampUp(d);
   Future<void> duck(bool on) async => (await _h()).duck(on);
+  Future<void> setRecording(bool on) async => (await _h()).setRecording(on);
 
   // Cola editable, repetir, temporizador.
   Future<void> queueRemove(int i) async => (await _h()).qRemove(i);

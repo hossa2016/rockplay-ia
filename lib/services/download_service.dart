@@ -252,6 +252,21 @@ class DownloadService {
     await _save();
   }
 
+  /// Ruta para una grabación nueva («grabar mientras suena»).
+  Future<String> newRecordingPath() async {
+    final dir = await _dir();
+    return '${dir.path}/rec_${DateTime.now().millisecondsSinceEpoch}.m4a';
+  }
+
+  Future<void> addRecorded(Song song, String path, int bytes) async {
+    await load();
+    final old = _find(song);
+    if (old != null) _items.remove(old);
+    _items.insert(0, OfflineEntry(song, path, bytes,
+        DateTime.now().millisecondsSinceEpoch ~/ 1000));
+    await _save();
+  }
+
   Future<void> remove(Song s) async {
     await load();
     final o = _find(s);
