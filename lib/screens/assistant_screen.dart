@@ -727,9 +727,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
+              // Con letra grande no caben juntos: van uno debajo del otro.
+              Builder(builder: (context) {
+                final shuffleBtn = OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -742,11 +742,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     icon: const Icon(Icons.shuffle_rounded, size: 20),
                     label: const Text('Aleatorio',
                         maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
+                  );
+                final saveBtn = OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -754,12 +751,21 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         shape: const StadiumBorder()),
                     onPressed: () => _save(r),
                     icon: const Icon(Icons.add_rounded, size: 20),
-                    label: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('Guardar como lista', maxLines: 1)),
-                  ),
-                ),
-              ]),
+                    label: const Text('Guardar como lista',
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  );
+                if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [shuffleBtn, const SizedBox(height: 8), saveBtn],
+                  );
+                }
+                return Row(children: [
+                  Expanded(child: shuffleBtn),
+                  const SizedBox(width: 8),
+                  Expanded(child: saveBtn),
+                ]);
+              }),
             ]),
           ),
         ],

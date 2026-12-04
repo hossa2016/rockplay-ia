@@ -933,6 +933,7 @@ class _HomeTabState extends State<_HomeTab> {
             _QuickGridTile(
               label: daily.first.title,
               colors: daily.first.colors,
+              artists: daily.first.artists,
               onTap: () => _openMix(daily.first.title, daily.first.subtitle,
                   daily.first.colors,
                   MixService.buildMix(daily.first.artists,
@@ -941,6 +942,7 @@ class _HomeTabState extends State<_HomeTab> {
           _QuickGridTile(
             label: hour.title,
             colors: hour.colors,
+            artists: hour.artists,
             onTap: () => _openMix(hour.title, hour.subtitle, hour.colors,
                 MixService.buildMix(MixService.pool(hour),
                     pick: 70, perArtist: 4, keepOrder: true)),
@@ -1578,14 +1580,19 @@ class _MixCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Spacer(),
-                      Text(
-                        AppLook.title(def.title),
+                      Dense(
+                        max: 1.1,
+                        child: Text(
+                        // El número no queda solo en otro renglón.
+                        AppLook.title(def.title)
+                            .replaceAllMapped(RegExp(r' (\d+)$'), (m) => '\u00A0${m[1]}'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontSize: AppType.titleSm,
                             height: 1.05,
                             letterSpacing: AppLook.classic && MusicModeService.rock ? 0.6 : null),
+                      ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -1731,6 +1738,8 @@ class _QuickGridTile extends StatelessWidget {
   final List<Color>? colors;
   final Song? song;
   final RadioStation? station;
+  /// Artistas del mix: se muestra un mosaico con sus fotos.
+  final List<String> artists;
 
   const _QuickGridTile({
     required this.label,
@@ -1739,6 +1748,7 @@ class _QuickGridTile extends StatelessWidget {
     this.colors,
     this.song,
     this.station,
+    this.artists = const [],
   });
 
   Widget _thumb() {
@@ -1771,6 +1781,9 @@ class _QuickGridTile extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: c)),
+          child: artists.isEmpty
+              ? null
+              : _ArtistCollage(artists, c),
         );
     }
   }
