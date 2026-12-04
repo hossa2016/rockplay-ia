@@ -51,7 +51,25 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
           },
         )));
   try {
-    await dl.download(song);
+    // Si en 25 s no empezó a bajar, YouTube lo está bloqueando: se pasa
+    // directo a «grabar mientras suena» en vez de quedarse esperando.
+    final job = dl.download(song);
+    job.catchError((_) {});
+    final watch = Completer<void>();
+    final t0 = DateTime.now();
+    final timer = Timer.periodic(const Duration(seconds: 2), (t) {
+      final v = dl.progress.value[k] ?? 0;
+      if (v == 0 && DateTime.now().difference(t0).inSeconds >= 25) {
+        t.cancel();
+        dl.cancel(k);
+        if (!watch.isCompleted) watch.completeError('lento');
+      }
+    });
+    try {
+      await Future.any([job, watch.future]);
+    } finally {
+      timer.cancel();
+    }
     m
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
