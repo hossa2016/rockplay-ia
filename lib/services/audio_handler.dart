@@ -72,6 +72,13 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// «Volumen parejo» en archivos guardados: sube lo que suena bajito.
   static final AndroidLoudnessEnhancer _boost = AndroidLoudnessEnhancer();
   double _normVol = 1; // «Volumen parejo»: factor de la canción actual
+  /// Se está grabando la canción (sin fundidos ni ajustes de volumen).
+  bool recording = false;
+  void setRecording(bool on) {
+    recording = on;
+    _appliedVol = -1;
+    _applyVol();
+  }
   String _normFor = '';
 
   /// Ajusta el volumen según cuánto suena el video (dato de YouTube).
@@ -191,7 +198,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
     var v = _sleepVol < _edgeVol ? _sleepVol : _edgeVol;
     if (_rampVol < v) v = _rampVol;
     if (_duckVol < v) v = _duckVol;
-    v *= _normVol;
+    if (recording) {
+      // Grabando para «sin internet»: sin fundidos ni ajuste de volumen.
+      v = _sleepVol < _duckVol ? _sleepVol : _duckVol;
+    } else {
+      v *= _normVol;
+    }
     if (v < 0) v = 0;
     if (v > 1) v = 1;
     if ((v - _appliedVol).abs() < 0.04 && v != 1 && v != 0) return;

@@ -68,9 +68,11 @@ m = re.sub(r"<application\b[^>]*>", patch_application, m, count=1)
 
 # --- audio_service ---
 if uses_audio_service:
+    # MainActivity propia (hereda de AudioServiceActivity) con el canal para
+    # «grabar mientras suena»; antes se usaba AudioServiceActivity directo.
     m = m.replace(
-        'android:name=".MainActivity"',
         'android:name="com.ryanheise.audioservice.AudioServiceActivity"',
+        'android:name=".MainActivity"',
     )
     if "com.ryanheise.audioservice.AudioService\"" not in m:
         extra = '''
@@ -105,6 +107,31 @@ os.makedirs(xml_dir, exist_ok=True)
 with open(os.path.join(xml_dir, "automotive_app_desc.xml"), "w", encoding="utf-8") as f:
     f.write('<?xml version="1.0" encoding="utf-8"?>\n'
             '<automotiveApp>\n    <uses name="media"/>\n</automotiveApp>\n')
+
+# --- Grabar mientras suena (Android 10+): servicio y archivos Kotlin ---
+if 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION' not in m:
+    m = re.sub(r"(<manifest\b[^>]*>\s*\n)",
+               lambda x: x.group(1) + '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>\n',
+               m, count=1)
+if '.CaptureService"' not in m:
+    svc = ('        <service android:name=".CaptureService"\n'
+           '            android:foregroundServiceType="mediaProjection"\n'
+           '            android:exported="false"/>\n')
+    m = m.replace("</application>", svc + "    </application>", 1)
+import glob
+acts = glob.glob(os.path.join("android", "app", "src", "main", "kotlin", "**", "MainActivity.kt"), recursive=True)
+if acts:
+    act_dir = os.path.dirname(acts[0])
+    pkg = None
+    for line in open(acts[0], encoding="utf-8"):
+        if line.startswith("package "):
+            pkg = line.split()[1].strip()
+            break
+    if pkg:
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android_src")
+        for name in ("MainActivity.kt", "CaptureService.kt"):
+            code = open(os.path.join(src, name), encoding="utf-8").read().replace("__PKG__", pkg)
+            open(os.path.join(act_dir, name), "w", encoding="utf-8").write(code)
 
 # --- Reconocer canción: micrófono ---
 if 'android.permission.RECORD_AUDIO' not in m:
