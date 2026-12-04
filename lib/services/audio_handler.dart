@@ -23,6 +23,7 @@ import 'radio_now.dart';
 import 'song_fix.dart';
 import 'auto_continue.dart';
 import 'radio_service.dart';
+import 'download_service.dart';
 
 
 /// Estado observable compartido entre el handler y PlaybackService.
@@ -454,9 +455,20 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _fadeIn = !live && resumeAt == null;
     _edgeVol = _fadeIn ? 0.3 : 1;
     _applyVol();
-    if (!DataSaver.instance.audioOnly ||
-        _audioFails >= 2 ||
-        (index >= 0 && index < _songs.length && _songs[index].isRadio)) {
+    // Guardada en el teléfono: suena del archivo, sin internet.
+    final local = index >= 0 &&
+        index < _songs.length &&
+        DownloadService.instance.fileFor(_songs[index]) != null;
+    if (!local &&
+        (!DataSaver.instance.audioOnly ||
+            _audioFails >= 2 ||
+            (index >= 0 && index < _songs.length && _songs[index].isRadio))) {
+      if (!_useEmbed) {
+        // Venía sonando un archivo guardado: se detiene antes del video.
+        try {
+          await _player.stop();
+        } catch (_) {}
+      }
       _useEmbed = true;
       return _startEmbed(index);
     }
@@ -870,6 +882,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// null = la cola cambió mientras tanto.
   Future<bool?> _prepare(int n, int gen) async {
     if (_songs[n].isRadio) return true;
+    if (DownloadService.instance.fileFor(_songs[n]) != null) return true;
     var s0 = _songs[n];
     final title = s0.title;
     final base = _cleanQuery(
@@ -942,6 +955,18 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// true = cargada; false = falló; null = superada por otra carga.
   Future<bool?> _loadSong(int i, int gen, bool fresh) async {
     var song = _songs[i];
+    final lf = DownloadService.instance.fileFor(song);
+    if (lf != null) {
+      try {
+        _stage = 'archivo guardado';
+        await _player.setAudioSource(AudioSource.file(lf));
+        return gen == _gen ? true : null;
+      } on PlayerInterruptedException {
+        return null;
+      } catch (e) {
+        _lastDetail = 'archivo: $e';
+      }
+    }
     if (song.videoId.isEmpty) {
       final q = song.query.isNotEmpty ? song.query : '${song.artist} ${song.title}';
       _stage = 'buscando';
