@@ -3,22 +3,26 @@ import 'package:flutter/material.dart';
 import '../screens/ai_settings_screen.dart';
 import '../services/playback_service.dart';
 import '../services/recognizer.dart';
+import '../services/radio_now.dart';
 import '../theme/app_theme.dart';
 import 'playback_ui.dart';
 
 /// Hoja «¿Qué suena?»: escucha, muestra el resultado y devuelve el texto
 /// para buscarlo («Artista Canción»), o null.
-Future<String?> showRecognizeSheet(BuildContext context) {
+/// Con [streamUrl] reconoce lo que suena en esa emisora (sin micrófono) y
+/// lo muestra como «Ahora suena» en el reproductor de radio.
+Future<String?> showRecognizeSheet(BuildContext context, {String? streamUrl}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,
-    builder: (_) => const _RecognizeSheet(),
+    builder: (_) => _RecognizeSheet(streamUrl: streamUrl),
   );
 }
 
 class _RecognizeSheet extends StatefulWidget {
-  const _RecognizeSheet();
+  final String? streamUrl;
+  const _RecognizeSheet({this.streamUrl});
   @override
   State<_RecognizeSheet> createState() => _RecognizeSheetState();
 }
@@ -37,12 +41,17 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
 
   Future<void> _go() async {
     setState(() => _state = 0);
-    // La música de la app taparía la del lugar: se pausa mientras escucha.
-    if (PlaybackUi.instance.playing.value) {
+    final radio = widget.streamUrl != null;
+    // La música de la app taparía la del lugar: se pausa mientras escucha
+    // (en la radio no: se escucha la señal directamente).
+    if (!radio && PlaybackUi.instance.playing.value) {
       await PlaybackService.instance.pause();
     }
     try {
-      final r = await Recognizer.instance.listen();
+      final r = radio
+          ? await Recognizer.instance.recognizeStream(widget.streamUrl!)
+          : await Recognizer.instance.listen();
+      if (radio && r != null) RadioNow.song.value = (r.artist, r.title);
       if (!mounted) return;
       setState(() {
         _r = r;
@@ -74,7 +83,10 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
           const Text('Escuchando…',
               style: TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text('Acerca el teléfono a la música unos segundos.',
+          Text(
+              widget.streamUrl != null
+                  ? 'Escuchando la emisora unos segundos…'
+                  : 'Acerca el teléfono a la música unos segundos.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textDim)),
           const SizedBox(height: 18),
@@ -88,16 +100,26 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
           Text(r.title, style: AppType.oswald(26, height: 1.15)),
           Text(r.artist, style: TextStyle(fontSize: AppType.body, color: AppColors.textDim)),
           const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(context, '${r.artist} ${r.title}'),
-            icon: const Icon(Icons.search_rounded),
-            label: const Text('Buscar y escuchar'),
-          ),
+          if (widget.streamUrl != null)
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Listo'),
+            )
+          else
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, '${r.artist} ${r.title}'),
+              icon: const Icon(Icons.search_rounded),
+              label: const Text('Buscar y escuchar'),
+            ),
           TextButton(onPressed: _go, child: const Text('Escuchar otra')),
         ]);
       case 2:
-        body = _info(Icons.help_outline_rounded, 'No la reconocí',
-            'Prueba más cerca de la música o cuando suene el coro.');
+        body = _info(
+            Icons.help_outline_rounded,
+            'No la reconocí',
+            widget.streamUrl != null
+                ? 'Puede que estén hablando o en comerciales. Prueba cuando suene música.'
+                : 'Prueba más cerca de la música o cuando suene el coro.');
       case 4:
         body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _infoBox(Icons.key_rounded, 'Falta una clave',

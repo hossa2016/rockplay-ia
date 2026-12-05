@@ -21,18 +21,39 @@ class Capture {
     }
   }
 
-  /// Termina y devuelve los bytes guardados (≤0 si falló).
-  static Future<int> stop() async {
+  /// Termina la sesión. Devuelve los bytes guardados (≤0 si falló).
+  static Future<int> stop({bool keep = true}) async {
     try {
-      return await _ch.invokeMethod<int>('stop') ?? -1;
+      return await _ch.invokeMethod<int>('stop', {'keep': keep}) ?? -1;
     } catch (_) {
       return -1;
     }
   }
 
-  static Future<void> cancel() async {
+  static Future<void> cancel() => stop(keep: false);
+
+  /// Cierra la canción en curso (guardándola o no) y sigue grabando en
+  /// [path] sin pedir permiso otra vez.
+  static Future<int> rotate(String path, {required bool keep}) async {
     try {
-      await _ch.invokeMethod<bool>('cancel');
+      return await _ch.invokeMethod<int>('rotate', {'path': path, 'keep': keep}) ?? -1;
+    } catch (_) {
+      return -1;
+    }
+  }
+
+  /// Mientras la música está en pausa no se graba nada.
+  static Future<void> pause(bool on) async {
+    try {
+      await _ch.invokeMethod<bool>('pause', {'on': on});
     } catch (_) {}
+  }
+
+  static Future<bool> active() async {
+    try {
+      return await _ch.invokeMethod<bool>('active') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 }

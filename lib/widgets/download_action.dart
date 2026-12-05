@@ -1,3 +1,4 @@
+import '../services/auto_save.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -23,7 +24,7 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
     m
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-          persist: false, content: Text('Se quitó «${song.title}» de Sin internet.')));
+          persist: false, content: Text('Se quitó «${song.title}» de Descargadas.')));
     return;
   }
   final k = DownloadService.keyOf(song);
@@ -77,6 +78,21 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
   } catch (e) {
     m.hideCurrentSnackBar();
     if (!context.mounted) return;
+    // Con «Guardar lo que escucho» encendido: basta con que suene entera.
+    if (AutoSave.instance.on.value) {
+      final cur = PlaybackUi.instance.song.value;
+      if (cur != null && DownloadService.keyOf(cur) == k) {
+        await AutoSave.instance.restartCurrent();
+        m.showSnackBar(const SnackBar(
+            persist: false,
+            content: Text('La pongo desde el inicio: se guardará cuando termine.')));
+      } else {
+        m.showSnackBar(const SnackBar(
+            persist: false,
+            content: Text('Ponla y déjala sonar completa: se guardará sola.')));
+      }
+      return;
+    }
     // Plan B: grabarla mientras suena.
     if (await Capture.supported() && context.mounted) {
       final go = await showDialog<bool>(

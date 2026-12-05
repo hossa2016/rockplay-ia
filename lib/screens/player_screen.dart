@@ -1,3 +1,5 @@
+import '../widgets/recognize_sheet.dart';
+import '../services/auto_save.dart';
 import '../widgets/download_action.dart';
 import '../services/download_service.dart';
 import 'dart:async';
@@ -228,6 +230,27 @@ class _PlayerScreenState extends State<PlayerScreen>
       ),
     );
     if (ok == true) await _block();
+  }
+
+  Future<void> _toggleAutoSave() async {
+    final m = ScaffoldMessenger.of(context);
+    void say(String t) => m
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(persist: false, content: Text(t)));
+    if (AutoSave.instance.on.value) {
+      final n = AutoSave.instance.savedCount.value;
+      await AutoSave.instance.disable();
+      say(n == 0
+          ? 'Ya no se guarda lo que escuchas.'
+          : 'Listo: se guardaron $n. Están en Mi música → Listas → Descargadas.');
+      return;
+    }
+    final err = await AutoSave.instance.enable();
+    if (err != null) {
+      say(err);
+      return;
+    }
+    say('Cada canción que suene completa se guardará sola. La que ya va a la mitad no.');
   }
 
   /// Chromecast / TV: abre el mismo video en la app de YouTube, en el
@@ -595,6 +618,37 @@ class _PlayerScreenState extends State<PlayerScreen>
                           fontWeight:
                               quiet ? FontWeight.w600 : FontWeight.w800),
                     ),
+                    // «Guardar lo que escucho» encendido: aviso visible.
+                    ValueListenableBuilder<bool>(
+                      valueListenable: AutoSave.instance.on,
+                      builder: (context, on, _) => !on
+                          ? const SizedBox.shrink()
+                          : ValueListenableBuilder<int>(
+                              valueListenable: AutoSave.instance.savedCount,
+                              builder: (context, n, _) => Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const _PulseDot(color: Color(0xFFE5484D), size: 6),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        n == 0
+                                            ? 'Guardando lo que escuchas'
+                                            : 'Guardando · $n ${n == 1 ? 'guardada' : 'guardadas'}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: AppType.caption,
+                                            color: AppColors.amber),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                    ),
                   ],
                 );
               },
@@ -654,6 +708,8 @@ class _PlayerScreenState extends State<PlayerScreen>
             if (s != null) ShareService.song(s);
           case 'tv':
             _watchOnTv();
+          case 'autosave':
+            _toggleAutoSave();
           case 'dl':
             final s = pb.song.value;
             if (s != null) toggleDownload(context, s);
@@ -712,6 +768,18 @@ class _PlayerScreenState extends State<PlayerScreen>
             dense: true,
             leading: Icon(Icons.share_rounded),
             title: Text('Compartir'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'autosave',
+          child: ListTile(
+            dense: true,
+            leading: Icon(AutoSave.instance.on.value
+                ? Icons.stop_circle_outlined
+                : Icons.fiber_manual_record_outlined),
+            title: Text(AutoSave.instance.on.value
+                ? 'Dejar de guardar lo que escucho'
+                : 'Guardar lo que escucho'),
           ),
         ),
         PopupMenuItem(
@@ -946,11 +1014,21 @@ class _PlayerScreenState extends State<PlayerScreen>
                       },
                     ),
                   ]),
-                ] else
+                ] else ...[
                   Text('Esta emisora no dice qué canción suena.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: AppType.label, color: AppColors.textFaint)),
+                  const SizedBox(height: 8),
+                  // Reconoce la canción escuchando la señal (clave AudD).
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                    icon: const Icon(Icons.hearing_rounded, size: 20),
+                    label: const Text('¿Qué canción es?'),
+                    onPressed: () => showRecognizeSheet(context,
+                        streamUrl: pb.song.value?.url ?? ''),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Wrap(alignment: WrapAlignment.center, children: [
                   TextButton.icon(

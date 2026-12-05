@@ -88,6 +88,11 @@ class DownloadService {
   }
 
   List<OfflineEntry> get items => List<OfflineEntry>.unmodifiable(_items);
+
+  /// MP3 propios (agregados desde el teléfono) o bajadas de internet.
+  static bool isMp3(OfflineEntry o) => o.song.query.startsWith('local:');
+  List<OfflineEntry> itemsOf({required bool mp3}) =>
+      [for (final o in _items) if (isMp3(o) == mp3) o];
   List<Song> get songs => [for (final o in _items) o.song];
   int get totalBytes => _items.fold(0, (a, o) => a + o.bytes);
 
@@ -293,14 +298,15 @@ class DownloadService {
     await _save();
   }
 
-  Future<void> clear() async {
+  Future<void> clear({bool? mp3}) async {
     await load();
-    for (final o in _items) {
+    final gone = [for (final o in _items) if (mp3 == null || isMp3(o) == mp3) o];
+    for (final o in gone) {
       try {
         File(o.path).deleteSync();
       } catch (_) {}
+      _items.remove(o);
     }
-    _items.clear();
     await _save();
   }
 }

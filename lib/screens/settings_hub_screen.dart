@@ -1,3 +1,4 @@
+import '../services/auto_save.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
 
@@ -718,6 +719,24 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'Al acabar la cola, la música no se detiene',
                   on,
                   (v) => AutoContinue.set(v)),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: AutoSave.instance.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.download_for_offline_outlined,
+                  'Guardar lo que escucho',
+                  'Las canciones que suenen completas quedan sin internet',
+                  on, (v) async {
+                final m = ScaffoldMessenger.of(context);
+                if (!v) {
+                  await AutoSave.instance.disable();
+                  return;
+                }
+                final err = await AutoSave.instance.enable();
+                if (err != null) {
+                  m.showSnackBar(SnackBar(persist: false, content: Text(err)));
+                }
+              }),
             ),
             ValueListenableBuilder<bool>(
               valueListenable: LoudnessService.on,

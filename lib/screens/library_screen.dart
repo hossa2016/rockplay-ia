@@ -55,6 +55,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
   final List<bool> _shown = [false, false];
   /// Buscador escondido tras la lupa (así la lista se ve antes).
   final List<bool> _searchOpen = [false, false];
+
+  Widget _offlineRow(
+          {required IconData icon,
+          required String title,
+          required int n,
+          required bool mp3}) =>
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        minVerticalPadding: 8,
+        leading: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceHigh,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            border: Border.all(color: AppColors.outline),
+          ),
+          child: Icon(icon, color: AppColors.amber),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('$n ${n == 1 ? 'canción' : 'canciones'} · sin internet',
+            style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => OfflineScreen(mp3: mp3))),
+      );
   bool _failed = false;
 
   @override
@@ -515,31 +541,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
               style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
           onTap: _importList,
         ),
-        // Sin internet: descargas y MP3 propios.
+        // Sin internet: lo bajado de internet y los MP3 propios, separados.
         ValueListenableBuilder<int>(
           valueListenable: DownloadService.instance.revision,
-          builder: (context, _, __) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            minVerticalPadding: 8,
-            leading: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                border: Border.all(color: AppColors.outline),
-              ),
-              child: Icon(Icons.download_for_offline_rounded, color: AppColors.amber),
-            ),
-            title: const Text('Sin internet',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(
-                '${DownloadService.instance.items.length} canciones guardadas · tus MP3',
-                style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const OfflineScreen())),
-          ),
+          builder: (context, _, __) => Column(children: [
+            _offlineRow(
+                icon: Icons.download_for_offline_rounded,
+                title: 'Descargadas',
+                n: DownloadService.instance.itemsOf(mp3: false).length,
+                mp3: false),
+            _offlineRow(
+                icon: Icons.library_music_rounded,
+                title: 'Mis MP3',
+                n: DownloadService.instance.itemsOf(mp3: true).length,
+                mp3: true),
+          ]),
         ),
         // Mismo estilo de estado vacío que Favoritos e Historial.
         if (_lists.isEmpty && _others.isEmpty)

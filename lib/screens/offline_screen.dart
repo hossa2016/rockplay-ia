@@ -9,9 +9,10 @@ import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 
-/// «Sin internet»: canciones descargadas y MP3 propios.
+/// «Descargadas» (de internet) o «Mis MP3» (archivos propios).
 class OfflineScreen extends StatefulWidget {
-  const OfflineScreen({super.key});
+  final bool mp3;
+  const OfflineScreen({super.key, this.mp3 = false});
   @override
   State<OfflineScreen> createState() => _OfflineScreenState();
 }
@@ -71,14 +72,14 @@ class _OfflineScreenState extends State<OfflineScreen> {
         ],
       ),
     );
-    if (ok == true) await _dl.clear();
+    if (ok == true) await _dl.clear(mp3: widget.mp3);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: AppTitle('Sin internet'),
+        title: AppTitle(widget.mp3 ? 'Mis MP3' : 'Descargadas'),
         actions: [
           IconButton(
             tooltip: 'Borrar todo',
@@ -91,15 +92,17 @@ class _OfflineScreenState extends State<OfflineScreen> {
       body: ValueListenableBuilder<int>(
         valueListenable: _dl.revision,
         builder: (context, _, __) {
-          final items = _dl.items;
-          final songs = _dl.songs;
+          final items = _dl.itemsOf(mp3: widget.mp3);
+          final songs = [for (final o in items) o.song];
+          final bytes = items.fold<int>(0, (a, o) => a + o.bytes);
+          final src = widget.mp3 ? 'Mis MP3' : 'Descargadas';
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
-                  '${items.length} ${items.length == 1 ? 'canción' : 'canciones'} · ${_mb(_dl.totalBytes)} · suenan sin datos ni wifi',
+                  '${items.length} ${items.length == 1 ? 'canción' : 'canciones'} · ${_mb(bytes)} · suenan sin datos ni wifi',
                   style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
                 ),
               ),
@@ -110,20 +113,22 @@ class _OfflineScreenState extends State<OfflineScreen> {
                     child: FilledButton.icon(
                       onPressed: songs.isEmpty
                           ? null
-                          : () => playSongs(context, songs, 0, source: 'Sin internet'),
+                          : () => playSongs(context, songs, 0, source: src),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: const Text('Reproducir'),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _importing ? null : _import,
-                      icon: const Icon(Icons.library_music_outlined),
-                      label: Text(_importing ? 'Copiando…' : 'Mis MP3',
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (widget.mp3) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _importing ? null : _import,
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(_importing ? 'Copiando…' : 'Agregar',
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
                     ),
-                  ),
+                  ],
                 ]),
               ),
               ValueListenableBuilder<Map<String, double>>(
@@ -148,11 +153,14 @@ class _OfflineScreenState extends State<OfflineScreen> {
                       ),
               ),
               if (items.isEmpty)
-                const StateMessage(
-                  icon: Icons.download_for_offline_outlined,
-                  title: 'Nada guardado todavía',
-                  message:
-                      'En el menú ⋮ de una canción toca «Descargar», o agrega tus MP3 con «Mis MP3».',
+                StateMessage(
+                  icon: widget.mp3
+                      ? Icons.library_music_outlined
+                      : Icons.download_for_offline_outlined,
+                  title: widget.mp3 ? 'Aún no agregas MP3' : 'Nada descargado todavía',
+                  message: widget.mp3
+                      ? 'Toca «Agregar» y elige canciones de tu teléfono. Si se llaman «Artista - Título.mp3», la app separa el nombre sola.'
+                      : 'Enciende «Guardar lo que escucho» en el menú ⋮ del reproductor, o toca «Descargar» en una canción.',
                 )
               else
                 for (var i = 0; i < items.length; i++)
@@ -168,7 +176,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
                     onDismissed: (_) => _dl.remove(items[i].song),
                     child: MusicCard(
                       song: items[i].song,
-                      onTap: () => playSongs(context, songs, i, source: 'Sin internet'),
+                      onTap: () => playSongs(context, songs, i, source: src),
                       trailing: Text(_mb(items[i].bytes),
                           style: TextStyle(
                               color: AppColors.textFaint, fontSize: AppType.caption)),

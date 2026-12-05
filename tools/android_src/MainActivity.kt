@@ -32,11 +32,18 @@ class MainActivity : AudioServiceActivity() {
                             startActivityForResult(mpm.createScreenCaptureIntent(), REQ)
                         }
                     }
-                    "stop" -> CaptureService.stop { bytes -> runOnUiThread { result.success(bytes) } }
-                    "cancel" -> {
-                        CaptureService.cancel()
+                    "stop" -> CaptureService.stop(call.argument<Boolean>("keep") ?: true) { bytes ->
+                        result.success(bytes)
+                    }
+                    "rotate" -> CaptureService.rotate(
+                        call.argument<String>("path") ?: "",
+                        call.argument<Boolean>("keep") ?: false
+                    ) { bytes -> result.success(bytes) }
+                    "pause" -> {
+                        CaptureService.setPaused(call.argument<Boolean>("on") ?: false)
                         result.success(true)
                     }
+                    "active" -> result.success(CaptureService.active())
                     else -> result.notImplemented()
                 }
             }

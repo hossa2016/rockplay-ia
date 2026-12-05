@@ -52,6 +52,10 @@ class Recognizer {
     if (!f.existsSync() || f.lengthSync() < 2000) {
       throw const RecognizeError('No se pudo grabar. Prueba de nuevo.');
     }
+    return _ask(path, key);
+  }
+
+  Future<Recognized?> _ask(String path, String key) async {
     final req = http.MultipartRequest('POST', Uri.parse('https://api.audd.io/'))
       ..fields['api_token'] = key
       ..files.add(await http.MultipartFile.fromPath('file', path));
@@ -77,6 +81,59 @@ class Recognizer {
     final title = (r['title'] ?? '').toString();
     if (title.isEmpty) return null;
     return Recognized(artist, title, (r['album'] ?? '').toString());
+  }
+
+  /// Radio: toma ~10 segundos de la señal de la emisora (sin micrófono ni
+  /// permisos) y pregunta qué canción es.
+  Future<Recognized?> recognizeStream(String url) async {
+    await AiSettings.instance.load();
+    final key = AiSettings.instance.auddKey.trim();
+    if (key.isEmpty) throw const RecognizeError('falta_clave');
+    if (url.isEmpty || url.contains('.m3u8')) {
+      throw const RecognizeError('Esta emisora no se puede reconocer (usa otro tipo de señal).');
+    }
+    final dir = await getTemporaryDirectory();
+    final client = http.Client();
+    String path;
+    try {
+      final req = http.Request('GET', Uri.parse(url))
+        ..headers['Icy-MetaData'] = '0'
+        ..headers['User-Agent'] = 'RockPlayIA/1.0';
+      final res = await client.send(req).timeout(const Duration(seconds: 12));
+      if (res.statusCode >= 400) {
+        throw const RecognizeError('La emisora no respondió. Prueba en un momento.');
+      }
+      final ct = (res.headers['content-type'] ?? '').toLowerCase();
+      final ext = ct.contains('aac') || ct.contains('mp4')
+          ? 'aac'
+          : ct.contains('ogg')
+              ? 'ogg'
+              : 'mp3';
+      path = '${dir.path}/radio_clip.$ext';
+      final f = File(path);
+      final sink = f.openWrite();
+      var got = 0;
+      final sw = Stopwatch()..start();
+      try {
+        await for (final b in res.stream.timeout(const Duration(seconds: 8))) {
+          sink.add(b);
+          got += b.length;
+          // ~10 s a 128 kbps, o 14 s como máximo.
+          if (got >= 180000 || sw.elapsed.inSeconds >= 14) break;
+        }
+      } catch (_) {}
+      await sink.close();
+      if (got < 20000) {
+        throw const RecognizeError('No llegó suficiente sonido de la emisora.');
+      }
+    } on RecognizeError {
+      rethrow;
+    } catch (_) {
+      throw const RecognizeError('No pude escuchar la emisora. Revisa tu internet.');
+    } finally {
+      client.close();
+    }
+    return _ask(path, key);
   }
 }
 
