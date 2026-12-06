@@ -44,7 +44,6 @@ import '../widgets/nav_signals.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
-import '../services/prefs.dart';
 import '../services/download_service.dart';
 import '../services/recent_sources.dart';
 import 'dart:async';
@@ -434,15 +433,10 @@ class _HomeTabState extends State<_HomeTab> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
-                if (n.concert) {
-                  Navigator.of(context).push(MaterialPageRoute<String>(
-                      builder: (_) => ConcertsScreen(focusBand: n.band))).then((band) {
-                    if (band != null && band.isNotEmpty) _listenBand(band);
-                  });
-                } else {
-                  widget.onNavigate(3);
-                  assistantWantPrompt.value = n.prompt;
-                }
+                Navigator.of(context).push(MaterialPageRoute<String>(
+                    builder: (_) => ConcertsScreen(focusBand: n.band))).then((band) {
+                  if (band != null && band.isNotEmpty) _listenBand(band);
+                });
               },
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),

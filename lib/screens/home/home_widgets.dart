@@ -148,10 +148,9 @@ class _Nudge {
   final String text;
   final IconData icon;
   final bool concert;
-  final String prompt;
   final String band;
   const _Nudge(this.title, this.text, this.icon,
-      {this.concert = false, this.prompt = '', this.band = ''});
+      {this.concert = false, this.band = ''});
 }
 
 
