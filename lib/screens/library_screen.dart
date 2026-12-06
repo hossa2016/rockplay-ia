@@ -1,7 +1,6 @@
 import 'offline_screen.dart';
 import '../services/download_service.dart';
 import 'package:flutter/material.dart';
-import 'settings_hub_screen.dart';
 import 'artist_screen.dart';
 import '../services/radar_service.dart';
 import '../services/artist_info_service.dart';
@@ -704,14 +703,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         MaterialPageRoute<void>(
                             builder: (_) => const StatsScreen())),
                   ),
-                  // Ajustes también desde aquí (antes solo desde Inicio).
-                  IconButton(
-                    tooltip: 'Ajustes',
-                    icon: const Icon(Icons.settings_rounded),
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => const SettingsHubScreen())),
-                  ),
+                  // Ajustes vive solo en Inicio (un solo lugar).
                 ]),
               ),
               Container(
