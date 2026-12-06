@@ -47,6 +47,9 @@ import '../services/release_watch.dart';
 import '../services/prefs.dart';
 import '../services/download_service.dart';
 import '../services/recent_sources.dart';
+import 'dart:async';
+import 'package:home_widget/home_widget.dart';
+import '../widgets/recognize_sheet.dart';
 
 part 'home/home_widgets.dart';
 part 'home/home_sections.dart';
@@ -99,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     AlarmService.instance.ringRequest.removeListener(_checkAlarm);
     mainTabWant.removeListener(_onTabWant);
+    _widgetSub?.cancel();
     super.dispose();
   }
 
@@ -126,10 +130,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  StreamSubscription<Uri?>? _widgetSub;
+
+  /// Botones del widget de la pantalla del celular.
+  Future<void> _onWidget(Uri? u) async {
+    if (u == null || !mounted) return;
+    switch (u.host) {
+      case 'mix':
+        _go(0);
+        homeWantAction.value = 'mix';
+      case 'radio':
+        final st = await RadioService.instance.last();
+        if (!mounted) return;
+        if (st != null) {
+          playStation(context, st);
+        } else {
+          _go(1);
+          searchHubWantMode.value = 2;
+        }
+      case 'reconocer':
+        await showRecognizeSheet(context);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _setupShortcuts();
+    try {
+      HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
+      _widgetSub = HomeWidget.widgetClicked.listen(_onWidget);
+    } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
     AlarmService.instance.ringRequest.addListener(_checkAlarm);
     mainTabWant.addListener(_onTabWant);

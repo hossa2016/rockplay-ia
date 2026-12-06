@@ -21,6 +21,7 @@ import 'artist_screen.dart';
 import '../services/mix_service.dart';
 import '../services/artist_info_service.dart';
 import '../services/prefs.dart';
+import '../services/download_service.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
@@ -478,6 +479,46 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  /// «En tu teléfono»: tus MP3 y descargadas que coinciden, primero (suenan
+  /// sin datos). Antes Buscar solo miraba YouTube.
+  Widget _localMatches() {
+    final q = _controller.text.trim().toLowerCase();
+    if (q.length < 2) return const SizedBox.shrink();
+    final dl = DownloadService.instance;
+    final words = q.split(RegExp(r'\s+'));
+    final hits = <Song>[
+      for (final mp3 in const [true, false])
+        for (final o in dl.itemsOf(mp3: mp3))
+          if (words.every('${o.song.title} ${o.song.artist} ${o.song.album}'
+              .toLowerCase()
+              .contains))
+            o.song
+    ];
+    if (hits.isEmpty) return const SizedBox.shrink();
+    final shown = hits.take(5).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Row(children: [
+          Expanded(
+            child: SectionTitle('En tu teléfono',
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 4)),
+          ),
+          Text(hits.length > 5 ? '5 de ${hits.length}' : '${hits.length}',
+              style: TextStyle(
+                  fontSize: AppType.label, color: AppColors.textFaint)),
+        ]),
+      ),
+      for (var i = 0; i < shown.length; i++)
+        MusicCard(
+          song: shown[i],
+          onTap: () => playSongs(context, hits, i, source: 'Búsqueda'),
+          trailing: Icon(Icons.offline_pin_rounded,
+              size: 20, color: AppColors.amber),
+        ),
+    ]);
+  }
+
   Widget _intro() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -599,24 +640,31 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _body() {
     if (_loading) return const SkeletonList();
     if (_error != null) {
-      return StateMessage(
+      // Sin internet igual se ve lo que tienes en el teléfono.
+      return ListView(children: [
+        _localMatches(),
+        StateMessage(
         icon: Icons.cloud_off_rounded,
         title: 'Sin conexión',
         message: _error!,
         actionLabel: 'Reintentar',
         onAction: _search,
         isError: true,
-      );
+      ),
+      ]);
     }
     if (!_searched) return _intro();
     if (_results.isEmpty) {
-      return StateMessage(
-        icon: Icons.search_off_rounded,
-        title: 'Sin resultados',
-        message: 'Prueba con otro nombre, o si recuerdas un pedazo de la letra, búscala por letra.',
-        actionLabel: '¿Buscar por letra?',
-        onAction: _byLyric,
-      );
+      return ListView(children: [
+        _localMatches(),
+        StateMessage(
+          icon: Icons.search_off_rounded,
+          title: 'Sin resultados en internet',
+          message: 'Prueba con otro nombre, o si recuerdas un pedazo de la letra, búscala por letra.',
+          actionLabel: '¿Buscar por letra?',
+          onAction: _byLyric,
+        ),
+      ]);
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 16),
@@ -635,6 +683,7 @@ class _SearchScreenState extends State<SearchScreen> {
               const TipCard(
                   id: 'buscar_resultados',
                   text: 'Mantén pulsada una canción para más opciones.'),
+              _localMatches(),
               Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(

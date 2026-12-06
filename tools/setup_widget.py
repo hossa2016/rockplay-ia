@@ -48,11 +48,16 @@ class NowPlayingWidget : HomeWidgetProvider() {{
                 R.id.np_artist,
                 widgetData.getString("np_artist", null) ?: "Toca para abrir RockPlay IA"
             )
-            val pending = HomeWidgetLaunchIntent.getActivity(
+            fun open(uri: String?) = HomeWidgetLaunchIntent.getActivity(
                 context,
-                com.ryanheise.audioservice.AudioServiceActivity::class.java
+                MainActivity::class.java,
+                if (uri == null) null else android.net.Uri.parse(uri)
             )
-            views.setOnClickPendingIntent(R.id.np_root, pending)
+            views.setOnClickPendingIntent(R.id.np_root, open(null))
+            // Botones: Tu mix, la última emisora y reconocer canción.
+            views.setOnClickPendingIntent(R.id.np_mix, open("rockplay://mix"))
+            views.setOnClickPendingIntent(R.id.np_radio, open("rockplay://radio"))
+            views.setOnClickPendingIntent(R.id.np_listen, open("rockplay://reconocer"))
             appWidgetManager.updateAppWidget(id, views)
         }}
     }}
@@ -114,6 +119,51 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         android:text="Toca para abrir RockPlay IA"
         android:textColor="#FFA6A6B2"
         android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/np_mix"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:background="#33FFFFFF"
+            android:text="Tu mix"
+            android:textColor="#FFF4F4F6"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/np_radio"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:background="#33FFFFFF"
+            android:text="Radio"
+            android:textColor="#FFF4F4F6"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/np_listen"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:background="#33FFFFFF"
+            android:text="¿Qué suena?"
+            android:textColor="#FFFFB02E"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>
 ''')
 
@@ -122,9 +172,9 @@ open(os.path.join(MAIN, "res", "xml", "now_playing_widget_info.xml"), "w", encod
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/now_playing_widget"
     android:minWidth="250dp"
-    android:minHeight="80dp"
+    android:minHeight="130dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="1"
+    android:targetCellHeight="2"
     android:resizeMode="horizontal"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />
@@ -146,5 +196,15 @@ if "NowPlayingWidget" not in m:
         </receiver>
 '''
     m = m.replace("</application>", rec + "    </application>", 1)
+    open(MANIFEST, "w", encoding="utf-8").write(m)
+# Los botones del widget abren la app con un enlace (rockplay://…).
+m = open(MANIFEST, encoding="utf-8").read()
+if "es.antonborri.home_widget.action.LAUNCH" not in m:
+    i = m.index('android:name=".MainActivity"')
+    j = m.index("</activity>", i)
+    m = m[:j] + '''    <intent-filter>
+                <action android:name="es.antonborri.home_widget.action.LAUNCH" />
+            </intent-filter>
+        ''' + m[j:]
     open(MANIFEST, "w", encoding="utf-8").write(m)
 print(f"Widget agregado en {pkg}")
