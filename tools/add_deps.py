@@ -52,6 +52,8 @@ FREE = [
     "flutter_volume_controller:2.0.2",
     "record:7.2.0",
     "audio_metadata_reader:1.8.1",
+    "speech_to_text:7.5.0",
+    "multicast_dns:0.3.3+1",
 ]
 
 try:

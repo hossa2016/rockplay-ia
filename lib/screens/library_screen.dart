@@ -30,6 +30,7 @@ import '../services/prefs.dart';
 import '../services/assistant_service.dart';
 import '../widgets/nav_signals.dart';
 import '../services/mix_service.dart';
+import '../widgets/voice_input.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -484,8 +485,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
           autofocus: true,
           maxLines: 3,
           minLines: 1,
-          decoration: const InputDecoration(
-              hintText: 'Ej: rock en español de los 90 para manejar'),
+          decoration: InputDecoration(
+              hintText: 'Ej: rock en español de los 90 para manejar',
+              // También se puede decir en voz alta.
+              suffixIcon: IconButton(
+                tooltip: 'Decirlo por voz',
+                icon: Icon(Icons.mic_rounded, color: AppColors.amber),
+                onPressed: () async {
+                  final t = await listenVoice(d,
+                      hint: 'Ej: rock en español de los 90');
+                  if (t != null) c.text = t;
+                },
+              )),
         ),
         actions: [
           TextButton(
