@@ -212,6 +212,66 @@ extension _HomeSections on _HomeTabState {
     );
   }
 
+  Future<void> _tuneMix() async {
+    final sel = (await MixService.tuneGenres()).toSet();
+    if (!mounted) return;
+    final names = [for (final g in MixService.genre) g.title];
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Afinar Tu mix',
+                    style: AppType.oswald(AppType.title)),
+                const SizedBox(height: 4),
+                Text('Elige géneros para sumarle a tus artistas. Sin nada marcado, solo suena lo tuyo.',
+                    style: TextStyle(
+                        color: AppColors.textDim, fontSize: AppType.label)),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final n in names)
+                    FilterChip(
+                      label: Text(n),
+                      selected: sel.contains(n),
+                      onSelected: (v) =>
+                          set(() => v ? sel.add(n) : sel.remove(n)),
+                    ),
+                ]),
+                const SizedBox(height: 16),
+                Row(children: [
+                  if (sel.isNotEmpty)
+                    TextButton(
+                        onPressed: () => set(sel.clear),
+                        child: const Text('Quitar todo')),
+                  const Spacer(),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('Listo')),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok == true) {
+      await MixService.setTuneGenres(sel.toList());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          persist: false,
+          content: Text(sel.isEmpty
+              ? 'Tu mix vuelve a ser solo lo tuyo.'
+              : 'Tu mix ahora suma: ${sel.join(', ')}.')));
+    }
+  }
+
   Widget _personalMix() {
     final r = AppLook.r(AppRadius.xl);
     return Padding(
@@ -296,7 +356,14 @@ extension _HomeSections on _HomeTabState {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      // «Afinar»: elegir géneros que se suman al mix.
+                      IconButton(
+                        tooltip: 'Afinar Tu mix',
+                        icon: const Icon(Icons.tune_rounded,
+                            color: Color(0xE6FFFFFF)),
+                        onPressed: _tuneMix,
+                      ),
+                      const SizedBox(width: 4),
                       Semantics(
                         button: true,
                         label: 'Reproducir tu mix',

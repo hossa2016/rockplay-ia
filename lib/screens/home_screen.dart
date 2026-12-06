@@ -963,7 +963,7 @@ class _HomeTabState extends State<_HomeTab> {
   /// El ▶ redondo: arma Tu mix y suena directo (la tarjeta abre la lista).
   Future<void> _playMixNow() async {
     if (_mixStarting) return;
-    final artists = await MixService.personalArtists();
+    final artists = await MixService.tunedArtists();
     if (!mounted) return;
     if (artists.isEmpty) {
       _playMix();

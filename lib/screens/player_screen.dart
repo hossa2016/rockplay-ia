@@ -365,6 +365,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  double _up = 0;
+
   Widget _page(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
     return Scaffold(
@@ -373,17 +375,33 @@ class _PlayerScreenState extends State<PlayerScreen>
         // Arrastrar hacia abajo en cualquier zona libre: la pantalla sigue
         // al dedo y se cierra al pasar 120 dp o con un gesto rápido.
         behavior: HitTestBehavior.translucent,
-        onVerticalDragUpdate: (d) =>
-            setState(() => _pull = math.max(0, _pull + d.delta.dy)),
+        // Hacia arriba: se asoma la cola (como en YouTube Music).
+        onVerticalDragUpdate: (d) {
+          if (_pull == 0 && d.delta.dy < 0) {
+            _up -= d.delta.dy;
+            return;
+          }
+          setState(() => _pull = math.max(0, _pull + d.delta.dy));
+        },
         onVerticalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
+          final up = _up;
+          _up = 0;
+          if (_pull == 0 && (up > 80 || v < -700)) {
+            final s = pb.song.value;
+            if (s != null && !s.isRadio && !_lyrics) _showQueue(context);
+            return;
+          }
           if (_pull > 120 || v > 700) {
             Navigator.of(context).maybePop();
           } else {
             setState(() => _pull = 0);
           }
         },
-        onVerticalDragCancel: () => setState(() => _pull = 0),
+        onVerticalDragCancel: () {
+          _up = 0;
+          setState(() => _pull = 0);
+        },
         child: AnimatedContainer(
           duration: _pull == 0
               ? AppMotion.of(context, AppMotion.base)
@@ -855,7 +873,20 @@ class _PlayerScreenState extends State<PlayerScreen>
         _progress(),
         _controls(context, song),
         _extraControls(context, song),
-        const SizedBox(height: 8),
+        // Asa: deslizar hacia arriba (o tocar) muestra la cola.
+        Semantics(
+          button: true,
+          label: 'Ver la cola',
+          child: InkWell(
+            onTap: () => _showQueue(context),
+            child: SizedBox(
+              height: 22,
+              width: 96,
+              child: Icon(Icons.keyboard_arrow_up_rounded,
+                  size: 22, color: AppColors.textFaint),
+            ),
+          ),
+        ),
       ],
     );
   }
