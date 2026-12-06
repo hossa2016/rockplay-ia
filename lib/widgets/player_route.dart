@@ -5,6 +5,7 @@ import '../models/song.dart';
 import '../screens/player_screen.dart';
 import '../services/playback_service.dart';
 import 'playback_ui.dart';
+import '../services/recent_sources.dart';
 
 /// Ruta que sube desde abajo hacia la pantalla de reproducción.
 Route<void> playerRoute() {
@@ -51,6 +52,9 @@ void playSongs(BuildContext context, List<Song> songs, int index,
     {bool? openFull, String? source}) {
   if (songs.isEmpty || index < 0 || index >= songs.length) return;
   nowSource.value = source;
+  // Para los accesos rápidos de Inicio («lo último que pusiste»). Tus MP3
+  // completos (miles) se recuerdan por su nombre, sin guardar la lista.
+  RecentSources.instance.add(source, songs);
   final first = PlaybackUi.instance.song.value == null;
   HapticFeedback.mediumImpact();
   _safePlay(List<Song>.of(songs), index);

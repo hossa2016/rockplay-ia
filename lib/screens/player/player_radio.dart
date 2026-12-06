@@ -62,31 +62,34 @@ extension _PlayerRadio on _PlayerScreenState {
                   Text('AHORA SUENA',
                       style: AppType.overline.copyWith(color: AppColors.amber)),
                   const SizedBox(height: 4),
-                  Text('${p.$1} — ${p.$2}',
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                      icon: const Icon(Icons.favorite_border_rounded, size: 18),
-                      label: const Text('Favorita'),
+                  // Nombre y, a su lado, 2 íconos (antes 2 botones grandes).
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Flexible(
+                      child: Text('${p.$1} — ${p.$2}',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700)),
+                    ),
+                    IconButton(
+                      tooltip: 'Guardar en favoritas',
+                      icon: Icon(Icons.favorite_border_rounded,
+                          color: AppColors.redText),
                       onPressed: () async {
                         final m = ScaffoldMessenger.of(context);
                         final sv = await RadioNow.save(now);
                         m.showSnackBar(SnackBar(
+                            persist: false,
                             content: Text(sv == null
                                 ? 'No la encontré para guardarla.'
                                 : 'Guardada en favoritas: ${sv.title}')));
                       },
                     ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                      icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
-                      label: const Text('Escuchar completa'),
+                    IconButton(
+                      tooltip: 'Escuchar completa',
+                      icon: Icon(Icons.play_circle_outline_rounded,
+                          color: AppColors.redText),
                       onPressed: () {
                         Navigator.of(context).popUntil((r) => r.isFirst);
                         mainTabWant.value = 1;
@@ -100,22 +103,12 @@ extension _PlayerRadio on _PlayerScreenState {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: AppType.label, color: AppColors.textFaint)),
-                  const SizedBox(height: 8),
-                  // Reconoce la canción escuchando la señal (clave AudD).
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                    icon: const Icon(Icons.hearing_rounded, size: 20),
-                    label: const Text('¿Qué canción es?'),
-                    onPressed: () => showRecognizeSheet(context,
-                        streamUrl: pb.song.value?.url ?? ''),
-                  ),
                 ],
                 const SizedBox(height: 4),
                 Wrap(alignment: WrapAlignment.center, children: [
                   // Aunque la emisora diga el nombre, a veces se equivoca o
                   // manda publicidad: reconocer siempre está a mano.
-                  if (p != null)
-                    TextButton.icon(
+                  TextButton.icon(
                       style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                       icon: const Icon(Icons.hearing_rounded, size: 18),
                       label: const Text('¿Qué canción es?'),

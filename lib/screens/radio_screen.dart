@@ -11,6 +11,7 @@ import '../widgets/playback_ui.dart';
 import '../widgets/section_header.dart';
 import '../widgets/player_route.dart';
 import '../widgets/state_views.dart';
+import '../widgets/tip_card.dart';
 
 /// Logo de emisora con placeholder (inicial en ámbar) si falta o falla.
 class StationLogo extends StatelessWidget {
@@ -455,12 +456,10 @@ class _RadioScreenState extends State<RadioScreen> {
           if (_saved.isNotEmpty) ...[
             _label(AppLook.title('Mis emisoras')),
             if (_saved.length > 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text('Mantén pulsada una emisora para cambiarla de lugar',
-                    style: TextStyle(
-                        fontSize: AppType.caption, color: AppColors.textFaint)),
-              ),
+              // Consejo de una vez (antes una frase fija siempre visible).
+              const TipCard(
+                  id: 'radio_reordenar',
+                  text: 'Mantén pulsada una emisora para cambiarla de lugar.'),
             // Se ordenan manteniendo pulsada una emisora y arrastrando.
             ReorderableListView(
               shrinkWrap: true,

@@ -13,6 +13,7 @@ import 'data_saver.dart';
 import 'block_service.dart';
 import '../theme/app_theme.dart';
 import 'stats_service.dart';
+import 'prefs.dart';
 
 class MixDef {
   final String title;
@@ -212,6 +213,40 @@ class MixService {
 
   /// Artistas más presentes en favoritos (peso 2), historial (peso 1) y
   /// escuchas de los últimos 30 días (1 por escucha).
+  /// «Afinar Tu mix»: géneros que el usuario quiere sumar (como el Flow
+  /// Tuner de Deezer). Cada modo guarda los suyos.
+  static Future<List<String>> tuneGenres() async {
+    try {
+      return (await Prefs.get()).getStringList(modeKey('mix_tune_v1')) ??
+          const <String>[];
+    } catch (_) {
+      return const <String>[];
+    }
+  }
+
+  static Future<void> setTuneGenres(List<String> g) async {
+    try {
+      await (await Prefs.get()).setStringList(modeKey('mix_tune_v1'), g);
+    } catch (_) {}
+  }
+
+  /// Tus artistas, más los de los géneros elegidos al afinar.
+  static Future<List<String>> tunedArtists() async {
+    final base = await personalArtists();
+    final sel = (await tuneGenres()).toSet();
+    if (sel.isEmpty) return base;
+    final extra = <String>[
+      for (final g in genre)
+        if (sel.contains(g.title)) ...g.artists
+    ]..shuffle();
+    final seen = {for (final a in base) a.toLowerCase()};
+    final add = [
+      for (final a in extra)
+        if (seen.add(a.toLowerCase())) a
+    ].take(base.isEmpty ? 20 : 12);
+    return [...base, ...add]..shuffle();
+  }
+
   static Future<List<String>> personalArtists() async {
     final mk = modeKey('pa');
     if (_paCache != null &&

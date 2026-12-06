@@ -98,7 +98,11 @@ extension _HomeSections on _HomeTabState {
           _lastRadioSeen = v;
           _lastRadio = RadioService.instance.last();
         }
-        return _quickInner();
+        // …y cuando pones a sonar otra lista o mix.
+        return ValueListenableBuilder<List<RecentSource>>(
+          valueListenable: RecentSources.instance.items,
+          builder: (context, _, __) => _quickInner(),
+        );
       },
     );
   }
@@ -114,19 +118,69 @@ extension _HomeSections on _HomeTabState {
           );
         }
         final st = snap.data;
-        final daily = _dailyCache;
         final hour = _hourMixes().first;
         // La canción que suena ya está en el mini reproductor: no se repite.
         final rec = _recentNotPlaying;
+        // «Lo último que pusiste»: listas, mixes, álbumes, tus MP3 y la
+        // emisora. Nada de lo que ya sale más abajo en Inicio.
+        final recents = RecentSources.instance.items.value;
         final tiles = <Widget>[
-          // «Tu mix» ya es la tarjeta grande de abajo: aquí, Lanzamientos.
-          _QuickGridTile(
-            // Palabra corta: «Lanzamientos» se partía («Lanzamie/ntos»).
+          for (final r in recents)
+            _QuickGridTile(
+              label: r.title,
+              song: r.songs.first,
+              onTap: () {
+                final dl = DownloadService.instance;
+                // Tus MP3 y descargadas: la lista completa, no la guardada.
+                if (r.title == 'Mis MP3' || r.title == 'Descargadas') {
+                  final all = [
+                    for (final o in dl.itemsOf(mp3: r.title == 'Mis MP3')) o.song
+                  ]..shuffle();
+                  if (all.isNotEmpty) {
+                    playSongs(context, all, 0, source: r.title);
+                    return;
+                  }
+                }
+                playSongs(context, r.songs, 0, source: r.title);
+              },
+            ),
+        ];
+        if (st != null) {
+          final t = _QuickGridTile(
+            label: _tileStationName(st.shortName),
+            station: st,
+            onTap: () => playStation(context, st),
+          );
+          // La emisora entra entre las primeras si hay pocas fuentes.
+          tiles.insert(tiles.length < 3 ? tiles.length : 3, t);
+        }
+        // Sin historial todavía: ideas para empezar.
+        if (tiles.length < 4) {
+          tiles.add(_QuickGridTile(
+            label: hour.title,
+            colors: hour.colors,
+            artists: hour.artists,
+            onTap: () => _openMix(hour.title, hour.subtitle, hour.colors,
+                MixService.buildMix(MixService.pool(hour),
+                    pick: 70, perArtist: 4, keepOrder: true)),
+          ));
+        }
+        if (tiles.length < 4) {
+          tiles.add(_QuickGridTile(
             label: 'Lo nuevo',
             art: _TileArt.releases,
             onTap: _openReleases,
-          ),
-          _QuickGridTile(
+          ));
+        }
+        if (tiles.length < 4 && rec.isNotEmpty) {
+          tiles.add(_QuickGridTile(
+            label: rec.first.title,
+            song: rec.first,
+            onTap: () => playSongs(context, rec, 0, source: 'Seguir escuchando'),
+          ));
+        }
+        if (tiles.length < 4) {
+          tiles.add(_QuickGridTile(
             label: _favCount == 0 ? 'Aún sin favoritas' : 'Favoritos',
             art: _TileArt.favorites,
             onTap: () {
@@ -137,46 +191,8 @@ extension _HomeSections on _HomeTabState {
                 libraryWantTab.value = 0;
               }
             },
-          ),
-          if (daily.isNotEmpty)
-            _QuickGridTile(
-              label: daily.first.title,
-              colors: daily.first.colors,
-              artists: daily.first.artists,
-              onTap: () => _openMix(daily.first.title, daily.first.subtitle,
-                  daily.first.colors,
-                  MixService.buildMix(daily.first.artists,
-                      pick: 40, perArtist: 6)),
-            ),
-          _QuickGridTile(
-            label: hour.title,
-            colors: hour.colors,
-            artists: hour.artists,
-            onTap: () => _openMix(hour.title, hour.subtitle, hour.colors,
-                MixService.buildMix(MixService.pool(hour),
-                    pick: 70, perArtist: 4, keepOrder: true)),
-          ),
-          if (rec.isNotEmpty)
-            _QuickGridTile(
-              label: rec.first.title,
-              song: rec.first,
-              onTap: () => playSongs(context, rec, 0,
-                  source: 'Seguir escuchando'),
-            ),
-          if (st != null)
-            _QuickGridTile(
-              label: _tileStationName(st.shortName),
-              station: st,
-              onTap: () => playStation(context, st),
-            )
-          else if (rec.length > 1)
-            _QuickGridTile(
-              label: rec[1].title,
-              song: rec[1],
-              onTap: () => playSongs(context, rec, 1,
-                  source: 'Seguir escuchando'),
-            ),
-        ];
+          ));
+        }
         // Sin historial: 2 × 2.
         final shown = tiles.length >= 6 ? tiles.take(6).toList() : tiles.take(4).toList();
         return Padding(
@@ -194,6 +210,66 @@ extension _HomeSections on _HomeTabState {
         );
       },
     );
+  }
+
+  Future<void> _tuneMix() async {
+    final sel = (await MixService.tuneGenres()).toSet();
+    if (!mounted) return;
+    final names = [for (final g in MixService.genre) g.title];
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Afinar Tu mix',
+                    style: AppType.oswald(AppType.title)),
+                const SizedBox(height: 4),
+                Text('Elige géneros para sumarle a tus artistas. Sin nada marcado, solo suena lo tuyo.',
+                    style: TextStyle(
+                        color: AppColors.textDim, fontSize: AppType.label)),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final n in names)
+                    FilterChip(
+                      label: Text(n),
+                      selected: sel.contains(n),
+                      onSelected: (v) =>
+                          set(() => v ? sel.add(n) : sel.remove(n)),
+                    ),
+                ]),
+                const SizedBox(height: 16),
+                Row(children: [
+                  if (sel.isNotEmpty)
+                    TextButton(
+                        onPressed: () => set(sel.clear),
+                        child: const Text('Quitar todo')),
+                  const Spacer(),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('Listo')),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok == true) {
+      await MixService.setTuneGenres(sel.toList());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          persist: false,
+          content: Text(sel.isEmpty
+              ? 'Tu mix vuelve a ser solo lo tuyo.'
+              : 'Tu mix ahora suma: ${sel.join(', ')}.')));
+    }
   }
 
   Widget _personalMix() {
@@ -280,7 +356,14 @@ extension _HomeSections on _HomeTabState {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      // «Afinar»: elegir géneros que se suman al mix.
+                      IconButton(
+                        tooltip: 'Afinar Tu mix',
+                        icon: const Icon(Icons.tune_rounded,
+                            color: Color(0xE6FFFFFF)),
+                        onPressed: _tuneMix,
+                      ),
+                      const SizedBox(width: 4),
                       Semantics(
                         button: true,
                         label: 'Reproducir tu mix',

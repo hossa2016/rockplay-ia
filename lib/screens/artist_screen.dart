@@ -12,6 +12,7 @@ import '../widgets/section_header.dart';
 import 'song_list_screen.dart';
 import '../services/radar_service.dart';
 import '../services/concert_service.dart';
+import 'dj_screen.dart';
 
 /// Ficha de artista: foto, biografía, lo más escuchado y discos.
 class ArtistScreen extends StatefulWidget {
@@ -245,6 +246,12 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                       ? 'Te aviso si ${a.name} anuncia concierto en Colombia.'
                                       : 'Ya no sigues a ${a.name}.')));
                             },
+                          ),
+                          _labeledIcon(
+                            icon: Icons.all_inclusive_rounded,
+                            label: 'Mix',
+                            tooltip: 'Mix con este artista y parecidos',
+                            onTap: () => openArtistMix(context, a.name),
                           ),
                           _labeledIcon(
                             icon: Icons.mic_external_on_rounded,

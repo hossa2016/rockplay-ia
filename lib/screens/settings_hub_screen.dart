@@ -651,7 +651,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
-          _group('MODO DE MÚSICA'),
+          _group('GENERAL'),
           _box([
             _row(
                 MusicModeService.general
@@ -663,16 +663,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                     : 'Solo rock · RockPlay',
                 () => _go(const MusicModeScreen()),
                 tip: 'Decide si la app es solo de rock o de todos los géneros. Cambia colores, textos, mixes, asistente y conciertos.'),
-          ]),
-          _group('APARIENCIA'),
-          _box([
             _row(Icons.palette_outlined, 'Estilo',
                 AppStyleService.label(AppStyleService.style.value),
                 _pickStyle,
                 tip: 'Cambia el aspecto de toda la app: Clásico, Amplificador o Minimal. Tu música y tus listas no cambian.'),
-          ]),
-          _group('ASISTENTE Y MIXES'),
-          _box([
             _row(Icons.vpn_key_rounded, 'Inteligencia artificial', aiLabel,
                 () => _go(const AiSettingsScreen()),
                 badge: aiOn ? null : '!',

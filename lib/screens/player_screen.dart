@@ -365,6 +365,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  double _up = 0;
+
   Widget _page(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
     return Scaffold(
@@ -373,17 +375,33 @@ class _PlayerScreenState extends State<PlayerScreen>
         // Arrastrar hacia abajo en cualquier zona libre: la pantalla sigue
         // al dedo y se cierra al pasar 120 dp o con un gesto rápido.
         behavior: HitTestBehavior.translucent,
-        onVerticalDragUpdate: (d) =>
-            setState(() => _pull = math.max(0, _pull + d.delta.dy)),
+        // Hacia arriba: se asoma la cola (como en YouTube Music).
+        onVerticalDragUpdate: (d) {
+          if (_pull == 0 && d.delta.dy < 0) {
+            _up -= d.delta.dy;
+            return;
+          }
+          setState(() => _pull = math.max(0, _pull + d.delta.dy));
+        },
         onVerticalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
+          final up = _up;
+          _up = 0;
+          if (_pull == 0 && (up > 80 || v < -700)) {
+            final s = pb.song.value;
+            if (s != null && !s.isRadio && !_lyrics) _showQueue(context);
+            return;
+          }
           if (_pull > 120 || v > 700) {
             Navigator.of(context).maybePop();
           } else {
             setState(() => _pull = 0);
           }
         },
-        onVerticalDragCancel: () => setState(() => _pull = 0),
+        onVerticalDragCancel: () {
+          _up = 0;
+          setState(() => _pull = 0);
+        },
         child: AnimatedContainer(
           duration: _pull == 0
               ? AppMotion.of(context, AppMotion.base)
@@ -538,6 +556,14 @@ class _PlayerScreenState extends State<PlayerScreen>
               },
             ),
           ),
+          // Ver en la TV a la vista, como en las apps grandes.
+          if (!radio)
+            IconButton(
+              tooltip: 'Ver en la TV',
+              icon: Icon(Icons.cast_rounded,
+                  color: AppLook.coverTint ? null : AppColors.textDim),
+              onPressed: _watchOnTv,
+            ),
           radio ? _radioMenu() : _songMenu(),
         ],
       ),
@@ -545,23 +571,15 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
 
-  /// Fila de «Vista» del menú: portada, disco o video.
-  PopupMenuItem<String> _viewItem(String value, String label, bool on) =>
-      PopupMenuItem<String>(
-        value: value,
-        child: ListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.only(left: 12),
-          leading: Icon(
-              on ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-              color: on ? AppColors.redText : AppColors.textDim,
-              size: 20),
-          title: Text(label),
-        ),
-      );
 
+  /// Menú ⋮ corto (antes 13 opciones). Locutor y «Guardar lo que escucho»
+  /// viven en Ajustes; el artista se abre tocando su nombre; la TV tiene
+  /// su ícono arriba.
   Widget _songMenu() {
     final view = _showVideo ? 'video' : (_disc ? 'disc' : 'cover');
+    const names = {'cover': 'Portada', 'disc': 'Disco', 'video': 'Video'};
+    final saved = pb.song.value != null &&
+        DownloadService.instance.isSaved(pb.song.value!);
     return PopupMenuButton<String>(
       tooltip: 'Más opciones',
       icon: Icon(Icons.more_vert_rounded,
@@ -569,81 +587,50 @@ class _PlayerScreenState extends State<PlayerScreen>
       color: AppColors.surfaceHigh,
       onSelected: (v) {
         switch (v) {
-          case 'v_cover':
-            if (_showVideo) _setVideo(false);
-            setState(() => _disc = false);
-            _syncAnim();
-          case 'v_disc':
-            if (_showVideo) _setVideo(false);
-            setState(() => _disc = true);
-            _syncAnim();
-          case 'v_video':
-            _setVideo(true);
+          case 'view':
+            // Portada → Disco → Video → Portada.
+            if (view == 'cover') {
+              setState(() => _disc = true);
+            } else if (view == 'disc') {
+              _setVideo(true);
+            } else {
+              _setVideo(false);
+              setState(() => _disc = false);
+            }
             _syncAnim();
           case 'eq':
             Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const EqScreen()));
-          case 'dj':
-            DjVoice.instance.set(!DjVoice.instance.on.value);
-          case 'artist':
-            _openArtist();
           case 'share':
             final s = pb.song.value;
             if (s != null) ShareService.song(s);
-          case 'tv':
-            _watchOnTv();
-          case 'autosave':
-            _toggleAutoSave();
           case 'dl':
             final s = pb.song.value;
             if (s != null) toggleDownload(context, s);
-          case 'nosong':
-            _blockSong();
-          case 'block':
-            _confirmBlock();
+          case 'dislike':
+            _dislike();
         }
       },
       itemBuilder: (_) => [
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 32,
-          child: Text('VISTA',
-              style: AppType.overline.copyWith(color: AppColors.textDim)),
+        PopupMenuItem(
+          value: 'view',
+          child: ListTile(
+            dense: true,
+            leading: Icon(view == 'video'
+                ? Icons.smart_display_outlined
+                : view == 'disc'
+                    ? Icons.album_rounded
+                    : Icons.image_outlined),
+            title: Text('Vista: ${names[view]}'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+          ),
         ),
-        _viewItem('v_cover', 'Portada', view == 'cover'),
-        _viewItem('v_disc', 'Disco', view == 'disc'),
-        _viewItem('v_video', 'Video', view == 'video'),
-        const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'eq',
           child: ListTile(
             dense: true,
             leading: Icon(Icons.equalizer_rounded),
             title: Text('Ecualizador'),
-          ),
-        ),
-        PopupMenuItem(
-          value: 'dj',
-          child: ListTile(
-            dense: true,
-            leading: const Icon(Icons.record_voice_over_outlined),
-            title: const Text('Locutor IA'),
-            trailing: Icon(
-                DjVoice.instance.on.value
-                    ? Icons.toggle_on_rounded
-                    : Icons.toggle_off_outlined,
-                size: 32,
-                color: DjVoice.instance.on.value
-                    ? AppColors.redText
-                    : AppColors.textDim),
-          ),
-        ),
-        const PopupMenuItem(
-          value: 'artist',
-          child: ListTile(
-            dense: true,
-            leading: Icon(Icons.person_outline_rounded),
-            title: Text('Ver artista y discos'),
           ),
         ),
         const PopupMenuItem(
@@ -655,54 +642,21 @@ class _PlayerScreenState extends State<PlayerScreen>
           ),
         ),
         PopupMenuItem(
-          value: 'autosave',
-          child: ListTile(
-            dense: true,
-            leading: Icon(AutoSave.instance.on.value
-                ? Icons.stop_circle_outlined
-                : Icons.fiber_manual_record_outlined),
-            title: Text(AutoSave.instance.on.value
-                ? 'Dejar de guardar lo que escucho'
-                : 'Guardar lo que escucho'),
-          ),
-        ),
-        PopupMenuItem(
           value: 'dl',
           child: ListTile(
             dense: true,
-            leading: Icon(pb.song.value != null &&
-                    DownloadService.instance.isSaved(pb.song.value!)
+            leading: Icon(saved
                 ? Icons.download_done_rounded
                 : Icons.download_rounded),
-            title: Text(pb.song.value != null &&
-                    DownloadService.instance.isSaved(pb.song.value!)
-                ? 'Quitar descarga'
-                : 'Descargar (sin internet)'),
+            title: Text(saved ? 'Quitar descarga' : 'Descargar (sin internet)'),
           ),
         ),
         const PopupMenuItem(
-          value: 'tv',
-          child: ListTile(
-            dense: true,
-            leading: Icon(Icons.cast_rounded),
-            title: Text('Ver en la TV'),
-          ),
-        ),
-        const PopupMenuItem(
-          value: 'nosong',
+          value: 'dislike',
           child: ListTile(
             dense: true,
             leading: Icon(Icons.thumb_down_alt_outlined),
-            title: Text('No volver a poner esta canción'),
-          ),
-        ),
-        PopupMenuItem(
-          value: 'block',
-          child: ListTile(
-            dense: true,
-            leading: Icon(Icons.block_rounded, color: AppColors.redText),
-            title: Text('Bloquear artista',
-                style: TextStyle(color: AppColors.redText)),
+            title: Text('No me gusta…'),
           ),
         ),
       ],
@@ -919,7 +873,20 @@ class _PlayerScreenState extends State<PlayerScreen>
         _progress(),
         _controls(context, song),
         _extraControls(context, song),
-        const SizedBox(height: 8),
+        // Asa: deslizar hacia arriba (o tocar) muestra la cola.
+        Semantics(
+          button: true,
+          label: 'Ver la cola',
+          child: InkWell(
+            onTap: () => _showQueue(context),
+            child: SizedBox(
+              height: 22,
+              width: 96,
+              child: Icon(Icons.keyboard_arrow_up_rounded,
+                  size: 22, color: AppColors.textFaint),
+            ),
+          ),
+        ),
       ],
     );
   }

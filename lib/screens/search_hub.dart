@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
-import 'dj_screen.dart';
 import 'radio_screen.dart';
 import 'search_screen.dart';
 
@@ -31,7 +30,9 @@ class _SearchHubState extends State<SearchHub> {
     final m = searchHubWantMode.value;
     if (m < 0) return;
     searchHubWantMode.value = -1;
-    if (mounted) setState(() => _mode = m);
+    // Antes: 0 canciones, 1 por artista, 2 radio. «Por artista» ya no es
+    // pestaña: se abre desde «Mix ▸» o desde la página del artista.
+    if (mounted) setState(() => _mode = m == 2 ? 1 : 0);
   }
 
   @override
@@ -96,8 +97,7 @@ class _SearchHubState extends State<SearchHub> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                 _seg('Canciones', 0),
-                _seg('Por artista', 1),
-                _seg('Radio', 2),
+                _seg('Radio', 1),
               ]))),
             ),
             Expanded(
@@ -105,7 +105,6 @@ class _SearchHubState extends State<SearchHub> {
                 index: _mode,
                 children: const [
                   SearchScreen(),
-                  DjScreen(),
                   RadioScreen(embedded: true),
                 ],
               ),

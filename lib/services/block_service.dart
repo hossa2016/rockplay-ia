@@ -36,6 +36,13 @@ class BlockService {
         ..clear()
         ..addAll(prefs.getStringList(_songKey) ?? const <String>[]);
       showBlocked = prefs.getBool(_showKey) ?? false;
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      for (final e in prefs.getStringList(_restKey) ?? const <String>[]) {
+        final i = e.lastIndexOf('|');
+        if (i < 0) continue;
+        final u = int.tryParse(e.substring(i + 1)) ?? 0;
+        if (u > now) _rest[e.substring(0, i)] = u; // vencidas se olvidan
+      }
     } catch (_) {}
     _loaded = true;
   }
@@ -45,6 +52,8 @@ class BlockService {
       final prefs = await Prefs.get();
       await prefs.setStringList(_key, _names);
       await prefs.setStringList(_songKey, _songs);
+      await prefs.setStringList(
+          _restKey, [for (final e in _rest.entries) '${e.key}|${e.value}']);
     } catch (_) {}
   }
 
@@ -101,7 +110,35 @@ class BlockService {
     await _save();
   }
 
+  /// Canciones «en descanso»: clave → hasta cuándo (segundos epoch).
+  final Map<String, int> _rest = <String, int>{};
+  static const String _restKey = 'rested_songs_v1';
+
+  /// La canción no suena durante [days] días; luego vuelve sola.
+  Future<void> rest(Song s, {int days = 30}) async {
+    await ensureLoaded();
+    final until = DateTime.now()
+            .add(Duration(days: days))
+            .millisecondsSinceEpoch ~/
+        1000;
+    _rest[songKeyOf(s.title, s.artist)] = until;
+    await _save();
+  }
+
+  Future<void> unrest(Song s) async {
+    await ensureLoaded();
+    _rest.remove(songKeyOf(s.title, s.artist));
+    await _save();
+  }
+
+  bool _rested(Song s) {
+    if (_rest.isEmpty) return false;
+    final u = _rest[songKeyOf(s.title, s.artist)];
+    return u != null && u > DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  }
+
   bool _songBlocked(Song s) {
+    if (_rested(s)) return true;
     if (_songs.isEmpty) return false;
     final k = songKeyOf(s.title, s.artist);
     return _songs.any((x) => _keyOfLabel(x) == k);

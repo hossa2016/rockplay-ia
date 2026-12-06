@@ -55,31 +55,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// Buscador escondido tras la lupa (así la lista se ve antes).
   final List<bool> _searchOpen = [false, false];
 
-  Widget _offlineRow(
-          {required IconData icon,
-          required String title,
-          required int n,
-          required bool mp3}) =>
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        minVerticalPadding: 8,
-        leading: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceHigh,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: AppColors.outline),
-          ),
-          child: Icon(icon, color: AppColors.amber),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('$n ${n == 1 ? 'canción' : 'canciones'} · sin internet',
-            style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => OfflineScreen(mp3: mp3))),
-      );
   bool _failed = false;
 
   @override
@@ -484,37 +459,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
-        // Artistas que sigues: antes no había dónde verlos.
-        FutureBuilder<List<String>>(
-          future: RadarService.instance.followed(),
-          builder: (context, snap) {
-            final n = snap.data?.length ?? 0;
-            if (n == 0) return const SizedBox.shrink();
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              minVerticalPadding: 8,
-              leading: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
-                ),
-                child: Icon(Icons.notifications_active_rounded,
-                    color: AppColors.amber),
-              ),
-              title: Text('Artistas que sigues ($n)',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Te aviso si anuncian concierto en Colombia',
-                  style: TextStyle(color: AppColors.textDim)),
-              onTap: () async {
-                await Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const FollowedArtistsScreen()));
-                if (mounted) setState(() {});
-              },
-            );
-          },
-        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           minVerticalPadding: 8,
@@ -550,22 +494,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
           subtitle: Text('Enlace de YouTube o texto «Artista - Canción»',
               style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
           onTap: _importList,
-        ),
-        // Sin internet: lo bajado de internet y los MP3 propios, separados.
-        ValueListenableBuilder<int>(
-          valueListenable: DownloadService.instance.revision,
-          builder: (context, _, __) => Column(children: [
-            _offlineRow(
-                icon: Icons.download_for_offline_rounded,
-                title: 'Descargadas',
-                n: DownloadService.instance.itemsOf(mp3: false).length,
-                mp3: false),
-            _offlineRow(
-                icon: Icons.library_music_rounded,
-                title: 'Mis MP3',
-                n: DownloadService.instance.itemsOf(mp3: true).length,
-                mp3: true),
-          ]),
         ),
         // Mismo estilo de estado vacío que Favoritos e Historial.
         if (_lists.isEmpty && _others.isEmpty)
@@ -676,6 +604,38 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
             )),
           ),
+        // Al final: se usa poco.
+        // Artistas que sigues: antes no había dónde verlos.
+        FutureBuilder<List<String>>(
+          future: RadarService.instance.followed(),
+          builder: (context, snap) {
+            final n = snap.data?.length ?? 0;
+            if (n == 0) return const SizedBox.shrink();
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              minVerticalPadding: 8,
+              leading: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceHigh,
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
+                ),
+                child: Icon(Icons.notifications_active_rounded,
+                    color: AppColors.amber),
+              ),
+              title: Text('Artistas que sigues ($n)',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Te aviso si anuncian concierto en Colombia',
+                  style: TextStyle(color: AppColors.textDim)),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const FollowedArtistsScreen()));
+                if (mounted) setState(() {});
+              },
+            );
+          },
+        ),
       ],
     );
   }
@@ -705,6 +665,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   // Ajustes vive solo en Inicio (un solo lugar).
                 ]),
+              ),
+              // Sin internet a 2 toques (antes: Mi música › Listas › …).
+              ValueListenableBuilder<int>(
+                valueListenable: DownloadService.instance.revision,
+                builder: (context, _, __) {
+                  final nm = DownloadService.instance.itemsOf(mp3: true).length;
+                  final nd = DownloadService.instance.itemsOf(mp3: false).length;
+                  Widget chip(IconData ic, String t, int n, bool mp3) =>
+                      ActionChip(
+                        avatar: Icon(ic, size: 18, color: AppColors.amber),
+                        label: Text('$t · $n'),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => OfflineScreen(mp3: mp3))),
+                      );
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Row(children: [
+                      chip(Icons.library_music_rounded, 'Mis MP3', nm, true),
+                      const SizedBox(width: 8),
+                      chip(Icons.download_for_offline_rounded, 'Descargadas',
+                          nd, false),
+                    ]),
+                  );
+                },
               ),
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),

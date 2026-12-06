@@ -24,10 +24,32 @@ extension _HomeHeader on _HomeTabState {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const PickLogo(size: 28),
               const SizedBox(width: 10),
-              ValueListenableBuilder<String>(
-                  valueListenable: PulsoPrefs.brand,
-                  builder: (context, b, _) => Text(byMode('ROCKPLAY', b),
-                      style: AppType.oswald(20))),
+              // Marca y saludo en la misma cabecera (antes el saludo
+              // ocupaba su propia franja).
+              Flexible(
+                child: ValueListenableBuilder<String>(
+                  valueListenable: PulsoPrefs.userName,
+                  builder: (context, _, __) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ValueListenableBuilder<String>(
+                          valueListenable: PulsoPrefs.brand,
+                          builder: (context, b, _) => Text(
+                              byMode('ROCKPLAY', b),
+                              style: AppType.oswald(20, height: 1.1))),
+                      Text(
+                        AppLook.uppercaseTitles
+                            ? _greeting().toUpperCase()
+                            : _greeting(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.overline.copyWith(fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Icon(Icons.expand_more_rounded,
                   size: 20, color: AppColors.textDim),
             ]),
@@ -74,27 +96,5 @@ extension _HomeHeader on _HomeTabState {
     if (m != null && m != MusicModeService.mode.value) {
       await MusicModeService.set(m);
     }
-  }
-
-  /// Saludo corto bajo la cabecera.
-  Widget _greetingLine() {
-    return ValueListenableBuilder<String>(
-      valueListenable: PulsoPrefs.userName,
-      builder: (context, _, __) => SizedBox(
-        height: 36,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              AppLook.uppercaseTitles ? _greeting().toUpperCase() : _greeting(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.overline,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
