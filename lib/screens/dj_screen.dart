@@ -16,8 +16,21 @@ import '../services/prefs.dart';
 /// Artista pedido desde otra pantalla («Mix ▸» en Buscar).
 final ValueNotifier<String?> djWantArtist = ValueNotifier<String?>(null);
 
+/// Abre el mix de un artista en su propia pantalla (antes era una
+/// pestaña de Buscar que repetía el botón «Mix ▸»).
+void openArtistMix(BuildContext context, String artist) {
+  Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => Scaffold(
+      appBar: AppBar(title: Text('Mix de $artist', maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: DjScreen(artist: artist),
+    ),
+  ));
+}
+
 class DjScreen extends StatefulWidget {
-  const DjScreen({super.key});
+  /// Artista con el que arranca el mix.
+  final String? artist;
+  const DjScreen({super.key, this.artist});
 
   @override
   State<DjScreen> createState() => _DjScreenState();
@@ -50,6 +63,11 @@ class _DjScreenState extends State<DjScreen> {
     super.initState();
     djWantArtist.addListener(_onWant);
     _loadSuggestions();
+    final a = widget.artist;
+    if (a != null && a.isNotEmpty) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => mounted ? _useSuggestion(a) : null);
+    }
   }
 
   Future<void> _loadSuggestions() async {

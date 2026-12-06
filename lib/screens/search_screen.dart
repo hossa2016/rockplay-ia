@@ -469,11 +469,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   side: BorderSide(color: AppColors.outline),
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () {
-                  // Abre «Mix de artista» con este artista.
-                  searchHubWantMode.value = 1;
-                  djWantArtist.value = a.name;
-                },
+                onPressed: () => openArtistMix(context, a.name),
                 child: const Text('Mix ▸'),
               ),
             ]),
