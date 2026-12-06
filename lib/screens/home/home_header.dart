@@ -12,49 +12,43 @@ extension _HomeHeader on _HomeTabState {
       surfaceTintColor: Colors.transparent,
       toolbarHeight: 64,
       titleSpacing: 16,
-      // Tocar el logo cambia de modo al instante (antes: Ajustes › Modo).
-      title: Semantics(
-        button: true,
-        label: 'Cambiar modo de música',
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          onTap: _quickMode,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const PickLogo(size: 28),
-              const SizedBox(width: 10),
-              // Marca y saludo en la misma cabecera (antes el saludo
-              // ocupaba su propia franja).
-              Flexible(
-                child: ValueListenableBuilder<String>(
-                  valueListenable: PulsoPrefs.userName,
-                  builder: (context, _, __) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ValueListenableBuilder<String>(
-                          valueListenable: PulsoPrefs.brand,
-                          builder: (context, b, _) => Text(
-                              byMode('ROCKPLAY', b),
-                              style: AppType.oswald(20, height: 1.1))),
-                      Text(
-                        AppLook.uppercaseTitles
-                            ? _greeting().toUpperCase()
-                            : _greeting(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.overline.copyWith(fontSize: 10),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Icon(Icons.expand_more_rounded,
-                  size: 20, color: AppColors.textDim),
-            ]),
+      // Arriba: logo y marca (tocar cambia de modo). Abajo, aparte y
+      // legible, el saludo (ya no es parte del botón).
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            label: 'Cambiar modo de música',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              onTap: _quickMode,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const PickLogo(size: 26),
+                const SizedBox(width: 8),
+                ValueListenableBuilder<String>(
+                    valueListenable: PulsoPrefs.brand,
+                    builder: (context, b, _) => Text(byMode('ROCKPLAY', b),
+                        style: AppType.oswald(20, height: 1.1))),
+                Icon(Icons.expand_more_rounded,
+                    size: 20, color: AppColors.textDim),
+              ]),
+            ),
           ),
-        ),
+          ValueListenableBuilder<String>(
+            valueListenable: PulsoPrefs.userName,
+            builder: (context, _, __) => Text(
+              _greeting(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textBody),
+            ),
+          ),
+        ],
       ),
       actions: [
         IconButton(

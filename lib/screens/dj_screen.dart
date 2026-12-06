@@ -13,9 +13,6 @@ import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 import '../services/prefs.dart';
 
-/// Artista pedido desde otra pantalla («Mix ▸» en Buscar).
-final ValueNotifier<String?> djWantArtist = ValueNotifier<String?>(null);
-
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).
 void openArtistMix(BuildContext context, String artist) {
@@ -61,7 +58,6 @@ class _DjScreenState extends State<DjScreen> {
   @override
   void initState() {
     super.initState();
-    djWantArtist.addListener(_onWant);
     _loadSuggestions();
     final a = widget.artist;
     if (a != null && a.isNotEmpty) {
@@ -146,7 +142,6 @@ class _DjScreenState extends State<DjScreen> {
 
   @override
   void dispose() {
-    djWantArtist.removeListener(_onWant);
     _controller.dispose();
     super.dispose();
   }
@@ -316,13 +311,6 @@ class _DjScreenState extends State<DjScreen> {
     return tracks;
   }
 
-  void _onWant() {
-    final n = djWantArtist.value;
-    if (n == null || n.isEmpty) return;
-    djWantArtist.value = null;
-    _useSuggestion(n);
-  }
-
   void _useSuggestion(String name) {
     _controller.text = name;
     _create();
@@ -331,14 +319,14 @@ class _DjScreenState extends State<DjScreen> {
   void _play(int index) {
     final r = _radio;
     if (r == null) return;
-    playSongs(context, r.tracks, index, source: 'Mix de ${_controller.text.trim()}');
+    playSongs(context, r.tracks, index, source: 'Mix de ${widget.artist ?? _controller.text.trim()}');
   }
 
   void _shuffle() {
     final r = _radio;
     if (r == null) return;
     final list = List<Song>.of(r.tracks)..shuffle();
-    playSongs(context, list, 0, source: 'Mix de ${_controller.text.trim()}');
+    playSongs(context, list, 0, source: 'Mix de ${widget.artist ?? _controller.text.trim()}');
   }
 
   Widget _intro() {
@@ -533,12 +521,15 @@ class _DjScreenState extends State<DjScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 12),
-            AppSearchField(
-              controller: _controller,
-              hint: byMode('Artista, ej: Linkin Park', 'Artista, ej: Karol G'),
-              icon: Icons.person_search_rounded,
-              onSubmit: _create,
-            ),
+            // Abierto desde un artista: el buscador sobra (el título ya
+            // dice de quién es el mix).
+            if (widget.artist == null)
+              AppSearchField(
+                controller: _controller,
+                hint: byMode('Artista, ej: Linkin Park', 'Artista, ej: Karol G'),
+                icon: Icons.person_search_rounded,
+                onSubmit: _create,
+              ),
             const SizedBox(height: 4),
             Expanded(
               child: AnimatedSwitcher(

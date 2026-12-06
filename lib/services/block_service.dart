@@ -37,11 +37,16 @@ class BlockService {
         ..addAll(prefs.getStringList(_songKey) ?? const <String>[]);
       showBlocked = prefs.getBool(_showKey) ?? false;
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      // «clave|hasta|Título — Artista» (las vencidas se olvidan).
       for (final e in prefs.getStringList(_restKey) ?? const <String>[]) {
-        final i = e.lastIndexOf('|');
-        if (i < 0) continue;
-        final u = int.tryParse(e.substring(i + 1)) ?? 0;
-        if (u > now) _rest[e.substring(0, i)] = u; // vencidas se olvidan
+        final p = e.split('|');
+        if (p.length < 3) continue;
+        // La clave tiene un «|» (título|artista).
+        final k = '${p[0]}|${p[1]}';
+        final u = int.tryParse(p[2]) ?? 0;
+        if (u <= now) continue;
+        _rest[k] = u;
+        if (p.length > 3) _restLabel[k] = p.sublist(3).join('|');
       }
     } catch (_) {}
     _loaded = true;
@@ -53,7 +58,10 @@ class BlockService {
       await prefs.setStringList(_key, _names);
       await prefs.setStringList(_songKey, _songs);
       await prefs.setStringList(
-          _restKey, [for (final e in _rest.entries) '${e.key}|${e.value}']);
+          _restKey, [
+        for (final e in _rest.entries)
+          '${e.key}|${e.value}|${_restLabel[e.key] ?? ''}'
+      ]);
     } catch (_) {}
   }
 
@@ -112,6 +120,28 @@ class BlockService {
 
   /// Canciones «en descanso»: clave → hasta cuándo (segundos epoch).
   final Map<String, int> _rest = <String, int>{};
+  final Map<String, String> _restLabel = <String, String>{};
+
+  /// Canciones en descanso: clave, «Título — Artista» y hasta cuándo.
+  List<(String, String, DateTime)> get rested {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return [
+      for (final e in _rest.entries)
+        if (e.value > now)
+          (
+            e.key,
+            _restLabel[e.key] ?? e.key,
+            DateTime.fromMillisecondsSinceEpoch(e.value * 1000)
+          )
+    ];
+  }
+
+  Future<void> unrestKey(String key) async {
+    await ensureLoaded();
+    _rest.remove(key);
+    _restLabel.remove(key);
+    await _save();
+  }
   static const String _restKey = 'rested_songs_v1';
 
   /// La canción no suena durante [days] días; luego vuelve sola.
@@ -121,7 +151,9 @@ class BlockService {
             .add(Duration(days: days))
             .millisecondsSinceEpoch ~/
         1000;
-    _rest[songKeyOf(s.title, s.artist)] = until;
+    final k = songKeyOf(s.title, s.artist);
+    _rest[k] = until;
+    _restLabel[k] = songLabel(s);
     await _save();
   }
 
@@ -165,6 +197,8 @@ class BlockService {
   /// ¿La canción es de (o con) un artista bloqueado? Revisa también colaboraciones
   /// como "Sido feat. Alpa Gun" o "A, B & C".
   bool isBlockedSong(Song s) {
+    // «Mostrar bloqueados» no despierta las canciones en descanso.
+    if (_rested(s)) return true;
     if (showBlocked) return false;
     if (_songBlocked(s)) return true;
     if (_names.isEmpty) return false;

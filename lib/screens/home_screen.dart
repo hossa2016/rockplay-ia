@@ -44,12 +44,12 @@ import '../widgets/nav_signals.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
-import '../services/prefs.dart';
 import '../services/download_service.dart';
 import '../services/recent_sources.dart';
 import 'dart:async';
 import 'package:home_widget/home_widget.dart';
 import '../widgets/recognize_sheet.dart';
+import 'dj_screen.dart';
 
 part 'home/home_widgets.dart';
 part 'home/home_sections.dart';
@@ -131,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   StreamSubscription<Uri?>? _widgetSub;
+  static bool _widgetLaunchHandled = false;
 
   /// Botones del widget de la pantalla del celular.
   Future<void> _onWidget(Uri? u) async {
@@ -138,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     switch (u.host) {
       case 'mix':
         _go(0);
-        homeWantAction.value = 'mix';
+        homeWantAction.value = 'mixnow'; // suena directo
       case 'radio':
         final st = await RadioService.instance.last();
         if (!mounted) return;
@@ -149,7 +150,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           searchHubWantMode.value = 2;
         }
       case 'reconocer':
-        await showRecognizeSheet(context);
+        final q = await showRecognizeSheet(context);
+        if (q == null || !mounted) return;
+        _go(1);
+        searchHubWantMode.value = 0;
+        searchWantQuery.value = q;
     }
   }
 
@@ -158,7 +163,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     _setupShortcuts();
     try {
-      HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
+      // Solo una vez por arranque: la pantalla se recrea al cambiar de
+      // modo y no debe repetir la acción del widget.
+      if (!_widgetLaunchHandled) {
+        _widgetLaunchHandled = true;
+        HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
+      }
       _widgetSub = HomeWidget.widgetClicked.listen(_onWidget);
     } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
@@ -293,6 +303,7 @@ class _HomeTabState extends State<_HomeTab> {
     if (a == null) return;
     homeWantAction.value = null;
     if (a == 'mix') _playMix();
+    if (a == 'mixnow') _playMixNow();
   }
 
   Future<void> _load() async {
@@ -354,8 +365,13 @@ class _HomeTabState extends State<_HomeTab> {
 
   /// 3 o 4 mixes diarios que se renuevan solos cada mañana (5 a. m.).
 
+  /// Títulos de los mixes diarios (para no repetirlos en los accesos).
+  Set<String> _dailyTitles = const {};
+
   Future<List<MixDef>> _loadDaily() async {
-    return _buildDaily();
+    final l = await _buildDaily();
+    if (mounted) setState(() => _dailyTitles = {for (final m in l) m.title});
+    return l;
   }
 
   /// «System of a Down, Mudvayne y más».
@@ -366,7 +382,6 @@ class _HomeTabState extends State<_HomeTab> {
   int _dailyDay = -1;
 
   Future<_Nudge?>? _nudgeFuture;
-  static bool _nudgeShownNow = false;
 
   /// Tarjeta del asistente que toma la iniciativa: concierto de una banda
   /// que escuchas, o algo parecido a lo que más suena esta semana.
@@ -392,24 +407,9 @@ class _HomeTabState extends State<_HomeTab> {
           }
         }
       }
-      final a = top.first;
-      if (a.count < 5) return null;
-      // Esta sugerencia sale una vez al día (los conciertos sí siempre).
-      final sp = await Prefs.get();
-      final now = DateTime.now();
-      final today = '${now.year}-${now.month}-${now.day}';
-      if (sp.getString('nudge_day') == today && !_nudgeShownNow) return null;
-      await sp.setString('nudge_day', today);
-      _nudgeShownNow = true;
-      return _Nudge(
-        '${a.name}, ${a.count}\u00A0veces esta semana',
-        byMode('Toca y te armo algo con bandas nuevas',
-            'Toca y te armo algo de otros géneros para variar'),
-        Icons.auto_awesome_rounded,
-        prompt: byMode(
-            'Llevo una semana escuchando mucho ${a.name}. Arma una lista parecida pero con bandas que probablemente no conozco.',
-            'Llevo una semana escuchando mucho ${a.name}. Arma una lista de otros géneros que combinen con mi gusto, con artistas que probablemente no conozco.'),
-      );
+      // Solo avisos de conciertos (la sugerencia «X veces esta semana» se
+      // quitó: Inicio quedaba muy cargado).
+      return null;
     } catch (_) {
       return null;
     }
@@ -433,15 +433,10 @@ class _HomeTabState extends State<_HomeTab> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
-                if (n.concert) {
-                  Navigator.of(context).push(MaterialPageRoute<String>(
-                      builder: (_) => ConcertsScreen(focusBand: n.band))).then((band) {
-                    if (band != null && band.isNotEmpty) _listenBand(band);
-                  });
-                } else {
-                  widget.onNavigate(3);
-                  assistantWantPrompt.value = n.prompt;
-                }
+                Navigator.of(context).push(MaterialPageRoute<String>(
+                    builder: (_) => ConcertsScreen(focusBand: n.band))).then((band) {
+                  if (band != null && band.isNotEmpty) _listenBand(band);
+                });
               },
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
@@ -527,7 +522,7 @@ class _HomeTabState extends State<_HomeTab> {
                     actionLabel: _recent.isEmpty ? null : 'Ver historial',
                     onAction: () {
                       widget.onNavigate(2);
-                      libraryWantTab.value = 2;
+                      libraryWantTab.value = 4; // Historial
                     },
                   ),
                   _recentSection(),
@@ -965,6 +960,13 @@ class _HomeTabState extends State<_HomeTab> {
     if (_mixStarting) return;
     final artists = await MixService.tunedArtists();
     if (!mounted) return;
+    // Sin internet: Tu mix sale de tus MP3 y descargadas.
+    if (!await MixService.online()) {
+      if (!mounted) return;
+      _offlineMix(artists);
+      return;
+    }
+    if (!mounted) return;
     if (artists.isEmpty) {
       _playMix();
       return;
@@ -978,13 +980,26 @@ class _HomeTabState extends State<_HomeTab> {
       if (!mounted) return;
       playSongs(context, first, 0, source: 'Tu mix');
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('No pude armar tu mix. Revisa tu conexión.')));
-      }
+      if (mounted) _offlineMix(artists);
     } finally {
       if (mounted) setState(() => _mixStarting = false);
     }
+  }
+
+  /// Tu mix con lo que hay en el teléfono (cuando no hay internet).
+  void _offlineMix(List<String> artists) {
+    final l = MixService.offlineMix(artists);
+    if (l.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          persist: false,
+          content: Text(
+              'Sin internet y sin canciones guardadas. Agrega MP3 o descarga canciones para escuchar sin conexión.')));
+      return;
+    }
+    playSongs(context, l, 0, source: 'Tu mix sin internet');
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        persist: false,
+        content: Text('Sin internet: Tu mix suena con tus MP3 y descargadas.')));
   }
 
 

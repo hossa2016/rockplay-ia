@@ -45,6 +45,28 @@ void main() {
     });
   });
 
+  group('Nombres de MP3', () {
+    test('año, disco y pista pasan al final', () {
+      expect(DownloadService.cleanName(
+              '2010 - 0 - 13 - We No Speak Americano (Panamericano)',
+              'Yolanda Be Cool'),
+          ('We No Speak Americano (Panamericano) (2010)', 'Yolanda Be Cool'));
+      expect(DownloadService.cleanName('1983 - 0 - 12 - Owner Of A Lonely Heart', 'Yes').$1,
+          'Owner Of A Lonely Heart (1983)');
+    });
+    test('año guardado como artista', () {
+      expect(DownloadService.cleanName('A-ha - Take On Me', '1985'),
+          ('Take On Me (1985)', 'A-ha'));
+    });
+    test('números que no son año no se tocan', () {
+      expect(DownloadService.cleanName('99 Luftballons', 'Nena').$1, '99 Luftballons');
+      expect(DownloadService.cleanName('1999', 'Prince').$1, '1999');
+    });
+    test('solo número de pista', () {
+      expect(DownloadService.cleanName('07 - Creep', 'Radiohead').$1, 'Creep');
+    });
+  });
+
   group('Lo más escuchado', () {
     PlayEntry p(String t, String a) => PlayEntry(0, a, t, '', '');
     test('agrupa versiones de la misma canción', () {

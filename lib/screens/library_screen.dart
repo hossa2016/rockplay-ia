@@ -27,6 +27,7 @@ import 'search_hub.dart';
 import '../services/import_service.dart';
 import '../services/energy_sort.dart';
 import '../widgets/progress_dialog.dart';
+import '../services/prefs.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -39,6 +40,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Song> _favs = [];
   List<Song> _hist = [];
   List<Playlist> _lists = [];
+  Set<String> _pinned = <String>{};
+
+  Future<void> _togglePin(Playlist p) async {
+    final sp = await Prefs.get();
+    final l = sp.getStringList(modeKey('pinned_lists_v1')) ?? <String>[];
+    if (l.contains(p.id)) {
+      l.remove(p.id);
+    } else {
+      l.add(p.id);
+    }
+    await sp.setStringList(modeKey('pinned_lists_v1'), l);
+    await _load();
+  }
   List<Playlist> _others = [];
   int _otherFavs = 0;
   bool _loading = true;
@@ -113,11 +127,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final pl = await PlaylistService.instance.all();
       final ot = await PlaylistService.instance.others();
       final of = await LibraryService.instance.otherModeFavoritesCount();
+      final pins =
+          (await Prefs.get()).getStringList(modeKey('pinned_lists_v1')) ??
+              const <String>[];
       if (!mounted) return;
       setState(() {
         _favs = f;
         _hist = h;
-        _lists = pl;
+        _pinned = pins.toSet();
+        // Fijadas arriba, en el orden en que se fijaron.
+        _lists = [
+          for (final id in pins)
+            ...pl.where((p) => p.id == id),
+          ...pl.where((p) => !_pinned.contains(p.id)),
+        ];
         _others = ot;
         _otherFavs = of;
         _loading = false;
@@ -530,10 +553,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: CoverArt(
                   url: p.songs.isEmpty ? '' : p.songs.first.image, radius: AppRadius.sm),
             ),
-            title: Text(p.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Row(children: [
+              if (_pinned.contains(p.id))
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(Icons.push_pin_rounded,
+                      size: 16, color: AppColors.amber),
+                ),
+              Expanded(
+                child: Text(p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ]),
             subtitle: Text(
                 '${p.songs.length} canciones${p.inBoth ? ' · en los dos modos' : ''}',
                 style: TextStyle(color: AppColors.textDim)),
@@ -541,6 +574,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
               icon: Icon(Icons.more_vert_rounded,
                   color: AppColors.textDim),
               onSelected: (v) async {
+                if (v == 'pin') {
+                  await _togglePin(p);
+                  return;
+                }
                 if (v == 'rename') {
                   final n = await askPlaylistName(context);
                   if (n == null || n.trim().isEmpty) return;
@@ -575,6 +612,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 PlaybackUi.instance.bumpLibrary();
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                    value: 'pin',
+                    child: Text(_pinned.contains(p.id)
+                        ? 'Dejar de fijar'
+                        : 'Fijar arriba')),
                 const PopupMenuItem(value: 'rename', child: Text('Renombrar')),
                 const PopupMenuItem(value: 'energy', child: Text('Ordenar por energía')),
                 PopupMenuItem(
@@ -643,7 +685,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 5,
       child: _TabJump(child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
@@ -665,31 +707,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   // Ajustes vive solo en Inicio (un solo lugar).
                 ]),
-              ),
-              // Sin internet a 2 toques (antes: Mi música › Listas › …).
-              ValueListenableBuilder<int>(
-                valueListenable: DownloadService.instance.revision,
-                builder: (context, _, __) {
-                  final nm = DownloadService.instance.itemsOf(mp3: true).length;
-                  final nd = DownloadService.instance.itemsOf(mp3: false).length;
-                  Widget chip(IconData ic, String t, int n, bool mp3) =>
-                      ActionChip(
-                        avatar: Icon(ic, size: 18, color: AppColors.amber),
-                        label: Text('$t · $n'),
-                        onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                                builder: (_) => OfflineScreen(mp3: mp3))),
-                      );
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Row(children: [
-                      chip(Icons.library_music_rounded, 'Mis MP3', nm, true),
-                      const SizedBox(width: 8),
-                      chip(Icons.download_for_offline_rounded, 'Descargadas',
-                          nd, false),
-                    ]),
-                  );
-                },
               ),
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -713,9 +730,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   unselectedLabelStyle: const TextStyle(
                       fontWeight: FontWeight.w500, fontSize: AppType.bodySm),
                   onTap: (_) => HapticFeedback.selectionClick(),
+                  // Mis MP3 y Descargadas son pestañas (antes una franja
+                  // aparte de chips encima).
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   tabs: const [
                     Tab(height: 48, text: 'Favoritos'),
                     Tab(height: 48, text: 'Listas'),
+                    Tab(height: 48, text: 'Mis MP3'),
+                    Tab(height: 48, text: 'Descargadas'),
                     Tab(height: 48, text: 'Historial'),
                   ],
                 )),
@@ -726,6 +749,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   children: [
                     _list(_favs, favorites: true),
                     _listsTab(),
+                    const OfflineScreen(mp3: true, embedded: true),
+                    const OfflineScreen(mp3: false, embedded: true),
                     _list(_hist, favorites: false),
                   ],
                 ),
@@ -739,7 +764,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 /// Pide abrir una pestaña de Mi música desde fuera (0 favoritos, 1 listas,
-/// 2 historial).
+/// 2 Mis MP3, 3 descargadas, 4 historial).
 final ValueNotifier<int> libraryWantTab = ValueNotifier<int>(-1);
 
 class _TabJump extends StatefulWidget {

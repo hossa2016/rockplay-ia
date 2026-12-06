@@ -75,7 +75,7 @@ extension _PlayerRadio on _PlayerScreenState {
                     IconButton(
                       tooltip: 'Guardar en favoritas',
                       icon: Icon(Icons.favorite_border_rounded,
-                          color: AppColors.redText),
+                          color: AppColors.textDim),
                       onPressed: () async {
                         final m = ScaffoldMessenger.of(context);
                         final sv = await RadioNow.save(now);
@@ -87,9 +87,10 @@ extension _PlayerRadio on _PlayerScreenState {
                       },
                     ),
                     IconButton(
-                      tooltip: 'Escuchar completa',
-                      icon: Icon(Icons.play_circle_outline_rounded,
-                          color: AppColors.redText),
+                      // Lupa: lleva a Buscar (no se confunde con el play).
+                      tooltip: 'Buscar la canción completa',
+                      icon: Icon(Icons.manage_search_rounded,
+                          color: AppColors.textDim),
                       onPressed: () {
                         Navigator.of(context).popUntil((r) => r.isFirst);
                         mainTabWant.value = 1;
@@ -112,8 +113,16 @@ extension _PlayerRadio on _PlayerScreenState {
                       style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                       icon: const Icon(Icons.hearing_rounded, size: 18),
                       label: const Text('¿Qué canción es?'),
-                      onPressed: () => showRecognizeSheet(context,
-                          streamUrl: pb.song.value?.url ?? ''),
+                      onPressed: () async {
+                        final q = await showRecognizeSheet(context,
+                            streamUrl: pb.song.value?.url ?? '');
+                        // «Buscar y escuchar»: lleva la canción a Buscar.
+                        if (q == null || !mounted) return;
+                        Navigator.of(context).popUntil((r) => r.isFirst);
+                        mainTabWant.value = 1;
+                        searchHubWantMode.value = 0;
+                        searchWantQuery.value = q;
+                      },
                     ),
                   TextButton.icon(
                     style: TextButton.styleFrom(minimumSize: const Size(0, 48)),

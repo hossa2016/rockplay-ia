@@ -40,11 +40,11 @@ import '../widgets/playback_ui.dart';
 import '../widgets/player_route.dart';
 import '../widgets/swipe_change.dart';
 import '../services/radio_service.dart';
-import '../services/dj_voice.dart';
 import '../services/radio_now.dart';
 import '../widgets/nav_signals.dart';
 import 'search_hub.dart';
 import 'search_screen.dart';
+import '../services/help_settings.dart';
 
 part 'player/player_painters.dart';
 part 'player/player_radio.dart';
@@ -185,6 +185,17 @@ class _PlayerScreenState extends State<PlayerScreen>
     pb.playing.addListener(_onPlaying);
     _syncAnim();
     if (_showVideo) _startMeasure();
+    // Consejo de una sola vez: el gesto de la cola no se ve.
+    HelpSettings.tipSeen('player_cola_gesto').then((seen) {
+      if (seen || !mounted) return;
+      HelpSettings.markTip('player_cola_gesto', true);
+      Future.delayed(const Duration(seconds: 2), () {
+        if (!mounted || pb.song.value?.isRadio != false) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            persist: false,
+            content: Text('Consejo: desliza hacia arriba para ver la cola.')));
+      });
+    });
   }
 
   void _startMeasure() {
@@ -587,16 +598,16 @@ class _PlayerScreenState extends State<PlayerScreen>
       color: AppColors.surfaceHigh,
       onSelected: (v) {
         switch (v) {
-          case 'view':
-            // Portada → Disco → Video → Portada.
-            if (view == 'cover') {
-              setState(() => _disc = true);
-            } else if (view == 'disc') {
-              _setVideo(true);
-            } else {
-              _setVideo(false);
-              setState(() => _disc = false);
-            }
+          case 'v_cover':
+            if (_showVideo) _setVideo(false);
+            setState(() => _disc = false);
+            _syncAnim();
+          case 'v_disc':
+            if (_showVideo) _setVideo(false);
+            setState(() => _disc = true);
+            _syncAnim();
+          case 'v_video':
+            _setVideo(true);
             _syncAnim();
           case 'eq':
             Navigator.of(context).push(
@@ -612,19 +623,24 @@ class _PlayerScreenState extends State<PlayerScreen>
         }
       },
       itemBuilder: (_) => [
-        PopupMenuItem(
-          value: 'view',
-          child: ListTile(
-            dense: true,
-            leading: Icon(view == 'video'
-                ? Icons.smart_display_outlined
-                : view == 'disc'
-                    ? Icons.album_rounded
-                    : Icons.image_outlined),
-            title: Text('Vista: ${names[view]}'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+        // Vista en una sola fila: se ve cuál está puesta y se elige directo.
+        PopupMenuItem<String>(
+          enabled: false,
+          child: Builder(
+            builder: (c) => Wrap(spacing: 6, children: [
+              for (final v in const ['cover', 'disc', 'video'])
+                ChoiceChip(
+                  label: Text(names[v]!,
+                      style: TextStyle(
+                          color: view == v ? Colors.white : AppColors.text)),
+                  selected: view == v,
+                  showCheckmark: false,
+                  onSelected: (_) => Navigator.pop(c, 'v_$v'),
+                ),
+            ]),
           ),
         ),
+        const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'eq',
           child: ListTile(
@@ -699,8 +715,6 @@ class _PlayerScreenState extends State<PlayerScreen>
           case 'eq':
             Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const EqScreen()));
-          case 'dj':
-            DjVoice.instance.set(!DjVoice.instance.on.value);
         }
       },
       itemBuilder: (_) => [
@@ -729,22 +743,6 @@ class _PlayerScreenState extends State<PlayerScreen>
             dense: true,
             leading: Icon(Icons.equalizer_rounded),
             title: Text('Ecualizador'),
-          ),
-        ),
-        PopupMenuItem(
-          value: 'dj',
-          child: ListTile(
-            dense: true,
-            leading: const Icon(Icons.record_voice_over_outlined),
-            title: const Text('Locutor IA'),
-            trailing: Icon(
-                DjVoice.instance.on.value
-                    ? Icons.toggle_on_rounded
-                    : Icons.toggle_off_outlined,
-                size: 32,
-                color: DjVoice.instance.on.value
-                    ? AppColors.redText
-                    : AppColors.textDim),
           ),
         ),
       ],
@@ -873,20 +871,6 @@ class _PlayerScreenState extends State<PlayerScreen>
         _progress(),
         _controls(context, song),
         _extraControls(context, song),
-        // Asa: deslizar hacia arriba (o tocar) muestra la cola.
-        Semantics(
-          button: true,
-          label: 'Ver la cola',
-          child: InkWell(
-            onTap: () => _showQueue(context),
-            child: SizedBox(
-              height: 22,
-              width: 96,
-              child: Icon(Icons.keyboard_arrow_up_rounded,
-                  size: 22, color: AppColors.textFaint),
-            ),
-          ),
-        ),
       ],
     );
   }

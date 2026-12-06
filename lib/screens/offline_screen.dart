@@ -2,24 +2,49 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models/song.dart';
+import '../services/block_service.dart';
 import '../services/download_service.dart';
+import '../services/music_mode.dart';
+import '../services/prefs.dart';
 import '../theme/app_theme.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
-import '../services/music_mode.dart';
-import '../services/block_service.dart';
-import '../services/prefs.dart';
 
-/// «Descargadas» (de internet) o «Mis MP3» (archivos propios).
+/// Tamaño legible: «850 MB», «7,4 GB».
+String sizeLabel(int b) {
+  const mb = 1024 * 1024;
+  if (b >= 1000 * mb) {
+    return '${(b / (1024 * mb)).toStringAsFixed(1).replaceAll('.', ',')} GB';
+  }
+  return '${(b / mb).toStringAsFixed(b > 100 * mb ? 0 : 1).replaceAll('.', ',')} MB';
+}
+
+/// Número con punto de miles: 1885 → «1.885».
+String thousands(int n) {
+  final s = n.toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+/// «Descargadas» (de internet) o «Mis MP3» (archivos propios). Con
+/// [embedded] va dentro de una pestaña de Mi música (sin barra propia).
 class OfflineScreen extends StatefulWidget {
   final bool mp3;
-  const OfflineScreen({super.key, this.mp3 = false});
+  final bool embedded;
+  const OfflineScreen({super.key, this.mp3 = false, this.embedded = false});
   @override
   State<OfflineScreen> createState() => _OfflineScreenState();
 }
+
+/// Cómo agrupar: canciones sueltas, por artista o por año.
+enum _Group { none, artist, year }
 
 class _OfflineScreenState extends State<OfflineScreen> {
   final DownloadService _dl = DownloadService.instance;
@@ -31,10 +56,16 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   /// 0 recientes, 1 A-Z, 2 artista, 3 álbum.
   int _sort = 0;
-  /// Vista de artistas (carpetas) y artista elegido.
-  bool _byArtist = false;
-  String? _artist;
-  String? _jumpLetter;
+  _Group _group = _Group.none;
+
+  /// Grupo abierto (un artista o un año).
+  String? _open;
+
+  /// Letra del índice mientras se arrastra (solo se redibuja la burbuja).
+  final ValueNotifier<String?> _bubble = ValueNotifier<String?>(null);
+
+  /// Filas borradas que esperan el «Deshacer».
+  final Set<String> _pendingDel = <String>{};
 
   static const List<String> _sortNames = [
     'Recientes',
@@ -48,6 +79,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
   void dispose() {
     _qc.dispose();
     _sc.dispose();
+    _bubble.dispose();
     super.dispose();
   }
 
@@ -60,8 +92,6 @@ class _OfflineScreenState extends State<OfflineScreen> {
       if (mounted && v != _sort) setState(() => _sort = v);
     });
   }
-
-  String _mb(int b) => '${(b / (1024 * 1024)).toStringAsFixed(b > 100 * 1024 * 1024 ? 0 : 1)} MB';
 
   Future<void> _import() async {
     setState(() => _importing = true);
@@ -77,13 +107,16 @@ class _OfflineScreenState extends State<OfflineScreen> {
         }
         if (mounted && n > 0) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(n == 1 ? 'Se agregó 1 canción.' : 'Se agregaron $n canciones.')));
+              persist: false,
+              content: Text(n == 1
+                  ? 'Se agregó 1 canción.'
+                  : 'Se agregaron ${thousands(n)} canciones.')));
         }
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No pude abrir esos archivos.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            persist: false, content: Text('No pude abrir esos archivos.')));
       }
     }
     if (mounted) setState(() => _importing = false);
@@ -94,7 +127,8 @@ class _OfflineScreenState extends State<OfflineScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Borrar todo lo guardado?'),
-        content: const Text('Se liberará el espacio. Tus favoritos y listas no se tocan.'),
+        content: const Text(
+            'Se liberará el espacio. Tus favoritos y listas no se tocan.'),
         actions: [
           TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
@@ -115,7 +149,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('¿Dejar $n solo en $here?'),
+        title: Text('¿Dejar ${thousands(n)} solo en $here?'),
         content: Text(
             'Son canciones guardadas antes de separar por modo; hoy se ven en los dos. Dejarán de verse en $other. No se borra nada.'),
         actions: [
@@ -131,57 +165,120 @@ class _OfflineScreenState extends State<OfflineScreen> {
     if (ok == true) await _dl.claimShared(mp3: widget.mp3);
   }
 
+  /// Borrar deslizando: se esconde ya, pero el archivo se borra solo si
+  /// no se toca «Deshacer».
+  void _swipeDelete(OfflineEntry o) {
+    setState(() => _pendingDel.add(o.path));
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m
+        .showSnackBar(SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 5),
+          content: Text('Se borrará «${o.song.title}».',
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          action: SnackBarAction(label: 'Deshacer', onPressed: () {}),
+        ))
+        .closed
+        .then((r) {
+      if (r == SnackBarClosedReason.action) {
+        if (mounted) setState(() => _pendingDel.remove(o.path));
+      } else {
+        _dl.remove(o.song).whenComplete(() => _pendingDel.remove(o.path));
+      }
+    });
+  }
+
   void _setSort(int v) {
-    setState(() => _sort = v);
+    setState(() {
+      _sort = v;
+      _group = _Group.none;
+      _open = null;
+    });
     Prefs.get().then((p) => p.setInt(_sortKey, v));
     if (_sc.hasClients) _sc.jumpTo(0);
   }
 
   static String _first(String s) {
-    final t = s.trim();
+    final t = BlockService.norm(s);
     if (t.isEmpty) return '#';
-    final c = BlockService.norm(t[0]).toUpperCase();
+    final c = t[0].toUpperCase();
     return RegExp(r'[A-Z]').hasMatch(c) ? c : '#';
   }
 
-  String _letterOf(OfflineEntry o) => _first(
-      _sort == 2 ? o.song.artist : (_sort == 3 && o.song.album.isNotEmpty ? o.song.album : o.song.title));
+  static final RegExp _yearEnd = RegExp(r'\((\d{4})\)\s*$');
+  static String _yearOf(Song s) => _yearEnd.firstMatch(s.title)?.group(1) ?? '';
 
-  List<OfflineEntry> _sorted(List<OfflineEntry> l) {
-    if (_sort == 0) return l;
-    String k(OfflineEntry o) {
-      final t = BlockService.norm(o.song.title);
-      switch (_sort) {
-        case 2:
-          return '${BlockService.norm(o.song.artist)}|$t';
-        case 3:
-          return '${BlockService.norm(o.song.album.isEmpty ? '~' : o.song.album)}|$t';
-        default:
-          return t;
-      }
+  String _letterOf(OfflineEntry o) {
+    switch (_sort) {
+      case 2:
+        return _first(o.song.artist);
+      case 3:
+        // Sin álbum: van al final, bajo «#».
+        return o.song.album.isEmpty ? '#' : _first(o.song.album);
+      default:
+        return _first(o.song.title);
     }
-    final keyed = [for (final o in l) (k(o), o)]
-      ..sort((a, b) => a.$1.compareTo(b.$1));
-    return [for (final e in keyed) e.$2];
   }
 
-  /// Salta a la primera canción que empieza con [letter]. Las filas miden
-  /// lo mismo, así que la posición se calcula sin dibujarlas todas.
-  void _jump(String letter, List<OfflineEntry> items) {
-    setState(() => _jumpLetter = letter);
-    final i = items.indexWhere((o) => _letterOf(o).compareTo(letter) >= 0);
-    if (i < 0 || !_sc.hasClients) return;
-    final pos = _sc.position;
-    final headBox = _headKey.currentContext?.findRenderObject() as RenderBox?;
-    final head = headBox?.size.height ?? 0;
-    final rowH = (pos.maxScrollExtent + pos.viewportDimension - head - 24) /
-        items.length;
-    if (rowH <= 0) return;
-    _sc.jumpTo((head + i * rowH).clamp(0.0, pos.maxScrollExtent));
+  // Orden guardado: no se vuelve a calcular en cada redibujo.
+  String _cacheKey = '';
+  List<OfflineEntry> _cache = const [];
+
+  List<OfflineEntry> _items(List<OfflineEntry> all) {
+    final q = BlockService.norm(_q);
+    final key =
+        '${_dl.revision.value}|$_sort|$q|$_group|$_open|${MusicModeService.mode.value}|${_pendingDel.length}';
+    if (key == _cacheKey) return _cache;
+    var l = [
+      for (final o in all)
+        if (!_pendingDel.contains(o.path)) o
+    ];
+    if (_open != null) {
+      l = [
+        for (final o in l)
+          if ((_group == _Group.year ? _yearOf(o.song) : o.song.artist) ==
+              _open)
+            o
+      ];
+    }
+    if (q.isNotEmpty) {
+      l = [
+        for (final o in l)
+          if (BlockService.norm(
+                  '${o.song.title} ${o.song.artist} ${o.song.album}')
+              .contains(q))
+            o
+      ];
+    }
+    if (_sort != 0) {
+      String k(OfflineEntry o) {
+        final t = BlockService.norm(o.song.title);
+        switch (_sort) {
+          case 2:
+            return '${BlockService.norm(o.song.artist)}|$t';
+          case 3:
+            return o.song.album.isEmpty
+                ? '￿|$t'
+                : '${BlockService.norm(o.song.album)}|$t';
+          default:
+            return t;
+        }
+      }
+
+      final keyed = [for (final o in l) (k(o), o)]
+        ..sort((a, b) => a.$1.compareTo(b.$1));
+      l = [for (final e in keyed) e.$2];
+    }
+    _cacheKey = key;
+    _cache = l;
+    return l;
   }
 
-  Widget _letters(List<OfflineEntry> items) {
-    final present = <String>{for (final o in items) _letterOf(o)};
+  /// Índice de letras a la derecha. [letters] da la letra de cada fila;
+  /// [jump] mueve la lista a la fila i.
+  Widget _index(List<String> letters, void Function(int) jump) {
+    final present = <String>{...letters};
     final ls = [
       for (final c in '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''))
         if (present.contains(c)) c
@@ -189,67 +286,108 @@ class _OfflineScreenState extends State<OfflineScreen> {
     if (ls.length < 3) return const SizedBox.shrink();
     return LayoutBuilder(builder: (context, box) {
       void at(double y) {
-        final i = (y / box.maxHeight * ls.length).floor().clamp(0, ls.length - 1);
-        if (ls[i] != _jumpLetter) _jump(ls[i], items);
+        final i =
+            (y / box.maxHeight * ls.length).floor().clamp(0, ls.length - 1);
+        final c = ls[i];
+        if (c == _bubble.value) return;
+        _bubble.value = c;
+        final r = letters.indexWhere((x) => x == c);
+        if (r >= 0) jump(r);
       }
+
+      void end() => Future.delayed(const Duration(milliseconds: 400),
+          () => _bubble.value = null);
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragStart: (d) => at(d.localPosition.dy),
         onVerticalDragUpdate: (d) => at(d.localPosition.dy),
-        onVerticalDragEnd: (_) => setState(() => _jumpLetter = null),
+        onVerticalDragEnd: (_) => end(),
         onTapDown: (d) => at(d.localPosition.dy),
-        onTapUp: (_) => Future.delayed(const Duration(milliseconds: 500),
-            () => mounted ? setState(() => _jumpLetter = null) : null),
+        onTapUp: (_) => end(),
         child: SizedBox(
           width: 28,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (final c in ls)
-                Text(c,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: c == _jumpLetter
-                            ? AppColors.amber
-                            : AppColors.textDim)),
-            ],
+          child: ValueListenableBuilder<String?>(
+            valueListenable: _bubble,
+            builder: (context, cur, _) => Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (final c in ls)
+                  Text(c,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color:
+                              c == cur ? AppColors.amber : AppColors.textDim)),
+              ],
+            ),
           ),
         ),
       );
     });
   }
 
+  Widget _bubbleView() => ValueListenableBuilder<String?>(
+        valueListenable: _bubble,
+        builder: (context, c, _) => c == null
+            ? const SizedBox.shrink()
+            : IgnorePointer(
+                child: Center(
+                  child: Container(
+                    width: 88,
+                    height: 88,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceHigh,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: AppColors.amber),
+                    ),
+                    child: Text(c,
+                        style:
+                            AppType.oswald(44).copyWith(color: AppColors.amber)),
+                  ),
+                ),
+              ),
+      );
+
   Widget _menu() {
     return ValueListenableBuilder<int>(
       valueListenable: _dl.revision,
       builder: (context, _, __) {
         final shared = _dl.sharedCount(mp3: widget.mp3);
-        // Todo lo que no se usa a diario va en un solo menú (antes «Borrar
-        // todo» estaba a la vista junto a miles de canciones).
+        // Lo que no se usa a diario va en un solo menú.
         return PopupMenuButton<String>(
           tooltip: 'Más opciones',
           icon: const Icon(Icons.more_vert_rounded),
           onSelected: (v) {
             if (v == 'claim') _claim(shared);
             if (v == 'clear') _confirmClear();
+            if (v == 'add') _import();
           },
           itemBuilder: (_) => [
+            if (widget.mp3)
+              const PopupMenuItem(
+                value: 'add',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.add_rounded),
+                  title: Text('Agregar MP3'),
+                ),
+              ),
             if (shared > 0)
               PopupMenuItem(
                 value: 'claim',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.drive_file_move_outline),
-                  title: Text('Dejar $shared solo en este modo'),
+                  title: Text('Dejar ${thousands(shared)} solo en este modo'),
                 ),
               ),
             PopupMenuItem(
               value: 'clear',
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.delete_sweep_outlined,
-                    color: AppColors.redText),
+                leading:
+                    Icon(Icons.delete_sweep_outlined, color: AppColors.redText),
                 title: Text('Borrar todo',
                     style: TextStyle(color: AppColors.redText)),
               ),
@@ -261,289 +399,341 @@ class _OfflineScreenState extends State<OfflineScreen> {
   }
 
   Widget _sortButton() {
-    return PopupMenuButton<int>(
-      tooltip: 'Ordenar',
+    return PopupMenuButton<String>(
+      tooltip: 'Ordenar y agrupar',
       icon: const Icon(Icons.sort_rounded),
       onSelected: (v) {
-        if (v == 9) {
+        if (v == 'artist' || v == 'year') {
+          final g = v == 'artist' ? _Group.artist : _Group.year;
           setState(() {
-            _byArtist = !_byArtist;
-            _artist = null;
+            _group = _group == g ? _Group.none : g;
+            _open = null;
           });
+          if (_sc.hasClients) _sc.jumpTo(0);
         } else {
-          setState(() => _byArtist = false);
-          _setSort(v);
+          _setSort(int.parse(v));
         }
       },
       itemBuilder: (_) => [
         for (var i = 0; i < _sortNames.length; i++)
           CheckedPopupMenuItem(
-              value: i,
-              checked: !_byArtist && _sort == i,
+              value: '$i',
+              checked: _group == _Group.none && _sort == i,
               child: Text(_sortNames[i])),
         const PopupMenuDivider(),
         CheckedPopupMenuItem(
-            value: 9, checked: _byArtist, child: const Text('Ver por artista')),
+            value: 'artist',
+            checked: _group == _Group.artist,
+            child: const Text('Ver por artista')),
+        CheckedPopupMenuItem(
+            value: 'year',
+            checked: _group == _Group.year,
+            child: const Text('Ver por año')),
       ],
+    );
+  }
+
+  /// Lista de artistas o años, con inicial e índice de letras.
+  Widget _groupList(List<OfflineEntry> all) {
+    final byYear = _group == _Group.year;
+    final count = <String, int>{};
+    for (final o in all) {
+      final k = byYear ? _yearOf(o.song) : o.song.artist;
+      count[k] = (count[k] ?? 0) + 1;
+    }
+    final names = count.keys.toList()
+      ..sort(byYear
+          ? (a, b) => (a.isEmpty ? '9999' : a).compareTo(b.isEmpty ? '9999' : b)
+          : (a, b) => BlockService.norm(a).compareTo(BlockService.norm(b)));
+    const rowH = 64.0;
+    final list = ListView.builder(
+      controller: _sc,
+      itemExtent: rowH,
+      padding: const EdgeInsets.only(bottom: 24),
+      itemCount: names.length,
+      itemBuilder: (context, i) {
+        final n = names[i];
+        final label = n.isEmpty ? (byYear ? 'Sin año' : 'Sin artista') : n;
+        return ListTile(
+          minTileHeight: rowH,
+          leading: CircleAvatar(
+            backgroundColor: AppColors.surfaceHigh,
+            child: Text(
+                byYear
+                    ? (n.isEmpty ? '?' : "'${n.substring(2)}")
+                    : _first(n),
+                style: TextStyle(
+                    color: AppColors.amber, fontWeight: FontWeight.w800)),
+          ),
+          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: Padding(
+            padding: EdgeInsets.only(right: byYear ? 0 : 20),
+            child: Text(thousands(count[n]!),
+                style: TextStyle(color: AppColors.textDim)),
+          ),
+          onTap: () {
+            setState(() => _open = n);
+            if (_sc.hasClients) _sc.jumpTo(0);
+          },
+        );
+      },
+    );
+    final head = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      child: Row(children: [
+        Expanded(
+          child: Text(
+              '${thousands(names.length)} ${byYear ? 'años' : 'artistas'}',
+              style: TextStyle(
+                  color: AppColors.textDim, fontSize: AppType.caption)),
+        ),
+        if (widget.embedded) ...[_sortButton(), _menu()],
+      ]),
+    );
+    if (byYear || names.length < 30) {
+      return Column(children: [head, Expanded(child: list)]);
+    }
+    return Column(children: [
+      head,
+      Expanded(
+        child: Stack(children: [
+          list,
+          Positioned(
+            right: 0,
+            top: 8,
+            bottom: 8,
+            child: _index([for (final n in names) _first(n)], (i) {
+              if (!_sc.hasClients) return;
+              _sc.jumpTo((i * rowH).clamp(0.0, _sc.position.maxScrollExtent));
+            }),
+          ),
+          _bubbleView(),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _body(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: _dl.revision,
+      builder: (context, _, __) {
+        final all = _dl.itemsOf(mp3: widget.mp3);
+        if (_group != _Group.none && _open == null && _q.trim().isEmpty) {
+          return _groupList(all);
+        }
+        final items = _items(all);
+        final songs = [for (final o in items) o.song];
+        final bytes = _dl.totalBytesOf(mp3: widget.mp3);
+        final src = widget.mp3 ? 'Mis MP3' : 'Descargadas';
+        final showIndex =
+            items.length > 50 && _sort != 0 && _q.trim().isEmpty;
+        final head = Column(key: _headKey, children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, widget.embedded ? 0 : 4, 4, 4),
+            child: Row(children: [
+              if (_open != null)
+                IconButton(
+                  tooltip: 'Volver',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => setState(() => _open = null),
+                ),
+              Expanded(
+                child: Text(
+                  _open != null
+                      ? '${_open!.isEmpty ? (_group == _Group.year ? 'Sin año' : 'Sin artista') : _open} · ${thousands(items.length)}'
+                      : '${thousands(all.length)} ${all.length == 1 ? 'canción' : 'canciones'} · ${sizeLabel(bytes)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: _open != null ? null : AppColors.textDim,
+                      fontWeight: _open != null ? FontWeight.w700 : null,
+                      fontSize: _open != null ? null : AppType.caption),
+                ),
+              ),
+              if (widget.embedded) ...[_sortButton(), _menu()],
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: songs.isEmpty
+                      ? null
+                      : () => playSongs(context, songs, 0, source: src),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Reproducir',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: songs.isEmpty
+                      ? null
+                      : () => playSongs(
+                          context, List<Song>.of(songs)..shuffle(), 0,
+                          source: src),
+                  icon: const Icon(Icons.shuffle_rounded),
+                  label: const Text('Aleatorio',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ]),
+          ),
+          if (_importing)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: LinearProgressIndicator(),
+            ),
+          ValueListenableBuilder<Map<String, double>>(
+            valueListenable: _dl.progress,
+            builder: (context, p, _) => p.isEmpty
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            p.length == 1
+                                ? 'Descargando 1 canción…'
+                                : 'Descargando ${p.length} canciones…',
+                            style: TextStyle(color: AppColors.amber)),
+                        const SizedBox(height: 6),
+                        LinearProgressIndicator(
+                            value: p.values.reduce((a, b) => a + b) / p.length),
+                      ],
+                    ),
+                  ),
+          ),
+          if (all.length > 20)
+            Padding(
+              // Con índice de letras, el buscador deja libre el borde.
+              padding: EdgeInsets.fromLTRB(16, 0, showIndex ? 32 : 16, 8),
+              child: TextField(
+                controller: _qc,
+                onChanged: (v) => setState(() => _q = v),
+                decoration: InputDecoration(
+                  hintText:
+                      'Buscar en ${widget.mp3 ? 'mis MP3' : 'descargadas'}',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _q.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Borrar búsqueda',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() {
+                                _qc.clear();
+                                _q = '';
+                              })),
+                ),
+              ),
+            ),
+          if (items.isEmpty)
+            StateMessage(
+              icon: widget.mp3
+                  ? Icons.library_music_outlined
+                  : Icons.download_for_offline_outlined,
+              title: _q.isNotEmpty
+                  ? 'Nada con «$_q»'
+                  : (widget.mp3
+                      ? 'Aún no agregas MP3'
+                      : 'Nada descargado todavía'),
+              message: _q.isNotEmpty
+                  ? 'Prueba con otra palabra.'
+                  : widget.mp3
+                      ? 'Toca ⋮ › Agregar MP3 y elige canciones de tu teléfono. Si se llaman «Artista - Título.mp3», la app separa el nombre sola.'
+                      : 'Toca «Descargar» en el menú ⋮ de una canción, o enciende «Guardar lo que escucho» en Ajustes.',
+              actionLabel: widget.mp3 && _q.isEmpty ? 'Agregar MP3' : null,
+              onAction: widget.mp3 && _q.isEmpty ? _import : null,
+            ),
+        ]);
+        Widget row(int i) {
+          final o = items[i];
+          return Dismissible(
+            key: ValueKey(o.path),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: AppColors.red.withValues(alpha: 0.33),
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 24),
+              child: const Icon(Icons.delete_outline_rounded),
+            ),
+            onDismissed: (_) => _swipeDelete(o),
+            child: MusicCard(
+              song: o.song,
+              onTap: () => playSongs(context, songs, i, source: src),
+            ),
+          );
+        }
+
+        // Filas de igual alto: solo se dibujan las que se ven y el índice
+        // de letras salta directo.
+        final list = CustomScrollView(
+          controller: _sc,
+          slivers: [
+            SliverToBoxAdapter(child: head),
+            if (items.isNotEmpty)
+              SliverPadding(
+                padding:
+                    EdgeInsets.only(bottom: 24, right: showIndex ? 24 : 0),
+                sliver: SliverPrototypeExtentList(
+                  prototypeItem:
+                      MusicCard(song: items[0].song, onTap: () {}),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => row(i),
+                    childCount: items.length,
+                  ),
+                ),
+              ),
+          ],
+        );
+        if (!showIndex) return list;
+        return Stack(children: [
+          list,
+          Positioned(
+            right: 0,
+            top: 8,
+            bottom: 8,
+            child: _index([for (final o in items) _letterOf(o)], (i) {
+              if (!_sc.hasClients) return;
+              final pos = _sc.position;
+              final hb =
+                  _headKey.currentContext?.findRenderObject() as RenderBox?;
+              final h = hb?.size.height ?? 0;
+              final rowH =
+                  (pos.maxScrollExtent + pos.viewportDimension - h - 24) /
+                      items.length;
+              if (rowH <= 0) return;
+              _sc.jumpTo((h + i * rowH).clamp(0.0, pos.maxScrollExtent));
+            }),
+          ),
+          _bubbleView(),
+        ]);
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Atrás del sistema dentro de un artista/año: vuelve a la lista de
+    // grupos en vez de cerrar todo.
+    final body = PopScope(
+      canPop: _open == null,
+      onPopInvokedWithResult: (did, _) {
+        if (!did && _open != null) setState(() => _open = null);
+      },
+      child: _body(context),
+    );
+    if (widget.embedded) return body;
     return Scaffold(
       appBar: AppBar(
-        title: AppTitle(_artist ?? (widget.mp3 ? 'Mis MP3' : 'Descargadas')),
-        leading: _artist == null
-            ? null
-            : IconButton(
-                tooltip: 'Volver a artistas',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => setState(() {
-                  _artist = null;
-                  _byArtist = true;
-                })),
+        title: AppTitle(widget.mp3 ? 'Mis MP3' : 'Descargadas'),
         actions: [_sortButton(), _menu()],
       ),
       bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
-      body: ValueListenableBuilder<int>(
-        valueListenable: _dl.revision,
-        builder: (context, _, __) {
-          final all = _dl.itemsOf(mp3: widget.mp3);
-          final q = _q.trim().toLowerCase();
-          // Vista por artista: lista de artistas con cuántas tienen.
-          if (_byArtist && _artist == null && q.isEmpty) {
-            final count = <String, int>{};
-            for (final o in all) {
-              count[o.song.artist] = (count[o.song.artist] ?? 0) + 1;
-            }
-            final names = count.keys.toList()
-              ..sort((a, b) =>
-                  BlockService.norm(a).compareTo(BlockService.norm(b)));
-            return ListView.builder(
-              itemCount: names.length + 1,
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text('${names.length} artistas',
-                        style: TextStyle(
-                            color: AppColors.textDim,
-                            fontSize: AppType.caption)),
-                  );
-                }
-                final n = names[i - 1];
-                return ListTile(
-                  minTileHeight: 56,
-                  leading: const Icon(Icons.person_outline_rounded),
-                  title: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  trailing: Text('${count[n]}',
-                      style: TextStyle(color: AppColors.textDim)),
-                  onTap: () => setState(() => _artist = n),
-                );
-              },
-            );
-          }
-          final base = _artist == null
-              ? all
-              : [for (final o in all) if (o.song.artist == _artist) o];
-          // Buscador: con miles de canciones hace falta encontrar rápido.
-          final items = _sorted(q.isEmpty
-              ? base
-              : [
-                  for (final o in base)
-                    if ('${o.song.title} ${o.song.artist} ${o.song.album}'
-                        .toLowerCase()
-                        .contains(q))
-                      o
-                ]);
-          final songs = [for (final o in items) o.song];
-          final bytes = _dl.totalBytesOf(mp3: widget.mp3);
-          final src = widget.mp3 ? 'Mis MP3' : 'Descargadas';
-          final head = Column(key: _headKey, children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  _artist != null
-                      ? '${items.length} ${items.length == 1 ? 'canción' : 'canciones'}'
-                      : '${all.length} ${all.length == 1 ? 'canción' : 'canciones'} · ${_mb(bytes)} · ${_byArtist ? 'por artista' : _sortNames[_sort].toLowerCase()}',
-                  style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Row(children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: songs.isEmpty
-                          ? null
-                          : () => playSongs(context, songs, 0, source: src),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Reproducir',
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Aleatorio: toda la lista en desorden.
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: songs.isEmpty
-                          ? null
-                          : () => playSongs(
-                              context, List<Song>.of(songs)..shuffle(), 0,
-                              source: src),
-                      icon: const Icon(Icons.shuffle_rounded),
-                      label: const Text('Aleatorio',
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
-                  if (widget.mp3) ...[
-                    const SizedBox(width: 8),
-                    IconButton.outlined(
-                      tooltip: 'Agregar MP3',
-                      onPressed: _importing ? null : _import,
-                      icon: _importing
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.add_rounded),
-                    ),
-                  ],
-                ]),
-              ),
-              ValueListenableBuilder<Map<String, double>>(
-                valueListenable: _dl.progress,
-                builder: (context, p, _) => p.isEmpty
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                                p.length == 1
-                                    ? 'Descargando 1 canción…'
-                                    : 'Descargando ${p.length} canciones…',
-                                style: TextStyle(color: AppColors.amber)),
-                            const SizedBox(height: 6),
-                            LinearProgressIndicator(
-                                value: p.values.reduce((a, b) => a + b) / p.length),
-                          ],
-                        ),
-                      ),
-              ),
-              if (all.length > 20)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: TextField(
-                    controller: _qc,
-                    onChanged: (v) => setState(() => _q = v),
-                    decoration: InputDecoration(
-                      hintText: 'Buscar en ${widget.mp3 ? 'mis MP3' : 'descargadas'}',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _q.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Borrar búsqueda',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () => setState(() {
-                                _qc.clear();
-                                _q = '';
-                              })),
-                    ),
-                  ),
-                ),
-              if (items.isEmpty)
-                StateMessage(
-                  icon: widget.mp3
-                      ? Icons.library_music_outlined
-                      : Icons.download_for_offline_outlined,
-                  title: q.isNotEmpty
-                      ? 'Nada con «$_q»'
-                      : (widget.mp3 ? 'Aún no agregas MP3' : 'Nada descargado todavía'),
-                  message: q.isNotEmpty
-                      ? 'Prueba con otra palabra.'
-                      : widget.mp3
-                          ? 'Toca + y elige canciones de tu teléfono. Si se llaman «Artista - Título.mp3», la app separa el nombre sola.'
-                          : 'Toca «Descargar» en el menú ⋮ de una canción, o enciende «Guardar lo que escucho» en Ajustes.',
-                ),
-          ]);
-          Widget row(int i) {
-            final o = items[i];
-            return Dismissible(
-              key: ValueKey(o.path),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                color: AppColors.red.withValues(alpha: 0.33),
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 24),
-                child: const Icon(Icons.delete_outline_rounded),
-              ),
-              onDismissed: (_) => _dl.remove(o.song),
-              child: MusicCard(
-                song: o.song,
-                onTap: () => playSongs(context, songs, i, source: src),
-                trailing: Text(_mb(o.bytes),
-                    style: TextStyle(
-                        color: AppColors.textFaint, fontSize: AppType.caption)),
-              ),
-            );
-          }
-          final showIndex = items.length > 50 && _sort != 0 && q.isEmpty;
-          // Filas de igual alto: solo se dibujan las que se ven y el índice
-          // de letras salta directo.
-          final list = CustomScrollView(
-            controller: _sc,
-            slivers: [
-              SliverToBoxAdapter(child: head),
-              if (items.isNotEmpty)
-                SliverPadding(
-                  padding: EdgeInsets.only(bottom: 24, right: showIndex ? 24 : 0),
-                  sliver: SliverPrototypeExtentList(
-                    prototypeItem: MusicCard(
-                      song: items[0].song,
-                      onTap: () {},
-                      trailing: Text(_mb(items[0].bytes),
-                          style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: AppType.caption)),
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) => row(i),
-                      childCount: items.length,
-                    ),
-                  ),
-                ),
-            ],
-          );
-          if (!showIndex) return list;
-          return Stack(children: [
-            list,
-            Positioned(
-              right: 0,
-              top: 100,
-              bottom: 8,
-              child: _letters(items),
-            ),
-            if (_jumpLetter != null)
-              Center(
-                child: Container(
-                  width: 88,
-                  height: 88,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.amber),
-                  ),
-                  child: Text(_jumpLetter!,
-                      style: AppType.oswald(44)
-                          .copyWith(color: AppColors.amber)),
-                ),
-              ),
-          ]);
-        },
-      ),
+      body: body,
     );
   }
 }

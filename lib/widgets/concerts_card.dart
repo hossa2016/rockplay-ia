@@ -127,9 +127,11 @@ class _ConcertsCardState extends State<ConcertsCard> {
           ...s.items.where((c) => !c.lineupUnknown && isTribute(c)),
         ];
         final unknown = s.items.where((c) => c.lineupUnknown).toList();
-        final items = named.take(3).toList();
+        // Solo el próximo: la tarjeta es un avance, la lista completa está
+        // en «Ver todos» (Inicio queda más corto).
+        final items = named.take(1).toList();
         _Venue? venueRow;
-        if (items.length < 3 && unknown.isNotEmpty) {
+        if (items.isEmpty && unknown.isNotEmpty) {
           final v = unknown.first.venue;
           final same = unknown.where((c) => c.venue == v).toList();
           venueRow = _Venue(same);
