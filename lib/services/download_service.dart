@@ -105,6 +105,23 @@ class DownloadService {
       }
     } catch (_) {}
     await _tagOld();
+    // MP3 con el año y la pista al principio del nombre: se arreglan una vez.
+    var fixed = false;
+    for (var i = 0; i < _items.length; i++) {
+      final o = _items[i];
+      if (!isMp3(o)) continue;
+      final c = _cleanSong(o.song);
+      if (!identical(c, o.song)) {
+        _items[i] = OfflineEntry(c, o.path, o.bytes, o.at, o.mode);
+        fixed = true;
+      }
+    }
+    if (fixed) {
+      try {
+        final f = await _indexFile();
+        await f.writeAsString(jsonEncode([for (final o in _items) o.toJson()]));
+      } catch (_) {}
+    }
     _reindex();
     revision.value++;
   }
@@ -177,6 +194,7 @@ class DownloadService {
     final mp3 = <OfflineEntry>[], web = <OfflineEntry>[];
     var bytes = 0;
     for (final o in _items) {
+      if (o.song.query.startsWith('local:')) _byKey['q:${o.song.query}'] = o;
       _byKey.putIfAbsent(keyOf(o.song), () => o);
       _byKey.putIfAbsent(_altKey(o.song), () => o);
       (isMp3(o) ? mp3 : web).add(o);
@@ -228,7 +246,50 @@ class DownloadService {
   int totalBytesOf({required bool mp3}) =>
       itemsOf(mp3: mp3).fold(0, (a, o) => a + o.bytes);
 
-  OfflineEntry? _find(Song s) => _byKey[keyOf(s)] ?? _byKey[_altKey(s)];
+  OfflineEntry? _find(Song s) =>
+      (s.query.startsWith('local:') ? _byKey['q:${s.query}'] : null) ??
+      _byKey[keyOf(s)] ??
+      _byKey[_altKey(s)];
+
+  static final RegExp _yearLead = RegExp(
+      r'^((?:19|20)\d{2})\s*[-–_.]\s*(?:\d{1,3}\s*[-–_.]\s*){0,3}(.+)$');
+  static final RegExp _trackLead = RegExp(r'^\d{1,3}\s*[-–.]\s+(.+)$');
+
+  /// Nombres de archivo como «2010 - 0 - 13 - Canción»: el año pasa al
+  /// final («Canción (2010)») y se quitan disco y número de pista, para que
+  /// el orden sea por nombre. «99 Luftballons» no se toca.
+  static (String, String) cleanName(String title, String artist) {
+    var t = title.trim(), a = artist.trim();
+    // «2010 - Artista - Canción» guardado con el año como artista.
+    if (RegExp(r'^(19|20)\d{2}$').hasMatch(a) && t.contains(' - ')) {
+      final i = t.indexOf(' - ');
+      final y = a;
+      a = t.substring(0, i).trim();
+      t = '${t.substring(i + 3).trim()} ($y)';
+    }
+    final m = _yearLead.firstMatch(t);
+    if (m != null) {
+      t = '${m.group(2)!.trim()} (${m.group(1)})';
+    } else {
+      final k = _trackLead.firstMatch(t);
+      if (k != null) t = k.group(1)!.trim();
+    }
+    return (t, a);
+  }
+
+  static Song _cleanSong(Song s) {
+    final (t, a) = cleanName(s.title, s.artist);
+    if (t == s.title && a == s.artist) return s;
+    return Song(
+        title: t,
+        artist: a,
+        album: s.album,
+        image: s.image,
+        url: s.url,
+        videoId: s.videoId,
+        query: s.query,
+        durationMs: s.durationMs);
+  }
 
   bool isSaved(Song s) => _find(s) != null;
 
@@ -394,7 +455,7 @@ class DownloadService {
     final id = DateTime.now().microsecondsSinceEpoch;
     final dest = '${dir.path}/local_$id.$ext';
     final f = await File(srcPath).copy(dest);
-    final song = Song(title: title, artist: artist, query: 'local:$id');
+    final song = _cleanSong(Song(title: title, artist: artist, query: 'local:$id'));
     _items.insert(0, OfflineEntry(song, f.path, f.lengthSync(),
         DateTime.now().millisecondsSinceEpoch ~/ 1000,
         MusicModeService.mode.value.name));

@@ -643,7 +643,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 5,
       child: _TabJump(child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
@@ -665,31 +665,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   // Ajustes vive solo en Inicio (un solo lugar).
                 ]),
-              ),
-              // Sin internet a 2 toques (antes: Mi música › Listas › …).
-              ValueListenableBuilder<int>(
-                valueListenable: DownloadService.instance.revision,
-                builder: (context, _, __) {
-                  final nm = DownloadService.instance.itemsOf(mp3: true).length;
-                  final nd = DownloadService.instance.itemsOf(mp3: false).length;
-                  Widget chip(IconData ic, String t, int n, bool mp3) =>
-                      ActionChip(
-                        avatar: Icon(ic, size: 18, color: AppColors.amber),
-                        label: Text('$t · $n'),
-                        onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                                builder: (_) => OfflineScreen(mp3: mp3))),
-                      );
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Row(children: [
-                      chip(Icons.library_music_rounded, 'Mis MP3', nm, true),
-                      const SizedBox(width: 8),
-                      chip(Icons.download_for_offline_rounded, 'Descargadas',
-                          nd, false),
-                    ]),
-                  );
-                },
               ),
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -713,9 +688,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   unselectedLabelStyle: const TextStyle(
                       fontWeight: FontWeight.w500, fontSize: AppType.bodySm),
                   onTap: (_) => HapticFeedback.selectionClick(),
+                  // Mis MP3 y Descargadas son pestañas (antes una franja
+                  // aparte de chips encima).
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   tabs: const [
                     Tab(height: 48, text: 'Favoritos'),
                     Tab(height: 48, text: 'Listas'),
+                    Tab(height: 48, text: 'Mis MP3'),
+                    Tab(height: 48, text: 'Descargadas'),
                     Tab(height: 48, text: 'Historial'),
                   ],
                 )),
@@ -726,6 +707,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   children: [
                     _list(_favs, favorites: true),
                     _listsTab(),
+                    const OfflineScreen(mp3: true, embedded: true),
+                    const OfflineScreen(mp3: false, embedded: true),
                     _list(_hist, favorites: false),
                   ],
                 ),
@@ -739,7 +722,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 /// Pide abrir una pestaña de Mi música desde fuera (0 favoritos, 1 listas,
-/// 2 historial).
+/// 2 Mis MP3, 3 descargadas, 4 historial).
 final ValueNotifier<int> libraryWantTab = ValueNotifier<int>(-1);
 
 class _TabJump extends StatefulWidget {

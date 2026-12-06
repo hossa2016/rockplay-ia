@@ -527,7 +527,7 @@ class _HomeTabState extends State<_HomeTab> {
                     actionLabel: _recent.isEmpty ? null : 'Ver historial',
                     onAction: () {
                       widget.onNavigate(2);
-                      libraryWantTab.value = 2;
+                      libraryWantTab.value = 4; // Historial
                     },
                   ),
                   _recentSection(),
