@@ -54,9 +54,11 @@ class _VoiceDialogState extends State<_VoiceDialog> {
   void initState() {
     super.initState();
     _stt.listen(
-      localeId: _locale,
-      listenFor: const Duration(seconds: 20),
-      pauseFor: const Duration(seconds: 3),
+      listenOptions: SpeechListenOptions(
+        localeId: _locale,
+        listenFor: const Duration(seconds: 20),
+        pauseFor: const Duration(seconds: 3),
+      ),
       onResult: (r) {
         if (!mounted) return;
         setState(() => _text = r.recognizedWords);
