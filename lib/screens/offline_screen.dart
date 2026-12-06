@@ -7,6 +7,7 @@ import '../services/download_service.dart';
 import '../services/music_mode.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../widgets/cover_art.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
