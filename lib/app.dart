@@ -98,8 +98,10 @@ class _IntroGateState extends State<_IntroGate>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
       vsync: this, duration: LiquidIntro.duration);
-  bool _done = _shown || IntroDay.seenToday;
-  // La animación de entrada solo al abrir la app, no al cambiar de modo.
+  // Sale cada vez que se abre la app desde cero (antes: solo la primera
+  // vez del día). No se repite al cambiar de modo ni al volver de segundo
+  // plano, y tocar la pantalla la salta.
+  bool _done = _shown;
   static bool _shown = false;
 
   @override
