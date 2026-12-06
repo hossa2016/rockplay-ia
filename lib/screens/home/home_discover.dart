@@ -103,6 +103,11 @@ extension _HomeDiscover on _HomeTabState {
   Future<void> _playMix() async {
     final artists = await MixService.tunedArtists();
     if (!mounted) return;
+    if (!await MixService.online()) {
+      if (mounted) _offlineMix(artists);
+      return;
+    }
+    if (!mounted) return;
     if (artists.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text(

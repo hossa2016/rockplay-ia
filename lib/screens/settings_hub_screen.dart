@@ -512,9 +512,9 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           ListTile(
             minVerticalPadding: 12,
             leading: const Icon(Icons.block_rounded),
-            title: const Text('Bloqueados'),
+            title: const Text('Bloqueados y en descanso'),
             subtitle: Text(
-                '${BlockService.instance.names.length} artistas y ${BlockService.instance.songs.length} canciones · no salen en búsquedas ni mixes',
+                '${BlockService.instance.names.length} artistas, ${BlockService.instance.songs.length} canciones y ${BlockService.instance.rested.length} en descanso',
                 style: TextStyle(color: AppColors.textDim)),
             onTap: () {
               Navigator.pop(c);
@@ -578,13 +578,38 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
       builder: (c) => StatefulBuilder(builder: (c, set) {
         final names = BlockService.instance.names;
         final songs = BlockService.instance.songs;
+        final rest = BlockService.instance.rested;
         return AlertDialog(
-          title: const Text('Bloqueados'),
+          title: const Text('Bloqueados y en descanso'),
           content: SizedBox(
             width: double.maxFinite,
-            child: names.isEmpty && songs.isEmpty
-                ? const Text('No has bloqueado ningún artista ni canción.')
+            child: names.isEmpty && songs.isEmpty && rest.isEmpty
+                ? const Text('No has bloqueado ni puesto a descansar ninguna canción.')
                 : ListView(shrinkWrap: true, children: [
+                    // «No me gusta › Descansar 30 días»: vuelven solas.
+                    if (rest.isNotEmpty) ...[
+                      Text('EN DESCANSO',
+                          style: TextStyle(
+                              fontSize: AppType.caption,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.amber)),
+                      for (final r in rest)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(r.$2),
+                          subtitle: Text(
+                              'Vuelve el ${r.$3.day}/${r.$3.month}',
+                              style: TextStyle(color: AppColors.textDim)),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              await BlockService.instance.unrestKey(r.$1);
+                              set(() {});
+                            },
+                            child: const Text('Quitar'),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                    ],
                     if (names.isNotEmpty)
                       Text('ARTISTAS',
                           style: TextStyle(

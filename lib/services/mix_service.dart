@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'block_service.dart';
 import '../theme/app_theme.dart';
 import 'stats_service.dart';
 import 'prefs.dart';
+import 'download_service.dart';
 
 class MixDef {
   final String title;
@@ -213,6 +215,37 @@ class MixService {
 
   /// «Afinar Tu mix»: géneros que el usuario quiere sumar (como el Flow
   /// Tuner de Deezer). Cada modo guarda los suyos.
+  /// ¿Hay internet? (respuesta rápida, máximo 3 s).
+  static Future<bool> online() async {
+    try {
+      final r = await InternetAddress.lookup('www.youtube.com')
+          .timeout(const Duration(seconds: 3));
+      return r.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Tu mix sin internet: tus MP3 y descargadas de los artistas que más
+  /// escuchas primero, y el resto al azar.
+  static List<Song> offlineMix(List<String> artists, {int max = 60}) {
+    final dl = DownloadService.instance;
+    final all = [
+      for (final mp3 in const [true, false])
+        for (final o in dl.itemsOf(mp3: mp3)) o.song
+    ];
+    if (all.isEmpty) return const [];
+    final want = {for (final a in artists) SongMeta.artistKey(a)};
+    final mine = <Song>[], rest = <Song>[];
+    for (final s in all) {
+      (want.contains(SongMeta.artistKey(s.artist)) ? mine : rest).add(s);
+    }
+    mine.shuffle();
+    rest.shuffle();
+    return [...mine.take(max ~/ 2 + max ~/ 4), ...rest].take(max).toList()
+      ..shuffle();
+  }
+
   static Future<List<String>> tuneGenres() async {
     try {
       return (await Prefs.get()).getStringList(modeKey('mix_tune_v1')) ??

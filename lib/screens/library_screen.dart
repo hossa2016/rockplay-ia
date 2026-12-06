@@ -27,6 +27,7 @@ import 'search_hub.dart';
 import '../services/import_service.dart';
 import '../services/energy_sort.dart';
 import '../widgets/progress_dialog.dart';
+import '../services/prefs.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -39,6 +40,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Song> _favs = [];
   List<Song> _hist = [];
   List<Playlist> _lists = [];
+  Set<String> _pinned = <String>{};
+
+  Future<void> _togglePin(Playlist p) async {
+    final sp = await Prefs.get();
+    final l = sp.getStringList(modeKey('pinned_lists_v1')) ?? <String>[];
+    if (l.contains(p.id)) {
+      l.remove(p.id);
+    } else {
+      l.add(p.id);
+    }
+    await sp.setStringList(modeKey('pinned_lists_v1'), l);
+    await _load();
+  }
   List<Playlist> _others = [];
   int _otherFavs = 0;
   bool _loading = true;
@@ -113,11 +127,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final pl = await PlaylistService.instance.all();
       final ot = await PlaylistService.instance.others();
       final of = await LibraryService.instance.otherModeFavoritesCount();
+      final pins =
+          (await Prefs.get()).getStringList(modeKey('pinned_lists_v1')) ??
+              const <String>[];
       if (!mounted) return;
       setState(() {
         _favs = f;
         _hist = h;
-        _lists = pl;
+        _pinned = pins.toSet();
+        // Fijadas arriba, en el orden en que se fijaron.
+        _lists = [
+          for (final id in pins)
+            ...pl.where((p) => p.id == id),
+          ...pl.where((p) => !_pinned.contains(p.id)),
+        ];
         _others = ot;
         _otherFavs = of;
         _loading = false;
@@ -530,10 +553,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: CoverArt(
                   url: p.songs.isEmpty ? '' : p.songs.first.image, radius: AppRadius.sm),
             ),
-            title: Text(p.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Row(children: [
+              if (_pinned.contains(p.id))
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(Icons.push_pin_rounded,
+                      size: 16, color: AppColors.amber),
+                ),
+              Expanded(
+                child: Text(p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ]),
             subtitle: Text(
                 '${p.songs.length} canciones${p.inBoth ? ' · en los dos modos' : ''}',
                 style: TextStyle(color: AppColors.textDim)),
@@ -541,6 +574,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
               icon: Icon(Icons.more_vert_rounded,
                   color: AppColors.textDim),
               onSelected: (v) async {
+                if (v == 'pin') {
+                  await _togglePin(p);
+                  return;
+                }
                 if (v == 'rename') {
                   final n = await askPlaylistName(context);
                   if (n == null || n.trim().isEmpty) return;
@@ -575,6 +612,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 PlaybackUi.instance.bumpLibrary();
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                    value: 'pin',
+                    child: Text(_pinned.contains(p.id)
+                        ? 'Dejar de fijar'
+                        : 'Fijar arriba')),
                 const PopupMenuItem(value: 'rename', child: Text('Renombrar')),
                 const PopupMenuItem(value: 'energy', child: Text('Ordenar por energía')),
                 PopupMenuItem(

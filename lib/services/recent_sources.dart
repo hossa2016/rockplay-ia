@@ -32,6 +32,7 @@ class RecentSources {
     'Radio en vivo',
     'Despertador',
     'Favoritos', // ya es una pestaña de Mi música
+    'Tu mix sin internet',
   };
 
   final ValueNotifier<List<RecentSource>> items =

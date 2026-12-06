@@ -966,6 +966,13 @@ class _HomeTabState extends State<_HomeTab> {
     if (_mixStarting) return;
     final artists = await MixService.tunedArtists();
     if (!mounted) return;
+    // Sin internet: Tu mix sale de tus MP3 y descargadas.
+    if (!await MixService.online()) {
+      if (!mounted) return;
+      _offlineMix(artists);
+      return;
+    }
+    if (!mounted) return;
     if (artists.isEmpty) {
       _playMix();
       return;
@@ -979,13 +986,26 @@ class _HomeTabState extends State<_HomeTab> {
       if (!mounted) return;
       playSongs(context, first, 0, source: 'Tu mix');
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('No pude armar tu mix. Revisa tu conexión.')));
-      }
+      if (mounted) _offlineMix(artists);
     } finally {
       if (mounted) setState(() => _mixStarting = false);
     }
+  }
+
+  /// Tu mix con lo que hay en el teléfono (cuando no hay internet).
+  void _offlineMix(List<String> artists) {
+    final l = MixService.offlineMix(artists);
+    if (l.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          persist: false,
+          content: Text(
+              'Sin internet y sin canciones guardadas. Agrega MP3 o descarga canciones para escuchar sin conexión.')));
+      return;
+    }
+    playSongs(context, l, 0, source: 'Tu mix sin internet');
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        persist: false,
+        content: Text('Sin internet: Tu mix suena con tus MP3 y descargadas.')));
   }
 
 
