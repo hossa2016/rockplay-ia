@@ -12,6 +12,7 @@ import 'ai_client.dart';
 import 'embed_bridge.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
+import 'genre_profile.dart';
 
 /// Sugerencia del asistente para una canción.
 class EqSuggestion {
@@ -66,7 +67,7 @@ class EqService extends ChangeNotifier {
   static List<String> get visible =>
       MusicModeService.general ? _generalNames : _rockNames;
 
-  static String get defaultPreset => MusicModeService.general ? 'Pop' : 'Rock';
+  static String get defaultPreset => GenreProfile.current.eqDefault;
 
   /// Al cambiar de modo: si el preajuste no existe en el nuevo, se pasa al
   /// de por defecto (los ajustes personalizados se respetan).
@@ -421,7 +422,7 @@ class EqService extends ChangeNotifier {
     notifyListeners();
     var counted = false;
     final system =
-        'Eres un ingeniero de sonido experto en ${MusicModeService.general ? 'todos los géneros musicales' : 'rock'}. Elige el mejor preajuste de ecualizador '
+        'Eres un ingeniero de sonido experto en ${GenreProfile.current.soundExpertise}. Elige el mejor preajuste de ecualizador '
         'para escuchar la canción con audífonos inalámbricos. Opciones exactas: '
         '${visible.where((n) => n != 'Plano').join(', ')}. Responde SOLO JSON: '
         '{"preset":"<opción>","reason":"<una frase corta en español, máximo 18 palabras>"}';

@@ -85,8 +85,6 @@ class StreamResolver {
   // User-Agent que acompaña a cada cliente (las URL de googlevideo a veces
   // validan que coincida). Valores aproximados; si cambian, el probe fallará y
   // se pasa al siguiente cliente.
-  static const String _uaAndroid =
-      'com.google.android.youtube/19.44.38 (Linux; U; Android 11) gzip';
   static const String _uaAndroidVr =
       'com.google.android.apps.youtube.vr.oculus/1.60.19 '
       '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';

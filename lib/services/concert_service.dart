@@ -8,6 +8,7 @@ import 'ai_settings.dart';
 import 'music_mode.dart';
 import 'radar_service.dart';
 import 'prefs.dart';
+import 'genre_profile.dart';
 
 /// Un concierto encontrado en internet.
 class Concert {
@@ -212,17 +213,9 @@ class ConcertService {
       : 'concerts_cache_v1';
 
   /// Géneros de la búsqueda según el modo.
-  static String get _scope => MusicModeService.general
-      ? 'de todos los géneros: pop, pop latino, salsa, reguetón y urbano, '
-          'vallenato, merengue, bachata, rock, electrónica, jazz, música '
-          'clásica, baladas y regional'
-      : 'de rock: rock clásico, hard rock, metal y sus variantes, punk, '
-          'hardcore, ska punk, grunge, rock alternativo, indie rock, '
-          'post-punk, stoner y rock en español';
+  static String get _scope => GenreProfile.current.concertScope;
 
-  static String get _genreList => MusicModeService.general
-      ? 'pop|salsa|urbano|vallenato|rock|electrónica|jazz|clásica|baladas|tropical|festival'
-      : 'rock|metal|punk|grunge|alternativo|indie|rock en español|festival';
+  static String get _genreList => GenreProfile.current.concertGenres;
 
   /// Al cambiar de modo: cada modo tiene su propia lista guardada.
   void resetForMode() {
@@ -457,7 +450,7 @@ class ConcertService {
     final to = _ymd(_limit());
     final prompt =
         'Hoy es $from. Busca en internet los conciertos y festivales '
-        '${MusicModeService.general ? 'de música' : 'de rock'} '
+        '${GenreProfile.current.ofMusic} '
         'que se van a presentar en Colombia entre $from y $to (los próximos '
         '12 meses). Incluye todos los géneros $_scope; '
         'artistas internacionales y '
@@ -878,7 +871,7 @@ class ConcertService {
         '${images.length} flyers leídos'
         '${missing.isEmpty ? '' : '; sin publicaciones: @${missing.join(', @')}'}';
     final prompt =
-        'Estas son publicaciones recientes de Instagram de bares ${MusicModeService.general ? 'con música en vivo' : 'de rock'} de '
+        'Estas son publicaciones recientes de Instagram de bares ${GenreProfile.current.barsKind} de '
         'Medellín, con sus flyers como imágenes (IMAGEN 1, 2… en el mismo '
         'orden). Hoy es $from. Extrae SOLO los toques, conciertos o eventos de '
         'música en vivo anunciados entre $from y $to: lee la fecha, la hora, '
@@ -929,7 +922,7 @@ class ConcertService {
   /// Pide a Gemini (o Groq) que convierta resultados de búsqueda en la lista.
   Future<List<Concert>> _organize(String results, String from, String to) async {
     final system =
-        'Extrae conciertos ${MusicModeService.general ? 'de música' : 'de rock'} de estos resultados de búsqueda. Hoy es '
+        'Extrae conciertos ${GenreProfile.current.ofMusic} de estos resultados de búsqueda. Hoy es '
         '$from. Usa SOLO la información de los resultados, no inventes nada. '
         'Si no sabes qué banda o artista toca, deja "banda" vacía: nunca '
         'pongas el nombre del lugar como banda. '

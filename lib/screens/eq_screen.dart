@@ -85,7 +85,7 @@ class _EqScreenState extends State<EqScreen> {
               title: Text(on ? 'Ecualizador encendido' : 'Ecualizador apagado',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               value: on,
-              activeColor: Colors.white,
+              activeThumbColor: Colors.white,
               activeTrackColor: rockRed,
               onChanged: (v) {
                 HapticFeedback.mediumImpact();
@@ -194,8 +194,8 @@ class _EqScreenState extends State<EqScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        gradient: LinearGradient(colors: [rockRed.withOpacity(0.24), AppColors.amber.withOpacity(0.08)]),
-        border: Border.all(color: rockRed.withOpacity(0.4)),
+        gradient: LinearGradient(colors: [rockRed.withValues(alpha: 0.24), AppColors.amber.withValues(alpha: 0.08)]),
+        border: Border.all(color: rockRed.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +266,7 @@ class _EqScreenState extends State<EqScreen> {
             ),
             Switch(
               value: eq.auto,
-              activeColor: Colors.white,
+              activeThumbColor: Colors.white,
               activeTrackColor: rockRed,
               onChanged: eq.enabled ? eq.setAuto : null,
             ),
@@ -545,7 +545,7 @@ class _CurvePainter extends CustomPainter {
         Offset(w * i + w / 2, size.height / 2 - gains[i] / 12 * (size.height / 2)),
     ];
     final mid = Paint()
-      ..color = Colors.white.withOpacity(0.06)
+      ..color = Colors.white.withValues(alpha: 0.06)
       ..strokeWidth = 1;
     canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), mid);
     final path = Path()..moveTo(pts.first.dx, pts.first.dy);
@@ -559,7 +559,7 @@ class _CurvePainter extends CustomPainter {
       ..lineTo(pts.last.dx, size.height)
       ..lineTo(pts.first.dx, size.height)
       ..close();
-    canvas.drawPath(fill, Paint()..color = color.withOpacity(0.14));
+    canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.14));
     canvas.drawPath(
         path,
         Paint()

@@ -7,9 +7,9 @@ import '../models/song.dart';
 import '../widgets/playback_ui.dart';
 import 'ai_json.dart';
 import 'artist_info_service.dart';
-import 'music_mode.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
+import 'genre_profile.dart';
 
 /// Locutor con IA en español: cada 3 canciones baja la música y presenta lo
 /// que viene («Eso fue System of a Down… ahora, Turnstile»). Usa la voz del
@@ -52,7 +52,7 @@ class DjVoice {
           .firstWhere(langs.contains, orElse: () => 'es-US');
       await _tts.setLanguage(lang);
       await _tts.setSpeechRate(0.5);
-      await _tts.setPitch(MusicModeService.general ? 1.05 : 0.92);
+      await _tts.setPitch(GenreProfile.current.voicePitch);
       await _tts.awaitSpeakCompletion(true);
       // Sin motor de voz instalado no se baja la música.
       final engines = await _tts.getEngines;
@@ -85,7 +85,7 @@ class DjVoice {
     } catch (_) {}
     try {
       final j = await AiJson.ask(
-        'Eres locutor de una emisora ${MusicModeService.general ? 'de música variada' : 'de rock'} '
+        'Eres locutor de una emisora ${GenreProfile.current.stationKind} '
             'en Colombia. Hablas en español neutro, cálido y breve. Respondes SOLO JSON.',
         'Presenta la transición en máximo 25 palabras. Usa SOLO datos de la '
             'biografía dada; si no hay biografía, no des datos (nada de fechas '
@@ -109,7 +109,7 @@ class DjVoice {
       await _prepare();
       if (!_ok) return;
       // El tono sigue al modo actual.
-      await _tts.setPitch(MusicModeService.general ? 1.05 : 0.92);
+      await _tts.setPitch(GenreProfile.current.voicePitch);
       final text = await _line(prev, next);
       // Que la canción arranque un momento antes de hablar.
       await Future<void>.delayed(const Duration(seconds: 4));

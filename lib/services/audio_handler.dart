@@ -133,7 +133,6 @@ class RockPlayAudioHandler extends BaseAudioHandler
   final DeezerService _deezer = DeezerService();
   DateTime? _ytDownUntil;
   String _notice = '';
-  String _progress = '';
   Timer? _tick;
   static const int _maxConsecutiveFailures = 2;
   String _lastDetail = '';
@@ -163,7 +162,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   bool _probing = false;
   Duration _wdLastPos = Duration.zero;
   int _wdStuck = 0;
-  Timer? _watchdog;
+  // ignore: unused_field
+  Timer? _watchdog; // mantiene vivo el vigilante de atascos
   bool _radio = false; // sonando una emisora en vivo con just_audio
 
   // ---- Volumen suave: fundido entre canciones y al apagar con el temporizador.
@@ -548,8 +548,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       _setIndex(i);
       _resolving = true;
       unawaited(_player.pause());
-      StreamResolver.onProgress = (m) => _progress = m;
-      _progress = '';
+      StreamResolver.onProgress = (m) {};
       final t0 = DateTime.now();
       _tick?.cancel();
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -613,7 +612,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       forceFresh = false;
       resumeAt = null;
       // El detalle técnico queda en el registro, nunca en pantalla.
-      SkipLog.add('«${song.title}»: ${failure ?? '?'}');
+      SkipLog.add('«${song.title}»: ${failure}');
       final goOn = i + 1 < _songs.length && fails < _maxConsecutiveFailures;
       // El texto dice la verdad: solo «Pasé a la siguiente» si la hay.
       _emitError(
@@ -637,7 +636,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _emitError('Varias canciones seguidas no se pudieron reproducir. '
             'Toca ▶ para reintentar.');
         unawaited(StopLog.record(
-            'Se detuvo por varios errores seguidos. Último: ${failure ?? "?"}'));
+            'Se detuvo por varios errores seguidos. Último: ${failure}'));
       }
       _broadcast();
       return;
@@ -917,7 +916,6 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   final Set<String> _embedOk = <String>{};
   bool _prefBusy = false;
-  int _removed = 0;
 
   Future<bool> _embeddable(String id, int seconds) =>
       MusicApiService.embeddable(id, seconds);
@@ -997,7 +995,6 @@ class RockPlayAudioHandler extends BaseAudioHandler
           if (r == false) {
             if (n < _songs.length && _songs[n].title == title) {
               _songs.removeAt(n);
-              _removed++;
               _publishQueue();
             }
             continue; // la siguiente ocupa ahora el lugar n

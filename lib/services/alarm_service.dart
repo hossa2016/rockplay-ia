@@ -6,8 +6,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'music_mode.dart';
 import 'prefs.dart';
+import 'genre_profile.dart';
 
 /// Qué suena en una alarma.
 enum AlarmSource { mix, radio, list, song }
@@ -348,20 +348,16 @@ class AlarmService {
             // El sonido de un canal no cambia una vez creado: cada tono
             // tiene su propio canal.
             android: AndroidNotificationDetails(
-              MusicModeService.general ? 'rp_alarm_backup_soft' : 'rp_alarm_backup',
-              MusicModeService.general
-                  ? 'Despertador (respaldo suave)'
-                  : 'Despertador (respaldo)',
-              channelDescription: MusicModeService.general
-                  ? 'Tono suave guardado en el celular si la música no arranca'
-                  : 'Riff guardado en el celular si la música no arranca',
+              GenreProfile.current.alarmChannel,
+              GenreProfile.current.alarmName,
+              channelDescription: GenreProfile.current.alarmDescription,
               importance: Importance.max,
               priority: Priority.max,
               category: AndroidNotificationCategory.alarm,
               fullScreenIntent: true,
               playSound: true,
               sound: RawResourceAndroidNotificationSound(
-                  MusicModeService.general ? 'soft_chime' : 'rock_riff'),
+                  GenreProfile.current.alarmSound),
               audioAttributesUsage: AudioAttributesUsage.alarm,
               enableVibration: true,
               visibility: NotificationVisibility.public,

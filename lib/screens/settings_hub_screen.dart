@@ -22,7 +22,6 @@ import 'onboarding_screen.dart';
 import '../services/help_settings.dart';
 import '../services/app_style.dart';
 import '../services/music_mode.dart';
-import '../services/stats_service.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
 import '../services/dj_voice.dart';
@@ -61,10 +60,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     await BlockService.instance.ensureLoaded();
     await BadVideos.load();
     final b = await DataSaver.instance.sizeBytes();
-    var plays = 0;
-    try {
-      plays = (await StatsService.instance.plays()).length;
-    } catch (_) {}
     final lb = await BackupService.lastBackup();
     final due = await BackupService.due();
     if (mounted) {
@@ -72,12 +67,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
         _lastBackup = lb;
         _backupDue = due;
         _bytes = b;
-        _plays = plays;
       });
     }
   }
 
-  int _plays = 0;
   DateTime? _lastBackup;
   bool _backupDue = false;
 
