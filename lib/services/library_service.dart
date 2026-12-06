@@ -68,9 +68,23 @@ class LibraryService {
     return true;
   }
 
+  /// MP3 borrados del teléfono: salen de favoritos e historial (de los
+  /// dos modos), para no dejar canciones que ya no suenan.
+  Future<void> removeLocal(Set<String> queries) async {
+    if (queries.isEmpty) return;
+    for (final k in const ['favorites', 'history', 'g_favorites', 'g_history']) {
+      final l = await _load(k);
+      final n = l.length;
+      l.removeWhere((s) => queries.contains(s.query));
+      if (l.length != n) await _save(k, l);
+    }
+  }
+
   /// Completa la portada con Deezer si la canción no la trae.
   Future<Song> _withCover(Song s) async {
-    if (s.image.isNotEmpty) return s;
+    // Tus MP3 no: su portada sale del archivo (y así no se gastan
+    // consultas a internet, que además fallan sin conexión).
+    if (s.image.isNotEmpty || s.query.startsWith('local:')) return s;
     try {
       final c = await DeezerService().coverForTrack(s.artist, s.title);
       if (c.isEmpty) return s;
@@ -112,6 +126,7 @@ class LibraryService {
         fixed++;
       }
     }
-    await _save(key, h.take(50).toList());
+    // 100 (antes 50): un álbum de MP3 ya no saca todo lo demás.
+    await _save(key, h.take(100).toList());
   }
 }

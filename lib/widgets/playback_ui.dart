@@ -1,12 +1,18 @@
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'dart:io';
+
 import 'package:home_widget/home_widget.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 import '../models/song.dart';
 import '../services/library_service.dart';
 import '../services/playback_service.dart';
 import '../services/stats_service.dart';
 import '../services/music_mode.dart';
+import 'cover_art.dart';
 
 /// Espejo del estado de reproducción para la interfaz.
 ///
@@ -47,7 +53,7 @@ class PlaybackUi {
 
     p.currentSong.listen((s) {
       song.value = s;
-      _logHistory(s);
+      _logLater(s);
       _updateWidget(s);
     }, onError: (Object _) {});
     p.playing.listen((v) {
@@ -98,6 +104,48 @@ class PlaybackUi {
           'np_artist', s.isRadio ? 'Radio en vivo' : s.artist);
       await HomeWidget.updateWidget(androidName: 'NowPlayingWidget');
     } catch (_) {}
+    unawaited(_widgetCover(s, k));
+  }
+
+  /// Portada pequeña en el widget: la del MP3 o una copia de la de internet.
+  Future<void> _widgetCover(Song s, String k) async {
+    try {
+      var url = s.isRadio ? s.image : await SongArtwork.of(s);
+      if (k != _widgetKey) return;
+      var path = '';
+      if (url.startsWith('/')) {
+        path = url;
+      } else if (url.startsWith('http')) {
+        final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+        if (r.statusCode == 200 && r.bodyBytes.length > 500) {
+          final dir = await getApplicationDocumentsDirectory();
+          final f = File('${dir.path}/widget_cover.jpg');
+          await f.writeAsBytes(r.bodyBytes, flush: true);
+          path = f.path;
+        }
+      }
+      if (k != _widgetKey) return;
+      await HomeWidget.saveWidgetData<String>('np_cover', path);
+      await HomeWidget.updateWidget(androidName: 'NowPlayingWidget');
+    } catch (_) {}
+  }
+
+  Timer? _logTimer;
+  String _pendingKey = '';
+
+  /// Cuenta como escuchada solo si suena 30 segundos (antes contaba aunque
+  /// la saltaras al segundo y se inflaban tus números).
+  void _logLater(Song? s) {
+    if (s == null || s.isRadio) return;
+    final k = LibraryService.keyOf(s);
+    if (k.isEmpty || k == _pendingKey || k == _lastLogged) return;
+    _pendingKey = k;
+    _logTimer?.cancel();
+    _logTimer = Timer(const Duration(seconds: 30), () {
+      final cur = song.value;
+      if (cur != null && LibraryService.keyOf(cur) == k) _logHistory(cur);
+      _pendingKey = '';
+    });
   }
 
   Future<void> _logHistory(Song? s) async {

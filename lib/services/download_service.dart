@@ -16,6 +16,8 @@ import 'music_api_service.dart';
 import 'stream_resolver.dart';
 import 'prefs.dart';
 import 'music_mode.dart';
+import 'library_service.dart';
+import 'playlist_service.dart';
 
 /// Canción guardada en el teléfono: descargada de YouTube (solo para
 /// escucharla dentro de la app) o un MP3 propio importado.
@@ -627,6 +629,15 @@ class DownloadService {
     } catch (_) {}
     _deleteCover(o);
     await _save();
+    _forgetLocal({o.song.query});
+  }
+
+  /// Un MP3 borrado sale también de favoritos, historial y listas.
+  void _forgetLocal(Set<String> queries) {
+    final q = {for (final x in queries) if (x.startsWith('local:')) x};
+    if (q.isEmpty) return;
+    unawaited(LibraryService.instance.removeLocal(q));
+    unawaited(PlaylistService.instance.removeLocal(q));
   }
 
   /// La portada sacada del MP3 se borra con él.
@@ -649,5 +660,6 @@ class DownloadService {
       _items.remove(o);
     }
     await _save();
+    _forgetLocal({for (final o in gone) o.song.query});
   }
 }

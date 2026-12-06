@@ -58,6 +58,21 @@ class NowPlayingWidget : HomeWidgetProvider() {{
             )
             views.setContentDescription(R.id.np_play, if (playing) "Pausar" else "Reproducir")
             views.setTextViewText(R.id.np_label, if (playing) "SONANDO" else "SEGUIR ESCUCHANDO")
+            // Portada pequeña (archivo que deja la app); si no hay, el ícono.
+            val cover = widgetData.getString("np_cover", null)
+            var shown = false
+            if (!cover.isNullOrEmpty()) {{
+                try {{
+                    val o = android.graphics.BitmapFactory.Options()
+                    o.inSampleSize = 4
+                    val bmp = android.graphics.BitmapFactory.decodeFile(cover, o)
+                    if (bmp != null) {{
+                        views.setImageViewBitmap(R.id.np_cover, bmp)
+                        shown = true
+                    }}
+                }} catch (e: Exception) {{}}
+            }}
+            if (!shown) views.setImageViewResource(R.id.np_cover, R.mipmap.ic_launcher)
             fun open(uri: String?) = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
@@ -153,6 +168,15 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
+    <ImageView
+        android:id="@+id/np_cover"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="10dp"
+        android:scaleType="centerCrop"
+        android:contentDescription="Portada"
+        android:src="@mipmap/ic_launcher" />
 
     <LinearLayout
         android:layout_width="0dp"
