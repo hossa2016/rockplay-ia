@@ -6,6 +6,7 @@ import 'package:rockplay/models/song.dart';
 import 'package:rockplay/services/block_service.dart';
 import 'package:rockplay/services/download_service.dart';
 import 'package:rockplay/services/stats_service.dart';
+import 'package:rockplay/services/library_service.dart';
 
 void main() {
   group('Normalizar nombres', () {
@@ -64,6 +65,26 @@ void main() {
     });
     test('solo número de pista', () {
       expect(DownloadService.cleanName('07 - Creep', 'Radiohead').$1, 'Creep');
+    });
+  });
+
+  group('Favoritos e historial con MP3', () {
+    test('cada MP3 tiene su propia clave', () {
+      final a = Song(title: 'Creep', artist: 'Radiohead', query: 'local:1');
+      final b = Song(title: 'Karma Police', artist: 'Radiohead', query: 'local:2');
+      expect(LibraryService.keyOf(a), isNot(LibraryService.keyOf(b)));
+      expect(LibraryService.keyOf(a), isNotEmpty);
+    });
+    test('los de YouTube usan su video', () {
+      expect(LibraryService.keyOf(Song(title: 'X', artist: 'Y', videoId: 'abc')), 'abc');
+    });
+    test('nombres viejos de MP3 se arreglan al leerlos', () {
+      final s = Song.fromJson({
+        'title': '1983 - 0 - 12 - Owner Of A Lonely Heart',
+        'artist': 'Yes',
+        'query': 'local:9',
+      });
+      expect(s.title, 'Owner Of A Lonely Heart (1983)');
     });
   });
 
