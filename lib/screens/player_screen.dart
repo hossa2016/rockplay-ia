@@ -46,6 +46,8 @@ import 'search_hub.dart';
 import 'search_screen.dart';
 import '../services/help_settings.dart';
 import 'offline_screen.dart';
+import '../services/cast_service.dart';
+import '../widgets/cast_sheet.dart';
 
 part 'player/player_painters.dart';
 part 'player/player_radio.dart';
@@ -569,14 +571,20 @@ class _PlayerScreenState extends State<PlayerScreen>
               },
             ),
           ),
-          // Ver en la TV a la vista, como en las apps grandes.
-          if (!radio)
-            IconButton(
-              tooltip: 'Ver en la TV',
-              icon: Icon(Icons.cast_rounded,
-                  color: AppLook.coverTint ? null : AppColors.textDim),
-              onPressed: _watchOnTv,
+          // Mandar a la TV: Chromecast (radio y guardadas) o YouTube.
+          ValueListenableBuilder<CastNow?>(
+            valueListenable: CastService.instance.now,
+            builder: (context, c, _) => IconButton(
+              tooltip: c != null ? 'Sonando en ${c.device}' : 'Mandar a la TV',
+              icon: Icon(
+                  c != null ? Icons.cast_connected_rounded : Icons.cast_rounded,
+                  color: c != null
+                      ? AppColors.amber
+                      : (AppLook.coverTint ? null : AppColors.textDim)),
+              onPressed: () =>
+                  showCastSheet(context, onYoutubeTv: _watchOnTv),
             ),
+          ),
           radio ? _radioMenu() : _songMenu(),
         ],
       ),

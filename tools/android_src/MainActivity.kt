@@ -13,12 +13,33 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingPath: String? = null
+    private var mcLock: android.net.wifi.WifiManager.MulticastLock? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rockplay/capture")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    // Chromecast: sin este «candado» Android tira los
+                    // paquetes multicast y no se encuentra el aparato.
+                    "multicast" -> {
+                        try {
+                            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE)
+                                as android.net.wifi.WifiManager
+                            if (call.argument<Boolean>("on") == true) {
+                                if (mcLock == null) {
+                                    mcLock = wm.createMulticastLock("rockplay_cast")
+                                    mcLock?.setReferenceCounted(false)
+                                }
+                                mcLock?.acquire()
+                            } else {
+                                mcLock?.release()
+                            }
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
                     "start" -> {
                         if (Build.VERSION.SDK_INT < 29) {

@@ -22,6 +22,7 @@ import 'ai_settings_screen.dart';
 import 'song_list_screen.dart';
 import '../services/prefs.dart';
 import 'offline_screen.dart';
+import '../widgets/voice_input.dart';
 
 class _Msg {
   final bool fromUser;
@@ -973,6 +974,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     onSubmitted: _send,
                     decoration: InputDecoration(
                       hintText: 'Pide una lista…',
+                      // Micrófono: pedirla hablando (se envía sola).
+                      suffixIcon: _input.text.isEmpty
+                          ? IconButton(
+                              tooltip: 'Pedir por voz',
+                              icon: Icon(Icons.mic_rounded,
+                                  color: AppColors.amber),
+                              onPressed: () async {
+                                final t = await listenVoice(context,
+                                    hint: 'Ej: rock en español de los 90');
+                                if (t != null && mounted) _send(t);
+                              },
+                            )
+                          : null,
                       filled: true,
                       fillColor: AppColors.surfaceHigh,
                       contentPadding: const EdgeInsets.symmetric(

@@ -36,6 +36,9 @@ PERMS = [
     "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    # Chromecast: encontrarlo en el wifi (multicast) y saber la red.
+    "android.permission.ACCESS_WIFI_STATE",
+    "android.permission.CHANGE_WIFI_MULTICAST_STATE",
 ]
 block = ""
 for p in PERMS:
@@ -49,6 +52,15 @@ if "android.intent.action.TTS_SERVICE" not in m:
     q = ('    <queries>\n'
          '        <intent>\n'
          '            <action android:name="android.intent.action.TTS_SERVICE"/>\n'
+         '        </intent>\n'
+         '    </queries>\n')
+    m = re.sub(r"(<manifest\b[^>]*>\s*\n)", lambda x: x.group(1) + q, m, count=1)
+
+# --- Dictado por voz (speech_to_text): Android 11+ pide declararlo ---
+if "android.speech.RecognitionService" not in m:
+    q = ('    <queries>\n'
+         '        <intent>\n'
+         '            <action android:name="android.speech.RecognitionService"/>\n'
          '        </intent>\n'
          '    </queries>\n')
     m = re.sub(r"(<manifest\b[^>]*>\s*\n)", lambda x: x.group(1) + q, m, count=1)
