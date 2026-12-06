@@ -23,6 +23,7 @@ import '../services/artist_info_service.dart';
 import '../services/prefs.dart';
 import '../services/download_service.dart';
 import '../services/block_service.dart';
+import 'offline_screen.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
@@ -488,25 +489,24 @@ class _SearchScreenState extends State<SearchScreen> {
   /// que se va escribiendo) y si se ven todas.
   String _localQ = '';
   bool _localAll = false;
+  String _localFor = '';
+  int _localRev = -1;
+  List<Song> _localHits = const [];
 
   Widget _localMatches() {
     final q = _localQ;
     if (q.length < 2) return const SizedBox.shrink();
-    final dl = DownloadService.instance;
-    // Sin tildes ni mayúsculas: «cancion» encuentra «Canción».
-    final words = [
-      for (final w in q.split(RegExp(r'\s+')))
-        if (BlockService.norm(w).isNotEmpty) BlockService.norm(w)
-    ];
-    if (words.isEmpty) return const SizedBox.shrink();
-    final hits = <Song>[
-      for (final mp3 in const [true, false])
-        for (final o in dl.itemsOf(mp3: mp3))
-          if (words.every(BlockService.norm(
-                  '${o.song.title} ${o.song.artist} ${o.song.album}')
-              .contains))
-            o.song
-    ];
+    // Sin tildes ni mayúsculas: «cancion» encuentra «Canción». Se calcula
+    // una vez por búsqueda (no en cada redibujo).
+    if (_localFor != q || _localRev != DownloadService.instance.revision.value) {
+      _localFor = q;
+      _localRev = DownloadService.instance.revision.value;
+      _localHits = DownloadService.instance.search([
+        for (final w in q.split(RegExp(r'\s+')))
+          if (BlockService.norm(w).isNotEmpty) BlockService.norm(w)
+      ]);
+    }
+    final hits = _localHits;
     if (hits.isEmpty) return const SizedBox.shrink();
     final shown = _localAll ? hits.take(100).toList() : hits.take(5).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -521,7 +521,11 @@ class _SearchScreenState extends State<SearchScreen> {
             TextButton(
               style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: () => setState(() => _localAll = !_localAll),
-              child: Text(_localAll ? 'Ver menos' : 'Ver todas (${hits.length})'),
+              child: Text(_localAll
+                  ? 'Ver menos'
+                  : hits.length > 100
+                      ? 'Ver 100 de ${thousands(hits.length)}'
+                      : 'Ver todas (${hits.length})'),
             )
           else
             Text('${hits.length}',

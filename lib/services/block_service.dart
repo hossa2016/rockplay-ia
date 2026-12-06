@@ -130,7 +130,7 @@ class BlockService {
         if (e.value > now)
           (
             e.key,
-            _restLabel[e.key] ?? e.key,
+            _restLabel[e.key] ?? e.key.replaceFirst('|', ' — '),
             DateTime.fromMillisecondsSinceEpoch(e.value * 1000)
           )
     ];
@@ -178,14 +178,17 @@ class BlockService {
 
   /// Minúsculas, sin acentos y solo letras/números.
   static String norm(String s) {
+    // Rápido (se usa con miles de canciones): sin expresiones por letra.
     const from = 'áàäâãéèëêíìïîóòöôõúùüûñç';
     const to = 'aaaaaeeeeiiiiooooouuuunc';
     final b = StringBuffer();
     for (final r in s.toLowerCase().runes) {
-      var c = String.fromCharCode(r);
-      final i = from.indexOf(c);
-      if (i >= 0) c = to[i];
-      if (RegExp(r'[a-z0-9]').hasMatch(c)) b.write(c);
+      if ((r >= 97 && r <= 122) || (r >= 48 && r <= 57)) {
+        b.writeCharCode(r);
+      } else if (r > 127) {
+        final i = from.indexOf(String.fromCharCode(r));
+        if (i >= 0) b.write(to[i]);
+      }
     }
     return b.toString();
   }

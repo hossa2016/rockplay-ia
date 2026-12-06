@@ -10,7 +10,7 @@ extension _HomeHeader on _HomeTabState {
       automaticallyImplyLeading: false,
       backgroundColor: AppColors.bg,
       surfaceTintColor: Colors.transparent,
-      toolbarHeight: 64,
+      toolbarHeight: 72,
       titleSpacing: 16,
       // Arriba: logo y marca (tocar cambia de modo). Abajo, aparte y
       // legible, el saludo (ya no es parte del botón).
@@ -24,7 +24,10 @@ extension _HomeHeader on _HomeTabState {
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.pill),
               onTap: _quickMode,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
+              // 48 dp de alto: fácil de tocar.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const PickLogo(size: 26),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<String>(
@@ -34,6 +37,7 @@ extension _HomeHeader on _HomeTabState {
                 Icon(Icons.expand_more_rounded,
                     size: 20, color: AppColors.textDim),
               ]),
+              ),
             ),
           ),
           ValueListenableBuilder<String>(

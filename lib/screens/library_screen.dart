@@ -28,6 +28,7 @@ import '../services/import_service.dart';
 import '../services/energy_sort.dart';
 import '../widgets/progress_dialog.dart';
 import '../services/prefs.dart';
+import 'assistant_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -471,6 +472,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  Future<void> _aiList() async {
+    final c = TextEditingController();
+    final t = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('¿Qué lista quieres?'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLines: 3,
+          minLines: 1,
+          decoration: const InputDecoration(
+              hintText: 'Ej: rock en español de los 90 para manejar'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, c.text.trim()),
+              child: const Text('Crear')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (t == null || t.isEmpty) return;
+    mainTabWant.value = 3; // Asistente
+    assistantWantPrompt.value = 'Arma una lista: $t';
+  }
+
   Future<void> _newList() async {
     final name = await askPlaylistName(context);
     if (name == null || name.trim().isEmpty) return;
@@ -498,6 +529,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
           title: const Text('Nueva lista',
               style: TextStyle(fontWeight: FontWeight.w700)),
           onTap: _newList,
+        ),
+        // Como «Prompted Playlist» de Spotify: describes y el asistente arma.
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          minVerticalPadding: 8,
+          leading: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border.all(color: AppColors.outline),
+            ),
+            child: Icon(Icons.auto_awesome_rounded, color: AppColors.amber),
+          ),
+          title: const Text('Crear con IA',
+              style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('Describe la lista y el asistente la arma',
+              style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+          onTap: _aiList,
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

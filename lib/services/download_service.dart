@@ -201,6 +201,7 @@ class DownloadService {
 
   void _reindex() {
     _byKey.clear();
+    _normText.clear();
     final mp3 = <OfflineEntry>[], web = <OfflineEntry>[];
     var bytes = 0;
     for (final o in _items) {
@@ -281,6 +282,23 @@ class DownloadService {
   }
 
   bool isSaved(Song s) => _find(s) != null;
+
+  // Texto sin tildes de cada canción, preparado una sola vez.
+  final Map<String, String> _normText = <String, String>{};
+
+  /// Canciones del teléfono (modo actual) que tienen todas las [words].
+  List<Song> search(List<String> words) {
+    if (words.isEmpty) return const [];
+    final out = <Song>[];
+    for (final mp3 in const [true, false]) {
+      for (final o in itemsOf(mp3: mp3)) {
+        final t = _normText[o.path] ??= BlockService.norm(
+            '${o.song.title} ${o.song.artist} ${o.song.album}');
+        if (words.every(t.contains)) out.add(o.song);
+      }
+    }
+    return out;
+  }
 
   /// Archivo local de la canción, si está guardada (síncrono: lo usa el
   /// reproductor antes de buscar en YouTube). Solo se revisa ese archivo.

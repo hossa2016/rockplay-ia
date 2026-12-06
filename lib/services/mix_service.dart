@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -16,6 +15,7 @@ import '../theme/app_theme.dart';
 import 'stats_service.dart';
 import 'prefs.dart';
 import 'download_service.dart';
+import 'package:http/http.dart' as http;
 
 class MixDef {
   final String title;
@@ -215,12 +215,15 @@ class MixService {
 
   /// «Afinar Tu mix»: géneros que el usuario quiere sumar (como el Flow
   /// Tuner de Deezer). Cada modo guarda los suyos.
-  /// ¿Hay internet? (respuesta rápida, máximo 3 s).
+  /// ¿Hay internet de verdad? Pide una página mínima de Google (máximo
+  /// 4 s). Con datos sin saldo o un wifi con página de ingreso, la
+  /// respuesta no es la esperada y cuenta como «sin internet».
   static Future<bool> online() async {
     try {
-      final r = await InternetAddress.lookup('www.youtube.com')
-          .timeout(const Duration(seconds: 3));
-      return r.isNotEmpty;
+      final r = await http
+          .get(Uri.parse('https://www.gstatic.com/generate_204'))
+          .timeout(const Duration(seconds: 4));
+      return r.statusCode == 204;
     } catch (_) {
       return false;
     }
@@ -238,6 +241,8 @@ class MixService {
     final want = {for (final a in artists) SongMeta.artistKey(a)};
     final mine = <Song>[], rest = <Song>[];
     for (final s in all) {
+      // Ni bloqueadas ni en descanso.
+      if (BlockService.instance.isBlockedSong(s)) continue;
       (want.contains(SongMeta.artistKey(s.artist)) ? mine : rest).add(s);
     }
     mine.shuffle();
