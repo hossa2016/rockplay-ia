@@ -331,14 +331,14 @@ class _DjScreenState extends State<DjScreen> {
   void _play(int index) {
     final r = _radio;
     if (r == null) return;
-    playSongs(context, r.tracks, index, source: 'Mix de artista');
+    playSongs(context, r.tracks, index, source: 'Mix de ${_controller.text.trim()}');
   }
 
   void _shuffle() {
     final r = _radio;
     if (r == null) return;
     final list = List<Song>.of(r.tracks)..shuffle();
-    playSongs(context, list, 0, source: 'Mix de artista');
+    playSongs(context, list, 0, source: 'Mix de ${_controller.text.trim()}');
   }
 
   Widget _intro() {

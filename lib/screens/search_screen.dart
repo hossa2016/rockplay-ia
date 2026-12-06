@@ -16,7 +16,6 @@ import '../widgets/undo.dart';
 import '../widgets/state_views.dart';
 import '../services/lyrics_service.dart';
 import 'song_list_screen.dart';
-import 'search_hub.dart';
 import 'dj_screen.dart';
 import 'artist_screen.dart';
 import '../services/mix_service.dart';

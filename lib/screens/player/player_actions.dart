@@ -26,27 +26,6 @@ extension _PlayerActions on _PlayerScreenState {
     if (ok == true) await _block();
   }
 
-  Future<void> _toggleAutoSave() async {
-    final m = ScaffoldMessenger.of(context);
-    void say(String t) => m
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(persist: false, content: Text(t)));
-    if (AutoSave.instance.on.value) {
-      final n = AutoSave.instance.savedCount.value;
-      await AutoSave.instance.disable();
-      say(n == 0
-          ? 'Ya no se guarda lo que escuchas.'
-          : 'Listo: se guardaron $n. Están en Mi música → Listas → Descargadas.');
-      return;
-    }
-    final err = await AutoSave.instance.enable();
-    if (err != null) {
-      say(err);
-      return;
-    }
-    say('Cada canción que suene completa se guardará sola. La que ya va a la mitad no.');
-  }
-
   /// Chromecast / TV: abre el mismo video en la app de YouTube, en el
   /// mismo segundo, y pausa aquí. Allí se toca el botón de transmitir.
   Future<void> _watchOnTv() async {

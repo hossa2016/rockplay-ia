@@ -45,6 +45,8 @@ import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
 import '../services/prefs.dart';
+import '../services/download_service.dart';
+import '../services/recent_sources.dart';
 
 part 'home/home_widgets.dart';
 part 'home/home_sections.dart';
@@ -243,6 +245,7 @@ class _HomeTabState extends State<_HomeTab> {
     PlaybackUi.instance.libraryRevision.addListener(_load);
     homeWantAction.addListener(_wantAction);
     StopLog.load();
+    RecentSources.instance.load();
     _load();
   }
 
@@ -487,7 +490,6 @@ class _HomeTabState extends State<_HomeTab> {
                 delegate: SliverChildListDelegate([
                   _stopNotice(),
                   _backupNotice(),
-                  _greetingLine(),
                   _quickAccess(),
                   _personalMix(),
                   _dailyRow(),
@@ -621,23 +623,36 @@ class _HomeTabState extends State<_HomeTab> {
   Widget _localScene() {
     final mixes = LocalScene.mixes(_sceneFilter);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
+      // Un solo botón con menú (antes una segunda fila de chips).
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: PopupMenuButton<String>(
+            tooltip: 'Filtrar',
+            initialValue: _sceneFilter,
+            onSelected: (f) => setState(() => _sceneFilter = f),
+            itemBuilder: (_) => [
               for (final f in LocalScene.filters)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(f),
-                    selected: _sceneFilter == f,
-                    onSelected: (_) => setState(() => _sceneFilter = f),
-                  ),
-                ),
+                CheckedPopupMenuItem(
+                    value: f, checked: _sceneFilter == f, child: Text(f)),
             ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.filter_list_rounded,
+                    size: 18, color: AppColors.textDim),
+                const SizedBox(width: 6),
+                Text(_sceneFilter == 'Todo' ? 'Filtrar: todo' : 'Filtrar: $_sceneFilter',
+                    style: TextStyle(
+                        color: AppColors.textDim,
+                        fontWeight: FontWeight.w600)),
+                Icon(Icons.expand_more_rounded,
+                    size: 18, color: AppColors.textDim),
+              ]),
+            ),
           ),
+        ),
       ),
       const SizedBox(height: 10),
       SizedBox(
