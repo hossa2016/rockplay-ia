@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'song_fix.dart';
+import 'prefs.dart';
 
 class PlayEntry {
   final int ts; // segundos desde epoch
@@ -47,7 +47,7 @@ class StatsService {
     if (key == _key) return _load();
     final out = <PlayEntry>[];
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(key);
       if (raw != null) {
         for (final e in jsonDecode(raw) as List) {
@@ -73,7 +73,7 @@ class StatsService {
     _cacheMode = MusicModeService.mode.value;
     final out = <PlayEntry>[];
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(_key);
       if (raw != null) {
         for (final e in jsonDecode(raw) as List) {
@@ -130,7 +130,7 @@ class StatsService {
     final todo = Map<String, List<PlayEntry>>.of(_pending);
     _pending.clear();
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       for (final e in todo.entries) {
         await sp.setString(
           e.key,
@@ -146,7 +146,7 @@ class StatsService {
     _pending.remove(_key);
     _cache = <PlayEntry>[];
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.remove(_key);
     } catch (_) {}
   }

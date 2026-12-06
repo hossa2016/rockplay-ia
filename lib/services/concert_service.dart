@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_settings.dart';
 import 'music_mode.dart';
 import 'radar_service.dart';
+import 'prefs.dart';
 
 /// Un concierto encontrado en internet.
 class Concert {
@@ -249,7 +249,7 @@ class ConcertService {
   Future<void> saveBars(List<String> list) async {
     bars = list.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setStringList(_barsKey, bars);
     } catch (_) {}
   }
@@ -346,7 +346,7 @@ class ConcertService {
 
   Future<void> _readCache() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final saved = sp.getStringList(_barsKey);
       if (saved != null) bars = saved;
       final raw = sp.getString(_cacheKey);
@@ -363,7 +363,7 @@ class ConcertService {
 
   Future<void> _writeCache(List<Concert> list, DateTime at) async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(
           _cacheKey,
           jsonEncode({

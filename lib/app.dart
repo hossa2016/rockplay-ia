@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
@@ -9,6 +8,7 @@ import 'services/music_mode.dart';
 import 'theme/app_theme.dart';
 import 'widgets/embed_overlay.dart';
 import 'widgets/rock_decor.dart';
+import 'services/prefs.dart';
 
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
@@ -196,14 +196,14 @@ class IntroDay {
 
   static Future<void> load() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       seenToday = sp.getString(_key) == _today;
     } catch (_) {}
   }
 
   static Future<void> mark() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(_key, _today);
     } catch (_) {}
   }

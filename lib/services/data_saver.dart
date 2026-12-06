@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library_service.dart';
 import 'stats_service.dart';
+import 'prefs.dart';
 
 /// Cómo se guarda el caché (portadas y datos de artistas; nunca música).
 enum CacheMode { off, unlimited, limit, favorites }
@@ -39,7 +39,7 @@ class DataSaver {
 
   Future<void> _doLoad() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final m = sp.getString('ds_mode');
       mode = CacheMode.values
           .firstWhere((e) => e.name == m, orElse: () => CacheMode.limit);
@@ -75,7 +75,7 @@ class DataSaver {
 
   Future<void> save() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString('ds_mode', mode.name);
       await sp.setInt('ds_limit', limitMb);
       await sp.setBool('ds_nomobile', noMobileImages);

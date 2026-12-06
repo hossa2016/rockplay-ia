@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'prefs.dart';
 
 /// Claves y opciones del asistente. Se guardan solo en este teléfono; las
 /// claves, cifradas (almacenamiento seguro de Android).
@@ -99,7 +100,7 @@ class AiSettings {
   Future<void> load() async {
     if (_loaded) return;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       groqKey = await _readKey(sp, 'ai_groq_key');
       geminiKey = await _readKey(sp, 'ai_gemini_key');
       tavilyKey = await _readKey(sp, 'ai_tavily_key');
@@ -121,7 +122,7 @@ class AiSettings {
 
   Future<void> save() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await _writeKey(sp, 'ai_groq_key', groqKey.trim());
       await _writeKey(sp, 'ai_gemini_key', geminiKey.trim());
       await _writeKey(sp, 'ai_tavily_key', tavilyKey.trim());

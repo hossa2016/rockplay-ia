@@ -1,8 +1,8 @@
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
 import '../services/help_settings.dart';
 import '../theme/app_theme.dart';
+import '../services/prefs.dart';
 
 /// Consejo corto que aparece una sola vez en una pantalla.
 class TipCard extends StatefulWidget {
@@ -24,7 +24,7 @@ class _TipCardState extends State<TipCard> {
       if (!v) {
         // Cada consejo sale solo las primeras 3 veces; luego se retira solo.
         try {
-          final sp = await SharedPreferences.getInstance();
+          final sp = await Prefs.get();
           final k = 'tip_views_${widget.id}';
           final n = (sp.getInt(k) ?? 0) + 1;
           await sp.setInt(k, n);

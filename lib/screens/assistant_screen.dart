@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/undo.dart';
 import '../widgets/section_header.dart';
@@ -21,6 +20,7 @@ import '../widgets/player_route.dart';
 import '../widgets/playback_ui.dart';
 import 'ai_settings_screen.dart';
 import 'song_list_screen.dart';
+import '../services/prefs.dart';
 
 class _Msg {
   final bool fromUser;
@@ -69,7 +69,7 @@ class _ChatStore {
 
   static Future<List<_Msg>> load() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(_key);
       if (raw == null) return [];
       return [
@@ -83,7 +83,7 @@ class _ChatStore {
 
   static Future<void> save(List<_Msg> l) async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       // Las últimas 20 entradas.
       final keep = l.length > 20 ? l.sublist(l.length - 20) : l;
       await sp.setString(

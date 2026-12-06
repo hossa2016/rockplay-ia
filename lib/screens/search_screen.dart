@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../widgets/recognize_sheet.dart';
 import '../services/deezer_service.dart';
 import '../widgets/tip_card.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import '../services/music_api_service.dart';
@@ -22,6 +21,7 @@ import 'dj_screen.dart';
 import 'artist_screen.dart';
 import '../services/mix_service.dart';
 import '../services/artist_info_service.dart';
+import '../services/prefs.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
@@ -146,7 +146,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _loadHistory() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final l = sp.getStringList(_histKey) ?? [];
       if (mounted) setState(() => _history = l);
     } catch (_) {}
@@ -158,7 +158,7 @@ class _SearchScreenState extends State<SearchScreen> {
         .toList();
     _history = l;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setStringList(_histKey, l);
     } catch (_) {}
   }
@@ -167,7 +167,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final old = List<String>.of(_history);
     setState(() => _history = []);
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.remove(_histKey);
     } catch (_) {}
     if (!mounted) return;
@@ -175,7 +175,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (!mounted) return;
       setState(() => _history = old);
       try {
-        final sp = await SharedPreferences.getInstance();
+        final sp = await Prefs.get();
         await sp.setStringList(_histKey, old);
       } catch (_) {}
     });

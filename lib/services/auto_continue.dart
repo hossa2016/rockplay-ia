@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'prefs.dart';
 
 /// «Seguir con música parecida»: al acabar la cola, la música no se
 /// detiene; se agregan canciones parecidas al último artista.
@@ -12,7 +12,7 @@ class AutoContinue {
     if (_loaded) return;
     _loaded = true;
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       on.value = p.getBool(_key) ?? true;
     } catch (_) {}
   }
@@ -20,7 +20,7 @@ class AutoContinue {
   static Future<void> set(bool v) async {
     on.value = v;
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setBool(_key, v);
     } catch (_) {}
   }
@@ -38,7 +38,7 @@ class FadePrefs {
     if (_loaded) return;
     _loaded = true;
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       mode.value = (p.getInt(_key) ?? 1).clamp(0, 2);
     } catch (_) {}
   }
@@ -46,7 +46,7 @@ class FadePrefs {
   static Future<void> set(int v) async {
     mode.value = v.clamp(0, 2);
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setInt(_key, mode.value);
     } catch (_) {}
   }

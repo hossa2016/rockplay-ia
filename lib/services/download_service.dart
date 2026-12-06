@@ -5,12 +5,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'block_service.dart';
 import 'music_api_service.dart';
 import 'stream_resolver.dart';
+import 'prefs.dart';
 
 /// Canción guardada en el teléfono: descargada de YouTube (solo para
 /// escucharla dentro de la app) o un MP3 propio importado.
@@ -79,7 +79,7 @@ class DownloadService {
         raw = await f.readAsString();
       } else {
         // Versiones anteriores la guardaban en las preferencias.
-        final sp = await SharedPreferences.getInstance();
+        final sp = await Prefs.get();
         raw = sp.getString(_key);
         if (raw != null) {
           await f.writeAsString(raw);

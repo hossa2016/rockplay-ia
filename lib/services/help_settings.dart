@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'prefs.dart';
 
 /// Ayudas de la app: guía de bienvenida, explicaciones en Ajustes y consejos.
 class HelpSettings {
@@ -12,7 +12,7 @@ class HelpSettings {
 
   static Future<void> load() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       showTips.value = p.getBool('help_tips') ?? false;
     } catch (_) {}
   }
@@ -20,14 +20,14 @@ class HelpSettings {
   static Future<void> setShowTips(bool v) async {
     showTips.value = v;
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setBool('help_tips', v);
     } catch (_) {}
   }
 
   static Future<bool> onboardingSeen() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       return p.getBool('help_onboarding') ?? false;
     } catch (_) {
       return true;
@@ -36,14 +36,14 @@ class HelpSettings {
 
   static Future<void> markOnboarding(bool seen) async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setBool('help_onboarding', seen);
     } catch (_) {}
   }
 
   static Future<bool> tipSeen(String id) async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       return p.getBool('help_tip_$id') ?? false;
     } catch (_) {
       return true;
@@ -52,7 +52,7 @@ class HelpSettings {
 
   static Future<void> markTip(String id, bool seen) async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setBool('help_tip_$id', seen);
     } catch (_) {}
   }

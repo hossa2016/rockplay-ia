@@ -36,6 +36,8 @@ jobs:
           flutter pub add --dev flutter_launcher_icons
           dart run flutter_launcher_icons
       - run: flutter pub get
+      - name: Pruebas de lógica
+        run: rm -f test/widget_test.dart && flutter test test/logic_test.dart
       - name: Parchear flutter_inappwebview
         run: |
           for f in $(find ~/.pub-cache -path '*flutter_inappwebview_android*/android/build.gradle'); do

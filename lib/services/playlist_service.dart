@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'music_mode.dart';
+import 'prefs.dart';
 
 class Playlist {
   final String id;
@@ -78,7 +78,7 @@ class PlaylistService {
 
   /// Todas las listas guardadas, de los dos modos.
   Future<List<Playlist>> _raw() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await Prefs.get();
     final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) return <Playlist>[];
     try {
@@ -93,7 +93,7 @@ class PlaylistService {
   }
 
   Future<void> _save(List<Playlist> lists) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await Prefs.get();
     await prefs.setString(
         _key, jsonEncode(lists.map((p) => p.toJson()).toList()));
   }

@@ -5,13 +5,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'ai_client.dart';
 import 'embed_bridge.dart';
 import 'playback_service.dart';
+import 'prefs.dart';
 
 /// Sugerencia del asistente para una canción.
 class EqSuggestion {
@@ -115,7 +115,7 @@ class EqService extends ChangeNotifier {
   Future<void> _countAi() async {
     aiToday++;
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setString('eq_ai_day', _today());
       await p.setInt('eq_ai_count', aiToday);
     } catch (_) {}
@@ -125,7 +125,7 @@ class EqService extends ChangeNotifier {
     try {
       final entries = _cache.entries.toList();
       final keep = entries.length > 400 ? entries.sublist(entries.length - 400) : entries;
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setString('eq_cache', jsonEncode({
         for (final e in keep) e.key: [e.value.preset, e.value.reason, e.value.source]
       }));
@@ -138,7 +138,7 @@ class EqService extends ChangeNotifier {
     if (_inited) return;
     _inited = true;
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       enabled = p.getBool('eq_on') ?? true;
       auto = p.getBool('eq_auto') ?? false;
       perDevice = p.getBool('eq_per_device') ?? false;
@@ -227,7 +227,7 @@ class EqService extends ChangeNotifier {
 
   Future<void> _save() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setBool('eq_on', enabled);
       await p.setBool('eq_auto', auto);
       await p.setBool('eq_per_device', perDevice);

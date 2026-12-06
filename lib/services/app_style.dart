@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'prefs.dart';
 
 /// Apariencia de la app. Se combina con el modo de música (rock o Pulso):
 /// cada estilo tiene su versión para cada modo.
@@ -29,7 +29,7 @@ class AppStyleService {
 
   static Future<void> load() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final v = sp.getString(_key);
       style.value = AppStyle.values.firstWhere((s) => s.name == v,
           orElse: () => AppStyle.clasico);
@@ -39,7 +39,7 @@ class AppStyleService {
   static Future<void> set(AppStyle s) async {
     style.value = s;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(_key, s.name);
     } catch (_) {}
   }

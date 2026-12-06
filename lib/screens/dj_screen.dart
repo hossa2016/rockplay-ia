@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../services/mix_service.dart';
 import '../services/data_saver.dart';
 
@@ -12,6 +11,7 @@ import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
+import '../services/prefs.dart';
 
 /// Artista pedido desde otra pantalla («Mix ▸» en Buscar).
 final ValueNotifier<String?> djWantArtist = ValueNotifier<String?>(null);
@@ -54,7 +54,7 @@ class _DjScreenState extends State<DjScreen> {
 
   Future<void> _loadSuggestions() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       _pinned = prefs.getStringList(_pinKey) ?? <String>[];
     } catch (_) {}
     var mine = <String>[];
@@ -90,7 +90,7 @@ class _DjScreenState extends State<DjScreen> {
 
   Future<void> _savePinned() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.setStringList(_pinKey, _pinned);
     } catch (_) {}
   }

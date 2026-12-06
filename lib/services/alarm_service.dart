@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'music_mode.dart';
+import 'prefs.dart';
 
 /// Qué suena en una alarma.
 enum AlarmSource { mix, radio, list, song }
@@ -216,7 +216,7 @@ class AlarmService {
     if (_cache != null) return List<Alarm>.of(_cache!);
     final out = <Alarm>[];
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       final raw = p.getString(_key);
       if (raw != null) {
         for (final e in jsonDecode(raw) as List) {
@@ -239,7 +239,7 @@ class AlarmService {
 
   Future<void> _persist() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await Prefs.get();
       await p.setString(
           _key, jsonEncode([for (final a in _cache!) a.toJson()]));
     } catch (_) {}

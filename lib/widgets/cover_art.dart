@@ -1,5 +1,4 @@
 import '../services/deezer_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import '../services/data_saver.dart';
 import '../services/music_mode.dart';
 import '../services/track_info_service.dart';
 import '../theme/app_theme.dart';
+import '../services/prefs.dart';
 
 /// Portada con esquinas redondeadas y placeholder elegante.
 /// Debe recibir tamaño ([size]) o restricciones ajustadas del padre.
@@ -223,7 +223,7 @@ class SongArtwork {
 
   static Future<void> _load() => _loading ??= () async {
         try {
-          final sp = await SharedPreferences.getInstance();
+          final sp = await Prefs.get();
           final raw = sp.getString(_prefKey);
           if (raw != null) {
             (jsonDecode(raw) as Map).forEach((k, v) {
@@ -247,7 +247,7 @@ class SongArtwork {
             _cache.remove(k);
           }
         }
-        final sp = await SharedPreferences.getInstance();
+        final sp = await Prefs.get();
         await sp.setString(_prefKey, jsonEncode(_cache));
       } catch (_) {}
     });

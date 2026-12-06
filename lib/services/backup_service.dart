@@ -5,12 +5,12 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_settings.dart';
 import 'stats_service.dart';
 import 'alarm_service.dart';
 import 'playback_service.dart';
+import 'prefs.dart';
 
 /// Copia de seguridad de todo lo tuyo (favoritas, listas, historial,
 /// escuchas, emisoras, alarmas, ajustes y, si quieres, las claves de IA) en
@@ -36,7 +36,7 @@ class BackupService {
 
   /// Fecha de la última copia exportada (null si nunca).
   static Future<DateTime?> lastBackup() async {
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     final ms = sp.getInt(_lastKey);
     return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
   }
@@ -51,7 +51,7 @@ class BackupService {
   /// no se pospuso en los últimos 7 días.
   static Future<bool> shouldRemind() async {
     if (!await due()) return false;
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     final snooze = sp.getInt('backup_snooze') ?? 0;
     if (DateTime.now().millisecondsSinceEpoch - snooze <
         const Duration(days: 7).inMilliseconds) {
@@ -65,13 +65,13 @@ class BackupService {
   }
 
   static Future<void> snooze() async {
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     await sp.setInt('backup_snooze', DateTime.now().millisecondsSinceEpoch);
   }
 
   static Future<Map<String, dynamic>> _collect({required bool keys}) async {
     await StatsService.instance.flush();
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     final data = <String, dynamic>{};
     for (final k in sp.getKeys()) {
       if (_skip(k)) continue;
@@ -116,7 +116,7 @@ class BackupService {
         subject: 'Copia de seguridad de RockPlay IA');
     // Solo cuenta como hecha si se compartió/guardó (no si se canceló).
     if (res.status == ShareResultStatus.dismissed) return -1;
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     await sp.setInt(_lastKey, DateTime.now().millisecondsSinceEpoch);
     done.value++;
     return (j['data'] as Map).length;
@@ -149,7 +149,7 @@ class BackupService {
     await StatsService.instance.flush();
     StatsService.instance.discardPending();
     await AlarmService.instance.cancelAllScheduled();
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     final data = (j['data'] as Map).cast<String, dynamic>();
     // Valida toda la copia ANTES de borrar nada.
     for (final e in data.values) {

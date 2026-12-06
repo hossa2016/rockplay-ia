@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_json.dart';
+import 'prefs.dart';
 
 /// Traducción al español y explicación de una letra, con la IA. Se guarda
 /// por canción (las últimas 80) para no gastar cuota otra vez.
@@ -38,7 +38,7 @@ class LyricsTranslate {
   static Future<Map<String, dynamic>> _store() async {
     if (_mem != null) return _mem!;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(_prefKey);
       _mem = raw == null ? {} : (jsonDecode(raw) as Map).cast<String, dynamic>();
     } catch (_) {
@@ -54,7 +54,7 @@ class LyricsTranslate {
       m.remove(m.keys.first);
     }
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(_prefKey, jsonEncode(m));
     } catch (_) {}
   }

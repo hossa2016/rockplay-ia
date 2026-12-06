@@ -6,7 +6,6 @@ import 'package:audio_session/audio_session.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart' as yt show PlayerState;
 import 'package:just_audio/just_audio.dart';
 import 'package:rxdart/rxdart.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'deezer_service.dart';
@@ -24,6 +23,7 @@ import 'auto_continue.dart';
 import 'radio_service.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
+import 'prefs.dart';
 
 
 /// Estado observable compartido entre el handler y PlaybackService.
@@ -1654,7 +1654,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<void> _saveNow() async {
     try {
       if (_songs.isEmpty || _index < 0) return;
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(
         'queue_v1',
         jsonEncode({
@@ -1671,7 +1671,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<void> restore() async {
     try {
       if (_songs.isNotEmpty) return;
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString('queue_v1');
       if (raw == null) return;
       final j = jsonDecode(raw) as Map<String, dynamic>;

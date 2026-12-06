@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'alarm_service.dart';
 import 'artist_info_service.dart';
 import 'mix_service.dart';
 import 'music_mode.dart';
+import 'prefs.dart';
 
 /// Novedades de tus artistas: marca los discos nuevos que no has visto y
 /// avisa una vez por semana. Revisa como máximo una vez al día.
@@ -21,7 +21,7 @@ class ReleaseWatch {
   static String get _notifyKey => modeKey('rel_notify_at');
 
   static Future<void> _load() async {
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     _seen = Set<String>.of(sp.getStringList(_seenKey) ?? const []);
     _loadedKey = _seenKey;
     _loaded = true;
@@ -39,7 +39,7 @@ class ReleaseWatch {
     await ensureLoaded();
     _seen.addAll(ids);
     fresh.value = 0;
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     final l = _seen.toList();
     await sp.setStringList(_seenKey, l.length > 500 ? l.sublist(l.length - 500) : l);
   }
@@ -47,7 +47,7 @@ class ReleaseWatch {
   static Future<void> check() async {
     try {
       await ensureLoaded();
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final now = DateTime.now().millisecondsSinceEpoch;
       final last = sp.getInt(_checkKey) ?? 0;
       if (now - last < const Duration(hours: 20).inMilliseconds) return;

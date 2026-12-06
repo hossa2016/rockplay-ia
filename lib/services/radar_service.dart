@@ -1,13 +1,13 @@
 import 'package:android_intent_plus/android_intent.dart';
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'alarm_service.dart';
 import 'concert_service.dart';
 import 'library_service.dart';
 import 'music_mode.dart';
 import 'stats_service.dart';
+import 'prefs.dart';
 
 /// Radar: conciertos de TUS bandas (las más escuchadas en 90 días, tus
 /// favoritas y las que sigues), con aviso cuando aparece uno nuevo.
@@ -30,7 +30,7 @@ class RadarService {
       .trim();
 
   Future<List<String>> followed() async {
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     return sp.getStringList(_followKey) ?? const [];
   }
 
@@ -38,7 +38,7 @@ class RadarService {
       (await followed()).any((a) => fold(a) == fold(artist));
 
   Future<bool> toggleFollow(String artist) async {
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     final l = List<String>.of(sp.getStringList(_followKey) ?? const []);
     final i = l.indexWhere((a) => fold(a) == fold(artist));
     if (i >= 0) {
@@ -123,7 +123,7 @@ class RadarService {
     try {
       final l = await matches();
       if (l.isEmpty) return;
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final seen = Set<String>.of(
           (jsonDecode(sp.getString(_seenKey) ?? '[]') as List).map((e) => '$e'));
       var n = 0;

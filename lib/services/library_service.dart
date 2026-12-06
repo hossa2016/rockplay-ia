@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/song.dart';
 import 'deezer_service.dart';
 import 'music_mode.dart';
 import 'song_fix.dart';
+import 'prefs.dart';
 
 class LibraryService {
   LibraryService._();
@@ -14,7 +14,7 @@ class LibraryService {
   static String get _histKey => modeKey('history');
 
   Future<List<Song>> _load(String key) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await Prefs.get();
     final raw = prefs.getStringList(key) ?? <String>[];
     final out = <Song>[];
     for (final s in raw) {
@@ -26,7 +26,7 @@ class LibraryService {
   }
 
   Future<void> _save(String key, List<Song> songs) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await Prefs.get();
     await prefs.setStringList(
       key,
       songs.map((s) => jsonEncode(s.toJson())).toList(),

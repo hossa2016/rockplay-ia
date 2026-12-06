@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
+import 'prefs.dart';
 
 /// Artistas que el usuario no quiere escuchar. Se filtran de búsquedas,
 /// mixes y DJ.
@@ -28,7 +28,7 @@ class BlockService {
   Future<void> ensureLoaded() async {
     if (_loaded) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       _names
         ..clear()
         ..addAll(prefs.getStringList(_key) ?? const <String>[]);
@@ -42,7 +42,7 @@ class BlockService {
 
   Future<void> _save() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.setStringList(_key, _names);
       await prefs.setStringList(_songKey, _songs);
     } catch (_) {}
@@ -52,7 +52,7 @@ class BlockService {
     await ensureLoaded();
     showBlocked = v;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.setBool(_showKey, v);
     } catch (_) {}
   }
@@ -185,7 +185,7 @@ class BadVideos {
     if (_loaded) return;
     _loaded = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       ids.addAll(prefs.getStringList(_key) ?? const <String>[]);
       for (final l in prefs.getStringList(_nameKey) ?? const <String>[]) {
         final i = l.indexOf('\t');
@@ -201,7 +201,7 @@ class BadVideos {
     if (!isNew && (label.isEmpty || names.containsKey(id))) return;
     if (label.isNotEmpty) names[id] = label;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.setStringList(_nameKey, [
         for (final e in names.entries.toList().reversed.take(400).toList().reversed)
           '${e.key}\t${e.value}'
@@ -216,7 +216,7 @@ class BadVideos {
     ids.clear();
     names.clear();
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.remove(_key);
       await prefs.remove(_nameKey);
     } catch (_) {}
@@ -245,7 +245,7 @@ class StopLog {
 
   static Future<void> load() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       last.value = prefs.getString(_key);
     } catch (_) {}
   }
@@ -257,7 +257,7 @@ class StopLog {
     final text = '$h:$m|$reason';
     last.value = text;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.setString(_key, text);
     } catch (_) {}
   }
@@ -265,7 +265,7 @@ class StopLog {
   static Future<void> clear() async {
     last.value = null;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await Prefs.get();
       await prefs.remove(_key);
     } catch (_) {}
   }

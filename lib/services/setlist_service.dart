@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'ai_settings.dart';
+import 'prefs.dart';
 
 class SetlistSong {
   final String title;
@@ -34,7 +34,7 @@ class SetlistService {
     final key = AiSettings.instance.setlistKey.trim();
     if (key.isEmpty) return const SetlistResult([], 0, 'sin clave');
     final ck = 'setlist_${artist.toLowerCase()}';
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     try {
       final raw = sp.getString(ck);
       if (raw != null) {

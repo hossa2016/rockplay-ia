@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'music_mode.dart';
+import 'prefs.dart';
 
 class RadioStation {
   final String id;
@@ -240,7 +240,7 @@ class RadioService {
     _savedMode = MusicModeService.mode.value;
     final out = <RadioStation>[];
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(_key);
       if (raw != null) {
         for (final e in jsonDecode(raw) as List) {
@@ -255,7 +255,7 @@ class RadioService {
   Future<void> _persist() async {
     revision.value++;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(
           _key, jsonEncode([for (final s in _saved!) s.toJson()]));
     } catch (_) {}
@@ -266,7 +266,7 @@ class RadioService {
 
   Future<void> setLast(RadioStation s) async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(modeKey('radio_last'), jsonEncode(s.toJson()));
       // Escuchadas hace poco: las últimas 10, sin repetir.
       final rec = await recent();
@@ -281,7 +281,7 @@ class RadioService {
   /// Emisoras escuchadas hace poco (la más reciente primero).
   Future<List<RadioStation>> recent() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(modeKey('radio_recent'));
       if (raw == null) return <RadioStation>[];
       return [
@@ -307,7 +307,7 @@ class RadioService {
 
   Future<RadioStation?> last() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final raw = sp.getString(modeKey('radio_last'));
       if (raw == null) return null;
       return RadioStation.fromJson(jsonDecode(raw) as Map<String, dynamic>);

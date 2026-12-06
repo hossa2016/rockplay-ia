@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import '../widgets/playback_ui.dart';
@@ -10,6 +9,7 @@ import 'ai_json.dart';
 import 'artist_info_service.dart';
 import 'music_mode.dart';
 import 'playback_service.dart';
+import 'prefs.dart';
 
 /// Locutor con IA en español: cada 3 canciones baja la música y presenta lo
 /// que viene («Eso fue System of a Down… ahora, Turnstile»). Usa la voz del
@@ -28,14 +28,14 @@ class DjVoice {
   bool _speaking = false;
 
   Future<void> init() async {
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     on.value = sp.getBool('dj_voice') ?? false;
     PlaybackUi.instance.song.addListener(_onSong);
   }
 
   Future<void> set(bool v) async {
     on.value = v;
-    final sp = await SharedPreferences.getInstance();
+    final sp = await Prefs.get();
     await sp.setBool('dj_voice', v);
     _count = 2; // que hable en la próxima canción
   }

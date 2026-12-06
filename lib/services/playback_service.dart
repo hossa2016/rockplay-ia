@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'audio_handler.dart';
 import 'auto_continue.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
+import 'prefs.dart';
 
 /// Fachada de reproducción para la UI. Audio puro (just_audio) dentro de un
 /// servicio en primer plano (audio_service): sigue sonando con la pantalla
@@ -32,7 +32,7 @@ class PlaybackService {
     try {
       // Una sola vez: pide que Android no limite la batería de la app
       // (evita que HyperOS corte la música con la pantalla apagada).
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       if (sp.getBool('battery_asked') != true) {
         await sp.setBool('battery_asked', true);
         await Permission.ignoreBatteryOptimizations.request();

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'prefs.dart';
 
 /// Cómo opera la app: solo rock (RockPlay) o todos los géneros (Pulso).
 enum MusicMode { rock, general }
@@ -36,7 +36,7 @@ class MusicModeService {
   static Future<void> load() async {
     await PulsoPrefs.load();
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       mode.value =
           sp.getString(_key) == 'general' ? MusicMode.general : MusicMode.rock;
       // Quien ya usaba la app antes de esta versión sigue en rock sin
@@ -57,7 +57,7 @@ class MusicModeService {
     mode.value = m;
     chosenN.value = true;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString(_key, m == MusicMode.general ? 'general' : 'rock');
       await sp.setBool(_chosenKey, true);
     } catch (_) {}
@@ -107,7 +107,7 @@ class PulsoPrefs {
 
   static Future<void> load() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final g = sp.getStringList('pulso_fav_genres');
       if (g != null && g.isNotEmpty) favGenres.value = g;
       brand.value = sp.getString('pulso_brand') ?? 'Pulso';
@@ -118,7 +118,7 @@ class PulsoPrefs {
   static Future<void> setGenres(List<String> g) async {
     favGenres.value = List.unmodifiable(g);
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setStringList('pulso_fav_genres', g);
     } catch (_) {}
   }
@@ -126,7 +126,7 @@ class PulsoPrefs {
   static Future<void> setBrand(String b) async {
     brand.value = b.trim().isEmpty ? 'Pulso' : b.trim();
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString('pulso_brand', brand.value);
     } catch (_) {}
   }
@@ -134,7 +134,7 @@ class PulsoPrefs {
   static Future<void> setUserName(String n) async {
     userName.value = n.trim();
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       await sp.setString('user_name', userName.value);
     } catch (_) {}
   }

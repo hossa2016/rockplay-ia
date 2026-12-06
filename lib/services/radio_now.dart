@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
 import 'deezer_service.dart';
 import 'library_service.dart';
 import 'music_api_service.dart';
+import 'prefs.dart';
 
 /// «¿Qué está sonando?» en la radio: el título que envía la emisora (ICY),
 /// el registro «Sonó en…» (últimas 20 por emisora) y guardar la canción.
@@ -72,7 +72,7 @@ class RadioNow {
     if (now.value != text) return; // ya cambió
     song.value = p;
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final m = (jsonDecode(sp.getString(_prefKey) ?? '{}') as Map)
           .cast<String, dynamic>();
       final l = ((m[station] as List?) ?? []).cast<dynamic>().toList();
@@ -92,7 +92,7 @@ class RadioNow {
   /// Lo que sonó en [station], lo más reciente primero.
   static Future<List<(String, DateTime)>> history(String station) async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       final m = (jsonDecode(sp.getString(_prefKey) ?? '{}') as Map);
       return [
         for (final e in (m[station] as List?) ?? const [])

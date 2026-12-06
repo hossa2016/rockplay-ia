@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'artist_pools.dart';
 import '../models/song.dart';
 import 'song_fix.dart';
 import 'general_catalog.dart';
+import 'prefs.dart';
 
 /// Arreglo de una sola vez: en la versión anterior, si cambiabas de modo con
 /// música sonando, canciones de «Todos los géneros» quedaban en el historial
@@ -22,7 +22,7 @@ class ModeCleanup {
 
   static Future<void> run() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       if (sp.getBool(_flag) == true) return;
       await sp.setBool(_flag, true);
 
@@ -102,7 +102,7 @@ class ModeCleanup {
   /// solo si Deezer respondió; si no, reintenta en la siguiente apertura.
   static Future<void> fixTitles() async {
     try {
-      final sp = await SharedPreferences.getInstance();
+      final sp = await Prefs.get();
       if (sp.getBool('fix_titles_v4') == true) return;
       var pending = 0;
       final fixes = <String, Song>{};
