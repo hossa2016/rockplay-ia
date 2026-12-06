@@ -11,7 +11,8 @@ extension _HomeHeader on _HomeTabState {
       floating: true,
       snap: true,
       automaticallyImplyLeading: false,
-      backgroundColor: AppColors.bg,
+      // Cristal: sin franja oscura, se ve el color de fondo.
+      backgroundColor: AppLook.glass ? Colors.transparent : AppColors.bg,
       surfaceTintColor: Colors.transparent,
       toolbarHeight: 72,
       titleSpacing: 16,

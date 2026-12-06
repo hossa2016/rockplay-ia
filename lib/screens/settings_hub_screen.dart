@@ -958,6 +958,15 @@ class _StylePreview extends StatelessWidget {
         playIcon = Colors.white;
         line = const Color(0xFF3A3226);
         r = 5;
+      case AppStyle.cristal:
+        // Vidrio claro sobre el color del modo.
+        bg = g ? const Color(0xFF2A1F6B) : const Color(0xFF5A0F0D);
+        card = const [Color(0x40FFFFFF), Color(0x14FFFFFF)];
+        playBg = g ? const Color(0xFF6A4CF0) : const Color(0xFFE5332E);
+        playIcon = Colors.white;
+        line = const Color(0x55FFFFFF);
+        r = 14;
+        glow = true;
       case AppStyle.minimal:
         bg = const Color(0xFF0B0B0C);
         card = const [Color(0xFF1C1C1F), Color(0xFF1C1C1F)];
@@ -981,6 +990,17 @@ class _StylePreview extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: bg,
+                gradient: style == AppStyle.cristal
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          playBg,
+                          bg,
+                          g ? const Color(0xFF2EC5D3) : const Color(0xFFFFB02E),
+                        ],
+                      )
+                    : null,
                 borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
                 border: Border.all(
                     color: selected ? AppColors.red : AppColors.outline,

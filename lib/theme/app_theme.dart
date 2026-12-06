@@ -245,6 +245,8 @@ _Tone get _t {
     case AppStyle.minimal:
       return g ? _minPulso : _min;
     case AppStyle.clasico:
+    // Cristal usa los colores de siempre; el vidrio lo ponen los widgets.
+    case AppStyle.cristal:
       return g ? _pulso : _rock;
   }
 }
@@ -403,6 +405,8 @@ class AppLook {
   /// servicio, para que todo lo del estilo viva en un solo lugar).
   static bool get minimal => _min;
   static bool get amp => _amp;
+  /// Estilo Cristal: fondo de color en movimiento y paneles de vidrio.
+  static bool get glass => AppStyleService.cristal;
 
   /// Fondo difuminado con la carátula (reproductor).
   static bool get blurBackdrop => !_min;
@@ -530,8 +534,11 @@ class AppTheme {
         centerTitle: false,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: _t.nav ?? AppColors.amber.withValues(alpha: 0.20),
+        backgroundColor:
+            AppLook.glass ? Colors.transparent : AppColors.surface,
+        indicatorColor: AppLook.glass
+            ? Colors.white.withValues(alpha: 0.16)
+            : _t.nav ?? AppColors.amber.withValues(alpha: 0.20),
         indicatorShape: const StadiumBorder(),
         height: 68,
         elevation: 0,

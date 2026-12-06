@@ -7,7 +7,7 @@ import 'services/app_style.dart';
 import 'services/music_mode.dart';
 import 'theme/app_theme.dart';
 import 'widgets/embed_overlay.dart';
-import 'widgets/rock_decor.dart';
+import 'widgets/liquid_intro.dart';
 import 'services/prefs.dart';
 
 class RockPlayApp extends StatefulWidget {
@@ -84,8 +84,9 @@ class _RockPlayAppState extends State<RockPlayApp> {
   }
 }
 
-/// Arranque con marca: el logo aparece con un golpe de escala y un destello,
-/// y se desvanece sobre Inicio (que ya carga por debajo).
+/// Arranque con marca «cristal líquido» (ver [LiquidIntro]): una gota cae,
+/// se vuelve una lente de vidrio con el logo y se desvanece sobre Inicio
+/// (que ya carga por debajo). Tocar la pantalla la salta.
 class _IntroGate extends StatefulWidget {
   const _IntroGate();
 
@@ -96,7 +97,7 @@ class _IntroGate extends StatefulWidget {
 class _IntroGateState extends State<_IntroGate>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1100));
+      vsync: this, duration: LiquidIntro.duration);
   bool _done = _shown || IntroDay.seenToday;
   // La animación de entrada solo al abrir la app, no al cambiar de modo.
   static bool _shown = false;
@@ -124,6 +125,12 @@ class _IntroGateState extends State<_IntroGate>
     }
   }
 
+  void _skip() {
+    if (_done) return;
+    _c.stop();
+    setState(() => _done = true);
+  }
+
   @override
   void dispose() {
     _c.dispose();
@@ -140,44 +147,14 @@ class _IntroGateState extends State<_IntroGate>
             chosen ? const HomeScreen() : const ModePickScreen(),
       ),
       if (!_done)
-        AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final t = _c.value;
-            // 0–0,45: entra con rebote; 0,45–0,7: destello; 0,7–1: se va.
-            final inT = Curves.easeOutBack.transform((t / 0.45).clamp(0.0, 1.0));
-            final out = ((t - 0.7) / 0.3).clamp(0.0, 1.0);
-            final flash = t > 0.45 && t < 0.7
-                ? 1 - ((t - 0.575).abs() / 0.125)
-                : 0.0;
-            return IgnorePointer(
-              child: Opacity(
-                opacity: 1 - out,
-                child: ColoredBox(
-                  color: AppColors.bg,
-                  child: Center(
-                    child: Transform.scale(
-                      scale: (0.6 + 0.4 * inT) * (1 + 0.25 * out),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.amber
-                                  .withValues(alpha: 0.45 * flash.clamp(0.0, 1.0)),
-                              blurRadius: 60,
-                              spreadRadius: 10,
-                            ),
-                          ],
-                        ),
-                        child: const PickLogo(size: 120),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
+        // Tocar la pantalla salta la animación.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _skip,
+          child: Semantics(
+            label: 'Animación de inicio. Toca para saltarla.',
+            child: LiquidIntro(anim: _c),
+          ),
         ),
     ]);
   }

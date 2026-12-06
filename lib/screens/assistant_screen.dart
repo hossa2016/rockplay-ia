@@ -845,6 +845,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppLook.glass ? Colors.transparent : null,
       body: SafeArea(
         bottom: false,
         child: Column(

@@ -6,6 +6,7 @@ import '../services/playback_service.dart';
 import '../services/cover_color.dart';
 import '../theme/app_theme.dart';
 import 'cover_art.dart';
+import 'liquid_glass.dart';
 import 'swipe_change.dart';
 import 'player_route.dart';
 import 'playback_ui.dart';
@@ -54,9 +55,13 @@ class _MiniBody extends StatelessWidget {
         // El color sale de la misma carátula que se muestra.
         future: SongArtwork.of(song).then(CoverColor.of),
         initialData: CoverColor.peek(SongArtwork.peek(song)),
-        builder: (context, snap) => AnimatedContainer(
+        builder: (context, snap) => _glassWrap(snap.data, AnimatedContainer(
           duration: const Duration(milliseconds: 500),
-          decoration: BoxDecoration(
+          // Cristal: el vidrio (GlassPanel) pone el fondo y el borde.
+          decoration: AppLook.glass
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)))
+              : BoxDecoration(
             borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
             border: Border.all(
                 color: AppLook.coverTint
@@ -289,8 +294,14 @@ class _MiniBody extends StatelessWidget {
         ),
         ),
       ),
-        ),
+        )),
       ),
     );
   }
 }
+
+/// Cristal: el mini reproductor es una lámina de vidrio teñida con el
+/// color de la carátula. Los demás estilos quedan como estaban.
+Widget _glassWrap(Color? cover, Widget child) => AppLook.glass
+    ? GlassPanel(radius: AppLook.r(AppRadius.xl), tint: cover, child: child)
+    : child;

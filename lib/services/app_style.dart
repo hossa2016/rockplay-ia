@@ -3,7 +3,7 @@ import 'prefs.dart';
 
 /// Apariencia de la app. Se combina con el modo de música (rock o Pulso):
 /// cada estilo tiene su versión para cada modo.
-enum AppStyle { clasico, amplificador, minimal }
+enum AppStyle { clasico, amplificador, minimal, cristal }
 
 class AppStyleService {
   AppStyleService._();
@@ -13,11 +13,13 @@ class AppStyleService {
 
   static bool get amp => style.value == AppStyle.amplificador;
   static bool get minimal => style.value == AppStyle.minimal;
+  static bool get cristal => style.value == AppStyle.cristal;
 
   static String label(AppStyle s) => switch (s) {
         AppStyle.clasico => 'Clásico',
         AppStyle.amplificador => 'Amplificador',
         AppStyle.minimal => 'Minimal',
+        AppStyle.cristal => 'Cristal',
       };
 
   static String describe(AppStyle s) => switch (s) {
@@ -25,6 +27,8 @@ class AppStyleService {
         AppStyle.amplificador =>
           'Como un equipo de sonido: dorado, naranja, casete y tocadiscos',
         AppStyle.minimal => 'Limpio y tranquilo: casi todo negro y blanco',
+        AppStyle.cristal =>
+          'Vidrio sobre color en movimiento: barra y reproductor de cristal',
       };
 
   static Future<void> load() async {

@@ -41,6 +41,7 @@ import '../services/data_saver.dart';
 import '../services/radio_service.dart';
 import 'radio_screen.dart';
 import '../widgets/nav_signals.dart';
+import '../widgets/liquid_glass.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
@@ -211,7 +212,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (_tab == 2 && (libraryBackHook?.call() ?? false)) return;
         _go(0);
       },
-      child: Scaffold(
+      child: _glassShell(Scaffold(
+        // Cristal: fondo transparente para que se vea el color en movimiento.
+        backgroundColor: AppLook.glass ? Colors.transparent : null,
         body: IndexedStack(
           index: _tab,
           children: [
@@ -225,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           children: [
             const MiniPlayer(),
-            Container(
+            if (AppLook.glass) _glassNav() else Container(
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(color: AppColors.navLine, width: 1),
@@ -261,10 +264,68 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
+      )),
+    );
+  }
+
+  /// Cristal: el fondo vivo queda detrás de toda la pantalla principal.
+  Widget _glassShell(Widget scaffold) {
+    if (!AppLook.glass) return scaffold;
+    return Stack(fit: StackFit.expand, children: [
+      const Positioned.fill(child: LiquidBackdrop()),
+      scaffold,
+    ]);
+  }
+
+  /// Cristal: barra de pestañas flotante de vidrio.
+  Widget _glassNav() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+        child: GlassPanel(
+          radius: 34,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: Dense(
+              child: NavigationBar(
+                selectedIndex: _tab,
+                onDestinationSelected: _go,
+                height: 64,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                destinations: _destinations,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
+
+const _destinations = [
+  NavigationDestination(
+    icon: Icon(Icons.home_outlined),
+    selectedIcon: Icon(Icons.home_rounded),
+    label: 'Inicio',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.search_rounded),
+    selectedIcon: Icon(Icons.search_rounded),
+    label: 'Buscar',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.library_music_outlined),
+    selectedIcon: Icon(Icons.library_music_rounded),
+    label: 'Mi música',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.auto_awesome_outlined),
+    selectedIcon: Icon(Icons.auto_awesome_rounded),
+    label: 'Asistente',
+  ),
+];
 
 /// Acción pedida desde un atajo del ícono (ej. 'mix').
 final ValueNotifier<String?> homeWantAction = ValueNotifier<String?>(null);
