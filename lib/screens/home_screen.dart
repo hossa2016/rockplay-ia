@@ -95,6 +95,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       StatsService.instance.flush();
     }
+    // La app se cierra: el widget no debe quedarse mostrando «pausa».
+    if (state == AppLifecycleState.detached) {
+      HomeWidget.saveWidgetData<bool>('np_playing', false)
+          .then((_) => HomeWidget.updateWidget(androidName: 'NowPlayingWidget'))
+          .catchError((_) => null);
+    }
   }
 
   @override
@@ -966,21 +972,25 @@ class _HomeTabState extends State<_HomeTab> {
   /// El ▶ redondo: arma Tu mix y suena directo (la tarjeta abre la lista).
   Future<void> _playMixNow() async {
     if (_mixStarting) return;
+    // Se ve cargando desde el primer toque (también mientras revisa el
+    // internet) y no se puede tocar dos veces.
+    setState(() => _mixStarting = true);
+    HapticFeedback.mediumImpact();
     final artists = await MixService.tunedArtists();
     if (!mounted) return;
     // Sin internet: Tu mix sale de tus MP3 y descargadas.
     if (!await MixService.online()) {
       if (!mounted) return;
+      setState(() => _mixStarting = false);
       _offlineMix(artists);
       return;
     }
     if (!mounted) return;
     if (artists.isEmpty) {
+      setState(() => _mixStarting = false);
       _playMix();
       return;
     }
-    setState(() => _mixStarting = true);
-    HapticFeedback.mediumImpact();
     try {
       final first = await MixService.buildMix(artists, pick: 30, perArtist: 10)
           .firstWhere((l) => l.isNotEmpty)

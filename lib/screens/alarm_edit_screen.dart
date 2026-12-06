@@ -14,6 +14,7 @@ import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/undo.dart';
 import '../widgets/section_header.dart';
+import 'offline_screen.dart';
 
 /// Crear o editar una alarma: hora, días, qué suena, volumen que sube y
 /// tono de respaldo.
@@ -121,7 +122,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
           ListTile(
             leading: Icon(Icons.favorite_rounded, color: AppColors.redText),
             title: const Text('Tus favoritas'),
-            subtitle: Text('${favs.length} canciones · en orden aleatorio'),
+            subtitle: Text('${thousands(favs.length)} canciones · en orden aleatorio'),
             onTap: () => Navigator.pop(
                 c, (AlarmSource.list, 'fav', 'Tus favoritas')),
           ),
@@ -129,7 +130,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
             ListTile(
               leading: const Icon(Icons.queue_music_rounded),
               title: Text(p.name),
-              subtitle: Text('${p.songs.length} canciones'),
+              subtitle: Text('${thousands(p.songs.length)} canciones'),
               onTap: () =>
                   Navigator.pop(c, (AlarmSource.list, p.id, p.name)),
             ),

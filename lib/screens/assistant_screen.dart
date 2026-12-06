@@ -21,6 +21,7 @@ import '../widgets/playback_ui.dart';
 import 'ai_settings_screen.dart';
 import 'song_list_screen.dart';
 import '../services/prefs.dart';
+import 'offline_screen.dart';
 
 class _Msg {
   final bool fromUser;
@@ -342,7 +343,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 3),
           content: Text(added > 0
-              ? 'Se agregaron $added canciones (${cur.songs.length} en total).'
+              ? 'Se agregaron $added canciones (${thousands(cur.songs.length)} en total).'
               : 'No encontré más canciones nuevas.')));
       _loadCovers(cur);
     } catch (_) {
@@ -580,7 +581,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 3),
-                  Text('${r.songs.length} canciones',
+                  Text('${thousands(r.songs.length)} canciones',
                       style: TextStyle(
                           color: AppColors.textDim, fontSize: AppType.caption)),
                   const SizedBox(height: 6),
@@ -666,7 +667,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => SongListScreen(
                         title: r.title,
-                        subtitle: '${r.songs.length} canciones',
+                        subtitle: '${thousands(r.songs.length)} canciones',
                         songs: r.songs,
                         emptyMessage: 'Lista vacía.',
                       ))),

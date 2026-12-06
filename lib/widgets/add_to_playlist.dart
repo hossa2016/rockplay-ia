@@ -4,6 +4,7 @@ import '../models/song.dart';
 import '../services/playlist_service.dart';
 import '../theme/app_theme.dart';
 import 'playback_ui.dart';
+import '../screens/offline_screen.dart';
 
 /// Pide el nombre de una lista nueva. Devuelve null si se cancela.
 Future<String?> askPlaylistName(BuildContext context) {
@@ -104,7 +105,7 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
                         ListTile(
                           leading: const Icon(Icons.queue_music_rounded),
                           title: Text(p.name),
-                          subtitle: Text('${p.songs.length} canciones'),
+                          subtitle: Text('${thousands(p.songs.length)} canciones'),
                           onTap: () => addTo(p),
                         ),
                     ],

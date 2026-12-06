@@ -104,7 +104,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             for (final p in _others)
               ListTile(
                 title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${p.songs.length} canciones'),
+                subtitle: Text('${thousands(p.songs.length)} canciones'),
                 trailing: TextButton(
                   onPressed: () async {
                     await PlaylistService.instance.setBoth(p.id, true);
@@ -281,7 +281,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}'
+                  '${thousands(songs.length)} ${songs.length == 1 ? 'canción' : 'canciones'}'
                   ' · ${sortNames[_sorts[k]]}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -646,7 +646,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
             ]),
             subtitle: Text(
-                '${p.songs.length} canciones${p.inBoth ? ' · en los dos modos' : ''}',
+                '${thousands(p.songs.length)} canciones${p.inBoth ? ' · en los dos modos' : ''}',
                 style: TextStyle(color: AppColors.textDim)),
             trailing: PopupMenuButton<String>(
               icon: Icon(Icons.more_vert_rounded,

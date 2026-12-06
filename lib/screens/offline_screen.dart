@@ -44,7 +44,7 @@ class OfflineScreen extends StatefulWidget {
 }
 
 /// Cómo agrupar: canciones sueltas, por artista o por año.
-enum _Group { none, artist, year }
+enum _Group { none, artist, year, album }
 
 class OfflineScreenState extends State<OfflineScreen>
     with AutomaticKeepAliveClientMixin {
@@ -52,11 +52,32 @@ class OfflineScreenState extends State<OfflineScreen>
   @override
   bool get wantKeepAlive => widget.embedded;
 
-  /// Atrás del sistema dentro de un artista o año: vuelve a la lista.
+  /// Atrás del sistema: cierra primero el buscador y luego el artista,
+  /// álbum o año abierto.
   bool handleBack() {
+    if (_searchOpen) {
+      setState(() {
+        _searchOpen = false;
+        _qc.clear();
+        _q = '';
+      });
+      return true;
+    }
     if (_open == null) return false;
     setState(() => _open = null);
     return true;
+  }
+
+  /// Clave del grupo de una canción (artista, año o álbum).
+  String _groupKey(Song s) {
+    switch (_group) {
+      case _Group.year:
+        return _yearOf(s);
+      case _Group.album:
+        return BlockService.norm(s.album);
+      default:
+        return BlockService.normName(s.artist);
+    }
   }
 
   final DownloadService _dl = DownloadService.instance;
@@ -80,6 +101,7 @@ class OfflineScreenState extends State<OfflineScreen>
   /// Filas borradas que esperan el «Deshacer».
   final Set<String> _pendingDel = <String>{};
   bool _searchOpen = false;
+  bool _justOpened = false;
 
   static const List<String> _sortNames = [
     'Recientes',
@@ -251,10 +273,7 @@ class OfflineScreenState extends State<OfflineScreen>
     if (_open != null) {
       l = [
         for (final o in l)
-          if ((_group == _Group.year
-                  ? _yearOf(o.song)
-                  : BlockService.normName(o.song.artist)) ==
-              _open)
+          if (_groupKey(o.song) == _open)
             o
       ];
     }
@@ -375,11 +394,18 @@ class OfflineScreenState extends State<OfflineScreen>
           tooltip: 'Más opciones',
           icon: const Icon(Icons.more_vert_rounded),
           onSelected: (v) {
-            if (v == 'claim') _claim(shared);
-            if (v == 'clear') _confirmClear();
-            if (v == 'add') _import();
+            if (v == 'claim') {
+              _claim(shared);
+            } else if (v == 'clear') {
+              _confirmClear();
+            } else if (v == 'add') {
+              _import();
+            } else {
+              _pickView(v);
+            }
           },
           itemBuilder: (_) => [
+            ..._viewItems(),
             PopupMenuItem(
               enabled: false,
               height: 36,
@@ -422,56 +448,79 @@ class OfflineScreenState extends State<OfflineScreen>
     );
   }
 
-  Widget _sortButton() {
-    return PopupMenuButton<String>(
-      tooltip: 'Ordenar y agrupar',
-      icon: const Icon(Icons.sort_rounded),
-      onSelected: (v) {
-        if (v == 'artist' || v == 'year') {
-          final g = v == 'artist' ? _Group.artist : _Group.year;
-          setState(() {
-            _group = _group == g ? _Group.none : g;
-            _open = null;
-          });
-          if (_sc.hasClients) _sc.jumpTo(0);
-        } else {
-          _setSort(int.parse(v));
-        }
-      },
-      itemBuilder: (_) => [
+  void _pickView(String v) {
+    const groups = {
+      'artist': _Group.artist,
+      'album': _Group.album,
+      'year': _Group.year,
+    };
+    final g = groups[v];
+    if (g != null) {
+      setState(() {
+        _group = _group == g ? _Group.none : g;
+        _open = null;
+      });
+      if (_sc.hasClients) _sc.jumpTo(0);
+    } else {
+      _setSort(int.parse(v));
+    }
+  }
+
+  /// Ordenar y agrupar (van dentro del menú ⋮).
+  List<PopupMenuEntry<String>> _viewItems() => [
+        PopupMenuItem<String>(
+          enabled: false,
+          height: 32,
+          child: Text('ORDENAR',
+              style: AppType.overline.copyWith(color: AppColors.textDim)),
+        ),
         for (var i = 0; i < _sortNames.length; i++)
           CheckedPopupMenuItem(
               value: '$i',
               checked: _group == _Group.none && _sort == i,
               child: Text(_sortNames[i])),
-        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          enabled: false,
+          height: 32,
+          child: Text('VER POR',
+              style: AppType.overline.copyWith(color: AppColors.textDim)),
+        ),
         CheckedPopupMenuItem(
             value: 'artist',
             checked: _group == _Group.artist,
-            child: const Text('Ver por artista')),
+            child: const Text('Artista')),
+        CheckedPopupMenuItem(
+            value: 'album',
+            checked: _group == _Group.album,
+            child: const Text('Álbum')),
         CheckedPopupMenuItem(
             value: 'year',
             checked: _group == _Group.year,
-            child: const Text('Ver por año')),
-      ],
-    );
-  }
+            child: const Text('Año')),
+        const PopupMenuDivider(),
+      ];
 
   /// Lista de artistas o años, con inicial e índice de letras.
   Widget _groupList(List<OfflineEntry> all) {
     final byYear = _group == _Group.year;
+    final byAlbum = _group == _Group.album;
     // «AC/DC» y «Ac/Dc» son el mismo artista.
     final count = <String, int>{};
     final shown = <String, String>{};
+    final cover = <String, Song>{};
     for (final o in all) {
-      final k = byYear ? _yearOf(o.song) : BlockService.normName(o.song.artist);
+      final k = _groupKey(o.song);
       count[k] = (count[k] ?? 0) + 1;
-      shown.putIfAbsent(k, () => byYear ? k : o.song.artist);
+      shown.putIfAbsent(
+          k, () => byYear ? k : (byAlbum ? o.song.album : o.song.artist));
+      if (byAlbum && !cover.containsKey(k) && o.song.image.isNotEmpty) {
+        cover[k] = o.song;
+      }
     }
     final names = count.keys.toList()
       ..sort(byYear
           ? (a, b) => (a.isEmpty ? '9999' : a).compareTo(b.isEmpty ? '9999' : b)
-          : (a, b) => BlockService.norm(a).compareTo(BlockService.norm(b)));
+          : (a, b) => (a.isEmpty ? '\uffff' : a).compareTo(b.isEmpty ? '\uffff' : b));
     const rowH = 64.0;
     final list = ListView.builder(
       controller: _sc,
@@ -481,11 +530,14 @@ class OfflineScreenState extends State<OfflineScreen>
       itemBuilder: (context, i) {
         final n = names[i];
         final label = n.isEmpty
-            ? (byYear ? 'Sin año' : 'Sin artista')
+            ? (byYear ? 'Sin año' : (byAlbum ? 'Sin álbum' : 'Sin artista'))
             : shown[n] ?? n;
         return ListTile(
           minTileHeight: rowH,
-          leading: CircleAvatar(
+          // Álbumes con su portada (sacada del MP3 o de internet).
+          leading: byAlbum && cover[n] != null
+              ? SongCover(cover[n]!, size: 44, radius: 6)
+              : CircleAvatar(
             backgroundColor: AppColors.surfaceHigh,
             child: Text(
                 byYear
@@ -515,11 +567,11 @@ class OfflineScreenState extends State<OfflineScreen>
       child: Row(children: [
         Expanded(
           child: Text(
-              '${thousands(names.length)} ${byYear ? 'años' : 'artistas'}',
+              '${thousands(names.length)} ${byYear ? 'años' : (byAlbum ? 'álbumes' : 'artistas')}',
               style: TextStyle(
                   color: AppColors.textDim, fontSize: AppType.caption)),
         ),
-        if (widget.embedded) ...[_sortButton(), _menu()],
+        if (widget.embedded) _menu(),
       ]),
     );
     if (byYear || names.length < 30) {
@@ -593,14 +645,19 @@ class OfflineScreenState extends State<OfflineScreen>
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton.outlined(
-                tooltip: 'Aleatorio',
-                onPressed: songs.isEmpty
-                    ? null
-                    : () => playSongs(
-                        context, List<Song>.of(songs)..shuffle(), 0,
-                        source: src),
-                icon: const Icon(Icons.shuffle_rounded),
+              // Mismo tamaño que Reproducir: con miles de canciones es lo
+              // que más se usa.
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: songs.isEmpty
+                      ? null
+                      : () => playSongs(
+                          context, List<Song>.of(songs)..shuffle(), 0,
+                          source: src),
+                  icon: const Icon(Icons.shuffle_rounded),
+                  label: const Text('Aleatorio',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
               ),
               if (all.length > 20)
                 IconButton(
@@ -608,6 +665,7 @@ class OfflineScreenState extends State<OfflineScreen>
                   isSelected: _searchOpen,
                   onPressed: () => setState(() {
                     _searchOpen = !_searchOpen;
+                    _justOpened = _searchOpen;
                     if (!_searchOpen) {
                       _qc.clear();
                       _q = '';
@@ -617,7 +675,7 @@ class OfflineScreenState extends State<OfflineScreen>
                   selectedIcon: Icon(Icons.search_off_rounded,
                       color: AppColors.amber),
                 ),
-              if (widget.embedded) ...[_sortButton(), _menu()],
+              if (widget.embedded) _menu(),
             ]),
           ),
           if (_importing)
@@ -650,9 +708,13 @@ class OfflineScreenState extends State<OfflineScreen>
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
-                autofocus: _q.isEmpty,
+                // El teclado sale solo al abrir la lupa, no en cada redibujo.
+                autofocus: _justOpened,
                 controller: _qc,
-                onChanged: (v) => setState(() => _q = v),
+                onChanged: (v) => setState(() {
+                  _q = v;
+                  _justOpened = false;
+                }),
                 decoration: InputDecoration(
                   hintText:
                       'Buscar en ${widget.mp3 ? 'mis MP3' : 'descargadas'}',
@@ -775,7 +837,7 @@ class OfflineScreenState extends State<OfflineScreen>
     return Scaffold(
       appBar: AppBar(
         title: AppTitle(widget.mp3 ? 'Mis MP3' : 'Descargadas'),
-        actions: [_sortButton(), _menu()],
+        actions: [_menu()],
       ),
       bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: body,

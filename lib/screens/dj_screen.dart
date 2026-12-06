@@ -12,6 +12,7 @@ import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 import '../services/prefs.dart';
+import 'offline_screen.dart';
 
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).
@@ -456,8 +457,8 @@ class _DjScreenState extends State<DjScreen> {
             const SizedBox(height: 16),
             Text(
               _filling
-                  ? '${r.tracks.length} canciones · cargando más…'
-                  : '${r.tracks.length} canciones',
+                  ? '${thousands(r.tracks.length)} canciones · cargando más…'
+                  : '${thousands(r.tracks.length)} canciones',
               style: const TextStyle(
                 color: Color(0xE6FFFFFF),
               ),

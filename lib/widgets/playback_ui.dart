@@ -54,6 +54,11 @@ class PlaybackUi {
       playing.value = v;
       _widgetPlaying(v);
     }, onError: (Object _) {});
+    // Al cambiar de modo, el widget dice el nombre nuevo.
+    MusicModeService.mode.addListener(() {
+      _wPlaying = null;
+      _widgetPlaying(playing.value);
+    });
     p.loading.listen((v) => loading.value = v, onError: (Object _) {});
     p.error.listen((v) => error.value = v, onError: (Object _) {});
     p.status.listen((v) => status.value = v, onError: (Object _) {});
