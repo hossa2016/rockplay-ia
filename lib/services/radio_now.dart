@@ -111,7 +111,7 @@ class RadioNow {
     final list = await MusicApiService().search('${p.$1} ${p.$2}');
     if (list.isEmpty) return null;
     final s = list.first;
-    if (!await LibraryService.instance.isFavorite(s.videoId)) {
+    if (!await LibraryService.instance.isFavorite(LibraryService.keyOf(s))) {
       await LibraryService.instance.toggleFavorite(s);
     }
     return s;

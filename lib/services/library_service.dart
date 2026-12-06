@@ -42,14 +42,22 @@ class LibraryService {
   }
   Future<List<Song>> history() => _load(_histKey);
 
-  Future<bool> isFavorite(String videoId) async {
+  /// Clave para favoritos e historial: el video de YouTube o, en tus MP3,
+  /// su código «local:…» (antes los MP3 no tenían clave y se pisaban).
+  static String keyOf(Song s) => s.videoId.isNotEmpty
+      ? s.videoId
+      : (s.query.startsWith('local:') ? s.query : '');
+
+  Future<bool> isFavorite(String key) async {
+    if (key.isEmpty) return false;
     final favs = await favorites();
-    return favs.any((s) => s.videoId == videoId);
+    return favs.any((s) => keyOf(s) == key);
   }
 
   Future<bool> toggleFavorite(Song song) async {
     final favs = await favorites();
-    final i = favs.indexWhere((s) => s.videoId == song.videoId);
+    final k = keyOf(song);
+    final i = k.isEmpty ? -1 : favs.indexWhere((s) => keyOf(s) == k);
     if (i >= 0) {
       favs.removeAt(i);
       await _save(_favKey, favs);
@@ -92,7 +100,9 @@ class LibraryService {
     final key = playKey('history');
     final h = await _load(key);
     // Sin repetidas: misma canción aunque YouTube la dé con otro video.
-    h.removeWhere((s) => s.videoId == song.videoId || _same(s) == _same(song));
+    final k = keyOf(song);
+    h.removeWhere((s) =>
+        (k.isNotEmpty && keyOf(s) == k) || _same(s) == _same(song));
     h.insert(0, await _withCover(song));
     // Completa también algunas anteriores que quedaron sin portada.
     var fixed = 0;

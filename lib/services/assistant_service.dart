@@ -408,6 +408,54 @@ Reglas:
       title = 'Rock en español';
       reply = 'Armé una lista de rock en español (modo reglas simples).';
     }
+    // Sin IA también se entiende el género, la década y los artistas que
+    // nombres («rock de los 80 como Soda Stereo»).
+    if (!MusicModeService.general) {
+      const syn = {
+        'Heavy metal': ['metal', 'heavy'],
+        'Punk rock': ['punk'],
+        'Grunge y 90s': ['grunge', '90', 'noventa'],
+        'Rock 80s': ['80', 'ochenta'],
+        'Rock clásico': ['clásico', 'clasico', '70', 'setenta', '60', 'sesenta'],
+        'Alternativo 2000s': ['alternativ', '2000', 'dos mil'],
+        'Baladas rock': ['balada', 'romántic', 'romantic', 'amor'],
+        'Hard rock': ['hard'],
+        'Indie y brit': ['indie', 'brit'],
+      };
+      for (final e in syn.entries) {
+        if (e.value.any(t.contains)) {
+          artists.addAll(kMixArtistPools[e.key] ?? const <String>[]);
+          if (title == 'Mix del asistente') title = e.key;
+          reply = 'Armé una lista de ${e.key.toLowerCase()} (modo reglas simples).';
+        }
+      }
+    }
+    final pools = MusicModeService.general
+        ? GeneralCatalog.pools
+        : kMixArtistPools;
+    final named = <String>{};
+    for (final l in pools.values) {
+      for (final a in l) {
+        final k = a.toLowerCase();
+        if (k.length >= 3 &&
+            RegExp('(^|[^a-z0-9áéíóúñ])${RegExp.escape(k)}(\$|[^a-z0-9áéíóúñ])')
+                .hasMatch(t)) {
+          named.add(a);
+        }
+      }
+    }
+    if (named.isNotEmpty) {
+      // Los nombrados primero y luego los de sus mismas listas.
+      final similar = <String>[
+        for (final l in pools.values)
+          if (l.any(named.contains)) ...l
+      ]..shuffle();
+      artists.insertAll(0, [...named, ...similar.take(25)]);
+      if (title == 'Mix del asistente') {
+        title = 'Parecido a ${named.take(2).join(' y ')}';
+      }
+      reply = 'Armé «$title» con artistas parecidos (modo reglas simples).';
+    }
     if (t.contains('nuev') || t.contains('descubr') || t.contains('algo diferente')) {
       artists.addAll(await MixService.personalArtists());
       title = 'Para descubrir';

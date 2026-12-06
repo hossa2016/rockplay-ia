@@ -537,38 +537,56 @@ class DownloadService {
   bool _tagging = false;
 
   /// Una vez, en segundo plano: lee álbum, año y portada de los MP3 que ya
-  /// tenías. De a 25 para no gastar memoria.
+  /// tenías. De a 25 para no gastar memoria. Cada resultado se aplica a su
+  /// archivo (por la ruta, no por la posición en la lista, que puede cambiar
+  /// si agregas o borras mientras tanto). Si una tanda falla, se reintenta
+  /// la próxima vez que abras la app. La lista se redibuja al terminar.
   Future<void> tagOld() async {
     if (_tagging) return;
     _tagging = true;
+    final tries = <String, int>{};
+    var changed = false;
     try {
       while (true) {
-        final batch = <int>[];
-        for (var i = 0; i < _items.length && batch.length < 25; i++) {
-          if (isMp3(_items[i]) && !_items[i].tagged) batch.add(i);
-        }
+        final batch = <OfflineEntry>[
+          for (final o in _items)
+            if (isMp3(o) && !o.tagged && (tries[o.path] ?? 0) < 1) o
+        ].take(25).toList();
         if (batch.isEmpty) break;
-        final files = <(String, String)>[];
-        for (final i in batch) {
-          files.add((_items[i].path, await _coverPath(_items[i].song)));
-        }
+        final files = <(String, String)>[
+          for (final o in batch) (o.path, await _coverPath(o.song))
+        ];
         final tags = await _readTags(files);
-        for (var j = 0; j < batch.length; j++) {
-          final i = batch[j];
-          if (i >= _items.length) continue;
-          final o = _items[i];
-          var song = o.song;
-          if (j < tags.length) {
-            song = _withTags(song, tags[j]);
-            if (tags[j].$3) song = _withImage(song, files[j].$2);
+        if (tags.length != batch.length) {
+          // Falló la tanda entera: se deja para la próxima vez.
+          for (final o in batch) {
+            tries[o.path] = 1;
           }
-          _items[i] = OfflineEntry(song, o.path, o.bytes, o.at, o.mode, true);
+          continue;
         }
-        await _save();
+        for (var j = 0; j < batch.length; j++) {
+          final i = _items.indexWhere((x) => x.path == batch[j].path);
+          if (i < 0) continue; // se borró mientras tanto
+          final o = _items[i];
+          var song = _withTags(o.song, tags[j]);
+          if (tags[j].$3) song = _withImage(song, files[j].$2);
+          _items[i] = OfflineEntry(song, o.path, o.bytes, o.at, o.mode, true);
+          changed = true;
+        }
+        // Se guarda el avance sin redibujar la lista en cada tanda.
+        try {
+          final f = await _indexFile();
+          await f.writeAsString(
+              jsonEncode([for (final o in _items) o.toJson()]));
+        } catch (_) {}
         await Future<void>.delayed(const Duration(milliseconds: 300));
       }
     } finally {
       _tagging = false;
+      if (changed) {
+        _reindex();
+        revision.value++;
+      }
     }
   }
 
@@ -607,7 +625,17 @@ class DownloadService {
     try {
       File(o.path).deleteSync();
     } catch (_) {}
+    _deleteCover(o);
     await _save();
+  }
+
+  /// La portada sacada del MP3 se borra con él.
+  void _deleteCover(OfflineEntry o) {
+    final img = o.song.image;
+    if (!img.contains('/portadas/')) return;
+    try {
+      File(img).deleteSync();
+    } catch (_) {}
   }
 
   Future<void> clear({bool? mp3}) async {
@@ -617,6 +645,7 @@ class DownloadService {
       try {
         File(o.path).deleteSync();
       } catch (_) {}
+      _deleteCover(o);
       _items.remove(o);
     }
     await _save();

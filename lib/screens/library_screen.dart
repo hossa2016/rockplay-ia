@@ -22,13 +22,12 @@ import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 import '../services/music_mode.dart';
 import '../widgets/app_button.dart';
-import '../widgets/nav_signals.dart';
 import 'search_hub.dart';
 import '../services/import_service.dart';
 import '../services/energy_sort.dart';
 import '../widgets/progress_dialog.dart';
 import '../services/prefs.dart';
-import 'assistant_screen.dart';
+import '../services/assistant_service.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -472,6 +471,43 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  Future<void> _newListSheet() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            minTileHeight: 56,
+            leading: const Icon(Icons.playlist_add_rounded),
+            title: const Text('Lista vacía'),
+            subtitle: const Text('Le pones nombre y agregas canciones'),
+            onTap: () => Navigator.pop(c, 'new'),
+          ),
+          ListTile(
+            minTileHeight: 56,
+            leading: Icon(Icons.auto_awesome_rounded, color: AppColors.amber),
+            title: const Text('Crear con IA'),
+            subtitle: const Text('Describe la lista y se arma sola'),
+            onTap: () => Navigator.pop(c, 'ai'),
+          ),
+          ListTile(
+            minTileHeight: 56,
+            leading: const Icon(Icons.download_rounded),
+            title: const Text('Importar lista'),
+            subtitle: const Text('Enlace de YouTube o texto «Artista - Canción»'),
+            onTap: () => Navigator.pop(c, 'import'),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    if (v == 'new') await _newList();
+    if (v == 'ai') await _aiList();
+    if (v == 'import') await _importList();
+  }
+
   Future<void> _aiList() async {
     final c = TextEditingController();
     final t = await showDialog<String>(
@@ -497,9 +533,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
     c.dispose();
-    if (t == null || t.isEmpty) return;
-    mainTabWant.value = 3; // Asistente
-    assistantWantPrompt.value = 'Arma una lista: $t';
+    if (t == null || t.isEmpty || !mounted) return;
+    // Se arma y se guarda sola. Sin clave de IA usa las reglas simples
+    // (género, década, ánimo y artistas que nombres).
+    final m = ScaffoldMessenger.of(context);
+    final (_, close) = showProgress(context, 'Armando tu lista…');
+    try {
+      final r = await AssistantService.instance
+          .ask('Arma una lista: $t', const []);
+      close();
+      if (r.songs.isEmpty) {
+        m.showSnackBar(const SnackBar(
+            persist: false,
+            content: Text('No encontré canciones para eso. Prueba con otras palabras.')));
+        return;
+      }
+      final name = r.title.trim().isEmpty ? t : r.title.trim();
+      final p = await PlaylistService.instance.create(name);
+      final n = await PlaylistService.instance.addMany(p.id, r.songs);
+      PlaybackUi.instance.bumpLibrary();
+      m.showSnackBar(SnackBar(
+          persist: false,
+          content: Text(r.source == 'Reglas simples'
+              ? 'Lista «$name» con $n canciones (sin IA, con reglas simples).'
+              : 'Lista «$name» con $n canciones.')));
+    } catch (_) {
+      close();
+      m.showSnackBar(const SnackBar(
+          persist: false,
+          content: Text('No pude armar la lista. Revisa tu conexión.')));
+    }
   }
 
   Future<void> _newList() async {
@@ -513,6 +576,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
+        // Un solo botón: crear vacía, con IA o importar (antes 3 filas).
         ListTile(
           contentPadding: EdgeInsets.zero,
           minVerticalPadding: 8,
@@ -528,46 +592,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           title: const Text('Nueva lista',
               style: TextStyle(fontWeight: FontWeight.w700)),
-          onTap: _newList,
-        ),
-        // Como «Prompted Playlist» de Spotify: describes y el asistente arma.
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          minVerticalPadding: 8,
-          leading: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.outline),
-            ),
-            child: Icon(Icons.auto_awesome_rounded, color: AppColors.amber),
-          ),
-          title: const Text('Crear con IA',
-              style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('Describe la lista y el asistente la arma',
+          subtitle: Text('Vacía, con IA o importada',
               style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
-          onTap: _aiList,
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          minVerticalPadding: 8,
-          leading: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.outline),
-            ),
-            child: Icon(Icons.download_rounded, color: AppColors.textDim),
-          ),
-          title: const Text('Importar lista',
-              style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('Enlace de YouTube o texto «Artista - Canción»',
-              style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
-          onTap: _importList,
+          onTap: _newListSheet,
         ),
         // Mismo estilo de estado vacío que Favoritos e Historial.
         if (_lists.isEmpty && _others.isEmpty)
@@ -781,13 +808,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   unselectedLabelStyle: const TextStyle(
                       fontWeight: FontWeight.w500, fontSize: AppType.bodySm),
                   onTap: (_) => HapticFeedback.selectionClick(),
-                  // 4 pestañas que caben en pantalla. «Teléfono» junta Mis
-                  // MP3 y Descargadas (con un selector adentro).
+                  // 4 pestañas que caben en pantalla. «Sin internet» junta
+                  // Mis MP3 y Descargadas (con un selector adentro).
                   labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   tabs: const [
                     Tab(height: 48, text: 'Favoritos'),
                     Tab(height: 48, text: 'Listas'),
-                    Tab(height: 48, text: 'Teléfono'),
+                    Tab(height: 48, text: 'Sin internet'),
                     Tab(height: 48, text: 'Historial'),
                   ],
                 )),
@@ -964,6 +991,7 @@ class _PhoneTabState extends State<_PhoneTab>
   bool get wantKeepAlive => true;
 
   int _seg = 0;
+  final Set<int> _seen = <int>{0};
   final _mp3Key = GlobalKey<OfflineScreenState>();
   final _webKey = GlobalKey<OfflineScreenState>();
 
@@ -1016,15 +1044,22 @@ class _PhoneTabState extends State<_PhoneTab>
                         overflow: TextOverflow.ellipsis)),
               ],
               selected: {_seg},
-              onSelectionChanged: (v) => setState(() => _seg = v.first),
+              onSelectionChanged: (v) => setState(() {
+                _seg = v.first;
+                _seen.add(_seg);
+              }),
             ),
           ),
         ),
       ),
       Expanded(
+        // Descargadas se arma la primera vez que se abre (no antes).
         child: IndexedStack(index: _seg, children: [
           OfflineScreen(key: _mp3Key, mp3: true, embedded: true),
-          OfflineScreen(key: _webKey, mp3: false, embedded: true),
+          if (_seen.contains(1))
+            OfflineScreen(key: _webKey, mp3: false, embedded: true)
+          else
+            const SizedBox.shrink(),
         ]),
       ),
     ]);
