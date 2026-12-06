@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -63,58 +64,103 @@ class DownloadService {
       ? 'v:${s.videoId}'
       : 'k:${BlockService.songKeyOf(s.title, s.artist)}';
 
+  Future<File> _indexFile() async =>
+      File('${(await _dir()).path}/indice.json');
+
+  /// Lee la lista desde su propio archivo (rápido incluso con miles de
+  /// canciones; ya no se revisa archivo por archivo al arrancar).
   Future<void> load() async {
     if (_loaded) return;
     _loaded = true;
     try {
-      final sp = await SharedPreferences.getInstance();
-      final raw = sp.getString(_key);
+      final f = await _indexFile();
+      String? raw;
+      if (await f.exists()) {
+        raw = await f.readAsString();
+      } else {
+        // Versiones anteriores la guardaban en las preferencias.
+        final sp = await SharedPreferences.getInstance();
+        raw = sp.getString(_key);
+        if (raw != null) {
+          await f.writeAsString(raw);
+          await sp.remove(_key);
+        }
+      }
       if (raw != null) {
         for (final e in jsonDecode(raw) as List) {
           final o = OfflineEntry.fromJson(e);
-          if (o != null && File(o.path).existsSync()) _items.add(o);
+          if (o != null) _items.add(o);
         }
       }
     } catch (_) {}
+    _reindex();
     revision.value++;
   }
 
+  Timer? _saveTimer;
+
+  /// Guarda el índice (agrupando cambios seguidos, p. ej. al importar
+  /// muchos MP3).
   Future<void> _save() async {
+    _reindex();
     revision.value++;
-    try {
-      final sp = await SharedPreferences.getInstance();
-      await sp.setString(_key, jsonEncode([for (final o in _items) o.toJson()]));
-    } catch (_) {}
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 600), () async {
+      try {
+        final f = await _indexFile();
+        await f.writeAsString(jsonEncode([for (final o in _items) o.toJson()]));
+      } catch (_) {}
+    });
+  }
+
+  // Índices: buscar una canción ya no recorre toda la lista.
+  final Map<String, OfflineEntry> _byKey = <String, OfflineEntry>{};
+  List<OfflineEntry> _mp3 = const [];
+  List<OfflineEntry> _web = const [];
+  int _bytes = 0;
+
+  static String _altKey(Song s) =>
+      'k:${BlockService.songKeyOf(s.title, s.artist)}';
+
+  void _reindex() {
+    _byKey.clear();
+    final mp3 = <OfflineEntry>[], web = <OfflineEntry>[];
+    var bytes = 0;
+    for (final o in _items) {
+      _byKey.putIfAbsent(keyOf(o.song), () => o);
+      _byKey.putIfAbsent(_altKey(o.song), () => o);
+      (isMp3(o) ? mp3 : web).add(o);
+      bytes += o.bytes;
+    }
+    _mp3 = mp3;
+    _web = web;
+    _bytes = bytes;
   }
 
   List<OfflineEntry> get items => List<OfflineEntry>.unmodifiable(_items);
 
   /// MP3 propios (agregados desde el teléfono) o bajadas de internet.
   static bool isMp3(OfflineEntry o) => o.song.query.startsWith('local:');
-  List<OfflineEntry> itemsOf({required bool mp3}) =>
-      [for (final o in _items) if (isMp3(o) == mp3) o];
+  List<OfflineEntry> itemsOf({required bool mp3}) => mp3 ? _mp3 : _web;
   List<Song> get songs => [for (final o in _items) o.song];
-  int get totalBytes => _items.fold(0, (a, o) => a + o.bytes);
+  int get totalBytes => _bytes;
+  int totalBytesOf({required bool mp3}) =>
+      itemsOf(mp3: mp3).fold(0, (a, o) => a + o.bytes);
 
-  OfflineEntry? _find(Song s) {
-    final k = keyOf(s);
-    final k2 = 'k:${BlockService.songKeyOf(s.title, s.artist)}';
-    for (final o in _items) {
-      final ok = keyOf(o.song);
-      if (ok == k) return o;
-      if ('k:${BlockService.songKeyOf(o.song.title, o.song.artist)}' == k2) return o;
-    }
-    return null;
-  }
+  OfflineEntry? _find(Song s) => _byKey[keyOf(s)] ?? _byKey[_altKey(s)];
 
   bool isSaved(Song s) => _find(s) != null;
 
   /// Archivo local de la canción, si está guardada (síncrono: lo usa el
-  /// reproductor antes de buscar en YouTube).
+  /// reproductor antes de buscar en YouTube). Solo se revisa ese archivo.
   String? fileFor(Song s) {
     final o = _find(s);
     if (o == null) return null;
-    return File(o.path).existsSync() ? o.path : null;
+    if (File(o.path).existsSync()) return o.path;
+    // Se borró por fuera de la app: se quita de la lista.
+    _items.remove(o);
+    unawaited(_save());
+    return null;
   }
 
   Future<Directory> _dir() async {

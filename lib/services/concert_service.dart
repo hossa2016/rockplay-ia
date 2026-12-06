@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_settings.dart';
-import 'stats_service.dart';
 import 'music_mode.dart';
 import 'radar_service.dart';
 

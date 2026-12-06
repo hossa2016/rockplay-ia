@@ -95,9 +95,19 @@ class EmbedBridge {
     });
   }
 
+  int _idleTicks = 0;
+
+  /// Sonando o cargando (para no consultar al reproductor en pausa).
+  bool get isActive =>
+      _last == PlayerState.playing || _last == PlayerState.buffering;
+
   Future<void> _poll() async {
     final c = controller;
     if (c == null || _videoId.isEmpty) return;
+    // En pausa basta consultar cada 3 s (antes cada medio segundo siempre):
+    // ahorra batería.
+    if (!isActive && (_idleTicks++ % 6) != 0) return;
+    if (isActive) _idleTicks = 0;
     try {
       final t = await c.currentTime;
       final d = await c.duration;

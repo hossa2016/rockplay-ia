@@ -87,6 +87,9 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     } catch (_) {}
   }
 
+  /// Tarjetas abiertas con «Cambiar».
+  final Set<String> _open_ = <String>{};
+
   Future<void> _paste(TextEditingController c) async {
     try {
       final d = await Clipboard.getData(Clipboard.kTextPlain);
@@ -108,6 +111,34 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     required String hint,
   }) {
     final has = c.text.trim().isNotEmpty;
+    // Clave ya puesta: una fila corta («✓ · Cambiar»). La tarjeta completa
+    // solo aparece si falta o al tocar «Cambiar».
+    if (has && !_open_.contains(name)) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+          border: Border.all(color: AppColors.outline),
+        ),
+        child: Row(children: [
+          Icon(Icons.check_circle_rounded, color: AppColors.amber, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => setState(() => _open_.add(name)),
+            child: const Text('Cambiar'),
+          ),
+        ]),
+      );
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),

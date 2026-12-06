@@ -32,23 +32,25 @@ PINNED = [
     "android_intent_plus:^5.3.0",
 ]
 # Sin versión: pub elige la compatible con las anteriores.
+# Versiones fijas (las que compilaron en la 163): así una versión nueva de
+# un paquete no rompe la app sin que cambie nada del código.
 FREE = [
-    "audio_session",
-    "rxdart",
-    "permission_handler:^11.3.1",
-    "shared_preferences",
-    "path_provider",
-    "http",
-    "youtube_player_iframe",
-    "webview_flutter",
-    "webview_flutter_android",
-    "url_launcher",
-    "package_info_plus",
-    "quick_actions",
-    "home_widget",
-    "timezone",
-    "flutter_volume_controller",
-    "record",
+    "audio_session:0.2.4",
+    "rxdart:0.28.0",
+    "permission_handler:11.4.0",
+    "shared_preferences:2.5.6",
+    "path_provider:2.1.6",
+    "http:^1.2.0",
+    "youtube_player_iframe:6.0.4",
+    "webview_flutter:4.14.1",
+    "webview_flutter_android:4.14.1",
+    "url_launcher:6.3.3",
+    "package_info_plus:9.0.1",
+    "quick_actions:1.1.1",
+    "home_widget:0.10.0",
+    "timezone:0.10.1",
+    "flutter_volume_controller:2.0.2",
+    "record:7.2.0",
 ]
 
 try:
@@ -58,6 +60,6 @@ except subprocess.CalledProcessError:
     # deja que pub resuelva las últimas versiones compatibles.
     print("Fallo con versiones fijadas; reintentando sin versiones...")
     subprocess.run(
-        ["flutter", "pub", "add", *[d.split(":")[0] for d in PINNED], *FREE],
+        ["flutter", "pub", "add", *[d.split(":")[0] for d in PINNED], *[d.split(":")[0] for d in FREE]],
         check=True,
     )

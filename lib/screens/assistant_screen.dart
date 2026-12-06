@@ -877,7 +877,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       : 'Ajustes de la IA',
                   onPressed: _openSettings,
                   icon: Stack(clipBehavior: Clip.none, children: [
-                    const Icon(Icons.settings_rounded),
+                    // Llave: el engranaje queda solo para «Ajustes» generales.
+                    const Icon(Icons.key_rounded),
                     if (_noKeys)
                       Positioned(
                         right: -2,

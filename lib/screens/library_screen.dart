@@ -334,10 +334,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ],
                     ),
                     if (!favorites)
-                      IconButton(
-                        tooltip: 'Borrar historial',
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        onPressed: _confirmClearHistory,
+                      // Borrar va dentro de un menú: así no se toca sin querer.
+                      PopupMenuButton<int>(
+                        tooltip: 'Más opciones',
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onSelected: (_) => _confirmClearHistory(),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 0,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(Icons.delete_outline_rounded),
+                              title: Text('Borrar historial'),
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ),
@@ -563,7 +574,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             padding: const EdgeInsets.only(top: 24),
             child: StateMessage(
               icon: Icons.queue_music_rounded,
-              title: 'Aún no tienes listas',
+              title: DownloadService.instance.items.isEmpty
+                  ? 'Aún no tienes listas'
+                  : 'Aún no creas listas propias',
               message: 'Crea una arriba o guarda la que arme el asistente.',
               compact: true,
             ),
@@ -682,12 +695,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
               PageHeader(
                 title: 'Mi música',
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        foregroundColor: AppColors.amber),
+                  // Solo íconos: el encabezado cabe en una línea.
+                  IconButton(
+                    tooltip: 'Tus números',
+                    color: AppColors.amber,
                     icon: const Icon(Icons.insights_rounded),
-                    label: const Text('Tus números'),
                     onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                             builder: (_) => const StatsScreen())),

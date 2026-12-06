@@ -41,7 +41,8 @@ class PlaybackService {
     unawaited(AutoContinue.load());
     unawaited(FadePrefs.load());
     unawaited(LoudnessService.instance.load());
-    await DownloadService.instance.load();
+    // El índice de «Sin internet» se carga sin frenar el arranque.
+    unawaited(DownloadService.instance.load());
     _handler = await AudioService.init<RockPlayAudioHandler>(
       builder: () => RockPlayAudioHandler(_s),
       config: const AudioServiceConfig(

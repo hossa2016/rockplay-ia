@@ -21,6 +21,14 @@ class OfflineScreen extends StatefulWidget {
 class _OfflineScreenState extends State<OfflineScreen> {
   final DownloadService _dl = DownloadService.instance;
   bool _importing = false;
+  final TextEditingController _qc = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _qc.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -93,17 +101,23 @@ class _OfflineScreenState extends State<OfflineScreen> {
       body: ValueListenableBuilder<int>(
         valueListenable: _dl.revision,
         builder: (context, _, __) {
-          final items = _dl.itemsOf(mp3: widget.mp3);
+          final all = _dl.itemsOf(mp3: widget.mp3);
+          final q = _q.trim().toLowerCase();
+          // Buscador: con miles de canciones hace falta encontrar rápido.
+          final items = q.isEmpty
+              ? all
+              : [
+                  for (final o in all)
+                    if ('${o.song.title} ${o.song.artist}'.toLowerCase().contains(q)) o
+                ];
           final songs = [for (final o in items) o.song];
-          final bytes = items.fold<int>(0, (a, o) => a + o.bytes);
+          final bytes = _dl.totalBytesOf(mp3: widget.mp3);
           final src = widget.mp3 ? 'Mis MP3' : 'Descargadas';
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
+          final head = <Widget>[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
-                  '${items.length} ${items.length == 1 ? 'canción' : 'canciones'} · ${_mb(bytes)} · suenan sin datos ni wifi',
+                  '${all.length} ${all.length == 1 ? 'canción' : 'canciones'} · ${_mb(bytes)} · suenan sin datos ni wifi',
                   style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
                 ),
               ),
@@ -170,37 +184,69 @@ class _OfflineScreenState extends State<OfflineScreen> {
                         ),
                       ),
               ),
+              if (all.length > 20)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    controller: _qc,
+                    onChanged: (v) => setState(() => _q = v),
+                    decoration: InputDecoration(
+                      hintText: 'Buscar en ${widget.mp3 ? 'mis MP3' : 'descargadas'}',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _q.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Borrar búsqueda',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => setState(() {
+                                _qc.clear();
+                                _q = '';
+                              })),
+                    ),
+                  ),
+                ),
               if (items.isEmpty)
                 StateMessage(
                   icon: widget.mp3
                       ? Icons.library_music_outlined
                       : Icons.download_for_offline_outlined,
-                  title: widget.mp3 ? 'Aún no agregas MP3' : 'Nada descargado todavía',
-                  message: widget.mp3
-                      ? 'Toca «Agregar» y elige canciones de tu teléfono. Si se llaman «Artista - Título.mp3», la app separa el nombre sola.'
-                      : 'Enciende «Guardar lo que escucho» en el menú ⋮ del reproductor, o toca «Descargar» en una canción.',
-                )
-              else
-                for (var i = 0; i < items.length; i++)
-                  Dismissible(
-                    key: ValueKey(items[i].path),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      color: AppColors.red.withValues(alpha: 0.33),
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 24),
-                      child: const Icon(Icons.delete_outline_rounded),
-                    ),
-                    onDismissed: (_) => _dl.remove(items[i].song),
-                    child: MusicCard(
-                      song: items[i].song,
-                      onTap: () => playSongs(context, songs, i, source: src),
-                      trailing: Text(_mb(items[i].bytes),
-                          style: TextStyle(
-                              color: AppColors.textFaint, fontSize: AppType.caption)),
-                    ),
-                  ),
-            ],
+                  title: q.isNotEmpty
+                      ? 'Nada con «$_q»'
+                      : (widget.mp3 ? 'Aún no agregas MP3' : 'Nada descargado todavía'),
+                  message: q.isNotEmpty
+                      ? 'Prueba con otra palabra.'
+                      : widget.mp3
+                          ? 'Toca «Agregar MP3» y elige canciones de tu teléfono. Si se llaman «Artista - Título.mp3», la app separa el nombre sola.'
+                          : 'Enciende «Guardar lo que escucho» en el menú ⋮ del reproductor, o toca «Descargar» en una canción.',
+                ),
+          ];
+          // Solo se dibujan las filas que se ven (antes se armaban todas).
+          return ListView.builder(
+            padding: const EdgeInsets.only(bottom: 24),
+            itemCount: head.length + items.length,
+            itemBuilder: (context, n) {
+              if (n < head.length) return head[n];
+              final i = n - head.length;
+              final o = items[i];
+              return Dismissible(
+                key: ValueKey(o.path),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  color: AppColors.red.withValues(alpha: 0.33),
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 24),
+                  child: const Icon(Icons.delete_outline_rounded),
+                ),
+                onDismissed: (_) => _dl.remove(o.song),
+                child: MusicCard(
+                  song: o.song,
+                  onTap: () => playSongs(context, songs, i, source: src),
+                  trailing: Text(_mb(o.bytes),
+                      style: TextStyle(
+                          color: AppColors.textFaint, fontSize: AppType.caption)),
+                ),
+              );
+            },
           );
         },
       ),

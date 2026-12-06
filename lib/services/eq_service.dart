@@ -168,7 +168,10 @@ class EqService extends ChangeNotifier {
     // Preajuste guardado de rock («Metal») abriendo en modo general.
     syncMode();
     // Reaplica cada 3 s: YouTube puede cambiar el elemento de video al pasar de canción.
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _applyEmbed());
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+      // Solo mientras suena (en pausa no hace falta reaplicar).
+      if (EmbedBridge.instance.isActive) _applyEmbed();
+    });
     try {
       PlaybackService.instance.currentSong.listen(_onSong);
     } catch (_) {}

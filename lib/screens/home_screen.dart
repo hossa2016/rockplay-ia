@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
@@ -415,6 +416,7 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   Future<_Nudge?>? _nudgeFuture;
+  static bool _nudgeShownNow = false;
 
   /// Tarjeta del asistente que toma la iniciativa: concierto de una banda
   /// que escuchas, o algo parecido a lo que más suena esta semana.
@@ -442,6 +444,13 @@ class _HomeTabState extends State<_HomeTab> {
       }
       final a = top.first;
       if (a.count < 5) return null;
+      // Esta sugerencia sale una vez al día (los conciertos sí siempre).
+      final sp = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final today = '${now.year}-${now.month}-${now.day}';
+      if (sp.getString('nudge_day') == today && !_nudgeShownNow) return null;
+      await sp.setString('nudge_day', today);
+      _nudgeShownNow = true;
       return _Nudge(
         '${a.name}, ${a.count}\u00A0veces esta semana',
         byMode('Toca y te armo algo con bandas nuevas',
@@ -928,6 +937,16 @@ class _HomeTabState extends State<_HomeTab> {
 
   int _lastRadioSeen = -1;
 
+  /// Historial sin la canción que está sonando (ya se ve abajo).
+  List<Song> get _recentNotPlaying {
+    final cur = PlaybackUi.instance.song.value;
+    if (cur == null) return _recent;
+    return [
+      for (final s in _recent)
+        if (!(s.title == cur.title && s.artist == cur.artist)) s
+    ];
+  }
+
   Widget _quickInner() {
     return FutureBuilder<RadioStation?>(
       future: _lastRadio,
@@ -941,6 +960,8 @@ class _HomeTabState extends State<_HomeTab> {
         final st = snap.data;
         final daily = _dailyCache;
         final hour = _hourMixes().first;
+        // La canción que suena ya está en el mini reproductor: no se repite.
+        final rec = _recentNotPlaying;
         final tiles = <Widget>[
           // «Tu mix» ya es la tarjeta grande de abajo: aquí, Lanzamientos.
           _QuickGridTile(
@@ -979,11 +1000,11 @@ class _HomeTabState extends State<_HomeTab> {
                 MixService.buildMix(MixService.pool(hour),
                     pick: 70, perArtist: 4, keepOrder: true)),
           ),
-          if (_recent.isNotEmpty)
+          if (rec.isNotEmpty)
             _QuickGridTile(
-              label: _recent.first.title,
-              song: _recent.first,
-              onTap: () => playSongs(context, _recent, 0,
+              label: rec.first.title,
+              song: rec.first,
+              onTap: () => playSongs(context, rec, 0,
                   source: 'Seguir escuchando'),
             ),
           if (st != null)
@@ -992,11 +1013,11 @@ class _HomeTabState extends State<_HomeTab> {
               station: st,
               onTap: () => playStation(context, st),
             )
-          else if (_recent.length > 1)
+          else if (rec.length > 1)
             _QuickGridTile(
-              label: _recent[1].title,
-              song: _recent[1],
-              onTap: () => playSongs(context, _recent, 1,
+              label: rec[1].title,
+              song: rec[1],
+              onTap: () => playSongs(context, rec, 1,
                   source: 'Seguir escuchando'),
             ),
         ];
@@ -1343,7 +1364,7 @@ class _HomeTabState extends State<_HomeTab> {
         child: InkWell(
           onTap: _playMix,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 120),
+            constraints: const BoxConstraints(minHeight: 88),
             decoration: BoxDecoration(
               gradient: AppColors.heroGradient,
               borderRadius: BorderRadius.circular(r),
@@ -1398,19 +1419,21 @@ class _HomeTabState extends State<_HomeTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(AppLook.uppercaseTitles ? 'TU MIX' : 'Tu mix',
+                            // Franja compacta (antes ocupaba ¼ de pantalla).
+                            Text(
+                                AppLook.uppercaseTitles
+                                    ? 'TU MIX · FAVORITOS Y LO ÚLTIMO'
+                                    : 'Tu mix · favoritos y lo último',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: AppType.overlineOnAccent),
                             const SizedBox(height: 4),
                             Text(
                                 AppLook.title(byMode(
                                     'Suena como tú eres', 'Lo que más te suena')),
-                                maxLines: 2,
-                                style: AppType.oswald(24, height: 1.1)),
-                            const SizedBox(height: 4),
-                            const Text('Tus favoritos y lo último que oíste',
-                                style: TextStyle(
-                                    fontSize: AppType.label,
-                                    color: Color(0xE6FFFFFF))),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.oswald(22, height: 1.1)),
                           ],
                         ),
                       ),
@@ -1486,15 +1509,16 @@ class _HomeTabState extends State<_HomeTab> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _recent.length,
+        itemCount: _recentNotPlaying.length,
         separatorBuilder: (context, i) => const SizedBox(width: 14),
         itemBuilder: (context, i) {
-          final s = _recent[i];
+          final rec = _recentNotPlaying;
+          final s = rec[i];
           return FadeIn(
             order: i,
             child: _RecentCard(
               song: s,
-              onTap: () => playSongs(context, _recent, i, source: 'Seguir escuchando'),
+              onTap: () => playSongs(context, rec, i, source: 'Seguir escuchando'),
             ),
           );
         },
