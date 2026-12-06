@@ -11,6 +11,7 @@ import 'block_service.dart';
 import 'music_api_service.dart';
 import 'stream_resolver.dart';
 import 'prefs.dart';
+import 'music_mode.dart';
 
 /// Canción guardada en el teléfono: descargada de YouTube (solo para
 /// escucharla dentro de la app) o un MP3 propio importado.
@@ -19,15 +20,25 @@ class OfflineEntry {
   final String path;
   final int bytes;
   final int at; // segundos desde epoch
-  const OfflineEntry(this.song, this.path, this.bytes, this.at);
+  /// Dónde se guardó: 'rock' (RockPlay IA), 'general' (Pulso) o '' en las
+  /// guardadas antes de separar (esas se ven en los dos).
+  final String mode;
+  const OfflineEntry(this.song, this.path, this.bytes, this.at,
+      [this.mode = '']);
 
-  Map<String, dynamic> toJson() =>
-      {'s': song.toJson(), 'p': path, 'b': bytes, 't': at};
+  Map<String, dynamic> toJson() => {
+        's': song.toJson(),
+        'p': path,
+        'b': bytes,
+        't': at,
+        if (mode.isNotEmpty) 'm': mode,
+      };
   static OfflineEntry? fromJson(dynamic j) {
     if (j is! Map) return null;
     try {
       return OfflineEntry(Song.fromJson(Map<String, dynamic>.from(j['s'] as Map)),
-          j['p'] as String, (j['b'] as num).toInt(), (j['t'] as num).toInt());
+          j['p'] as String, (j['b'] as num).toInt(), (j['t'] as num).toInt(),
+          (j['m'] as String?) ?? '');
     } catch (_) {
       return null;
     }
@@ -93,8 +104,47 @@ class DownloadService {
         }
       }
     } catch (_) {}
+    await _tagOld();
     _reindex();
     revision.value++;
+  }
+
+  /// Las bajadas de internet guardadas antes de separar por modo se
+  /// reparten según dónde las escuchaste (RockPlay IA o Pulso). Si sonaron
+  /// en los dos o en ninguno, se siguen viendo en los dos.
+  Future<void> _tagOld() async {
+    if (!_items.any((o) => o.mode.isEmpty && !isMp3(o))) return;
+    try {
+      final sp = await Prefs.get();
+      Set<String> keys(String k) {
+        final out = <String>{};
+        final raw = sp.getString(k);
+        if (raw == null) return out;
+        for (final e in jsonDecode(raw) as List) {
+          final l = e as List;
+          final vid = '${l.length > 3 ? l[3] : ''}';
+          if (vid.isNotEmpty) out.add('v:$vid');
+          out.add('k:${BlockService.songKeyOf('${l[2]}', '${l[1]}')}');
+        }
+        return out;
+      }
+      final rock = keys('plays_v1'), gen = keys('g_plays_v1');
+      var changed = false;
+      for (var i = 0; i < _items.length; i++) {
+        final o = _items[i];
+        if (o.mode.isNotEmpty || isMp3(o)) continue;
+        final ks = {keyOf(o.song), _altKey(o.song)};
+        final inR = ks.any(rock.contains), inG = ks.any(gen.contains);
+        if (inR == inG) continue;
+        _items[i] = OfflineEntry(o.song, o.path, o.bytes, o.at,
+            inR ? MusicMode.rock.name : MusicMode.general.name);
+        changed = true;
+      }
+      if (changed) {
+        final f = await _indexFile();
+        await f.writeAsString(jsonEncode([for (final o in _items) o.toJson()]));
+      }
+    } catch (_) {}
   }
 
   Timer? _saveTimer;
@@ -141,7 +191,13 @@ class DownloadService {
 
   /// MP3 propios (agregados desde el teléfono) o bajadas de internet.
   static bool isMp3(OfflineEntry o) => o.song.query.startsWith('local:');
-  List<OfflineEntry> itemsOf({required bool mp3}) => mp3 ? _mp3 : _web;
+  /// Las de internet se ven solo en el modo donde se guardaron (RockPlay IA
+  /// o Pulso). Los MP3 propios son tuyos y se ven en los dos.
+  List<OfflineEntry> itemsOf({required bool mp3}) {
+    if (mp3) return _mp3;
+    final m = MusicModeService.mode.value.name;
+    return [for (final o in _web) if (o.mode.isEmpty || o.mode == m) o];
+  }
   List<Song> get songs => [for (final o in _items) o.song];
   int get totalBytes => _bytes;
   int totalBytesOf({required bool mp3}) =>
@@ -286,7 +342,8 @@ class DownloadService {
       if (got < 50000) throw 'La descarga salió vacía. Prueba de nuevo.';
       final f = await tmp.rename(path);
       _items.insert(0, OfflineEntry(song, f.path, got,
-          DateTime.now().millisecondsSinceEpoch ~/ 1000));
+          DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          MusicModeService.mode.value.name));
       await _save();
     } catch (e) {
       try {
@@ -328,8 +385,10 @@ class DownloadService {
     await load();
     final old = _find(song);
     if (old != null) _items.remove(old);
+    // Grabada mientras sonaba: queda en el modo de esa cola.
     _items.insert(0, OfflineEntry(song, path, bytes,
-        DateTime.now().millisecondsSinceEpoch ~/ 1000));
+        DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        MusicModeService.playMode.name));
     await _save();
   }
 
