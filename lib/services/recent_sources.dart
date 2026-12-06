@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -30,6 +31,7 @@ class RecentSources {
     'Historial',
     'Radio en vivo',
     'Despertador',
+    'Favoritos', // ya es una pestaña de Mi música
   };
 
   final ValueNotifier<List<RecentSource>> items =
@@ -67,8 +69,11 @@ class RecentSources {
         if (r.title != t) r
     ];
     items.value = l.length > _max ? l.sublist(0, _max) : l;
-    _save();
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(seconds: 2), _save);
   }
+
+  Timer? _saveTimer;
 
   Future<void> _save() async {
     try {

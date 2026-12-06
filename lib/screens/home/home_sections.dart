@@ -123,15 +123,34 @@ extension _HomeSections on _HomeTabState {
         final rec = _recentNotPlaying;
         // «Lo último que pusiste»: listas, mixes, álbumes, tus MP3 y la
         // emisora. Nada de lo que ya sale más abajo en Inicio.
-        final recents = RecentSources.instance.items.value;
+        final recents = [
+          for (final r in RecentSources.instance.items.value)
+            // Lo que ya tiene tarjeta propia en Inicio no se repite.
+            if (r.title != 'Tu mix' && !_dailyTitles.contains(r.title)) r
+        ].take(5);
         final tiles = <Widget>[
           for (final r in recents)
             _QuickGridTile(
               label: r.title,
-              song: r.songs.first,
+              source: r.title,
+              art: r.title == 'Mis MP3'
+                  ? _TileArt.mp3
+                  : r.title == 'Descargadas'
+                      ? _TileArt.download
+                      : _TileArt.none,
+              // Mix de un artista: mosaico con su foto.
+              artists: r.title.startsWith('Mix de ')
+                  ? [r.title.substring(7)]
+                  : const [],
+              song: r.title == 'Mis MP3' ||
+                      r.title == 'Descargadas' ||
+                      r.title.startsWith('Mix de ') ||
+                      r.songs.first.image.isEmpty
+                  ? null
+                  : r.songs.first,
               onTap: () {
                 final dl = DownloadService.instance;
-                // Tus MP3 y descargadas: la lista completa, no la guardada.
+                // Se arman de nuevo (no la lista vieja guardada).
                 if (r.title == 'Mis MP3' || r.title == 'Descargadas') {
                   final all = [
                     for (final o in dl.itemsOf(mp3: r.title == 'Mis MP3')) o.song
@@ -140,6 +159,10 @@ extension _HomeSections on _HomeTabState {
                     playSongs(context, all, 0, source: r.title);
                     return;
                   }
+                }
+                if (r.title.startsWith('Mix de ')) {
+                  openArtistMix(context, r.title.substring(7));
+                  return;
                 }
                 playSongs(context, r.songs, 0, source: r.title);
               },

@@ -22,6 +22,7 @@ import '../services/mix_service.dart';
 import '../services/artist_info_service.dart';
 import '../services/prefs.dart';
 import '../services/download_service.dart';
+import '../services/block_service.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
@@ -209,6 +210,8 @@ class _SearchScreenState extends State<SearchScreen> {
       _loading = true;
       _searched = true;
       _error = null;
+      _localQ = q;
+      _localAll = false;
     });
     final id = ++_searchId;
     _results = [];
@@ -481,21 +484,31 @@ class _SearchScreenState extends State<SearchScreen> {
 
   /// «En tu teléfono»: tus MP3 y descargadas que coinciden, primero (suenan
   /// sin datos). Antes Buscar solo miraba YouTube.
+  /// Búsqueda con la que se armó «En tu teléfono» (la última hecha, no lo
+  /// que se va escribiendo) y si se ven todas.
+  String _localQ = '';
+  bool _localAll = false;
+
   Widget _localMatches() {
-    final q = _controller.text.trim().toLowerCase();
+    final q = _localQ;
     if (q.length < 2) return const SizedBox.shrink();
     final dl = DownloadService.instance;
-    final words = q.split(RegExp(r'\s+'));
+    // Sin tildes ni mayúsculas: «cancion» encuentra «Canción».
+    final words = [
+      for (final w in q.split(RegExp(r'\s+')))
+        if (BlockService.norm(w).isNotEmpty) BlockService.norm(w)
+    ];
+    if (words.isEmpty) return const SizedBox.shrink();
     final hits = <Song>[
       for (final mp3 in const [true, false])
         for (final o in dl.itemsOf(mp3: mp3))
-          if (words.every('${o.song.title} ${o.song.artist} ${o.song.album}'
-              .toLowerCase()
+          if (words.every(BlockService.norm(
+                  '${o.song.title} ${o.song.artist} ${o.song.album}')
               .contains))
             o.song
     ];
     if (hits.isEmpty) return const SizedBox.shrink();
-    final shown = hits.take(5).toList();
+    final shown = _localAll ? hits.take(100).toList() : hits.take(5).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -504,9 +517,16 @@ class _SearchScreenState extends State<SearchScreen> {
             child: SectionTitle('En tu teléfono',
                 padding: const EdgeInsets.fromLTRB(0, 8, 0, 4)),
           ),
-          Text(hits.length > 5 ? '5 de ${hits.length}' : '${hits.length}',
-              style: TextStyle(
-                  fontSize: AppType.label, color: AppColors.textFaint)),
+          if (hits.length > 5)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: () => setState(() => _localAll = !_localAll),
+              child: Text(_localAll ? 'Ver menos' : 'Ver todas (${hits.length})'),
+            )
+          else
+            Text('${hits.length}',
+                style: TextStyle(
+                    fontSize: AppType.label, color: AppColors.textFaint)),
         ]),
       ),
       for (var i = 0; i < shown.length; i++)
@@ -638,7 +658,13 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _body() {
-    if (_loading) return const SkeletonList();
+    // Lo del teléfono sale de una vez; internet llega después.
+    if (_loading) {
+      return Column(children: [
+        Flexible(child: SingleChildScrollView(child: _localMatches())),
+        const Expanded(child: SkeletonList()),
+      ]);
+    }
     if (_error != null) {
       // Sin internet igual se ve lo que tienes en el teléfono.
       return ListView(children: [

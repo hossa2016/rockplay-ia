@@ -256,7 +256,7 @@ class _ArtistCollageState extends State<_ArtistCollage> {
 
 
 /// Qué dibuja la miniatura de un acceso rápido.
-enum _TileArt { none, mix, favorites, releases }
+enum _TileArt { none, mix, favorites, releases, mp3, download }
 
 /// Acceso rápido de Inicio (2 × 3): miniatura de 56 dp + título.
 class _QuickGridTile extends StatelessWidget {
@@ -269,7 +269,11 @@ class _QuickGridTile extends StatelessWidget {
   /// Artistas del mix: se muestra un mosaico con sus fotos.
   final List<String> artists;
 
+  /// Fuente («Mis MP3», «Mix de …»): las barras salen si es la que suena.
+  final String? source;
+
   const _QuickGridTile({
+    this.source,
     required this.label,
     required this.onTap,
     this.art = _TileArt.none,
@@ -314,6 +318,18 @@ class _QuickGridTile extends StatelessWidget {
               ),
             ),
           ]),
+        );
+      case _TileArt.mp3:
+      case _TileArt.download:
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          child: Icon(
+              art == _TileArt.mp3
+                  ? Icons.library_music_rounded
+                  : Icons.download_for_offline_rounded,
+              color: AppColors.amber),
         );
       case _TileArt.favorites:
         return Container(
@@ -379,7 +395,22 @@ class _QuickGridTile extends StatelessWidget {
               ),
             ),
             // Barras pequeñas si esto es lo que suena.
-            if (song != null)
+            if (source != null)
+              ValueListenableBuilder<String?>(
+                valueListenable: nowSource,
+                builder: (context, src, _) => src == source
+                    ? ValueListenableBuilder<bool>(
+                        valueListenable: PlaybackUi.instance.playing,
+                        builder: (context, p, _) => Center(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: PlayingBars(playing: p, size: 16),
+                          ),
+                        ),
+                      )
+                    : const SizedBox(width: 6),
+              )
+            else if (song != null)
               ValueListenableBuilder<Song?>(
                 valueListenable: PlaybackUi.instance.song,
                 builder: (context, cur, _) => cur != null &&

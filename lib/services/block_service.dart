@@ -165,6 +165,8 @@ class BlockService {
   /// ¿La canción es de (o con) un artista bloqueado? Revisa también colaboraciones
   /// como "Sido feat. Alpa Gun" o "A, B & C".
   bool isBlockedSong(Song s) {
+    // «Mostrar bloqueados» no despierta las canciones en descanso.
+    if (_rested(s)) return true;
     if (showBlocked) return false;
     if (_songBlocked(s)) return true;
     if (_names.isEmpty) return false;

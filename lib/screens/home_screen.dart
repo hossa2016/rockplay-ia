@@ -50,6 +50,7 @@ import '../services/recent_sources.dart';
 import 'dart:async';
 import 'package:home_widget/home_widget.dart';
 import '../widgets/recognize_sheet.dart';
+import 'dj_screen.dart';
 
 part 'home/home_widgets.dart';
 part 'home/home_sections.dart';
@@ -131,6 +132,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   StreamSubscription<Uri?>? _widgetSub;
+  static bool _widgetLaunchHandled = false;
 
   /// Botones del widget de la pantalla del celular.
   Future<void> _onWidget(Uri? u) async {
@@ -138,7 +140,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     switch (u.host) {
       case 'mix':
         _go(0);
-        homeWantAction.value = 'mix';
+        homeWantAction.value = 'mixnow'; // suena directo
       case 'radio':
         final st = await RadioService.instance.last();
         if (!mounted) return;
@@ -149,7 +151,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           searchHubWantMode.value = 2;
         }
       case 'reconocer':
-        await showRecognizeSheet(context);
+        final q = await showRecognizeSheet(context);
+        if (q == null || !mounted) return;
+        _go(1);
+        searchHubWantMode.value = 0;
+        searchWantQuery.value = q;
     }
   }
 
@@ -158,7 +164,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     _setupShortcuts();
     try {
-      HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
+      // Solo una vez por arranque: la pantalla se recrea al cambiar de
+      // modo y no debe repetir la acción del widget.
+      if (!_widgetLaunchHandled) {
+        _widgetLaunchHandled = true;
+        HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
+      }
       _widgetSub = HomeWidget.widgetClicked.listen(_onWidget);
     } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
@@ -293,6 +304,7 @@ class _HomeTabState extends State<_HomeTab> {
     if (a == null) return;
     homeWantAction.value = null;
     if (a == 'mix') _playMix();
+    if (a == 'mixnow') _playMixNow();
   }
 
   Future<void> _load() async {
@@ -354,8 +366,13 @@ class _HomeTabState extends State<_HomeTab> {
 
   /// 3 o 4 mixes diarios que se renuevan solos cada mañana (5 a. m.).
 
+  /// Títulos de los mixes diarios (para no repetirlos en los accesos).
+  Set<String> _dailyTitles = const {};
+
   Future<List<MixDef>> _loadDaily() async {
-    return _buildDaily();
+    final l = await _buildDaily();
+    if (mounted) setState(() => _dailyTitles = {for (final m in l) m.title});
+    return l;
   }
 
   /// «System of a Down, Mudvayne y más».

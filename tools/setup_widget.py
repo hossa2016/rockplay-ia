@@ -58,6 +58,24 @@ class NowPlayingWidget : HomeWidgetProvider() {{
             views.setOnClickPendingIntent(R.id.np_mix, open("rockplay://mix"))
             views.setOnClickPendingIntent(R.id.np_radio, open("rockplay://radio"))
             views.setOnClickPendingIntent(R.id.np_listen, open("rockplay://reconocer"))
+            // Pausa y siguiente sin abrir la app (botones multimedia).
+            fun media(code: Int, req: Int): android.app.PendingIntent {
+                val i = android.content.Intent(android.content.Intent.ACTION_MEDIA_BUTTON)
+                    .setClassName(context, "com.ryanheise.audioservice.MediaButtonReceiver")
+                    .putExtra(
+                        android.content.Intent.EXTRA_KEY_EVENT,
+                        android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code)
+                    )
+                return android.app.PendingIntent.getBroadcast(
+                    context, req, i,
+                    android.app.PendingIntent.FLAG_IMMUTABLE or
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            }
+            views.setOnClickPendingIntent(
+                R.id.np_play, media(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 71))
+            views.setOnClickPendingIntent(
+                R.id.np_next, media(android.view.KeyEvent.KEYCODE_MEDIA_NEXT, 72))
             appWidgetManager.updateAppWidget(id, views)
         }}
     }}
@@ -98,6 +116,18 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         android:textStyle="bold"
         android:letterSpacing="0.15" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
     <TextView
         android:id="@+id/np_title"
         android:layout_width="match_parent"
@@ -119,6 +149,26 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         android:text="Toca para abrir RockPlay IA"
         android:textColor="#FFA6A6B2"
         android:textSize="13sp" />
+    </LinearLayout>
+
+        <TextView
+            android:id="@+id/np_play"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:text="⏯"
+            android:textColor="#FFF4F4F6"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/np_next"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:text="⏭"
+            android:textColor="#FFF4F4F6"
+            android:textSize="22sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -129,7 +179,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         <TextView
             android:id="@+id/np_mix"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:gravity="center"
             android:background="#33FFFFFF"
@@ -141,7 +191,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         <TextView
             android:id="@+id/np_radio"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -154,7 +204,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         <TextView
             android:id="@+id/np_listen"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -172,7 +222,7 @@ open(os.path.join(MAIN, "res", "xml", "now_playing_widget_info.xml"), "w", encod
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/now_playing_widget"
     android:minWidth="250dp"
-    android:minHeight="130dp"
+    android:minHeight="140dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal"
