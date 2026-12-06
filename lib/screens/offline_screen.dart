@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../models/song.dart';
 import '../services/download_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/mini_player.dart';
@@ -108,24 +109,41 @@ class _OfflineScreenState extends State<OfflineScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Row(children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: songs.isEmpty
-                          ? null
-                          : () => playSongs(context, songs, 0, source: src),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Reproducir'),
-                    ),
-                  ),
-                  if (widget.mp3) ...[
-                    const SizedBox(width: 8),
+                child: Column(children: [
+                  Row(children: [
                     Expanded(
+                      child: FilledButton.icon(
+                        onPressed: songs.isEmpty
+                            ? null
+                            : () => playSongs(context, songs, 0, source: src),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Reproducir',
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Aleatorio: toda la lista en desorden.
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: songs.isEmpty
+                            ? null
+                            : () => playSongs(
+                                context, List<Song>.of(songs)..shuffle(), 0,
+                                source: src),
+                        icon: const Icon(Icons.shuffle_rounded),
+                        label: const Text('Aleatorio',
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                  ]),
+                  if (widget.mp3) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: _importing ? null : _import,
                         icon: const Icon(Icons.add_rounded),
-                        label: Text(_importing ? 'Copiando…' : 'Agregar',
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        label: Text(_importing ? 'Copiando…' : 'Agregar MP3'),
                       ),
                     ),
                   ],
