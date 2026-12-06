@@ -59,7 +59,7 @@ class NowPlayingWidget : HomeWidgetProvider() {{
             views.setOnClickPendingIntent(R.id.np_radio, open("rockplay://radio"))
             views.setOnClickPendingIntent(R.id.np_listen, open("rockplay://reconocer"))
             // Pausa y siguiente sin abrir la app (botones multimedia).
-            fun media(code: Int, req: Int): android.app.PendingIntent {
+            fun media(code: Int, req: Int): android.app.PendingIntent {{
                 val i = android.content.Intent(android.content.Intent.ACTION_MEDIA_BUTTON)
                     .setClassName(context, "com.ryanheise.audioservice.MediaButtonReceiver")
                     .putExtra(
@@ -71,7 +71,7 @@ class NowPlayingWidget : HomeWidgetProvider() {{
                     android.app.PendingIntent.FLAG_IMMUTABLE or
                         android.app.PendingIntent.FLAG_UPDATE_CURRENT
                 )
-            }
+            }}
             views.setOnClickPendingIntent(
                 R.id.np_play, media(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 71))
             views.setOnClickPendingIntent(
