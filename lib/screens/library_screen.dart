@@ -28,6 +28,7 @@ import '../services/energy_sort.dart';
 import '../widgets/progress_dialog.dart';
 import '../services/prefs.dart';
 import '../services/assistant_service.dart';
+import '../widgets/nav_signals.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
