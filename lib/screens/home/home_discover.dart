@@ -81,6 +81,15 @@ extension _HomeDiscover on _HomeTabState {
       Stream<List<Song>> stream) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SongListScreen(
+        // Afinar vive dentro de Tu mix (antes en la tarjeta de Inicio).
+        onTune: title == 'Tu mix'
+            ? () async {
+                if (await _tuneMix() && mounted) {
+                  Navigator.of(context).pop();
+                  _playMix();
+                }
+              }
+            : null,
         title: title,
         subtitle: subtitle,
         colors: colors,

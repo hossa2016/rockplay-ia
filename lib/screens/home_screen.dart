@@ -383,7 +383,6 @@ class _HomeTabState extends State<_HomeTab> {
   int _dailyDay = -1;
 
   Future<_Nudge?>? _nudgeFuture;
-  static bool _nudgeShownNow = false;
 
   /// Tarjeta del asistente que toma la iniciativa: concierto de una banda
   /// que escuchas, o algo parecido a lo que más suena esta semana.
@@ -409,24 +408,9 @@ class _HomeTabState extends State<_HomeTab> {
           }
         }
       }
-      final a = top.first;
-      if (a.count < 5) return null;
-      // Esta sugerencia sale una vez al día (los conciertos sí siempre).
-      final sp = await Prefs.get();
-      final now = DateTime.now();
-      final today = '${now.year}-${now.month}-${now.day}';
-      if (sp.getString('nudge_day') == today && !_nudgeShownNow) return null;
-      await sp.setString('nudge_day', today);
-      _nudgeShownNow = true;
-      return _Nudge(
-        '${a.name}, ${a.count}\u00A0veces esta semana',
-        byMode('Toca y te armo algo con bandas nuevas',
-            'Toca y te armo algo de otros géneros para variar'),
-        Icons.auto_awesome_rounded,
-        prompt: byMode(
-            'Llevo una semana escuchando mucho ${a.name}. Arma una lista parecida pero con bandas que probablemente no conozco.',
-            'Llevo una semana escuchando mucho ${a.name}. Arma una lista de otros géneros que combinen con mi gusto, con artistas que probablemente no conozco.'),
-      );
+      // Solo avisos de conciertos (la sugerencia «X veces esta semana» se
+      // quitó: Inicio quedaba muy cargado).
+      return null;
     } catch (_) {
       return null;
     }

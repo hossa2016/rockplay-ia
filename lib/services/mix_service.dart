@@ -211,8 +211,6 @@ class MixService {
   static String _paMode = '';
   static DateTime _paAt = DateTime(2000);
 
-  /// Artistas más presentes en favoritos (peso 2), historial (peso 1) y
-  /// escuchas de los últimos 30 días (1 por escucha).
   /// «Afinar Tu mix»: géneros que el usuario quiere sumar (como el Flow
   /// Tuner de Deezer). Cada modo guarda los suyos.
   static Future<List<String>> tuneGenres() async {
@@ -224,16 +222,39 @@ class MixService {
     }
   }
 
-  static Future<void> setTuneGenres(List<String> g) async {
+  /// Géneros que se quitan de Tu mix.
+  static Future<List<String>> tuneOutGenres() async {
     try {
-      await (await Prefs.get()).setStringList(modeKey('mix_tune_v1'), g);
+      return (await Prefs.get()).getStringList(modeKey('mix_tune_out_v1')) ??
+          const <String>[];
+    } catch (_) {
+      return const <String>[];
+    }
+  }
+
+  static Future<void> setTuneGenres(List<String> add,
+      [List<String> out = const []]) async {
+    try {
+      final p = await Prefs.get();
+      await p.setStringList(modeKey('mix_tune_v1'), add);
+      await p.setStringList(modeKey('mix_tune_out_v1'), out);
     } catch (_) {}
   }
 
   /// Tus artistas, más los de los géneros elegidos al afinar.
   static Future<List<String>> tunedArtists() async {
-    final base = await personalArtists();
+    var base = await personalArtists();
     final sel = (await tuneGenres()).toSet();
+    final out = (await tuneOutGenres()).toSet();
+    if (out.isNotEmpty) {
+      // Fuera los artistas de los géneros quitados.
+      final drop = {
+        for (final g in genre)
+          if (out.contains(g.title))
+            for (final a in g.artists) a.toLowerCase()
+      };
+      base = [for (final a in base) if (!drop.contains(a.toLowerCase())) a];
+    }
     if (sel.isEmpty) return base;
     final extra = <String>[
       for (final g in genre)
@@ -247,6 +268,8 @@ class MixService {
     return [...base, ...add]..shuffle();
   }
 
+  /// Artistas más presentes en favoritos (peso 2), historial (peso 1) y
+  /// escuchas de los últimos 30 días (1 por escucha).
   static Future<List<String>> personalArtists() async {
     final mk = modeKey('pa');
     if (_paCache != null &&

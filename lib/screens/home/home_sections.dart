@@ -235,9 +235,12 @@ extension _HomeSections on _HomeTabState {
     );
   }
 
-  Future<void> _tuneMix() async {
-    final sel = (await MixService.tuneGenres()).toSet();
-    if (!mounted) return;
+  /// «Afinar Tu mix»: cada género se toca para sumarlo (+), tocar otra vez
+  /// para quitarlo (−) y otra vez para dejarlo como estaba.
+  Future<bool> _tuneMix() async {
+    final add = (await MixService.tuneGenres()).toSet();
+    final out = (await MixService.tuneOutGenres()).toSet();
+    if (!mounted) return false;
     final names = [for (final g in MixService.genre) g.title];
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -251,27 +254,49 @@ extension _HomeSections on _HomeTabState {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Afinar Tu mix',
-                    style: AppType.oswald(AppType.title)),
+                Text('Afinar Tu mix', style: AppType.oswald(AppType.title)),
                 const SizedBox(height: 4),
-                Text('Elige géneros para sumarle a tus artistas. Sin nada marcado, solo suena lo tuyo.',
+                Text('Toca un género para sumarlo (+); otra vez para quitarlo (−).',
                     style: TextStyle(
                         color: AppColors.textDim, fontSize: AppType.label)),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final n in names)
                     FilterChip(
-                      label: Text(n),
-                      selected: sel.contains(n),
-                      onSelected: (v) =>
-                          set(() => v ? sel.add(n) : sel.remove(n)),
+                      showCheckmark: false,
+                      avatar: add.contains(n)
+                          ? Icon(Icons.add_rounded,
+                              size: 18, color: AppColors.amber)
+                          : out.contains(n)
+                              ? Icon(Icons.remove_rounded,
+                                  size: 18, color: AppColors.textDim)
+                              : null,
+                      label: Text(n,
+                          style: TextStyle(
+                              decoration: out.contains(n)
+                                  ? TextDecoration.lineThrough
+                                  : null)),
+                      selected: add.contains(n),
+                      onSelected: (_) => set(() {
+                        if (add.contains(n)) {
+                          add.remove(n);
+                          out.add(n);
+                        } else if (out.contains(n)) {
+                          out.remove(n);
+                        } else {
+                          add.add(n);
+                        }
+                      }),
                     ),
                 ]),
                 const SizedBox(height: 16),
                 Row(children: [
-                  if (sel.isNotEmpty)
+                  if (add.isNotEmpty || out.isNotEmpty)
                     TextButton(
-                        onPressed: () => set(sel.clear),
+                        onPressed: () => set(() {
+                              add.clear();
+                              out.clear();
+                            }),
                         child: const Text('Quitar todo')),
                   const Spacer(),
                   FilledButton(
@@ -284,15 +309,19 @@ extension _HomeSections on _HomeTabState {
         ),
       ),
     );
-    if (ok == true) {
-      await MixService.setTuneGenres(sel.toList());
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          persist: false,
-          content: Text(sel.isEmpty
-              ? 'Tu mix vuelve a ser solo lo tuyo.'
-              : 'Tu mix ahora suma: ${sel.join(', ')}.')));
-    }
+    if (ok != true) return false;
+    await MixService.setTuneGenres(add.toList(), out.toList());
+    if (!mounted) return true;
+    final parts = [
+      if (add.isNotEmpty) 'suma ${add.join(', ')}',
+      if (out.isNotEmpty) 'sin ${out.join(', ')}',
+    ];
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        persist: false,
+        content: Text(parts.isEmpty
+            ? 'Tu mix vuelve a ser solo lo tuyo.'
+            : 'Tu mix ahora ${parts.join(' y ')}.')));
+    return true;
   }
 
   Widget _personalMix() {
@@ -379,14 +408,7 @@ extension _HomeSections on _HomeTabState {
                           ],
                         ),
                       ),
-                      // «Afinar»: elegir géneros que se suman al mix.
-                      IconButton(
-                        tooltip: 'Afinar Tu mix',
-                        icon: const Icon(Icons.tune_rounded,
-                            color: Color(0xE6FFFFFF)),
-                        onPressed: _tuneMix,
-                      ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 12),
                       Semantics(
                         button: true,
                         label: 'Reproducir tu mix',

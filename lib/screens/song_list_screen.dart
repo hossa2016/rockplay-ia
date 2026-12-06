@@ -28,8 +28,11 @@ class SongListScreen extends StatefulWidget {
   final String emptyMessage;
   /// Lista propia de donde salen las canciones (para «Deshacer» al quitar).
   final String? playlistId;
+  /// «Afinar» (solo Tu mix).
+  final VoidCallback? onTune;
 
   const SongListScreen({
+    this.onTune,
     super.key,
     required this.title,
     this.subtitle = '',
@@ -123,6 +126,12 @@ class _SongListScreenState extends State<SongListScreen> {
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
                 const Spacer(),
+                if (widget.onTune != null)
+                  IconButton(
+                    tooltip: 'Afinar Tu mix',
+                    icon: const Icon(Icons.tune_rounded),
+                    onPressed: widget.onTune,
+                  ),
                 if (_songs.isNotEmpty)
                   IconButton(
                     tooltip: 'Compartir lista',
