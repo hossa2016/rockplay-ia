@@ -237,7 +237,6 @@ class _HomeTabState extends State<_HomeTab> {
   bool _loading = true;
   int _favCount = 0;
   /// Mixes diarios ya armados (la cuadrícula usa el primero).
-  List<MixDef> _dailyCache = const [];
 
   @override
   void initState() {
@@ -325,9 +324,7 @@ class _HomeTabState extends State<_HomeTab> {
   /// 3 o 4 mixes diarios que se renuevan solos cada mañana (5 a. m.).
 
   Future<List<MixDef>> _loadDaily() async {
-    final l = await _buildDaily();
-    if (mounted) setState(() => _dailyCache = l);
-    return l;
+    return _buildDaily();
   }
 
   /// «System of a Down, Mudvayne y más».
