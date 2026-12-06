@@ -216,6 +216,9 @@ class SongArtwork {
   /// ¿[url] es una carátula real (no una miniatura de video)?
   static bool isReal(String url) => !_weak(url);
 
+  static String _noYear(String t) =>
+      t.replaceFirst(RegExp(r'\s*\((19|20)\d{2}\)\s*$'), '');
+
   static String _key(Song s) => '${s.artist}|${s.title}'.toLowerCase();
 
   /// Carga la caché al arrancar (así el mini player ya tiene su carátula).
@@ -308,7 +311,8 @@ class SongArtwork {
       // Deezer primero (límite más alto) y, si no lo tiene, iTunes.
       try {
         // Solo si el artista y el título coinciden (no el primer resultado).
-        u = (await DeezerService().coverForTrack(s.artist, s.title))
+        // Sin el «(2010)» que va al final de los MP3 propios.
+        u = (await DeezerService().coverForTrack(s.artist, _noYear(s.title)))
             .replaceAll('250x250', '500x500');
       } catch (_) {
         failed = true;
@@ -316,7 +320,7 @@ class SongArtwork {
       if (u.isEmpty) {
         try {
           final i = await TrackInfoService.instance
-              .fetch(s.artist, s.title, throwOnError: true);
+              .fetch(s.artist, _noYear(s.title), throwOnError: true);
           u = i?.artwork ?? '';
         } catch (_) {
           failed = true;

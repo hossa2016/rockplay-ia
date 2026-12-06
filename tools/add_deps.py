@@ -51,6 +51,7 @@ FREE = [
     "timezone:0.10.1",
     "flutter_volume_controller:2.0.2",
     "record:7.2.0",
+    "audio_metadata_reader:1.8.1",
 ]
 
 try:

@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+
+import 'package:audio_metadata_reader/audio_metadata_reader.dart'
+    show readMetadata, PictureType;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -23,8 +27,10 @@ class OfflineEntry {
   /// Dónde se guardó: 'rock' (RockPlay IA), 'general' (Pulso) o '' en las
   /// guardadas antes de separar (esas se ven en los dos).
   final String mode;
+  /// Ya se leyeron los datos internos del archivo (álbum, año, portada).
+  final bool tagged;
   const OfflineEntry(this.song, this.path, this.bytes, this.at,
-      [this.mode = '']);
+      [this.mode = '', this.tagged = false]);
 
   Map<String, dynamic> toJson() => {
         's': song.toJson(),
@@ -32,13 +38,15 @@ class OfflineEntry {
         'b': bytes,
         't': at,
         if (mode.isNotEmpty) 'm': mode,
+        if (tagged) 'g': 1,
       };
   static OfflineEntry? fromJson(dynamic j) {
     if (j is! Map) return null;
     try {
       return OfflineEntry(Song.fromJson(Map<String, dynamic>.from(j['s'] as Map)),
           j['p'] as String, (j['b'] as num).toInt(), (j['t'] as num).toInt(),
-          (j['m'] as String?) ?? '');
+          (j['m'] as String?) ?? '',
+          j['g'] == 1);
     } catch (_) {
       return null;
     }
@@ -112,7 +120,7 @@ class DownloadService {
       if (!isMp3(o)) continue;
       final c = _cleanSong(o.song);
       if (!identical(c, o.song)) {
-        _items[i] = OfflineEntry(c, o.path, o.bytes, o.at, o.mode);
+        _items[i] = OfflineEntry(c, o.path, o.bytes, o.at, o.mode, o.tagged);
         fixed = true;
       }
     }
@@ -124,6 +132,8 @@ class DownloadService {
     }
     _reindex();
     revision.value++;
+    // Álbum, año y portada de los MP3 que ya tenías (en segundo plano).
+    unawaited(Future<void>.delayed(const Duration(seconds: 8), tagOld));
   }
 
   /// Las canciones (de internet y MP3) guardadas antes de separar se
@@ -154,7 +164,7 @@ class DownloadService {
         final inR = ks.any(rock.contains), inG = ks.any(gen.contains);
         if (inR == inG) continue;
         _items[i] = OfflineEntry(o.song, o.path, o.bytes, o.at,
-            inR ? MusicMode.rock.name : MusicMode.general.name);
+            inR ? MusicMode.rock.name : MusicMode.general.name, o.tagged);
         changed = true;
       }
       if (changed) {
@@ -236,7 +246,7 @@ class DownloadService {
     for (var i = 0; i < _items.length; i++) {
       final o = _items[i];
       if (o.mode.isEmpty && isMp3(o) == mp3) {
-        _items[i] = OfflineEntry(o.song, o.path, o.bytes, o.at, m);
+        _items[i] = OfflineEntry(o.song, o.path, o.bytes, o.at, m, o.tagged);
       }
     }
     await _save();
@@ -251,31 +261,10 @@ class DownloadService {
       _byKey[keyOf(s)] ??
       _byKey[_altKey(s)];
 
-  static final RegExp _yearLead = RegExp(
-      r'^((?:19|20)\d{2})\s*[-–_.]\s*(?:\d{1,3}\s*[-–_.]\s*){0,3}(.+)$');
-  static final RegExp _trackLead = RegExp(r'^\d{1,3}\s*[-–.]\s+(.+)$');
-
   /// Nombres de archivo como «2010 - 0 - 13 - Canción»: el año pasa al
-  /// final («Canción (2010)») y se quitan disco y número de pista, para que
-  /// el orden sea por nombre. «99 Luftballons» no se toca.
-  static (String, String) cleanName(String title, String artist) {
-    var t = title.trim(), a = artist.trim();
-    // «2010 - Artista - Canción» guardado con el año como artista.
-    if (RegExp(r'^(19|20)\d{2}$').hasMatch(a) && t.contains(' - ')) {
-      final i = t.indexOf(' - ');
-      final y = a;
-      a = t.substring(0, i).trim();
-      t = '${t.substring(i + 3).trim()} ($y)';
-    }
-    final m = _yearLead.firstMatch(t);
-    if (m != null) {
-      t = '${m.group(2)!.trim()} (${m.group(1)})';
-    } else {
-      final k = _trackLead.firstMatch(t);
-      if (k != null) t = k.group(1)!.trim();
-    }
-    return (t, a);
-  }
+  /// final («Canción (2010)») y se quitan disco y número de pista.
+  static (String, String) cleanName(String title, String artist) =>
+      cleanLocalName(title, artist);
 
   static Song _cleanSong(Song s) {
     final (t, a) = cleanName(s.title, s.artist);
@@ -455,12 +444,125 @@ class DownloadService {
     final id = DateTime.now().microsecondsSinceEpoch;
     final dest = '${dir.path}/local_$id.$ext';
     final f = await File(srcPath).copy(dest);
-    final song = _cleanSong(Song(title: title, artist: artist, query: 'local:$id'));
+    var song = _cleanSong(Song(title: title, artist: artist, query: 'local:$id'));
+    final cover = await _coverPath(song);
+    final tags = await _readTags([(f.path, cover)]);
+    if (tags.isNotEmpty) {
+      song = _withTags(song, tags.first);
+      if (tags.first.$3) song = _withImage(song, cover);
+    }
     _items.insert(0, OfflineEntry(song, f.path, f.lengthSync(),
         DateTime.now().millisecondsSinceEpoch ~/ 1000,
-        MusicModeService.mode.value.name));
+        MusicModeService.mode.value.name, true));
     await _save();
   }
+
+  // --- Datos internos del MP3 (álbum, año y portada) ---
+
+  Future<String> _coverPath(Song s) async {
+    final d = Directory('${(await _dir()).path}/portadas');
+    if (!d.existsSync()) d.createSync(recursive: true);
+    final id = s.query.replaceFirst('local:', '');
+    return '${d.path}/$id.jpg';
+  }
+
+  /// Lee las etiquetas en segundo plano (no traba la pantalla). Devuelve
+  /// por archivo: álbum, año y si guardó la portada.
+  static Future<List<(String, int, bool)>> _readTags(
+      List<(String, String)> files) async {
+    try {
+      return await Isolate.run(() {
+        final out = <(String, int, bool)>[];
+        for (final (path, cover) in files) {
+          try {
+            final m = readMetadata(File(path), getImage: true);
+            var wrote = false;
+            if (m.pictures.isNotEmpty) {
+              final pics = m.pictures;
+              final front = pics.firstWhere(
+                  (p) => p.pictureType == PictureType.coverFront,
+                  orElse: () => pics.first);
+              if (front.bytes.length > 1000) {
+                File(cover).writeAsBytesSync(front.bytes);
+                wrote = true;
+              }
+            }
+            out.add(((m.album ?? '').trim(), m.year?.year ?? 0, wrote));
+          } catch (_) {
+            out.add(('', 0, false));
+          }
+        }
+        return out;
+      });
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static final RegExp _hasYear = RegExp(r'\((19|20)\d{2}\)\s*$');
+
+  Song _withTags(Song s, (String, int, bool) t) {
+    final (album, year, cover) = t;
+    var title = s.title;
+    if (year > 1900 && !_hasYear.hasMatch(title)) title = '$title ($year)';
+    return Song(
+        title: title,
+        artist: s.artist,
+        album: album.isNotEmpty ? album : s.album,
+        image: cover ? '' : s.image, // se completa abajo
+        url: s.url,
+        videoId: s.videoId,
+        query: s.query,
+        durationMs: s.durationMs);
+  }
+
+  bool _tagging = false;
+
+  /// Una vez, en segundo plano: lee álbum, año y portada de los MP3 que ya
+  /// tenías. De a 25 para no gastar memoria.
+  Future<void> tagOld() async {
+    if (_tagging) return;
+    _tagging = true;
+    try {
+      while (true) {
+        final batch = <int>[];
+        for (var i = 0; i < _items.length && batch.length < 25; i++) {
+          if (isMp3(_items[i]) && !_items[i].tagged) batch.add(i);
+        }
+        if (batch.isEmpty) break;
+        final files = <(String, String)>[];
+        for (final i in batch) {
+          files.add((_items[i].path, await _coverPath(_items[i].song)));
+        }
+        final tags = await _readTags(files);
+        for (var j = 0; j < batch.length; j++) {
+          final i = batch[j];
+          if (i >= _items.length) continue;
+          final o = _items[i];
+          var song = o.song;
+          if (j < tags.length) {
+            song = _withTags(song, tags[j]);
+            if (tags[j].$3) song = _withImage(song, files[j].$2);
+          }
+          _items[i] = OfflineEntry(song, o.path, o.bytes, o.at, o.mode, true);
+        }
+        await _save();
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    } finally {
+      _tagging = false;
+    }
+  }
+
+  static Song _withImage(Song s, String image) => Song(
+      title: s.title,
+      artist: s.artist,
+      album: s.album,
+      image: image,
+      url: s.url,
+      videoId: s.videoId,
+      query: s.query,
+      durationMs: s.durationMs);
 
   /// Ruta para una grabación nueva («grabar mientras suena»).
   Future<String> newRecordingPath() async {
