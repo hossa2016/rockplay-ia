@@ -5,8 +5,11 @@ extension _HomeHeader on _HomeTabState {
   Widget _sliverHeader(BuildContext context) {
     // Cabecera fija y baja: más música a la vista (se quitaron la frase
     // grande y la carátula girada).
+    // Se esconde al bajar y vuelve al subir: más música a la vista.
     return SliverAppBar(
-      pinned: true,
+      pinned: false,
+      floating: true,
+      snap: true,
       automaticallyImplyLeading: false,
       backgroundColor: AppColors.bg,
       surfaceTintColor: Colors.transparent,

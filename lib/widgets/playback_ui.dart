@@ -54,6 +54,11 @@ class PlaybackUi {
       playing.value = v;
       _widgetPlaying(v);
     }, onError: (Object _) {});
+    // Al cambiar de modo, el widget dice el nombre nuevo.
+    MusicModeService.mode.addListener(() {
+      _wPlaying = null;
+      _widgetPlaying(playing.value);
+    });
     p.loading.listen((v) => loading.value = v, onError: (Object _) {});
     p.error.listen((v) => error.value = v, onError: (Object _) {});
     p.status.listen((v) => status.value = v, onError: (Object _) {});
@@ -96,9 +101,11 @@ class PlaybackUi {
   }
 
   Future<void> _logHistory(Song? s) async {
-    if (s == null || s.videoId.isEmpty) return;
-    if (s.videoId == _lastLogged) return;
-    _lastLogged = s.videoId;
+    // Tus MP3 también van al historial y a tus números (antes se saltaban).
+    if (s == null || s.isRadio) return;
+    final k = LibraryService.keyOf(s);
+    if (k.isEmpty || k == _lastLogged) return;
+    _lastLogged = k;
     try {
       await LibraryService.instance.addToHistory(s);
       await StatsService.instance.record(s);

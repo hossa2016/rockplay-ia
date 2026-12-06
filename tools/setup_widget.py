@@ -49,12 +49,15 @@ class NowPlayingWidget : HomeWidgetProvider() {{
                 widgetData.getString("np_artist", null)
                     ?: ("Toca para abrir " + (widgetData.getString("np_brand", null) ?: "RockPlay IA"))
             )
-            // Play o pausa según lo que esté pasando.
+            // Play o pausa según lo que esté pasando (ícono, título y lo que
+            // lee TalkBack).
+            val playing = widgetData.getBoolean("np_playing", false)
             views.setImageViewResource(
                 R.id.np_play,
-                if (widgetData.getBoolean("np_playing", false)) R.drawable.np_ic_pause
-                else R.drawable.np_ic_play
+                if (playing) R.drawable.np_ic_pause else R.drawable.np_ic_play
             )
+            views.setContentDescription(R.id.np_play, if (playing) "Pausar" else "Reproducir")
+            views.setTextViewText(R.id.np_label, if (playing) "SONANDO" else "SEGUIR ESCUCHANDO")
             fun open(uri: String?) = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
@@ -136,6 +139,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
     android:padding="16dp">
 
     <TextView
+        android:id="@+id/np_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="SEGUIR ESCUCHANDO"

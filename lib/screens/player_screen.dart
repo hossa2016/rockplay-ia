@@ -625,37 +625,19 @@ class _PlayerScreenState extends State<PlayerScreen>
         }
       },
       itemBuilder: (_) => [
-        // Vista en una sola fila: se ve cuál está puesta y se elige directo.
+        // Vista: tres opciones normales con marca (TalkBack las lee bien).
         PopupMenuItem<String>(
           enabled: false,
-          child: Builder(
-            builder: (c) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-              Text('VISTA',
-                  style: AppType.overline.copyWith(color: AppColors.textDim)),
-              const SizedBox(height: 4),
-              Wrap(spacing: 4, children: [
-              for (final v in const ['cover', 'disc', 'video'])
-                Semantics(
-                  button: true,
-                  selected: view == v,
-                  label: 'Vista ${names[v]}',
-                  child: ChoiceChip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(names[v]!,
-                        style: TextStyle(
-                            color: view == v ? Colors.white : AppColors.text)),
-                    selected: view == v,
-                    showCheckmark: false,
-                    onSelected: (_) => Navigator.pop(c, 'v_$v'),
-                  ),
-                ),
-              ]),
-            ]),
-          ),
+          height: 32,
+          child: Text('VISTA',
+              style: AppType.overline.copyWith(color: AppColors.textDim)),
         ),
+        for (final v in const ['cover', 'disc', 'video'])
+          CheckedPopupMenuItem<String>(
+            value: 'v_$v',
+            checked: view == v,
+            child: Text(names[v]!),
+          ),
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'eq',

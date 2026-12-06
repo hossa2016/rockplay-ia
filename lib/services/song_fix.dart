@@ -24,7 +24,8 @@ class SongFix {
       RegExp(r'[♫♪]|\blyrics?\b|subtitulad', caseSensitive: false).hasMatch(s.title);
 
   static Future<Song> verify(Song s) async {
-    if (s.isRadio || !doubtful(s)) return s;
+    // Tus MP3 ya traen su nombre: no se «corrigen» con internet.
+    if (s.isRadio || s.query.startsWith('local:') || !doubtful(s)) return s;
     final key = '${s.artist}|${s.title}';
     final hit = _cache[key];
     if (hit != null) return hit;

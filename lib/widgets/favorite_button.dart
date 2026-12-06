@@ -31,7 +31,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
   @override
   void didUpdateWidget(FavoriteButton old) {
     super.didUpdateWidget(old);
-    if (old.song.videoId != widget.song.videoId ||
+    if (LibraryService.keyOf(old.song) != LibraryService.keyOf(widget.song) ||
         old.song.title != widget.song.title) {
       _refresh();
     }
@@ -44,7 +44,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
   }
 
   Future<void> _refresh() async {
-    final id = widget.song.videoId;
+    final id = LibraryService.keyOf(widget.song);
     if (id.isEmpty) {
       if (mounted && _fav) setState(() => _fav = false);
       return;
@@ -53,7 +53,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
     try {
       f = await LibraryService.instance.isFavorite(id);
     } catch (_) {}
-    if (!mounted || id != widget.song.videoId) return;
+    if (!mounted || id != LibraryService.keyOf(widget.song)) return;
     setState(() => _fav = f);
   }
 
@@ -80,7 +80,8 @@ class _FavoriteButtonState extends State<FavoriteButton> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.song.videoId.isNotEmpty;
+    // Tus MP3 también se pueden marcar (antes solo videos de YouTube).
+    final enabled = LibraryService.keyOf(widget.song).isNotEmpty;
     return IconButton(
       iconSize: widget.size,
       tooltip: enabled
