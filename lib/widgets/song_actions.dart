@@ -87,7 +87,9 @@ void showSongActions(BuildContext context, Song song) {
                     ? Icons.download_done_rounded
                     : Icons.download_rounded),
                 title: Text(DownloadService.instance.isSaved(song)
-                    ? 'Quitar descarga'
+                    ? (song.query.startsWith('local:')
+                        ? 'Borrar del teléfono'
+                        : 'Quitar descarga')
                     : 'Descargar (sin internet)'),
                 onTap: () {
                   Navigator.of(sheet).pop();

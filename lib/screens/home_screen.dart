@@ -205,7 +205,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _go(0);
+        if (didPop) return;
+        // En Mi música › Teléfono, primero se cierra el artista o año.
+        if (_tab == 2 && (libraryBackHook?.call() ?? false)) return;
+        _go(0);
       },
       child: Scaffold(
         body: IndexedStack(
@@ -522,7 +525,7 @@ class _HomeTabState extends State<_HomeTab> {
                     actionLabel: _recent.isEmpty ? null : 'Ver historial',
                     onAction: () {
                       widget.onNavigate(2);
-                      libraryWantTab.value = 4; // Historial
+                      libraryWantTab.value = 3; // Historial
                     },
                   ),
                   _recentSection(),

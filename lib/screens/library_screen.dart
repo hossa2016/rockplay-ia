@@ -685,7 +685,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 4,
       child: _TabJump(child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
@@ -730,15 +730,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   unselectedLabelStyle: const TextStyle(
                       fontWeight: FontWeight.w500, fontSize: AppType.bodySm),
                   onTap: (_) => HapticFeedback.selectionClick(),
-                  // Mis MP3 y Descargadas son pestañas (antes una franja
-                  // aparte de chips encima).
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
+                  // 4 pestañas que caben en pantalla. «Teléfono» junta Mis
+                  // MP3 y Descargadas (con un selector adentro).
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   tabs: const [
                     Tab(height: 48, text: 'Favoritos'),
                     Tab(height: 48, text: 'Listas'),
-                    Tab(height: 48, text: 'Mis MP3'),
-                    Tab(height: 48, text: 'Descargadas'),
+                    Tab(height: 48, text: 'Teléfono'),
                     Tab(height: 48, text: 'Historial'),
                   ],
                 )),
@@ -749,8 +747,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   children: [
                     _list(_favs, favorites: true),
                     _listsTab(),
-                    const OfflineScreen(mp3: true, embedded: true),
-                    const OfflineScreen(mp3: false, embedded: true),
+                    const _PhoneTab(),
                     _list(_hist, favorites: false),
                   ],
                 ),
@@ -764,7 +761,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 /// Pide abrir una pestaña de Mi música desde fuera (0 favoritos, 1 listas,
-/// 2 Mis MP3, 3 descargadas, 4 historial).
+/// 2 teléfono, 3 historial).
 final ValueNotifier<int> libraryWantTab = ValueNotifier<int>(-1);
 
 class _TabJump extends StatefulWidget {
@@ -895,5 +892,90 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                   ],
                 ),
     );
+  }
+}
+
+
+/// Atrás del sistema en Mi música: si hay un artista o año abierto en la
+/// pestaña Teléfono, lo cierra (y no se va a Inicio).
+bool Function()? libraryBackHook;
+
+/// Pestaña «Teléfono»: Mis MP3 | Descargadas, cada una con su total.
+class _PhoneTab extends StatefulWidget {
+  const _PhoneTab();
+  @override
+  State<_PhoneTab> createState() => _PhoneTabState();
+}
+
+class _PhoneTabState extends State<_PhoneTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  int _seg = 0;
+  final _mp3Key = GlobalKey<OfflineScreenState>();
+  final _webKey = GlobalKey<OfflineScreenState>();
+
+  @override
+  void initState() {
+    super.initState();
+    libraryBackHook = _back;
+  }
+
+  @override
+  void dispose() {
+    if (libraryBackHook == _back) libraryBackHook = null;
+    super.dispose();
+  }
+
+  bool _back() {
+    try {
+      if (DefaultTabController.of(context).index != 2) return false;
+    } catch (_) {
+      return false;
+    }
+    final k = _seg == 0 ? _mp3Key : _webKey;
+    return k.currentState?.handleBack() ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final dl = DownloadService.instance;
+    return Column(children: [
+      ValueListenableBuilder<int>(
+        valueListenable: dl.revision,
+        builder: (context, _, __) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Dense(
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                    value: 0,
+                    label: Text(
+                        'Mis MP3 · ${thousands(dl.itemsOf(mp3: true).length)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis)),
+                ButtonSegment(
+                    value: 1,
+                    label: Text(
+                        'Descargadas · ${thousands(dl.itemsOf(mp3: false).length)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis)),
+              ],
+              selected: {_seg},
+              onSelectionChanged: (v) => setState(() => _seg = v.first),
+            ),
+          ),
+        ),
+      ),
+      Expanded(
+        child: IndexedStack(index: _seg, children: [
+          OfflineScreen(key: _mp3Key, mp3: true, embedded: true),
+          OfflineScreen(key: _webKey, mp3: false, embedded: true),
+        ]),
+      ),
+    ]);
   }
 }

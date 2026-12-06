@@ -40,13 +40,25 @@ class OfflineScreen extends StatefulWidget {
   final bool embedded;
   const OfflineScreen({super.key, this.mp3 = false, this.embedded = false});
   @override
-  State<OfflineScreen> createState() => _OfflineScreenState();
+  State<OfflineScreen> createState() => OfflineScreenState();
 }
 
 /// Cómo agrupar: canciones sueltas, por artista o por año.
 enum _Group { none, artist, year }
 
-class _OfflineScreenState extends State<OfflineScreen> {
+class OfflineScreenState extends State<OfflineScreen>
+    with AutomaticKeepAliveClientMixin {
+  // En una pestaña conserva el artista abierto, la búsqueda y la posición.
+  @override
+  bool get wantKeepAlive => widget.embedded;
+
+  /// Atrás del sistema dentro de un artista o año: vuelve a la lista.
+  bool handleBack() {
+    if (_open == null) return false;
+    setState(() => _open = null);
+    return true;
+  }
+
   final DownloadService _dl = DownloadService.instance;
   bool _importing = false;
   final TextEditingController _qc = TextEditingController();
@@ -60,12 +72,14 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   /// Grupo abierto (un artista o un año).
   String? _open;
+  String _openLabel = '';
 
   /// Letra del índice mientras se arrastra (solo se redibuja la burbuja).
   final ValueNotifier<String?> _bubble = ValueNotifier<String?>(null);
 
   /// Filas borradas que esperan el «Deshacer».
   final Set<String> _pendingDel = <String>{};
+  bool _searchOpen = false;
 
   static const List<String> _sortNames = [
     'Recientes',
@@ -237,7 +251,9 @@ class _OfflineScreenState extends State<OfflineScreen> {
     if (_open != null) {
       l = [
         for (final o in l)
-          if ((_group == _Group.year ? _yearOf(o.song) : o.song.artist) ==
+          if ((_group == _Group.year
+                  ? _yearOf(o.song)
+                  : BlockService.normName(o.song.artist)) ==
               _open)
             o
       ];
@@ -364,6 +380,14 @@ class _OfflineScreenState extends State<OfflineScreen> {
             if (v == 'add') _import();
           },
           itemBuilder: (_) => [
+            PopupMenuItem(
+              enabled: false,
+              height: 36,
+              child: Text(
+                  '${thousands(_dl.itemsOf(mp3: widget.mp3).length)} canciones · ${sizeLabel(_dl.totalBytesOf(mp3: widget.mp3))}',
+                  style: TextStyle(
+                      color: AppColors.textDim, fontSize: AppType.caption)),
+            ),
             if (widget.mp3)
               const PopupMenuItem(
                 value: 'add',
@@ -436,10 +460,13 @@ class _OfflineScreenState extends State<OfflineScreen> {
   /// Lista de artistas o años, con inicial e índice de letras.
   Widget _groupList(List<OfflineEntry> all) {
     final byYear = _group == _Group.year;
+    // «AC/DC» y «Ac/Dc» son el mismo artista.
     final count = <String, int>{};
+    final shown = <String, String>{};
     for (final o in all) {
-      final k = byYear ? _yearOf(o.song) : o.song.artist;
+      final k = byYear ? _yearOf(o.song) : BlockService.normName(o.song.artist);
       count[k] = (count[k] ?? 0) + 1;
+      shown.putIfAbsent(k, () => byYear ? k : o.song.artist);
     }
     final names = count.keys.toList()
       ..sort(byYear
@@ -453,7 +480,9 @@ class _OfflineScreenState extends State<OfflineScreen> {
       itemCount: names.length,
       itemBuilder: (context, i) {
         final n = names[i];
-        final label = n.isEmpty ? (byYear ? 'Sin año' : 'Sin artista') : n;
+        final label = n.isEmpty
+            ? (byYear ? 'Sin año' : 'Sin artista')
+            : shown[n] ?? n;
         return ListTile(
           minTileHeight: rowH,
           leading: CircleAvatar(
@@ -461,7 +490,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
             child: Text(
                 byYear
                     ? (n.isEmpty ? '?' : "'${n.substring(2)}")
-                    : _first(n),
+                    : _first(shown[n] ?? n),
                 style: TextStyle(
                     color: AppColors.amber, fontWeight: FontWeight.w800)),
           ),
@@ -472,7 +501,10 @@ class _OfflineScreenState extends State<OfflineScreen> {
                 style: TextStyle(color: AppColors.textDim)),
           ),
           onTap: () {
-            setState(() => _open = n);
+            setState(() {
+              _open = n;
+              _openLabel = label;
+            });
             if (_sc.hasClients) _sc.jumpTo(0);
           },
         );
@@ -523,38 +555,32 @@ class _OfflineScreenState extends State<OfflineScreen> {
         }
         final items = _items(all);
         final songs = [for (final o in items) o.song];
-        final bytes = _dl.totalBytesOf(mp3: widget.mp3);
         final src = widget.mp3 ? 'Mis MP3' : 'Descargadas';
         final showIndex =
             items.length > 50 && _sort != 0 && _q.trim().isEmpty;
         final head = Column(key: _headKey, children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, widget.embedded ? 0 : 4, 4, 4),
-            child: Row(children: [
-              if (_open != null)
+          if (_open != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+              child: Row(children: [
                 IconButton(
                   tooltip: 'Volver',
                   icon: const Icon(Icons.arrow_back_rounded),
                   onPressed: () => setState(() => _open = null),
                 ),
-              Expanded(
-                child: Text(
-                  _open != null
-                      ? '${_open!.isEmpty ? (_group == _Group.year ? 'Sin año' : 'Sin artista') : _open} · ${thousands(items.length)}'
-                      : '${thousands(all.length)} ${all.length == 1 ? 'canción' : 'canciones'} · ${sizeLabel(bytes)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: _open != null ? null : AppColors.textDim,
-                      fontWeight: _open != null ? FontWeight.w700 : null,
-                      fontSize: _open != null ? null : AppType.caption),
+                Expanded(
+                  child: Text(
+                    '$_openLabel · ${thousands(items.length)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
-              if (widget.embedded) ...[_sortButton(), _menu()],
-            ]),
-          ),
+              ]),
+            ),
+          // Todo en una fila (antes 3 franjas antes de la primera canción).
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
             child: Row(children: [
               Expanded(
                 child: FilledButton.icon(
@@ -567,18 +593,31 @@ class _OfflineScreenState extends State<OfflineScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: songs.isEmpty
-                      ? null
-                      : () => playSongs(
-                          context, List<Song>.of(songs)..shuffle(), 0,
-                          source: src),
-                  icon: const Icon(Icons.shuffle_rounded),
-                  label: const Text('Aleatorio',
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
+              IconButton.outlined(
+                tooltip: 'Aleatorio',
+                onPressed: songs.isEmpty
+                    ? null
+                    : () => playSongs(
+                        context, List<Song>.of(songs)..shuffle(), 0,
+                        source: src),
+                icon: const Icon(Icons.shuffle_rounded),
               ),
+              if (all.length > 20)
+                IconButton(
+                  tooltip: 'Buscar',
+                  isSelected: _searchOpen,
+                  onPressed: () => setState(() {
+                    _searchOpen = !_searchOpen;
+                    if (!_searchOpen) {
+                      _qc.clear();
+                      _q = '';
+                    }
+                  }),
+                  icon: const Icon(Icons.search_rounded),
+                  selectedIcon: Icon(Icons.search_off_rounded,
+                      color: AppColors.amber),
+                ),
+              if (widget.embedded) ...[_sortButton(), _menu()],
             ]),
           ),
           if (_importing)
@@ -607,11 +646,11 @@ class _OfflineScreenState extends State<OfflineScreen> {
                     ),
                   ),
           ),
-          if (all.length > 20)
+          if (_searchOpen)
             Padding(
-              // Con índice de letras, el buscador deja libre el borde.
-              padding: EdgeInsets.fromLTRB(16, 0, showIndex ? 32 : 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
+                autofocus: _q.isEmpty,
                 controller: _qc,
                 onChanged: (v) => setState(() => _q = v),
                 decoration: InputDecoration(
@@ -651,6 +690,13 @@ class _OfflineScreenState extends State<OfflineScreen> {
         ]);
         Widget row(int i) {
           final o = items[i];
+          final card = MusicCard(
+            song: o.song,
+            onTap: () => playSongs(context, songs, i, source: src),
+          );
+          // En la pestaña, deslizar es para cambiar de pestaña: borrar va
+          // en el menú ⋮ de la canción.
+          if (widget.embedded) return card;
           return Dismissible(
             key: ValueKey(o.path),
             direction: DismissDirection.endToStart,
@@ -676,8 +722,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
             SliverToBoxAdapter(child: head),
             if (items.isNotEmpty)
               SliverPadding(
-                padding:
-                    EdgeInsets.only(bottom: 24, right: showIndex ? 24 : 0),
+                padding: const EdgeInsets.only(bottom: 24),
                 sliver: SliverPrototypeExtentList(
                   prototypeItem:
                       MusicCard(song: items[0].song, onTap: () {}),
@@ -690,13 +735,11 @@ class _OfflineScreenState extends State<OfflineScreen> {
           ],
         );
         if (!showIndex) return list;
+        // El índice va en su propia columna: no tapa ningún botón.
         return Stack(children: [
-          list,
-          Positioned(
-            right: 0,
-            top: 8,
-            bottom: 8,
-            child: _index([for (final o in items) _letterOf(o)], (i) {
+          Row(children: [
+            Expanded(child: list),
+            _index([for (final o in items) _letterOf(o)], (i) {
               if (!_sc.hasClients) return;
               final pos = _sc.position;
               final hb =
@@ -708,7 +751,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
               if (rowH <= 0) return;
               _sc.jumpTo((h + i * rowH).clamp(0.0, pos.maxScrollExtent));
             }),
-          ),
+          ]),
           _bubbleView(),
         ]);
       },
@@ -717,6 +760,9 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    // En una pestaña, el atrás lo maneja la pantalla principal (handleBack).
+    if (widget.embedded) return _body(context);
     // Atrás del sistema dentro de un artista/año: vuelve a la lista de
     // grupos en vez de cerrar todo.
     final body = PopScope(
@@ -726,7 +772,6 @@ class _OfflineScreenState extends State<OfflineScreen> {
       },
       child: _body(context),
     );
-    if (widget.embedded) return body;
     return Scaffold(
       appBar: AppBar(
         title: AppTitle(widget.mp3 ? 'Mis MP3' : 'Descargadas'),
