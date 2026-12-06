@@ -95,12 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       StatsService.instance.flush();
     }
-    // La app se cierra: el widget no debe quedarse mostrando «pausa».
-    if (state == AppLifecycleState.detached) {
-      HomeWidget.saveWidgetData<bool>('np_playing', false)
-          .then((_) => HomeWidget.updateWidget(androidName: 'NowPlayingWidget'))
-          .catchError((_) => null);
-    }
+
   }
 
   @override

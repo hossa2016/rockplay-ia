@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'library_service.dart';
 
 class Playlist {
   final String id;
@@ -165,7 +166,14 @@ class PlaylistService {
     final i = lists.indexWhere((p) => p.id == id);
     if (i < 0) return false;
     final p = lists[i];
-    if (p.songs.any((s) => s.videoId == song.videoId)) return false;
+    // Por clave (video o «local:…» de tus MP3): antes todos los MP3 eran
+    // «la misma» canción.
+    final k = LibraryService.keyOf(song);
+    final same = k.isEmpty
+        ? p.songs.any((s) =>
+            s.title == song.title && s.artist == song.artist)
+        : p.songs.any((s) => LibraryService.keyOf(s) == k);
+    if (same) return false;
     p.songs.add(song);
     await _save(lists);
     return true;
@@ -177,9 +185,12 @@ class PlaylistService {
     final i = lists.indexWhere((p) => p.id == id);
     if (i < 0) return 0;
     final p = lists[i];
-    String key(Song s) => s.videoId.isNotEmpty
-        ? s.videoId
-        : '${s.artist.toLowerCase()}|${s.title.toLowerCase()}';
+    String key(Song s) {
+      final k = LibraryService.keyOf(s);
+      return k.isNotEmpty
+          ? k
+          : '${s.artist.toLowerCase()}|${s.title.toLowerCase()}';
+    }
     final have = <String>{for (final s in p.songs) key(s)};
     var n = 0;
     for (final s in songs) {
@@ -192,11 +203,32 @@ class PlaylistService {
     return n;
   }
 
-  Future<void> removeSong(String id, String videoId) async {
+  /// Quita una canción por su clave (video o «local:…»).
+  Future<void> removeSong(String id, Song song) async {
     final lists = await _raw();
     final i = lists.indexWhere((p) => p.id == id);
     if (i < 0) return;
-    lists[i].songs.removeWhere((s) => s.videoId == videoId);
+    final k = LibraryService.keyOf(song);
+    if (k.isEmpty) {
+      final j = lists[i].songs.indexWhere(
+          (s) => s.title == song.title && s.artist == song.artist);
+      if (j >= 0) lists[i].songs.removeAt(j);
+    } else {
+      lists[i].songs.removeWhere((s) => LibraryService.keyOf(s) == k);
+    }
     await _save(lists);
+  }
+
+  /// MP3 borrados del teléfono: salen de todas las listas.
+  Future<void> removeLocal(Set<String> queries) async {
+    if (queries.isEmpty) return;
+    final lists = await _raw();
+    var changed = false;
+    for (final p in lists) {
+      final n = p.songs.length;
+      p.songs.removeWhere((s) => queries.contains(s.query));
+      changed = changed || p.songs.length != n;
+    }
+    if (changed) await _save(lists);
   }
 }

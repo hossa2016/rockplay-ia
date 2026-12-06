@@ -153,8 +153,9 @@ extension _PlayerQueue on _PlayerScreenState {
         else
           SliverReorderableList(
             itemCount: upcoming,
-            onReorder: (a, b) =>
-                PlaybackService.instance.queueMove(next + a, next + b),
+            // onReorderItem ya da el destino final (b sin corregir).
+            onReorderItem: (a, b) => PlaybackService.instance
+                .queueMove(next + a, next + (b > a ? b + 1 : b)),
             itemBuilder: (context, j) {
               final i = next + j;
               final k = ValueKey<String>('$i|${q[i].videoId}|${q[i].title}');

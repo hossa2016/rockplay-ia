@@ -466,13 +466,12 @@ class _RadioScreenState extends State<RadioScreen> {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               padding: EdgeInsets.zero,
-              onReorder: (a, b) {
+              onReorderItem: (a, to) {
                 HapticFeedback.selectionClick();
                 final l = List<RadioStation>.of(_saved);
-                final to = b > a ? b - 1 : b;
                 l.insert(to, l.removeAt(a));
                 setState(() => _saved = l);
-                _svc.move(a, b);
+                _svc.move(a, to > a ? to + 1 : to);
               },
               children: [
                 for (var i = 0; i < _saved.length; i++)

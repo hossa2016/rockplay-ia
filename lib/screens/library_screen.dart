@@ -29,6 +29,7 @@ import '../widgets/progress_dialog.dart';
 import '../services/prefs.dart';
 import '../services/assistant_service.dart';
 import '../widgets/nav_signals.dart';
+import '../services/mix_service.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -472,43 +473,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
-  Future<void> _newListSheet() async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            minTileHeight: 56,
-            leading: const Icon(Icons.playlist_add_rounded),
-            title: const Text('Lista vacía'),
-            subtitle: const Text('Le pones nombre y agregas canciones'),
-            onTap: () => Navigator.pop(c, 'new'),
-          ),
-          ListTile(
-            minTileHeight: 56,
-            leading: Icon(Icons.auto_awesome_rounded, color: AppColors.amber),
-            title: const Text('Crear con IA'),
-            subtitle: const Text('Describe la lista y se arma sola'),
-            onTap: () => Navigator.pop(c, 'ai'),
-          ),
-          ListTile(
-            minTileHeight: 56,
-            leading: const Icon(Icons.download_rounded),
-            title: const Text('Importar lista'),
-            subtitle: const Text('Enlace de YouTube o texto «Artista - Canción»'),
-            onTap: () => Navigator.pop(c, 'import'),
-          ),
-          const SizedBox(height: 8),
-        ]),
-      ),
-    );
-    if (!mounted) return;
-    if (v == 'new') await _newList();
-    if (v == 'ai') await _aiList();
-    if (v == 'import') await _importList();
-  }
-
   Future<void> _aiList() async {
     final c = TextEditingController();
     final t = await showDialog<String>(
@@ -538,10 +502,44 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // Se arma y se guarda sola. Sin clave de IA usa las reglas simples
     // (género, década, ánimo y artistas que nombres).
     final m = ScaffoldMessenger.of(context);
-    final (_, close) = showProgress(context, 'Armando tu lista…');
+    // Se puede cancelar (la espera ya no es a ciegas).
+    var cancelled = false;
+    final nav = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (d) => AlertDialog(
+        content: const Row(children: [
+          SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5)),
+          SizedBox(width: 16),
+          Expanded(child: Text('Armando tu lista…')),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () {
+                cancelled = true;
+                Navigator.pop(d);
+              },
+              child: const Text('Cancelar')),
+        ],
+      ),
+    );
+    void close() {
+      if (!cancelled) nav.pop();
+    }
+    // Con tus gustos: los artistas que más escuchas guían la lista.
+    var taste = '';
+    try {
+      final mine = (await MixService.personalArtists()).take(8).toList();
+      if (mine.isNotEmpty) taste = ' Para guiarte, escucho mucho: ${mine.join(', ')}.';
+    } catch (_) {}
     try {
       final r = await AssistantService.instance
-          .ask('Arma una lista: $t', const []);
+          .ask('Arma una lista: $t.$taste', const []);
+      if (cancelled) return;
       close();
       if (r.songs.isEmpty) {
         m.showSnackBar(const SnackBar(
@@ -551,7 +549,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       }
       final name = r.title.trim().isEmpty ? t : r.title.trim();
       final p = await PlaylistService.instance.create(name);
-      final n = await PlaylistService.instance.addMany(p.id, r.songs);
+      int n;
+      try {
+        n = await PlaylistService.instance.addMany(p.id, r.songs);
+      } catch (_) {
+        // No queda una lista vacía si algo falló al guardar.
+        await PlaylistService.instance.delete(p.id);
+        rethrow;
+      }
       PlaybackUi.instance.bumpLibrary();
       m.showSnackBar(SnackBar(
           persist: false,
@@ -559,6 +564,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ? 'Lista «$name» con $n canciones (sin IA, con reglas simples).'
               : 'Lista «$name» con $n canciones.')));
     } catch (_) {
+      if (cancelled) return;
       close();
       m.showSnackBar(const SnackBar(
           persist: false,
@@ -593,9 +599,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           title: const Text('Nueva lista',
               style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('Vacía, con IA o importada',
-              style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
-          onTap: _newListSheet,
+          // Lista vacía con un toque; IA e importar a la derecha.
+          onTap: _newList,
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: 'Crear con IA',
+              icon: Icon(Icons.auto_awesome_rounded, color: AppColors.amber),
+              onPressed: _aiList,
+            ),
+            IconButton(
+              tooltip: 'Importar lista',
+              icon: Icon(Icons.download_rounded, color: AppColors.textDim),
+              onPressed: _importList,
+            ),
+          ]),
         ),
         // Mismo estilo de estado vacío que Favoritos e Historial.
         if (_lists.isEmpty && _others.isEmpty)
@@ -715,7 +732,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     'Lista vacía. Guarda canciones desde el reproductor.',
                 playlistId: p.id,
                 onRemove: (s) async {
-                  await PlaylistService.instance.removeSong(p.id, s.videoId);
+                  await PlaylistService.instance.removeSong(p.id, s);
                   PlaybackUi.instance.bumpLibrary();
                 },
                 onDeleteList: () async {
@@ -809,13 +826,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   unselectedLabelStyle: const TextStyle(
                       fontWeight: FontWeight.w500, fontSize: AppType.bodySm),
                   onTap: (_) => HapticFeedback.selectionClick(),
-                  // 4 pestañas que caben en pantalla. «Sin internet» junta
-                  // Mis MP3 y Descargadas (con un selector adentro).
+                  // 4 pestañas que caben en pantalla. «Guardadas» junta Mis
+                  // MP3 y Descargadas (con un selector adentro).
                   labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   tabs: const [
                     Tab(height: 48, text: 'Favoritos'),
                     Tab(height: 48, text: 'Listas'),
-                    Tab(height: 48, text: 'Sin internet'),
+                    Tab(height: 48, text: 'Guardadas'),
                     Tab(height: 48, text: 'Historial'),
                   ],
                 )),
