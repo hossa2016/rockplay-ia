@@ -45,6 +45,7 @@ import '../widgets/nav_signals.dart';
 import 'search_hub.dart';
 import 'search_screen.dart';
 import '../services/help_settings.dart';
+import 'offline_screen.dart';
 
 part 'player/player_painters.dart';
 part 'player/player_radio.dart';
@@ -188,9 +189,10 @@ class _PlayerScreenState extends State<PlayerScreen>
     // Consejo de una sola vez: el gesto de la cola no se ve.
     HelpSettings.tipSeen('player_cola_gesto').then((seen) {
       if (seen || !mounted) return;
-      HelpSettings.markTip('player_cola_gesto', true);
       Future.delayed(const Duration(seconds: 2), () {
+        // Solo con una canción (no con la radio); si no, sale otra vez.
         if (!mounted || pb.song.value?.isRadio != false) return;
+        HelpSettings.markTip('player_cola_gesto', true);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             persist: false,
             content: Text('Consejo: desliza hacia arriba para ver la cola.')));
@@ -507,7 +509,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                     ? 'Radio en vivo'
                     : nowSource.value ??
                         (q.length > 1
-                            ? 'Tu cola · ${q.length} canciones'
+                            ? 'Tu cola · ${thousands(q.length)} canciones'
                             : 'Una canción');
                 final upper = AppLook.uppercaseTitles;
                 final quiet = AppLook.minimal;
@@ -627,16 +629,30 @@ class _PlayerScreenState extends State<PlayerScreen>
         PopupMenuItem<String>(
           enabled: false,
           child: Builder(
-            builder: (c) => Wrap(spacing: 6, children: [
+            builder: (c) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+              Text('VISTA',
+                  style: AppType.overline.copyWith(color: AppColors.textDim)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 4, children: [
               for (final v in const ['cover', 'disc', 'video'])
-                ChoiceChip(
-                  label: Text(names[v]!,
-                      style: TextStyle(
-                          color: view == v ? Colors.white : AppColors.text)),
+                Semantics(
+                  button: true,
                   selected: view == v,
-                  showCheckmark: false,
-                  onSelected: (_) => Navigator.pop(c, 'v_$v'),
+                  label: 'Vista ${names[v]}',
+                  child: ChoiceChip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(names[v]!,
+                        style: TextStyle(
+                            color: view == v ? Colors.white : AppColors.text)),
+                    selected: view == v,
+                    showCheckmark: false,
+                    onSelected: (_) => Navigator.pop(c, 'v_$v'),
+                  ),
                 ),
+              ]),
             ]),
           ),
         ),

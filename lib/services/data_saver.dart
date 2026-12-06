@@ -136,6 +136,10 @@ class DataSaver {
   }
 
   Future<ImageProvider?> _image(String url) async {
+    // Portada guardada en el teléfono (sacada del propio MP3).
+    if (url.startsWith('/')) {
+      return File(url).existsSync() ? FileImage(File(url)) : null;
+    }
     await load();
     if (!cacheOn) return NetworkImage(url);
     final file = File('${_dir!.path}/${_name(url)}.img');

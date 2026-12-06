@@ -205,7 +205,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _go(0);
+        if (didPop) return;
+        // En Mi música › Teléfono, primero se cierra el artista o año.
+        if (_tab == 2 && (libraryBackHook?.call() ?? false)) return;
+        _go(0);
       },
       child: Scaffold(
         body: IndexedStack(
@@ -392,9 +395,14 @@ class _HomeTabState extends State<_HomeTab> {
       if (top.isEmpty) return null;
       await ConcertService.instance.ensureLoaded();
       final concerts = ConcertService.instance.state.value.items;
+      // El que ya muestra la tarjeta de Conciertos no se repite aquí.
+      final shownInCard = concerts
+          .where((c) => !c.lineupUnknown && !isTribute(c))
+          .firstOrNull;
       for (final a in top) {
         final k = a.name.toLowerCase();
         for (final c in concerts) {
+          if (identical(c, shownInCard)) continue;
           if (!isTribute(c) && c.band.toLowerCase().contains(k)) {
             final city = concertCity(c);
             return _Nudge(
@@ -522,7 +530,7 @@ class _HomeTabState extends State<_HomeTab> {
                     actionLabel: _recent.isEmpty ? null : 'Ver historial',
                     onAction: () {
                       widget.onNavigate(2);
-                      libraryWantTab.value = 4; // Historial
+                      libraryWantTab.value = 3; // Historial
                     },
                   ),
                   _recentSection(),
@@ -980,14 +988,15 @@ class _HomeTabState extends State<_HomeTab> {
       if (!mounted) return;
       playSongs(context, first, 0, source: 'Tu mix');
     } catch (_) {
-      if (mounted) _offlineMix(artists);
+      // Internet muy lento: se arma con lo que hay en el teléfono.
+      if (mounted) _offlineMix(artists, slow: true);
     } finally {
       if (mounted) setState(() => _mixStarting = false);
     }
   }
 
   /// Tu mix con lo que hay en el teléfono (cuando no hay internet).
-  void _offlineMix(List<String> artists) {
+  void _offlineMix(List<String> artists, {bool slow = false}) {
     final l = MixService.offlineMix(artists);
     if (l.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -997,9 +1006,11 @@ class _HomeTabState extends State<_HomeTab> {
       return;
     }
     playSongs(context, l, 0, source: 'Tu mix sin internet');
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         persist: false,
-        content: Text('Sin internet: Tu mix suena con tus MP3 y descargadas.')));
+        content: Text(slow
+            ? 'El internet está muy lento: Tu mix suena con tus MP3 y descargadas.'
+            : 'Sin internet: Tu mix suena con tus MP3 y descargadas.')));
   }
 
 

@@ -13,6 +13,7 @@ import '../widgets/undo.dart';
 import '../widgets/playback_ui.dart';
 import '../services/playlist_service.dart';
 import '../services/share_service.dart';
+import 'offline_screen.dart';
 
 /// Lista de canciones con botones Aleatorio / En orden. Sirve para mixes
 /// (llegan por [stream]) y para listas propias ([songs] + [onRemove]).
@@ -159,8 +160,8 @@ class _SongListScreenState extends State<SongListScreen> {
             const SizedBox(height: 6),
             Text(
               _loading
-                  ? '${_songs.length} canciones · cargando más…'
-                  : '${_songs.length} canciones',
+                  ? '${thousands(_songs.length)} canciones · cargando más…'
+                  : '${thousands(_songs.length)} canciones',
               style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
             ),
             const SizedBox(height: 14),

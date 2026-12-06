@@ -68,6 +68,23 @@ class Song {
       query: (j['query'] ?? '') as String,
       durationMs: (j['ms'] as num?)?.toInt() ?? 0,
     );
+    // MP3 propios guardados en favoritos, listas o historial con el nombre
+    // viejo («2010 - 0 - 13 - …»): se muestran ya arreglados.
+    if (s.query.startsWith('local:')) {
+      final (t, a) = cleanLocalName(s.title, s.artist);
+      if (t != s.title || a != s.artist) {
+        return Song(
+            title: t,
+            artist: a,
+            album: s.album,
+            image: s.image,
+            url: s.url,
+            videoId: s.videoId,
+            query: s.query,
+            durationMs: s.durationMs);
+      }
+      return s;
+    }
     // Lo guardado antes venía con el nombre del canal: se limpia al leer.
     return s.query.isEmpty && s.videoId.isNotEmpty ? s.cleaned() : s;
   }
@@ -272,4 +289,31 @@ class SongMeta {
     }
     return (artist: artist, title: t);
   }
+}
+
+final RegExp _yearLead = RegExp(
+    r'^((?:19|20)\d{2})\s*[-–_.]\s*(?:\d{1,3}\s*[-–_.]\s*){0,3}(.+)$');
+final RegExp _trackLead = RegExp(r'^\d{1,3}\s*[-–.]\s+(.+)$');
+final RegExp _yearOnly = RegExp(r'^(19|20)\d{2}$');
+
+/// Nombres de archivo como «2010 - 0 - 13 - Canción»: el año pasa al final
+/// («Canción (2010)») y se quitan disco y número de pista, para que el
+/// orden sea por nombre. «99 Luftballons» no se toca.
+(String, String) cleanLocalName(String title, String artist) {
+  var t = title.trim(), a = artist.trim();
+  // «2010 - Artista - Canción» guardado con el año como artista.
+  if (_yearOnly.hasMatch(a) && t.contains(' - ')) {
+    final i = t.indexOf(' - ');
+    final y = a;
+    a = t.substring(0, i).trim();
+    t = '${t.substring(i + 3).trim()} ($y)';
+  }
+  final m = _yearLead.firstMatch(t);
+  if (m != null) {
+    t = '${m.group(2)!.trim()} (${m.group(1)})';
+  } else {
+    final k = _trackLead.firstMatch(t);
+    if (k != null) t = k.group(1)!.trim();
+  }
+  return (t, a);
 }

@@ -6,6 +6,7 @@ import '../models/song.dart';
 import '../services/library_service.dart';
 import '../services/playback_service.dart';
 import '../services/stats_service.dart';
+import '../services/music_mode.dart';
 
 /// Espejo del estado de reproducción para la interfaz.
 ///
@@ -49,7 +50,10 @@ class PlaybackUi {
       _logHistory(s);
       _updateWidget(s);
     }, onError: (Object _) {});
-    p.playing.listen((v) => playing.value = v, onError: (Object _) {});
+    p.playing.listen((v) {
+      playing.value = v;
+      _widgetPlaying(v);
+    }, onError: (Object _) {});
     p.loading.listen((v) => loading.value = v, onError: (Object _) {});
     p.error.listen((v) => error.value = v, onError: (Object _) {});
     p.status.listen((v) => status.value = v, onError: (Object _) {});
@@ -63,6 +67,19 @@ class PlaybackUi {
   }
 
   String _widgetKey = '';
+  bool? _wPlaying;
+
+  /// El widget muestra pausa mientras suena y play si está en pausa.
+  Future<void> _widgetPlaying(bool v) async {
+    if (_wPlaying == v) return;
+    _wPlaying = v;
+    try {
+      await HomeWidget.saveWidgetData<bool>('np_playing', v);
+      await HomeWidget.saveWidgetData<String>(
+          'np_brand', MusicModeService.appName);
+      await HomeWidget.updateWidget(androidName: 'NowPlayingWidget');
+    } catch (_) {}
+  }
 
   /// Widget de pantalla de inicio «Seguir escuchando».
   Future<void> _updateWidget(Song? s) async {

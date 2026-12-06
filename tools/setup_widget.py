@@ -46,7 +46,14 @@ class NowPlayingWidget : HomeWidgetProvider() {{
             )
             views.setTextViewText(
                 R.id.np_artist,
-                widgetData.getString("np_artist", null) ?: "Toca para abrir RockPlay IA"
+                widgetData.getString("np_artist", null)
+                    ?: ("Toca para abrir " + (widgetData.getString("np_brand", null) ?: "RockPlay IA"))
+            )
+            // Play o pausa según lo que esté pasando.
+            views.setImageViewResource(
+                R.id.np_play,
+                if (widgetData.getBoolean("np_playing", false)) R.drawable.np_ic_pause
+                else R.drawable.np_ic_play
             )
             fun open(uri: String?) = HomeWidgetLaunchIntent.getActivity(
                 context,
@@ -93,6 +100,27 @@ open(os.path.join(MAIN, "res", "drawable", "np_widget_bg.xml"), "w", encoding="u
     <gradient android:angle="0" android:startColor="#FF5A0F0D" android:endColor="#FF14141A" />
     <corners android:radius="24dp" />
     <stroke android:width="1dp" android:color="#33FFB02E" />
+</shape>
+''')
+
+# Íconos de verdad (antes emojis de colores) y botones redondeados.
+def _vec(name, path):
+    open(os.path.join(MAIN, "res", "drawable", name), "w", encoding="utf-8").write(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android" '
+        'android:width="24dp" android:height="24dp" android:viewportWidth="24" '
+        'android:viewportHeight="24">\n'
+        f'    <path android:fillColor="#FFF4F4F6" android:pathData="{path}" />\n'
+        '</vector>\n')
+
+_vec("np_ic_play.xml", "M8,5v14l11,-7z")
+_vec("np_ic_pause.xml", "M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z")
+_vec("np_ic_next.xml", "M6,18l8.5,-6L6,6v12zM16,6v12h2L18,6h-2z")
+open(os.path.join(MAIN, "res", "drawable", "np_btn_bg.xml"), "w", encoding="utf-8").write(
+    '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#26FFFFFF" />
+    <corners android:radius="14dp" />
 </shape>
 ''')
 
@@ -151,23 +179,21 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
         android:textSize="13sp" />
     </LinearLayout>
 
-        <TextView
+        <ImageView
             android:id="@+id/np_play"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:gravity="center"
-            android:text="⏯"
-            android:textColor="#FFF4F4F6"
-            android:textSize="22sp" />
+            android:padding="10dp"
+            android:contentDescription="Reproducir o pausar"
+            android:src="@drawable/np_ic_play" />
 
-        <TextView
+        <ImageView
             android:id="@+id/np_next"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:gravity="center"
-            android:text="⏭"
-            android:textColor="#FFF4F4F6"
-            android:textSize="22sp" />
+            android:padding="10dp"
+            android:contentDescription="Siguiente"
+            android:src="@drawable/np_ic_next" />
     </LinearLayout>
 
     <LinearLayout
@@ -182,7 +208,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
             android:layout_height="48dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:background="#33FFFFFF"
+            android:background="@drawable/np_btn_bg"
             android:text="Tu mix"
             android:textColor="#FFF4F4F6"
             android:textSize="13sp"
@@ -195,7 +221,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
-            android:background="#33FFFFFF"
+            android:background="@drawable/np_btn_bg"
             android:text="Radio"
             android:textColor="#FFF4F4F6"
             android:textSize="13sp"
@@ -208,7 +234,7 @@ open(os.path.join(MAIN, "res", "layout", "now_playing_widget.xml"), "w", encodin
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
-            android:background="#33FFFFFF"
+            android:background="@drawable/np_btn_bg"
             android:text="¿Qué suena?"
             android:textColor="#FFFFB02E"
             android:textSize="13sp"
