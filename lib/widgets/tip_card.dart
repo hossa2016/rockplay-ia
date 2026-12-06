@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
 import '../services/help_settings.dart';
@@ -19,7 +20,20 @@ class _TipCardState extends State<TipCard> {
   @override
   void initState() {
     super.initState();
-    HelpSettings.tipSeen(widget.id).then((v) {
+    HelpSettings.tipSeen(widget.id).then((v) async {
+      if (!v) {
+        // Cada consejo sale solo las primeras 3 veces; luego se retira solo.
+        try {
+          final sp = await SharedPreferences.getInstance();
+          final k = 'tip_views_${widget.id}';
+          final n = (sp.getInt(k) ?? 0) + 1;
+          await sp.setInt(k, n);
+          if (n > 3) {
+            await HelpSettings.markTip(widget.id, true);
+            v = true;
+          }
+        } catch (_) {}
+      }
       if (mounted) setState(() => _seen = v);
     });
   }

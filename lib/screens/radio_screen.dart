@@ -20,10 +20,27 @@ class StationLogo extends StatelessWidget {
   const StationLogo(
       {super.key, required this.station, this.size = 48, this.radius = 10});
 
+  /// Sin logo: color propio de cada emisora (siempre el mismo) con sus
+  /// iniciales, para distinguirlas de un vistazo.
   Widget _placeholder() {
-    final c = station.name.trim().isEmpty
+    final name = station.name.trim();
+    final words = name
+        .split(RegExp(r'[\s\-_.]+'))
+        .where((w) => w.isNotEmpty && RegExp(r'[A-Za-z0-9À-ÿ]').hasMatch(w[0]))
+        .toList();
+    final ini = words.isEmpty
         ? '♪'
-        : String.fromCharCode(station.name.trim().runes.first).toUpperCase();
+        : (words.length == 1
+                ? words.first.substring(0, words.first.length.clamp(1, 2))
+                : '${words[0][0]}${words[1][0]}')
+            .toUpperCase();
+    var h = 0;
+    for (final r in name.runes) {
+      h = (h * 31 + r) & 0x7fffffff;
+    }
+    final hue = (h % 360).toDouble();
+    final c1 = HSLColor.fromAHSL(1, hue, 0.55, 0.42).toColor();
+    final c2 = HSLColor.fromAHSL(1, (hue + 40) % 360, 0.60, 0.28).toColor();
     return Container(
       width: size,
       height: size,
@@ -33,14 +50,15 @@ class StationLogo extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.surfaceHigh, AppColors.surface],
+          colors: [c1, c2],
         ),
       ),
-      child: Text(c,
+      child: Text(ini,
+          maxLines: 1,
           style: TextStyle(
-              fontSize: size * 0.42,
+              fontSize: size * (ini.length > 1 ? 0.34 : 0.42),
               fontWeight: FontWeight.w900,
-              color: AppColors.amber)),
+              color: Colors.white)),
     );
   }
 
@@ -319,16 +337,23 @@ class _RadioScreenState extends State<RadioScreen> {
   Widget _label(String t) => SectionTitle(t);
 
   /// Fila horizontal con las últimas emisoras escuchadas.
+  /// Recientes que no están ya en «Mis emisoras» (no se repiten).
+  List<RadioStation> get _recentOnly {
+    final ids = {for (final x in _saved) x.id};
+    return [for (final r in _recent) if (!ids.contains(r.id)) r];
+  }
+
   Widget _recentRow() {
+    final rec = _recentOnly;
     return SizedBox(
       height: rowHeight(context, 112),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _recent.length,
+        itemCount: rec.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, i) {
-          final s = _recent[i];
+          final s = rec[i];
           return Semantics(
             button: true,
             label: 'Escuchar ${s.shortName}',
@@ -423,7 +448,7 @@ class _RadioScreenState extends State<RadioScreen> {
               },
             )),
           ),
-          if (_recent.length > 1 && _lastQuery.isEmpty) ...[
+          if (_recentOnly.isNotEmpty && _lastQuery.isEmpty) ...[
             _label(AppLook.title('Escuchadas hace poco')),
             _recentRow(),
           ],

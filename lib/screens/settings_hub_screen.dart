@@ -685,32 +685,42 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 badge: aiOn ? null : '!',
                 tip: 'Pega aquí tus claves gratis de Gemini o Groq para que el asistente piense con IA.'),
           ]),
-          _group('DATOS'),
-          _box([
-            _row(Icons.backup_rounded, 'Copia de seguridad',
-                _backupLabel(), _showBackup,
-                badge: _backupDue ? '!' : null,
-                tip: 'Guarda tus favoritas, listas, historial y ajustes en un archivo para no perderlos si reinstalas.'),
-            _row(Icons.storage_rounded, 'Almacenamiento',
-                '${_size(_bytes)} en uso',
-                () => _go(const DataSettingsScreen()),
-                tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
-          ]),
-          _group('REPRODUCCIÓN'),
+          _group('SONIDO'),
           _box([
             _row(Icons.equalizer_rounded, 'Ecualizador',
                 EqService.instance.enabled ? 'Activo · ${EqService.instance.preset}' : 'Apagado',
                 () => _go(const EqScreen()),
                 tip: 'Ajusta graves y agudos con preajustes; el asistente sugiere el mejor para cada canción.'),
             ValueListenableBuilder<bool>(
+              valueListenable: LoudnessService.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.volume_up_rounded,
+                  'Volumen parejo',
+                  'Iguala canciones fuertes y bajitas',
+                  on,
+                  (v) => LoudnessService.instance.set(v)),
+            ),
+            ValueListenableBuilder<int>(
+              valueListenable: FadePrefs.mode,
+              builder: (context, m, _) => _row(
+                  Icons.swap_calls_rounded,
+                  'Paso entre canciones',
+                  FadePrefs.labels[m],
+                  _pickFade,
+                  tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente.'),
+            ),
+            ValueListenableBuilder<bool>(
               valueListenable: DjVoice.instance.on,
               builder: (context, on, _) => _switchRow(
                   Icons.record_voice_over_rounded,
                   'Locutor IA',
-                  'Cada 3 canciones baja la música y te cuenta qué suena',
+                  'Cada 3 canciones te cuenta qué suena',
                   on,
                   (v) => DjVoice.instance.set(v)),
             ),
+          ]),
+          _group('REPRODUCCIÓN'),
+          _box([
             ValueListenableBuilder<bool>(
               valueListenable: AutoContinue.on,
               builder: (context, on, _) => _switchRow(
@@ -738,24 +748,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 }
               }),
             ),
-            ValueListenableBuilder<bool>(
-              valueListenable: LoudnessService.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.equalizer_rounded,
-                  'Volumen parejo',
-                  'Baja lo muy fuerte y sube lo bajito',
-                  on,
-                  (v) => LoudnessService.instance.set(v)),
-            ),
-            ValueListenableBuilder<int>(
-              valueListenable: FadePrefs.mode,
-              builder: (context, m, _) => _row(
-                  Icons.swap_calls_rounded,
-                  'Paso entre canciones',
-                  FadePrefs.labels[m],
-                  _pickFade,
-                  tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente.'),
-            ),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',
                 () => showSleepWakeSheet(context, showTimer: false),
@@ -764,6 +756,17 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
                 _showFilters,
                 tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
+          ]),
+          _group('DATOS'),
+          _box([
+            _row(Icons.backup_rounded, 'Copia de seguridad',
+                _backupLabel(), _showBackup,
+                badge: _backupDue ? '!' : null,
+                tip: 'Guarda tus favoritas, listas, historial y ajustes en un archivo para no perderlos si reinstalas.'),
+            _row(Icons.storage_rounded, 'Almacenamiento',
+                '${_size(_bytes)} en uso',
+                () => _go(const DataSettingsScreen()),
+                tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
           ]),
           // Perillas técnicas, plegadas.
           Padding(
