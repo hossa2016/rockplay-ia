@@ -109,11 +109,11 @@ class DownloadService {
     revision.value++;
   }
 
-  /// Las bajadas de internet guardadas antes de separar por modo se
+  /// Las canciones (de internet y MP3) guardadas antes de separar se
   /// reparten según dónde las escuchaste (RockPlay IA o Pulso). Si sonaron
   /// en los dos o en ninguno, se siguen viendo en los dos.
   Future<void> _tagOld() async {
-    if (!_items.any((o) => o.mode.isEmpty && !isMp3(o))) return;
+    if (!_items.any((o) => o.mode.isEmpty)) return;
     try {
       final sp = await Prefs.get();
       Set<String> keys(String k) {
@@ -132,7 +132,7 @@ class DownloadService {
       var changed = false;
       for (var i = 0; i < _items.length; i++) {
         final o = _items[i];
-        if (o.mode.isNotEmpty || isMp3(o)) continue;
+        if (o.mode.isNotEmpty) continue;
         final ks = {keyOf(o.song), _altKey(o.song)};
         final inR = ks.any(rock.contains), inG = ks.any(gen.contains);
         if (inR == inG) continue;
@@ -191,12 +191,37 @@ class DownloadService {
 
   /// MP3 propios (agregados desde el teléfono) o bajadas de internet.
   static bool isMp3(OfflineEntry o) => o.song.query.startsWith('local:');
-  /// Las de internet se ven solo en el modo donde se guardaron (RockPlay IA
-  /// o Pulso). Los MP3 propios son tuyos y se ven en los dos.
+  /// Cada canción (de internet o MP3) se ve solo en el modo donde se
+  /// guardó: RockPlay IA o Pulso.
   List<OfflineEntry> itemsOf({required bool mp3}) {
-    if (mp3) return _mp3;
     final m = MusicModeService.mode.value.name;
-    return [for (final o in _web) if (o.mode.isEmpty || o.mode == m) o];
+    final c = _cache[mp3];
+    if (c != null && c.$1 == m && c.$2 == revision.value) return c.$3;
+    final l = [
+      for (final o in mp3 ? _mp3 : _web)
+        if (o.mode.isEmpty || o.mode == m) o
+    ];
+    _cache[mp3] = (m, revision.value, l);
+    return l;
+  }
+
+  final Map<bool, (String, int, List<OfflineEntry>)> _cache = {};
+
+  /// ¿Hay canciones de antes (sin modo) que se ven en los dos?
+  int sharedCount({required bool mp3}) => (mp3 ? _mp3 : _web)
+      .where((o) => o.mode.isEmpty)
+      .length;
+
+  /// Deja las canciones de antes solo en el modo actual.
+  Future<void> claimShared({required bool mp3}) async {
+    final m = MusicModeService.mode.value.name;
+    for (var i = 0; i < _items.length; i++) {
+      final o = _items[i];
+      if (o.mode.isEmpty && isMp3(o) == mp3) {
+        _items[i] = OfflineEntry(o.song, o.path, o.bytes, o.at, m);
+      }
+    }
+    await _save();
   }
   List<Song> get songs => [for (final o in _items) o.song];
   int get totalBytes => _bytes;
@@ -371,7 +396,8 @@ class DownloadService {
     final f = await File(srcPath).copy(dest);
     final song = Song(title: title, artist: artist, query: 'local:$id');
     _items.insert(0, OfflineEntry(song, f.path, f.lengthSync(),
-        DateTime.now().millisecondsSinceEpoch ~/ 1000));
+        DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        MusicModeService.mode.value.name));
     await _save();
   }
 

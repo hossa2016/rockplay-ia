@@ -9,6 +9,7 @@ import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
+import '../services/music_mode.dart';
 
 /// «Descargadas» (de internet) o «Mis MP3» (archivos propios).
 class OfflineScreen extends StatefulWidget {
@@ -84,12 +85,48 @@ class _OfflineScreenState extends State<OfflineScreen> {
     if (ok == true) await _dl.clear(mp3: widget.mp3);
   }
 
+  Future<void> _claim(int n) async {
+    final here = MusicModeService.general ? 'Pulso' : 'RockPlay IA';
+    final other = MusicModeService.general ? 'RockPlay IA' : 'Pulso';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('¿Dejar $n solo en $here?'),
+        content: Text(
+            'Son canciones guardadas antes de separar por modo; hoy se ven en los dos. Dejarán de verse en $other. No se borra nada.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Dejar aquí')),
+        ],
+      ),
+    );
+    if (ok == true) await _dl.claimShared(mp3: widget.mp3);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: AppTitle(widget.mp3 ? 'Mis MP3' : 'Descargadas'),
         actions: [
+          // Las guardadas antes de separar por modo se ven en los dos;
+          // aquí se pueden dejar solo en este.
+          ValueListenableBuilder<int>(
+            valueListenable: _dl.revision,
+            builder: (context, _, __) {
+              final n = _dl.sharedCount(mp3: widget.mp3);
+              if (n == 0) return const SizedBox.shrink();
+              return IconButton(
+                tooltip: 'Dejar solo en este modo',
+                icon: const Icon(Icons.drive_file_move_outline),
+                onPressed: () => _claim(n),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Borrar todo',
             icon: const Icon(Icons.delete_sweep_outlined),

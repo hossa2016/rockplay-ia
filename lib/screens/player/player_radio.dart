@@ -112,6 +112,16 @@ extension _PlayerRadio on _PlayerScreenState {
                 ],
                 const SizedBox(height: 4),
                 Wrap(alignment: WrapAlignment.center, children: [
+                  // Aunque la emisora diga el nombre, a veces se equivoca o
+                  // manda publicidad: reconocer siempre está a mano.
+                  if (p != null)
+                    TextButton.icon(
+                      style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                      icon: const Icon(Icons.hearing_rounded, size: 18),
+                      label: const Text('¿Qué canción es?'),
+                      onPressed: () => showRecognizeSheet(context,
+                          streamUrl: pb.song.value?.url ?? ''),
+                    ),
                   TextButton.icon(
                     style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                     icon: const Icon(Icons.history_rounded, size: 18),
