@@ -345,7 +345,7 @@ class AppType {
   static String get head => _t.head;
 
   /// Nombre semántico de [oswald] (en Pulso la fuente no es Oswald).
-  static TextStyle headline(double size,
+  static TextStyle brand(double size,
           {Color color = AppColors.text, double height = 1.05}) =>
       oswald(size, color: color, height: height);
 
