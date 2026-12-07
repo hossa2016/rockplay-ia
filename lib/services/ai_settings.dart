@@ -55,12 +55,19 @@ class AiSettings {
         return old;
       }
     } catch (_) {
+      // Una clave vieja en texto plano se usa en esta sesión, pero no se
+      // vuelve a escribir así.
       final plain = sp.getString(k);
       if (plain == null) _unreadable.add(k);
+      secureFailed = true;
       return plain ?? '';
     }
     return '';
   }
+
+  /// El almacenamiento cifrado falló: las claves nuevas solo viven en la
+  /// memoria hasta cerrar la app (nunca se guardan en texto plano).
+  static bool secureFailed = false;
 
   static Future<void> _writeKey(SharedPreferences sp, String k, String v) async {
     // Si no se pudo leer y sigue vacía, se deja la que hay guardada.
@@ -70,7 +77,8 @@ class AiSettings {
       await _sec.write(key: k, value: v);
       await sp.remove(k);
     } catch (_) {
-      await sp.setString(k, v);
+      // Antes se guardaba en texto plano: ya no. Queda solo en memoria.
+      secureFailed = true;
     }
   }
 

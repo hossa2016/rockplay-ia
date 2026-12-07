@@ -22,7 +22,6 @@ PINNED = [
     "youtube_explode_dart:^3.1.0",
     "just_audio:^0.10.5",
     "audio_service:^0.18.18",
-    "flutter_inappwebview:^6.1.5",
     "share_plus:^10.1.4",
     "flutter_local_notifications:^19.4.2",
     "file_picker:^10.3.3",

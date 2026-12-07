@@ -32,7 +32,9 @@ extension _HomeHeader on _HomeTabState {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const PickLogo(size: 26),
+                // Destino del vuelo final de la animación de inicio.
+                KeyedSubtree(
+                    key: introLogoTarget, child: const PickLogo(size: 26)),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<String>(
                     valueListenable: PulsoPrefs.brand,

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'prefs.dart';
 
 /// Apariencia de la app. Se combina con el modo de música (rock o Pulso):
@@ -28,8 +29,20 @@ class AppStyleService {
           'Como un equipo de sonido: dorado, naranja, casete y tocadiscos',
         AppStyle.minimal => 'Limpio y tranquilo: casi todo negro y blanco',
         AppStyle.cristal =>
-          'Vidrio sobre color en movimiento: barra y reproductor de cristal',
+          'Vidrio sobre color en movimiento: barra de pestañas, mini reproductor y controles de cristal',
       };
+
+  /// Cristal: «Reducir transparencia» (vidrio sin desenfoque, más
+  /// contraste y fondo quieto). Lo elige el usuario.
+  static final ValueNotifier<bool> reduceGlass = ValueNotifier(false);
+  static const _reduceKey = 'reduce_glass_v1';
+
+  /// Teléfono de gama baja (poca RAM): el vidrio va sin desenfoque aunque
+  /// no se haya pedido.
+  static bool lowEnd = false;
+
+  /// El vidrio usa desenfoque real (caro) solo si nada lo impide.
+  static bool get realBlur => !reduceGlass.value && !lowEnd;
 
   static Future<void> load() async {
     try {
@@ -37,6 +50,20 @@ class AppStyleService {
       final v = sp.getString(_key);
       style.value = AppStyle.values.firstWhere((s) => s.name == v,
           orElse: () => AppStyle.clasico);
+      reduceGlass.value = sp.getBool(_reduceKey) ?? false;
+    } catch (_) {}
+    try {
+      lowEnd = await const MethodChannel('rockplay/capture')
+              .invokeMethod<bool>('lowEnd') ??
+          false;
+    } catch (_) {}
+  }
+
+  static Future<void> setReduceGlass(bool v) async {
+    reduceGlass.value = v;
+    try {
+      final sp = await Prefs.get();
+      await sp.setBool(_reduceKey, v);
     } catch (_) {}
   }
 

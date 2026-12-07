@@ -117,6 +117,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final ScrollController _scroll = ScrollController();
   final List<_Msg> _msgs = [];
   bool _busy = false;
+  /// Turno de la petición en curso: «Detener» lo cambia y la respuesta
+  /// que llegue tarde se descarta.
+  int _turn = 0;
+
+  void _stop() {
+    if (!_busy) return;
+    _turn++;
+    setState(() {
+      _busy = false;
+      _msgs.add(_Msg(false, 'Listo, lo detuve. Pídeme otra cosa cuando quieras.'));
+    });
+    _persist();
+  }
   bool _noKeys = false;
 
   void _wantPrompt() {
@@ -184,6 +197,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       _input.clear();
     });
     _toBottom();
+    final turn = ++_turn;
     AssistantResult r;
     try {
       r = await AssistantService.instance.ask(t, history);
@@ -194,7 +208,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           <Song>[],
           'Reglas simples');
     }
-    if (!mounted) return;
+    if (!mounted || turn != _turn) return;
     setState(() {
       _msgs.add(_Msg(false, r.reply, r));
       _busy = false;
@@ -843,7 +857,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ReadingScale(child: Builder(builder: _body));
+
+  Widget _body(BuildContext context) {
     return Scaffold(
       backgroundColor: AppLook.glass ? Colors.transparent : null,
       body: SafeArea(
@@ -920,21 +937,34 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 children: [
                   if (_msgs.isEmpty) _welcome(),
                   for (var i = 0; i < _msgs.length; i++)
-                    _bubble(_msgs[i], i == _msgs.length - 1 && !_busy),
+                    // La última respuesta se anuncia sola con TalkBack.
+                    Semantics(
+                      liveRegion: i == _msgs.length - 1 && !_msgs[i].fromUser,
+                      child: _bubble(_msgs[i], i == _msgs.length - 1 && !_busy),
+                    ),
                   if (_busy)
-                    Padding(
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Row(children: [
                         _avatar(32),
                         const SizedBox(width: 10),
                         const _TypingDots(),
                         const SizedBox(width: 10),
-                        Text('Armando tu lista…',
-                            style: TextStyle(
-                                fontSize: AppType.caption,
-                                color: AppColors.textFaint)),
+                        Expanded(
+                          child: Text('Armando tu lista…',
+                              style: TextStyle(
+                                  fontSize: AppType.caption,
+                                  color: AppColors.textFaint)),
+                        ),
+                        TextButton.icon(
+                          onPressed: _stop,
+                          icon: const Icon(Icons.stop_rounded, size: 18),
+                          label: const Text('Detener'),
+                        ),
                       ]),
-                    ),
+                    )),
                 ],
               ),
               ),

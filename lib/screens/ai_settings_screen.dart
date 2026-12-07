@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/ai_client.dart';
 import '../services/ai_settings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
@@ -290,6 +291,17 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   'Las claves se guardan solo en este teléfono.',
                   style: TextStyle(color: AppColors.textDim, height: 1.45),
                 ),
+                if (AiSettings.secureFailed) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'El almacenamiento cifrado de este teléfono no respondió. '
+                    'Por seguridad, las claves que pegues ahora solo duran '
+                    'hasta cerrar la app.',
+                    style: TextStyle(color: AppColors.amber, height: 1.4),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                const _AiUsage(),
                 const SizedBox(height: 16),
                 _keyCard(
                   name: 'Gemini (Google)',
@@ -431,6 +443,62 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                 FilledButton(onPressed: _save, child: const Text('Guardar')),
               ],
             ),
+    );
+  }
+}
+
+
+/// Uso de la IA hoy, por función, frente a su tope diario.
+class _AiUsage extends StatelessWidget {
+  const _AiUsage();
+
+  static const _names = {
+    AiFeature.asistente: 'Asistente',
+    AiFeature.locutor: 'Locutor',
+    AiFeature.letras: 'Letras',
+    AiFeature.ecualizador: 'Ecualizador',
+    AiFeature.conciertos: 'Conciertos',
+    AiFeature.otros: 'Otros',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<AiFeature, int>>(
+      future: AiBudget.usage(),
+      builder: (context, snap) {
+        final u = snap.data;
+        if (u == null) return const SizedBox.shrink();
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Uso de IA hoy',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(
+                  'Cada función tiene un tope diario para que ninguna se coma '
+                  'la cuota gratis de las demás. Se reinicia a medianoche.',
+                  style: TextStyle(
+                      color: AppColors.textDim, fontSize: AppType.caption)),
+              const SizedBox(height: 8),
+              for (final f in AiFeature.values)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(children: [
+                    Expanded(child: Text(_names[f] ?? f.name)),
+                    Text('${u[f] ?? 0} de ${AiBudget.limits[f]}',
+                        style: TextStyle(color: AppColors.textDim)),
+                  ]),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

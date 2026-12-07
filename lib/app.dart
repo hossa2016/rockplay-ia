@@ -8,7 +8,7 @@ import 'services/music_mode.dart';
 import 'theme/app_theme.dart';
 import 'widgets/embed_overlay.dart';
 import 'widgets/liquid_intro.dart';
-import 'services/prefs.dart';
+import 'services/intro_day.dart';
 
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
@@ -73,8 +73,9 @@ class _RockPlayAppState extends State<RockPlayApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        // Sin mínimo (quien usa letra pequeña la ve pequeña); máximo 1,6 en
+        // la app y hasta 2,0 en las pantallas de lectura (ReadingScale).
         builder: (context, child) => MediaQuery.withClampedTextScaling(
-          minScaleFactor: 1.0,
           maxScaleFactor: 1.6,
           child: EmbedOverlay(child: child ?? const SizedBox.shrink()),
         ),
@@ -98,10 +99,10 @@ class _IntroGateState extends State<_IntroGate>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
       vsync: this, duration: LiquidIntro.duration);
-  // Sale cada vez que se abre la app desde cero (antes: solo la primera
-  // vez del día). No se repite al cambiar de modo ni al volver de segundo
-  // plano, y tocar la pantalla la salta.
-  bool _done = _shown;
+  // La primera apertura de cada día, si está activada en Ajustes. No se
+  // repite al cambiar de modo ni al volver de segundo plano; no sale al
+  // abrir desde el widget, un atajo o una alarma, y tocarla la salta.
+  bool _done = _shown || IntroDay.seenToday || !IntroDay.enabled;
   static bool _shown = false;
 
   @override
@@ -113,6 +114,7 @@ class _IntroGateState extends State<_IntroGate>
       return;
     }
     IntroDay.mark();
+    IntroDay.skipRequest.addListener(_skip);
     _c.forward().whenComplete(() {
       if (mounted) setState(() => _done = true);
     });
@@ -135,6 +137,7 @@ class _IntroGateState extends State<_IntroGate>
 
   @override
   void dispose() {
+    IntroDay.skipRequest.removeListener(_skip);
     _c.dispose();
     super.dispose();
   }
@@ -159,31 +162,5 @@ class _IntroGateState extends State<_IntroGate>
           ),
         ),
     ]);
-  }
-}
-
-
-/// La animación de entrada se ve la primera vez de cada día, no en cada
-/// arranque.
-class IntroDay {
-  static bool seenToday = false;
-  static const _key = 'intro_day_v1';
-  static String get _today {
-    final d = DateTime.now();
-    return '${d.year}-${d.month}-${d.day}';
-  }
-
-  static Future<void> load() async {
-    try {
-      final sp = await Prefs.get();
-      seenToday = sp.getString(_key) == _today;
-    } catch (_) {}
-  }
-
-  static Future<void> mark() async {
-    try {
-      final sp = await Prefs.get();
-      await sp.setString(_key, _today);
-    } catch (_) {}
   }
 }

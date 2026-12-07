@@ -17,8 +17,10 @@ class LiquidIntro extends StatelessWidget {
   final Animation<double> anim;
   const LiquidIntro({super.key, required this.anim});
 
+  /// Línea de tiempo de diseño (los segundos de abajo). Se reproduce más
+  /// rápido: dura [duration] en pantalla.
   static const double seconds = 3.2;
-  static const Duration duration = Duration(milliseconds: 3200);
+  static const Duration duration = Duration(milliseconds: 1900);
 
   static double _seg(double s, double a, double b) =>
       ((s - a) / (b - a)).clamp(0.0, 1.0);
@@ -51,15 +53,28 @@ class LiquidIntro extends StatelessWidget {
         // Lente de vidrio: crece con rebote (0,85–1,65 s).
         final lensIn = Curves.easeOutBack.transform(_seg(s, 0.85, 1.65));
         final lensR = lerpDouble(66, 34, _seg(s, 0.85, 1.65))!;
+        // Hacia el final, la lente pierde el vidrio y queda solo la púa.
+        final glassOut = _seg(s, 2.55, 2.9);
         // Logo: entra girando (1,15–1,7 s).
         final logo = Curves.easeOutBack.transform(_seg(s, 1.15, 1.7));
         // Brillo que cruza la lente (1,5–2,1 s).
         final sheen = _seg(s, 1.5, 2.1);
         // La lente vuela hacia el logo de la cabecera (2,55–3,1 s).
         final fly = Curves.easeInOutCubic.transform(_seg(s, 2.55, 3.1));
-        final target = Offset(38, top + 44);
-        final flyOffset = Offset(
-            (target.dx - cx) * fly, (target.dy - cy) * fly);
+        // Destino: el logo real de la cabecera. Si no está (primer
+        // arranque, otra pantalla), la lente no vuela: se desvanece.
+        Offset? target;
+        try {
+          final box = introLogoTarget.currentContext?.findRenderObject();
+          if (box is RenderBox && box.hasSize && box.attached) {
+            target = box.localToGlobal(box.size.center(Offset.zero));
+          }
+        } catch (_) {}
+        final flyOffset = target == null
+            ? Offset.zero
+            : Offset((target.dx - cx) * fly, (target.dy - cy) * fly);
+        // Escala final: el logo de 66 queda del tamaño del de la cabecera (26).
+        final endScale = target == null ? 0.8 : 26 / 66;
         // Nombre y lema se van hacia arriba (2,45–2,8 s).
         final wordOut = Curves.easeIn.transform(_seg(s, 2.45, 2.8));
 
@@ -124,12 +139,16 @@ class LiquidIntro extends StatelessWidget {
                 child: Transform.translate(
                   offset: flyOffset,
                   child: Transform.scale(
-                    scale: math.max(lensIn, 0) * (1 - 0.7 * fly),
+                    scale: math.max(lensIn, 0) *
+                        lerpDouble(1, endScale, fly)!,
                     child: SizedBox(
                       width: 132,
                       height: 132,
-                      child: GlassPanel(
+                      // Vidrio pintado, sin desenfoque real: la intro no
+                      // debe competir con la carga de Inicio.
+                      child: _Lens(
                         radius: lensR,
+                        glass: 1 - glassOut,
                         child: SizedBox.expand(
                           child: Stack(children: [
                             Center(
@@ -267,4 +286,41 @@ class _RipplePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RipplePainter o) => o.s != s;
+}
+
+
+/// El logo de la cabecera de Inicio: destino del vuelo final de la intro.
+final GlobalKey introLogoTarget = GlobalKey(debugLabel: 'introLogo');
+
+/// Lente de vidrio pintada (degradado, borde claro y brillo), sin
+/// BackdropFilter. [glass] de 1 a 0 la desvanece y deja solo el contenido.
+class _Lens extends StatelessWidget {
+  final double radius;
+  final double glass;
+  final Widget child;
+  const _Lens({required this.radius, required this.glass, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final br = BorderRadius.circular(radius);
+    final g = glass.clamp(0.0, 1.0);
+    return ClipRRect(
+      borderRadius: br,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: br,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.26 * g),
+              Colors.white.withValues(alpha: 0.06 * g),
+            ],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35 * g)),
+        ),
+        child: child,
+      ),
+    );
+  }
 }

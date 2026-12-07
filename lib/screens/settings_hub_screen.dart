@@ -21,6 +21,7 @@ import '../widgets/sleep_wake_sheet.dart';
 import 'onboarding_screen.dart';
 import '../services/help_settings.dart';
 import '../services/app_style.dart';
+import '../services/intro_day.dart';
 import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
@@ -83,6 +84,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
 
   Future<void> _showBackup() async {
     var keys = false;
+    final pass = TextEditingController();
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -103,19 +105,30 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Incluir las claves de IA'),
-                  subtitle: Text('Quien tenga el archivo podrá verlas.',
+                  subtitle: Text('Van cifradas con una contraseña que eliges ahora.',
                       style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
                   value: keys,
                   onChanged: (v) => set(() => keys = v),
                 ),
+                if (keys)
+                  TextField(
+                    controller: pass,
+                    obscureText: true,
+                    onChanged: (_) => set(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Contraseña para las claves',
+                      helperText: 'Mínimo 6 caracteres. Sin ella no se pueden recuperar.',
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 AppButton.primary(
                   label: 'Exportar copia',
                   icon: Icons.upload_file_rounded,
-                  onPressed: () async {
+                  onPressed: keys && pass.text.length < 6 ? null : () async {
+                    final pw = pass.text;
                     Navigator.of(ctx).pop();
                     try {
-                      await BackupService.export(keys: keys);
+                      await BackupService.export(keys: keys, password: pw);
                     } catch (_) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -178,6 +191,12 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
       ),
     );
     if (merge == null || !mounted) return;
+    // Claves cifradas: se pide la contraseña antes de tocar nada.
+    Map<String, dynamic>? sealed;
+    if (BackupService.hasSealedKeys(j)) {
+      sealed = await _askBackupPassword(j);
+      if (!mounted) return;
+    }
     // Aviso antes de restaurar: después se cierra al instante, sin que nada
     // alcance a escribir datos viejos encima.
     showDialog<void>(
@@ -192,7 +211,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
       ),
     );
     try {
-      await BackupService.restore(j, merge: merge);
+      await BackupService.restore(j, merge: merge, keys: sealed);
     } catch (_) {
       // Copia dañada: se cierra el aviso y se explica; la app no se cierra.
       if (mounted) {
@@ -205,6 +224,66 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     exit(0);
   }
 
+
+  /// Aviso honesto sobre la fuente de audio (recomendación de la auditoría).
+  Future<void> _showSources() => showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('De dónde sale la música'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Casi todas las canciones suenan con el reproductor oficial de '
+              'YouTube dentro de la app. Eso tiene límites:\n\n'
+              '• En algunos teléfonos se detiene con la pantalla apagada.\n'
+              '• Gasta más datos y batería que un archivo de audio.\n'
+              '• Depende de YouTube: si cambia sus reglas, puede dejar de sonar.\n\n'
+              'Para escuchar con la pantalla apagada y sin datos, usa la radio, '
+              'importa tus MP3 o descarga canciones en «Sin internet». Las '
+              'descargas y «Guardar lo que escucho» son opciones avanzadas y '
+              'van por tu cuenta: los términos de YouTube no permiten descargar.',
+              style: TextStyle(height: 1.45),
+            ),
+          ),
+          actions: [
+            FilledButton(
+                onPressed: () => Navigator.pop(c), child: const Text('Entendido')),
+          ],
+        ),
+      );
+
+  /// Pide la contraseña de las claves. Null: se restaura sin claves.
+  Future<Map<String, dynamic>?> _askBackupPassword(Map<String, dynamic> j) async {
+    String? error;
+    final c = TextEditingController();
+    while (mounted) {
+      final pw = await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('Claves de IA cifradas'),
+          content: TextField(
+            controller: c,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+                labelText: 'Contraseña de la copia', errorText: error),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(d),
+                child: const Text('Seguir sin claves')),
+            FilledButton(
+                onPressed: () => Navigator.pop(d, c.text),
+                child: const Text('Abrir')),
+          ],
+        ),
+      );
+      if (pw == null) return null;
+      final keys = await BackupService.openKeys(j, pw);
+      if (keys != null) return keys;
+      error = 'Contraseña incorrecta';
+    }
+    return null;
+  }
 
   Future<void> _go(Widget page) async {
     await Navigator.of(context)
@@ -222,8 +301,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     final picked = await showModalBottomSheet<AppStyle>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -240,31 +321,72 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                     style: TextStyle(
                         fontSize: AppType.label, color: AppColors.textDim)),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final st in AppStyle.values)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: _StylePreview(
-                          style: st,
-                          selected: st == cur,
-                          onTap: () => Navigator.pop(ctx, st),
+              // 2 × 2: vistas previas más grandes y legibles que 4 en fila.
+              for (final pair in const [
+                [AppStyle.clasico, AppStyle.amplificador],
+                [AppStyle.minimal, AppStyle.cristal],
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final st in pair)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: _StylePreview(
+                              style: st,
+                              selected: st == cur,
+                              onTap: () => Navigator.pop(ctx, st),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(AppStyleService.describe(cur),
                     style: TextStyle(
-                        fontSize: AppType.label, color: AppColors.textFaint)),
+                        fontSize: AppType.label, color: AppColors.textDim)),
+              ),
+              StatefulBuilder(
+                builder: (ctx, set) => Column(children: [
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    title: const Text('Animación de inicio'),
+                    subtitle: Text('La primera vez que abres la app cada día.',
+                        style: TextStyle(
+                            color: AppColors.textDim, fontSize: AppType.caption)),
+                    value: IntroDay.enabled,
+                    onChanged: (v) async {
+                      await IntroDay.setEnabled(v);
+                      set(() {});
+                    },
+                  ),
+                  if (cur == AppStyle.cristal)
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      title: const Text('Reducir transparencia'),
+                      subtitle: Text(
+                          AppStyleService.lowEnd
+                              ? 'Este teléfono ya usa el vidrio liviano para cuidar la batería.'
+                              : 'Vidrio sin desenfoque y fondo quieto: más contraste y menos batería.',
+                          style: TextStyle(
+                              color: AppColors.textDim, fontSize: AppType.caption)),
+                      value: AppStyleService.reduceGlass.value,
+                      onChanged: (v) async {
+                        await AppStyleService.setReduceGlass(v);
+                        set(() {});
+                      },
+                    ),
+                ]),
               ),
             ],
           ),
+         ),
         ),
       ),
     );
@@ -779,6 +901,8 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 '${_size(_bytes)} en uso',
                 () => _go(const DataSettingsScreen()),
                 tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
+            _row(Icons.info_outline_rounded, 'De dónde sale la música',
+                'YouTube, radio y tus archivos', _showSources),
           ]),
           // Perillas técnicas, plegadas.
           Padding(

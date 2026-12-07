@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import '../models/song.dart';
 import '../widgets/playback_ui.dart';
+import 'ai_client.dart';
 import 'ai_json.dart';
 import 'artist_info_service.dart';
 import 'playback_service.dart';
@@ -84,7 +85,8 @@ class DjVoice {
       if (bio.length > 600) bio = bio.substring(0, 600);
     } catch (_) {}
     try {
-      final j = await AiJson.ask(
+      final j = await AiJson.ask(feature: AiFeature.locutor,
+          
         'Eres locutor de una emisora ${GenreProfile.current.stationKind} '
             'en Colombia. Hablas en español neutro, cálido y breve. Respondes SOLO JSON.',
         'Presenta la transición en máximo 25 palabras. Usa SOLO datos de la '
@@ -100,6 +102,24 @@ class DjVoice {
       }
     } catch (_) {}
     return 'Eso fue ${prev.artist}. Ahora, ${next.title}, de ${next.artist}.';
+  }
+
+  /// Dice un texto con la voz del locutor (agenda del finde, buenos días
+  /// del despertador). [duck]: baja la música mientras habla.
+  Future<void> say(String text, {bool duck = true}) async {
+    if (_speaking) return;
+    _speaking = true;
+    try {
+      await _prepare();
+      if (!_ok) return;
+      await _tts.setPitch(GenreProfile.current.voicePitch);
+      if (duck) await PlaybackService.instance.duck(true);
+      await _tts.speak(text).timeout(const Duration(seconds: 60));
+    } catch (_) {
+    } finally {
+      if (duck) await PlaybackService.instance.duck(false);
+      _speaking = false;
+    }
   }
 
   Future<void> _talk(Song prev, Song next) async {

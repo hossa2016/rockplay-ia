@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../screens/concerts_screen.dart';
+import '../services/station_voice.dart';
 import '../services/concert_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
@@ -20,6 +21,22 @@ class _ConcertsCardState extends State<ConcertsCard> {
   void initState() {
     super.initState();
     ConcertService.instance.ensureLoaded();
+  }
+
+  bool _narrating = false;
+
+  /// El locutor narra los conciertos de los próximos 4 días y después pone
+  /// una canción de cada banda.
+  Future<void> _listenAgenda() async {
+    setState(() => _narrating = true);
+    try {
+      final text = await StationVoice.weekend();
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+            content: Text(text), duration: const Duration(seconds: 8)));
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _narrating = false);
   }
 
   Future<void> _open() async {
@@ -196,6 +213,21 @@ class _ConcertsCardState extends State<ConcertsCard> {
                     ...[
                       for (final c in items) _row(c),
                       if (venueRow != null) _venueRow(venueRow),
+                      const SizedBox(height: AppSpace.sm),
+                      // Emisora personal: el locutor cuenta la agenda.
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44)),
+                        onPressed: _narrating ? null : _listenAgenda,
+                        icon: _narrating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.record_voice_over_rounded,
+                                size: 18),
+                        label: const Text('Escuchar la agenda del finde'),
+                      ),
                     ],
                     const SizedBox(height: AppSpace.md),
                     // «Ver todos ›» se ve como enlace; la fecha, aparte.

@@ -32,6 +32,9 @@ class Alarm {
   /// MP3 propio como respaldo (copiado dentro de la app). Vacío = riff.
   String backupPath;
   String backupLabel;
+  /// «Buenos días del locutor»: tras la primera canción, la fecha, tus
+  /// conciertos cercanos y lanzamientos nuevos.
+  bool brief;
 
   Alarm({
     required this.id,
@@ -47,6 +50,7 @@ class Alarm {
     this.volume = 1.0,
     this.backupPath = '',
     this.backupLabel = '',
+    this.brief = false,
   }) : days = days ?? {1, 2, 3, 4, 5};
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +67,7 @@ class Alarm {
         'v': volume,
         'bp': backupPath,
         'bl': backupLabel,
+        'br': brief,
       };
 
   factory Alarm.fromJson(Map<String, dynamic> j) => Alarm(
@@ -82,6 +87,7 @@ class Alarm {
         volume: ((j['v'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 1.0),
         backupPath: (j['bp'] as String?) ?? '',
         backupLabel: (j['bl'] as String?) ?? '',
+        brief: j['br'] == true,
       );
 
   Alarm copy() => Alarm.fromJson(toJson());

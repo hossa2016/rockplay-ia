@@ -57,6 +57,7 @@ class PlaybackSubjects {
 /// de YouTube se resuelven de forma perezosa y caducan.
 class RockPlayAudioHandler extends BaseAudioHandler
     with QueueHandler, SeekHandler {
+  Timer? _embedSaveTimer;
   RockPlayAudioHandler(this._s) {
     _init();
   }
@@ -281,7 +282,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
         }
       }
     };
-    Timer.periodic(const Duration(seconds: 20), (_) {
+    // Se guarda en un campo para poder cancelarlo (antes quedaba suelto).
+    _embedSaveTimer?.cancel();
+    _embedSaveTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       if (_embedPlaying) _saveNow();
     });
     eb.onEnded = () {

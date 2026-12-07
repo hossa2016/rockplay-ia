@@ -42,6 +42,8 @@ import '../services/radio_service.dart';
 import 'radio_screen.dart';
 import '../widgets/nav_signals.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/liquid_intro.dart';
+import '../services/intro_day.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
@@ -81,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _ringOpen = false;
       return;
     }
+    IntroDay.skip();
     await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
             fullscreenDialog: true,
@@ -113,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       const qa = QuickActions();
       qa.initialize((type) {
+        IntroDay.skip();
         if (!mounted) return;
         if (type == 'mix') {
           _go(0);
@@ -138,6 +142,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Botones del widget de la pantalla del celular.
   Future<void> _onWidget(Uri? u) async {
     if (u == null || !mounted) return;
+    IntroDay.skip();
     switch (u.host) {
       case 'mix':
         _go(0);
@@ -271,9 +276,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Cristal: el fondo vivo queda detrás de toda la pantalla principal.
   Widget _glassShell(Widget scaffold) {
     if (!AppLook.glass) return scaffold;
+    // BackdropGroup: la barra y el mini reproductor comparten una sola
+    // captura del fondo (antes cada uno hacía la suya en cada cuadro).
     return Stack(fit: StackFit.expand, children: [
       const Positioned.fill(child: LiquidBackdrop()),
-      scaffold,
+      BackdropGroup(child: scaffold),
     ]);
   }
 
@@ -285,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         child: GlassPanel(
           radius: 34,
+          grouped: true,
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,

@@ -400,7 +400,8 @@ class AppLook {
   AppLook._();
   static bool get _min => AppStyleService.minimal;
   static bool get _amp => AppStyleService.amp;
-  static bool get classic => !_min && !_amp;
+  /// Clásico puro: Cristal ya no hereda su brillo rojo ni el patrón de púas.
+  static bool get classic => !_min && !_amp && !AppStyleService.cristal;
   /// Estilo Minimal / Amplificador (las pantallas preguntan aquí, no al
   /// servicio, para que todo lo del estilo viva en un solo lugar).
   static bool get minimal => _min;
@@ -651,9 +652,26 @@ class AppTheme {
   }
 }
 
+/// Pantallas de lectura (letras, asistente): la letra del sistema puede
+/// crecer hasta 2× (el resto de la app se limita a 1,6×).
+class ReadingScale extends StatelessWidget {
+  final Widget child;
+  const ReadingScale({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final system = MediaQueryData.fromView(View.of(context)).textScaler;
+    return MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: system.clamp(maxScaleFactor: 2.0)),
+      child: child,
+    );
+  }
+}
+
 /// Limita la letra grande del sistema en piezas densas (pestañas, chips,
 /// tarjetas pequeñas, mini player) para que no se corten. El texto normal
-/// sigue creciendo hasta 1,3×.
+/// sigue creciendo hasta 1,6×.
 class Dense extends StatelessWidget {
   final Widget child;
   final double max;

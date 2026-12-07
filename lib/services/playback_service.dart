@@ -24,7 +24,9 @@ class PlaybackService {
   /// Idempotente. Llamar antes de runApp.
   Future<void> init() => _initFuture ??= _doInit();
 
-  Future<void> _doInit() async {
+  /// Permisos del sistema. Se piden con la app ya dibujada (antes salían
+  /// sobre una pantalla vacía y frenaban el arranque).
+  Future<void> askPermissions() async {
     try {
       // Android 13+: sin este permiso la notificación no se muestra.
       await Permission.notification.request();
@@ -38,6 +40,9 @@ class PlaybackService {
         await Permission.ignoreBatteryOptimizations.request();
       }
     } catch (_) {}
+  }
+
+  Future<void> _doInit() async {
     unawaited(AutoContinue.load());
     unawaited(FadePrefs.load());
     unawaited(LoudnessService.instance.load());

@@ -32,7 +32,7 @@ class CoverArt extends StatelessWidget {
 
   static List<List<Color>> get _tones {
     // Amplificador y Minimal: rellenos en los tonos de su paleta.
-    if (!AppLook.classic) {
+    if (AppLook.minimal || AppLook.amp) {
       return [
         for (final c in AppPalettes.cards.take(5))
           [Color.lerp(c.first, AppColors.bg, 0.35)!, AppColors.surface],

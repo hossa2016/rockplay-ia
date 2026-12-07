@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpClient;
 
+import 'ai_client.dart';
 import 'ai_json.dart';
 import 'deezer_service.dart';
 
@@ -156,7 +157,8 @@ class LyricsService {
     if (out.isNotEmpty) return out;
     // Respaldo con IA: candidatas confirmadas con Deezer (nada inventado).
     try {
-      final j = await AiJson.ask(
+      final j = await AiJson.ask(feature: AiFeature.letras,
+          
           'Identificas canciones por fragmentos de su letra. Respondes SOLO JSON.',
           'Fragmento (puede estar mal recordado): "$text".\n'
               'Dame hasta 5 canciones reales que lo contengan, la más probable primero.\n'

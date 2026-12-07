@@ -248,8 +248,10 @@ Reglas:
         'No pude consultar lanzamientos reales; esta lista es de la IA y puede no ser tan reciente. Vuelve a pedirla en un momento.',
     ];
     final tries = <MapEntry<String, Future<String> Function()>>[
-      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs)),
-      MapEntry('Groq', () => AiClient.instance.groq(system, msgs)),
+      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs,
+          feature: AiFeature.asistente, budget: const Duration(seconds: 28))),
+      MapEntry('Groq', () => AiClient.instance.groq(system, msgs,
+          feature: AiFeature.asistente, budget: const Duration(seconds: 30))),
     ];
     for (final t in tries) {
       try {

@@ -61,13 +61,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
+          // En la última página no hay nada que saltar: el botón no se
+          // muestra (antes quedaba vacío pero enfocable con TalkBack).
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-              onPressed: _finish,
-              child: Text(last ? '' : 'Saltar'),
-            ),
+            child: last
+                ? const SizedBox(height: 48)
+                : TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                    onPressed: _finish,
+                    child: const Text('Saltar'),
+                  ),
           ),
           Expanded(
             child: PageView.builder(

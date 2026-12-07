@@ -133,7 +133,14 @@ class MusicCard extends StatelessWidget {
                       color: AppColors.amber, fontWeight: FontWeight.w700)),
             ]),
           ),
-          child: card,
+          // TalkBack: deslizar también como acción.
+          child: Semantics(
+            customSemanticsActions: {
+              const CustomSemanticsAction(label: 'Sonar a continuación'): () =>
+                  PlaybackService.instance.queuePlayNext(song),
+            },
+            child: card,
+          ),
         );
       },
     );

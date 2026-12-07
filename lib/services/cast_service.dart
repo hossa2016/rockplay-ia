@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -65,6 +66,9 @@ class CastService {
   int _index = 0;
   HttpServer? _server;
   String _ip = '';
+  /// Secreto aleatorio en la ruta: solo quien recibió el enlace (el
+  /// Chromecast) puede pedir los archivos.
+  String _token = '';
 
   bool get active => now.value != null;
 
@@ -292,7 +296,7 @@ class CastService {
     if (_index < 0 || _index >= _queue.length) return;
     final (s, _) = _queue[_index];
     final ext = _queue[_index].$2.split('.').last.toLowerCase();
-    final url = 'http://$_ip:${_server!.port}/c/$_index.$ext';
+    final url = 'http://$_ip:${_server!.port}/c/$_token/$_index.$ext';
     _load(url, s.title, s.artist, type: ext == 'mp3' ? 'audio/mpeg' : 'audio/mp4');
   }
 
@@ -364,11 +368,17 @@ class CastService {
   Future<void> _startServer() async {
     _ip = await _wifiIp();
     if (_server != null) return;
-    final srv = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+    final rnd = Random.secure();
+    _token = List.generate(24, (_) => rnd.nextInt(16).toRadixString(16)).join();
+    // Solo en la IP del wifi (no en todas las redes del teléfono).
+    final addr = _ip.isEmpty ? InternetAddress.anyIPv4 : InternetAddress(_ip);
+    final srv = await HttpServer.bind(addr, 0);
     _server = srv;
     srv.listen((req) async {
-      final m = RegExp(r'^/c/(\d+)\.').firstMatch(req.uri.path);
-      final i = m == null ? -1 : int.parse(m.group(1)!);
+     try {
+      final m = RegExp(r'^/c/([0-9a-f]+)/(\d+)\.').firstMatch(req.uri.path);
+      final ok = m != null && m.group(1) == _token;
+      final i = ok ? int.parse(m.group(2)!) : -1;
       if (i < 0 || i >= _queue.length) {
         req.response.statusCode = 404;
         await req.response.close();
@@ -394,8 +404,21 @@ class CastService {
           ? null
           : RegExp(r'bytes=(\d*)-(\d*)').firstMatch(range);
       if (r != null) {
-        if (r.group(1)!.isNotEmpty) start = int.parse(r.group(1)!);
-        if (r.group(2)!.isNotEmpty) end = int.parse(r.group(2)!);
+        final a = r.group(1)!, b = r.group(2)!;
+        if (a.isEmpty && b.isNotEmpty) {
+          // «bytes=-N»: los últimos N bytes.
+          start = (len - int.parse(b)).clamp(0, len - 1);
+        } else {
+          if (a.isNotEmpty) start = int.parse(a);
+          if (b.isNotEmpty) end = int.parse(b);
+        }
+        if (end >= len) end = len - 1;
+        if (start < 0 || start > end || start >= len) {
+          res.statusCode = 416;
+          res.headers.set('Content-Range', 'bytes */$len');
+          await res.close();
+          return;
+        }
         res.statusCode = 206;
         res.headers.set('Content-Range', 'bytes $start-$end/$len');
       }
@@ -404,6 +427,12 @@ class CastService {
         await res.addStream(f.openRead(start, end + 1));
       } catch (_) {}
       await res.close();
+     } catch (_) {
+      try {
+        req.response.statusCode = 500;
+        await req.response.close();
+      } catch (_) {}
+     }
     });
   }
 

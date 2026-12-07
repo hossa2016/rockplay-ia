@@ -41,6 +41,18 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
+                    // Estilo Cristal: en teléfonos de gama baja se apaga el
+                    // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
+                    "lowEnd" -> {
+                        try {
+                            val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                            val mi = android.app.ActivityManager.MemoryInfo()
+                            am.getMemoryInfo(mi)
+                            result.success(am.isLowRamDevice || mi.totalMem < 3500L * 1024 * 1024)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "start" -> {
                         if (Build.VERSION.SDK_INT < 29) {
                             result.success(false)

@@ -14,12 +14,14 @@ class AiJson {
     return s.geminiKey.trim().isNotEmpty || s.groqKey.trim().isNotEmpty;
   }
 
-  static Future<dynamic> ask(String system, String user) async {
+  static Future<dynamic> ask(String system, String user,
+      {AiFeature feature = AiFeature.otros}) async {
     if (!await available()) return null;
     final msgs = [AiMessage(true, user)];
+    const t = Duration(seconds: 15);
     final tries = <Future<String> Function()>[
-      () => AiClient.instance.gemini(system, msgs),
-      () => AiClient.instance.groq(system, msgs),
+      () => AiClient.instance.gemini(system, msgs, feature: feature, budget: t),
+      () => AiClient.instance.groq(system, msgs, feature: feature, budget: t),
     ];
     for (final t in tries) {
       try {

@@ -9,6 +9,7 @@ import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/song.dart';
+import '../services/station_voice.dart';
 import '../services/alarm_service.dart';
 import '../services/library_service.dart';
 import '../services/mix_service.dart';
@@ -62,6 +63,11 @@ Future<bool> playAlarmSource(Alarm a) async {
   if (a.ramp) await PlaybackService.instance.rampUp(const Duration(seconds: 30));
   nowSource.value = 'Despertador';
   await PlaybackService.instance.playQueue(songs, 0);
+  // «Buenos días del locutor»: cuando ya sonó un poco la primera canción.
+  if (a.brief) {
+    unawaited(Future<void>.delayed(
+        const Duration(seconds: 25), StationVoice.morning));
+  }
   return true;
 }
 

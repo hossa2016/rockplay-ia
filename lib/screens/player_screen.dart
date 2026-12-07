@@ -1,3 +1,4 @@
+import '../widgets/liquid_glass.dart';
 import '../widgets/recognize_sheet.dart';
 import '../services/auto_save.dart';
 import '../widgets/download_action.dart';
@@ -874,10 +875,27 @@ class _PlayerScreenState extends State<PlayerScreen>
         ),
         _errorBanner(),
         _status(),
-        _progress(),
-        _controls(context, song),
-        _extraControls(context, song),
+        _glassDock([
+          _progress(),
+          _controls(context, song),
+          _extraControls(context, song),
+        ]),
       ],
+    );
+  }
+
+  /// Cristal: barra y controles sobre una lámina de vidrio (la carátula
+  /// difuminada se ve a través). Los demás estilos, sin cambios.
+  Widget _glassDock(List<Widget> kids) {
+    final col = Column(mainAxisSize: MainAxisSize.min, children: kids);
+    if (!AppLook.glass) return col;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      child: GlassPanel(
+        radius: 28,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: col,
+      ),
     );
   }
 
@@ -1205,7 +1223,15 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   /// Deslizar la portada (o el disco) a los lados cambia de canción.
   Widget _swipeable(Widget child) {
-    return GestureDetector(
+    // TalkBack: deslizar la carátula también como acciones.
+    return Semantics(
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Siguiente canción'):
+            PlaybackService.instance.next,
+        const CustomSemanticsAction(label: 'Canción anterior'):
+            PlaybackService.instance.previous,
+      },
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragStart: (_) => _swipeAnim = false,
       onHorizontalDragUpdate: (d) => setState(() => _swipe += d.delta.dx),
@@ -1237,7 +1263,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           child: child,
         ),
       ),
-    );
+    ));
   }
 
   Widget _visual(Song song) {
@@ -1367,6 +1393,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                         value: total > 0 ? value : 0.0,
                         min: 0.0,
                         max: totalD,
+                        // TalkBack dice «1:42 de 3:58», no un porcentaje.
+                        semanticFormatterCallback: (v) =>
+                            '${_fmt(Duration(milliseconds: v.round()))} de '
+                            '${_fmt(Duration(milliseconds: totalD.round()))}',
                         onChanged: total > 0
                             ? (v) {
                                 // Un «clic» cada 10 s al arrastrar.

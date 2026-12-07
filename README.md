@@ -1,6 +1,6 @@
 # RockPlay IA
 
-App personal de música rock con asistente de IA (Groq → Gemini → reglas simples).
+App personal de música rock con asistente de IA (Gemini → Groq → reglas simples). Cada función de IA tiene un tope diario de llamadas (Ajustes › Claves del asistente).
 
 APK: GitHub → Actions → última ejecución → Artifacts → RockPlayIA-APK.
 

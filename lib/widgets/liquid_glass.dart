@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../services/app_style.dart';
 import '../theme/app_theme.dart';
 
 /// Manchas de color suaves (estilo Cristal). Se pintan con degradados
@@ -14,6 +15,11 @@ class LiquidBlobsPainter extends CustomPainter {
   final double bloom;
   final Color a, b, c;
   final Color bg;
+  /// Intensidad de las manchas (1 = la intro; menos detrás del contenido,
+  /// para que el texto se lea bien).
+  final double strength;
+  /// Velo oscuro encima de las manchas (0..1): más contraste para el texto.
+  final double veil;
 
   LiquidBlobsPainter({
     required this.phase,
@@ -22,6 +28,9 @@ class LiquidBlobsPainter extends CustomPainter {
     required this.c,
     required this.bg,
     this.bloom = 1,
+    this.strength = 1,
+    this.veil = 0,
+    super.repaint,
   });
 
   @override
@@ -31,6 +40,7 @@ class LiquidBlobsPainter extends CustomPainter {
     final p = phase * 2 * math.pi;
     void blob(Color col, double alpha, double cx, double cy, double r,
         double dx, double dy, double k) {
+      final al = alpha * strength;
       final center = Offset(
         s.width * cx + math.sin(p * k) * dx,
         s.height * cy + math.cos(p * k * 0.8) * dy,
@@ -38,8 +48,8 @@ class LiquidBlobsPainter extends CustomPainter {
       final radius = r * s.width * bloom * (1 + 0.08 * math.sin(p * k * 1.3));
       final paint = Paint()
         ..shader = RadialGradient(colors: [
-          col.withValues(alpha: alpha),
-          col.withValues(alpha: alpha * 0.45),
+          col.withValues(alpha: al),
+          col.withValues(alpha: al * 0.45),
           col.withValues(alpha: 0),
         ], stops: const [0, 0.45, 1])
             .createShader(Rect.fromCircle(center: center, radius: radius));
@@ -49,15 +59,32 @@ class LiquidBlobsPainter extends CustomPainter {
     blob(c, 0.95, 0.15, 0.82, 0.75, 40, 50, 1);
     blob(a, 0.85, 0.12, 0.22, 0.72, 50, 60, 1);
     blob(b, 0.55, 0.85, 0.48, 0.62, 60, 45, 2);
+    if (veil > 0) {
+      canvas.drawRect(Offset.zero & s,
+          Paint()..color = Colors.black.withValues(alpha: veil));
+    }
   }
 
   @override
   bool shouldRepaint(LiquidBlobsPainter o) =>
-      o.phase != phase || o.bloom != bloom || o.a != a || o.bg != bg;
+      o.phase != phase ||
+      o.bloom != bloom ||
+      o.a != a ||
+      o.b != b ||
+      o.c != c ||
+      o.bg != bg ||
+      o.strength != strength ||
+      o.veil != veil;
 }
 
 /// Fondo vivo del estilo Cristal: el color del modo se mueve despacio
-/// detrás de todo. Quieto si el sistema pidió reducir animaciones.
+/// detrás de todo.
+///
+/// Cuida la batería: se repinta a 15 cuadros por segundo (no 60), se detiene
+/// con «reducir animaciones», con «Reducir transparencia» o en teléfonos de
+/// gama baja, y Flutter lo pausa solo cuando otra pantalla lo tapa o la app
+/// pasa a segundo plano. Las manchas van atenuadas y con un velo para que el
+/// texto encima tenga buen contraste.
 class LiquidBackdrop extends StatefulWidget {
   const LiquidBackdrop({super.key});
 
@@ -67,38 +94,69 @@ class LiquidBackdrop extends StatefulWidget {
 
 class _LiquidBackdropState extends State<LiquidBackdrop>
     with SingleTickerProviderStateMixin {
+  static const _period = 24; // segundos por vuelta
+  static const _fps = 15;
+
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(seconds: 24));
+      vsync: this, duration: const Duration(seconds: _period));
+  // Cuadro actual (cambia 15 veces por segundo): solo entonces se repinta.
+  final ValueNotifier<int> _frame = ValueNotifier<int>(0);
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      final f = (_c.value * _period * _fps).floor();
+      if (f != _frame.value) _frame.value = f;
+    });
+    AppStyleService.reduceGlass.addListener(_sync);
+  }
+
+  bool get _still =>
+      AppMotion.reduced(context) ||
+      AppStyleService.reduceGlass.value ||
+      AppStyleService.lowEnd;
+
+  void _sync() {
+    if (!mounted) return;
+    if (_still) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
     }
+    setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
   }
 
   @override
   void dispose() {
+    AppStyleService.reduceGlass.removeListener(_sync);
     _c.dispose();
+    _frame.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final reduce = AppStyleService.reduceGlass.value;
     return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => CustomPaint(
+      child: ValueListenableBuilder<int>(
+        valueListenable: _frame,
+        builder: (context, f, _) => CustomPaint(
           size: Size.infinite,
           painter: LiquidBlobsPainter(
-            phase: _c.value,
+            phase: f / (_period * _fps),
             a: AppColors.red,
             b: AppColors.amber,
             c: AppColors.redDeep,
             bg: AppColors.bg,
+            strength: reduce ? 0.35 : 0.55,
+            veil: reduce ? 0.35 : 0.22,
           ),
         ),
       ),
@@ -108,6 +166,11 @@ class _LiquidBackdropState extends State<LiquidBackdrop>
 
 /// Panel de vidrio: desenfoca lo que hay detrás, con borde claro y un
 /// brillo arriba, como una lámina de cristal.
+///
+/// Con «Reducir transparencia» o en gama baja no desenfoca (lo más caro):
+/// queda una lámina oscura translúcida con el mismo borde y brillo.
+/// [grouped]: comparte la captura del fondo con los demás paneles bajo el
+/// mismo [BackdropGroup] (la barra y el mini reproductor de Inicio).
 class GlassPanel extends StatelessWidget {
   final Widget child;
   final double radius;
@@ -116,75 +179,88 @@ class GlassPanel extends StatelessWidget {
   final Color? tint;
   final EdgeInsetsGeometry? padding;
   final bool shadow;
+  final bool grouped;
 
   const GlassPanel({
     super.key,
     required this.child,
     this.radius = AppRadius.xl,
-    this.blur = 22,
+    this.blur = 14,
     this.tint,
     this.padding,
     this.shadow = true,
+    this.grouped = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final br = BorderRadius.circular(radius);
-    final t = tint ?? Colors.white;
+    // El tinte de la carátula se oscurece: el texto blanco encima debe
+    // leerse (antes quedaba en unos 3:1).
+    final t = tint == null ? null : Color.lerp(tint, Colors.black, 0.45)!;
+    final real = AppStyleService.realBlur;
+    final base = Colors.black.withValues(alpha: real ? 0.28 : 0.55);
+    final body = Stack(children: [
+      Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: br,
+          // Base oscura + reflejo claro: contraste para el texto. (Un
+          // degradado tapa al color, así que la base va mezclada en él.)
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                  (t ?? Colors.white).withValues(alpha: t == null ? 0.12 : 0.40),
+                  base),
+              Color.alphaBlend(Colors.white.withValues(alpha: 0.03), base),
+            ],
+          ),
+          border:
+              Border.all(color: Colors.white.withValues(alpha: 0.24), width: 1),
+        ),
+        child: child,
+      ),
+      // Brillo de la arista superior.
+      Positioned(
+        top: 0,
+        left: radius * 0.6,
+        right: radius * 0.6,
+        height: 1.4,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [
+                Colors.white.withValues(alpha: 0),
+                Colors.white.withValues(alpha: 0.65),
+                Colors.white.withValues(alpha: 0),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ]);
+    final filter = ImageFilter.blur(sigmaX: blur, sigmaY: blur);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: br,
         boxShadow: shadow
             ? const [
                 BoxShadow(
-                    color: Color(0x66000000),
-                    blurRadius: 28,
-                    offset: Offset(0, 12)),
+                    color: Color(0x55000000),
+                    blurRadius: 16,
+                    offset: Offset(0, 8)),
               ]
             : null,
       ),
       child: ClipRRect(
         borderRadius: br,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Stack(children: [
-            Container(
-              padding: padding,
-              decoration: BoxDecoration(
-                borderRadius: br,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    t.withValues(alpha: tint == null ? 0.16 : 0.30),
-                    Colors.white.withValues(alpha: 0.05),
-                  ],
-                ),
-                border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.24), width: 1),
-              ),
-              child: child,
-            ),
-            // Brillo de la arista superior.
-            Positioned(
-              top: 0,
-              left: radius * 0.6,
-              right: radius * 0.6,
-              height: 1.4,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      Colors.white.withValues(alpha: 0),
-                      Colors.white.withValues(alpha: 0.65),
-                      Colors.white.withValues(alpha: 0),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
+        child: !real
+            ? body
+            : grouped
+                ? BackdropFilter.grouped(filter: filter, child: body)
+                : BackdropFilter(filter: filter, child: body),
       ),
     );
   }

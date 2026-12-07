@@ -38,11 +38,8 @@ jobs:
       - run: flutter pub get
       - name: Pruebas de lógica
         run: rm -f test/widget_test.dart && flutter test test/logic_test.dart
-      - name: Parchear flutter_inappwebview
+      - name: Ícono
         run: |
-          for f in $(find ~/.pub-cache -path '*flutter_inappwebview_android*/android/build.gradle'); do
-            sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" "$f"
-          done
           pip install pillow
           python tools/setup_icon.py
       - name: Firma fija (permite actualizar sin desinstalar)

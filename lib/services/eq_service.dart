@@ -428,8 +428,10 @@ class EqService extends ChangeNotifier {
         '{"preset":"<opción>","reason":"<una frase corta en español, máximo 18 palabras>"}';
     final msgs = [AiMessage(true, 'Canción: "${s.title}" de ${s.artist}.')];
     for (final entry in <MapEntry<String, Future<String> Function()>>[
-      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs)),
-      MapEntry('Groq', () => AiClient.instance.groq(system, msgs)),
+      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs,
+          feature: AiFeature.ecualizador)),
+      MapEntry('Groq', () => AiClient.instance.groq(system, msgs,
+          feature: AiFeature.ecualizador)),
     ]) {
       try {
         if (!counted) { counted = true; unawaited(_countAi()); }
