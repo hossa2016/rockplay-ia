@@ -913,7 +913,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// se muestra para que no parezca que la canción suena rara.
   Widget _rehearsalChip() => ValueListenableBuilder<int>(
         valueListenable: RehearsalSession.instance.changed,
-        builder: (context, _, _) {
+        builder: (context, _, __) {
           final r = RehearsalSession.instance;
           if (!r.active) return const SizedBox.shrink();
           final parts = [
