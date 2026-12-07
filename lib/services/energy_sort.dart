@@ -39,4 +39,27 @@ class EnergySort {
     }
     return out;
   }
+
+  /// Despertador: las primeras [n] canciones van de la más tranquila a la
+  /// más movida (por BPM). Si Deezer tarda, se deja el orden como estaba.
+  static Future<List<Song>> rising(List<Song> songs, {int n = 8}) async {
+    if (songs.length < 3) return songs;
+    final head = songs.take(n).toList();
+    try {
+      final d = DeezerService();
+      final bpm = await Future.wait([
+        for (final s in head) d.bpm(s.artist, s.title).catchError((_) => 0.0)
+      ]).timeout(const Duration(seconds: 8));
+      if (bpm.where((b) => b > 0).length < 3) return songs;
+      final idx = List<int>.generate(head.length, (i) => i)
+        ..sort((a, b) {
+          // Sin BPM: al final del tramo.
+          final x = bpm[a] > 0 ? bpm[a] : 999, y = bpm[b] > 0 ? bpm[b] : 999;
+          return x.compareTo(y);
+        });
+      return [for (final i in idx) head[i], ...songs.skip(head.length)];
+    } catch (_) {
+      return songs;
+    }
+  }
 }

@@ -136,6 +136,16 @@ class _EqScreenState extends State<EqScreen> {
                 : TextButton(
                     onPressed: eq.clearNoise, child: const Text('Quitar')),
           ),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            secondary: const Icon(Icons.autorenew_rounded),
+            title: const Text('Medir solo cada 10 minutos',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('Con la app abierta y audífonos puestos. El audio no se guarda.',
+                style: TextStyle(color: AppColors.textDim)),
+            value: eq.autoNoise,
+            onChanged: (v) => eq.setAutoNoise(v),
+          ),
           const SizedBox(height: 12),
           Text('PREAJUSTES',
               style: TextStyle(fontSize: AppType.caption, letterSpacing: 1.5, fontWeight: FontWeight.w700, color: AppColors.textDim)),

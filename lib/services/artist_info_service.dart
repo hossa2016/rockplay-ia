@@ -46,6 +46,26 @@ class ArtistInfoService {
       .replaceAll(RegExp(r'[^a-z0-9áéíóúñü ]'), '')
       .trim();
 
+  /// Artistas parecidos según Deezer (solo nombres), sin bloqueados.
+  Future<List<String>> relatedNames(String name, {int limit = 6}) async {
+    try {
+      final a = await artist(name);
+      if (a == null) return const [];
+      final j = await _json('$_dz/artist/${a.id}/related?limit=${limit * 2}');
+      final out = <String>[];
+      for (final e in (j['data'] as List?) ?? const []) {
+        if (e is! Map) continue;
+        final n = '${e['name'] ?? ''}';
+        if (n.isEmpty || BlockService.instance.isBlockedAuthor(n)) continue;
+        out.add(n);
+        if (out.length >= limit) break;
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<ArtistInfo?> artist(String name) async {
     final key = _norm(name);
     if (_artistCache.containsKey(key)) return _artistCache[key];

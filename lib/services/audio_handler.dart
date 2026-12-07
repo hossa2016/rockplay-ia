@@ -175,6 +175,21 @@ class RockPlayAudioHandler extends BaseAudioHandler
   bool _fadeIn = false;
   Timer? _rampTimer;
 
+  /// Modo ensayo: velocidad y tono. Solo con archivos guardados o propios
+  /// (el reproductor de video no lo permite). Devuelve false si no aplica.
+  Future<bool> setRate(double speed, double pitch) async {
+    if (_useEmbed) return false;
+    try {
+      await _player.setSpeed(speed);
+      await _player.setPitch(pitch);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool get rateAvailable => !_useEmbed;
+
   /// Locutor: baja la música mientras habla.
   void duck(bool on) {
     _duckVol = on ? 0.22 : 1;

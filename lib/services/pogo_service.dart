@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../models/song.dart';
 import '../widgets/playback_ui.dart';
 import 'music_api_service.dart';
+import 'dj_voice.dart';
 import 'playback_service.dart';
 
 /// «Pogo»: escuchar en grupo. El teléfono abre una página en el wifi; los
@@ -143,6 +144,7 @@ class PogoService {
         _byGuest[guest]!.add(DateTime.now().millisecondsSinceEpoch);
         await PlaybackService.instance.queueAdd(s);
         final who = name.isEmpty ? 'Alguien' : name.substring(0, min(20, name.length));
+        if (name.isNotEmpty) DjVoice.instance.requested(s, who);
         log.value = ['$who puso ${s.artist} – ${s.title}', ...log.value].take(30).toList();
         await _json(req.response, {'ok': true});
       } else {

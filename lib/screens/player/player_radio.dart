@@ -35,6 +35,14 @@ extension _PlayerRadio on _PlayerScreenState {
                       label: const Text('Mix con su estilo'),
                     ),
                     OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(c);
+                        _dnaCard(station);
+                      },
+                      icon: const Icon(Icons.fingerprint_rounded, size: 18),
+                      label: const Text('Tarjeta ADN'),
+                    ),
+                    OutlinedButton.icon(
                       onPressed: () async {
                         Navigator.pop(c);
                         final songs = await RadioNow.missedToday(station);
@@ -78,6 +86,28 @@ extension _PlayerRadio on _PlayerScreenState {
 
   /// «Radio a la carta»: mix con los artistas que más pone la emisora y los
   /// que también te gustan (sin anuncios, a tu ritmo).
+  /// Tarjeta para compartir: el «ADN» musical de la emisora.
+  Future<void> _dnaCard(String station) async {
+    final mine = await MixService.personalArtists();
+    final artists = await RadioNow.dnaArtists(station, mine: mine);
+    if (!mounted) return;
+    if (artists.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Escucha un poco más esta emisora para armar su ADN.')));
+      return;
+    }
+    final mineK = {for (final m in mine) m.toLowerCase()};
+    final common = artists.where((a) => mineK.contains(a.toLowerCase())).length;
+    await showCardShare(context,
+        kicker: 'ADN DE EMISORA',
+        title: station,
+        lines: [
+          for (var i = 0; i < artists.length && i < 8; i++) '${i + 1}. ${artists[i]}',
+          if (common > 0) 'En común contigo: $common artistas',
+        ],
+        text: 'El ADN de $station según RockPlay IA: ${artists.take(8).join(', ')}');
+  }
+
   Future<void> _radioDna(String station) async {
     final m = ScaffoldMessenger.of(context);
     final mine = await MixService.personalArtists();
@@ -88,7 +118,22 @@ extension _PlayerRadio on _PlayerScreenState {
       return;
     }
     m.showSnackBar(SnackBar(content: Text('Armando un mix con el estilo de $station…')));
-    final songs = await MixService.buildMix(artists, pick: 30, perArtist: 3).last;
+    // Además de lo que pone la emisora, artistas parecidos según Deezer
+    // (para descubrir, no solo repetir).
+    final extra = <String>[];
+    try {
+      final rel = await Future.wait([
+        for (final a in artists.take(4))
+          ArtistInfoService.instance.relatedNames(a, limit: 2)
+      ]).timeout(const Duration(seconds: 8));
+      final have = {for (final a in artists) a.toLowerCase()};
+      for (final l in rel) {
+        for (final n in l) {
+          if (have.add(n.toLowerCase())) extra.add(n);
+        }
+      }
+    } catch (_) {}
+    final songs = await MixService.buildMix([...artists, ...extra], pick: 30, perArtist: 3).last;
     if (songs.isEmpty) return;
     nowSource.value = 'Radio a la carta · $station';
     await PlaybackService.instance.playQueue(songs, 0);

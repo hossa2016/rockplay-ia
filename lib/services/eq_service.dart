@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -147,6 +148,8 @@ class EqService extends ChangeNotifier {
       enabled = p.getBool('eq_on') ?? true;
       auto = p.getBool('eq_auto') ?? false;
       perDevice = p.getBool('eq_per_device') ?? false;
+      autoNoise = p.getBool('eq_auto_noise') ?? false;
+      if (autoNoise) _startAutoNoise();
       final dp = p.getString('eq_dev_presets');
       if (dp != null) {
         _devPreset = (jsonDecode(dp) as Map).map((k, v) => MapEntry('$k', '$v'));
@@ -302,8 +305,12 @@ class EqService extends ChangeNotifier {
   /// Escucha 2 s con el micrófono (mejor con audífonos puestos) y ajusta la
   /// compensación. Devuelve el nivel medido en dBFS, o null si no se pudo.
   /// El audio no se guarda: el archivo temporal se borra al terminar.
-  Future<double?> measureNoise() async {
-    if (!await Permission.microphone.request().isGranted) return null;
+  Future<double?> measureNoise({bool ask = true}) async {
+    if (ask) {
+      if (!await Permission.microphone.request().isGranted) return null;
+    } else if (!await Permission.microphone.isGranted) {
+      return null;
+    }
     final rec = AudioRecorder();
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}/ruido.m4a';
@@ -335,6 +342,37 @@ class EqService extends ChangeNotifier {
     await applyAll();
     notifyListeners();
     return db;
+  }
+
+  /// Medición automática cada 10 minutos, solo con la app abierta (el
+  /// sistema no deja usar el micrófono en segundo plano sin avisar).
+  bool autoNoise = false;
+  Timer? _noiseTimer;
+
+  Future<void> setAutoNoise(bool v) async {
+    if (v && !await Permission.microphone.request().isGranted) return;
+    autoNoise = v;
+    try {
+      final p = await Prefs.get();
+      await p.setBool('eq_auto_noise', v);
+    } catch (_) {}
+    if (v) {
+      _startAutoNoise();
+      unawaited(measureNoise(ask: false));
+    } else {
+      _noiseTimer?.cancel();
+      _noiseTimer = null;
+    }
+    notifyListeners();
+  }
+
+  void _startAutoNoise() {
+    _noiseTimer?.cancel();
+    _noiseTimer = Timer.periodic(const Duration(minutes: 10), (_) {
+      if (!autoNoise) return;
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      unawaited(measureNoise(ask: false));
+    });
   }
 
   void clearNoise() {

@@ -109,6 +109,19 @@ if uses_audio_service:
 '''
         m = m.replace("</application>", extra + "    </application>", 1)
 
+# --- Buzón de flyers: «Compartir» texto (p. ej. la descripción de un
+# concierto en Instagram) con RockPlay IA ---
+if "android.intent.action.SEND" not in m:
+    share = ('\n            <intent-filter>\n'
+             '                <action android:name="android.intent.action.SEND" />\n'
+             '                <category android:name="android.intent.category.DEFAULT" />\n'
+             '                <data android:mimeType="text/plain" />\n'
+             '            </intent-filter>')
+    m, n = re.subn(r'(android\.intent\.category\.LAUNCHER"\s*/>\s*</intent-filter>)',
+                   lambda x: x.group(1) + share, m, count=1)
+    if n == 0:
+        print("AVISO: no se encontró el intent-filter LAUNCHER para el buzón de flyers")
+
 # --- Android Auto: la app aparece como reproductor de música en el carro ---
 if "com.google.android.gms.car.application" not in m:
     meta = ('        <meta-data android:name="com.google.android.gms.car.application"\n'

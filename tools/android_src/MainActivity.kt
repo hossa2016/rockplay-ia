@@ -14,6 +14,24 @@ class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingPath: String? = null
     private var mcLock: android.net.wifi.WifiManager.MulticastLock? = null
+    private var sharedText: String? = null
+
+    private fun takeShare(i: Intent?) {
+        if (i?.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) {
+            val t = i.getStringExtra(Intent.EXTRA_TEXT)
+            if (!t.isNullOrBlank()) sharedText = t.take(4000)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        takeShare(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeShare(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -41,6 +59,11 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
+                    // Buzón de flyers: texto compartido desde otra app.
+                    "sharedText" -> {
+                        result.success(sharedText)
+                        sharedText = null
+                    }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
                     "lowEnd" -> {

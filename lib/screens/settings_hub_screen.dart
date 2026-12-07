@@ -664,6 +664,50 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     );
   }
 
+  Future<void> _pickStation() async {
+    final dj = DjVoice.instance;
+    final ctrl = TextEditingController(text: dj.station.value);
+    var every = dj.every.value;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('Tu emisora'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: ctrl,
+              maxLength: 30,
+              decoration: const InputDecoration(
+                  labelText: 'Nombre', hintText: 'Ej.: Radio Garaje'),
+            ),
+            const SizedBox(height: 8),
+            const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('El locutor habla cada…')),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, children: [
+              for (final n in DjVoice.everyOptions)
+                ChoiceChip(
+                  label: Text('$n canciones'),
+                  selected: every == n,
+                  onSelected: (_) => set(() => every = n),
+                ),
+            ]),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      await dj.setStation(ctrl.text);
+      await dj.setEvery(every);
+    }
+    ctrl.dispose();
+  }
+
   Future<void> _pickFade() async {
     final v = await showDialog<int>(
       context: context,
@@ -851,9 +895,20 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               builder: (context, on, _) => _switchRow(
                   Icons.record_voice_over_rounded,
                   'Locutor IA',
-                  'Cada 3 canciones te cuenta qué suena',
+                  'Te cuenta qué suena entre canciones',
                   on,
                   (v) => DjVoice.instance.set(v)),
+            ),
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [DjVoice.instance.every, DjVoice.instance.station]),
+              builder: (context, _) => _row(
+                  Icons.radio_rounded,
+                  'Tu emisora',
+                  '${DjVoice.instance.station.value.isEmpty ? 'Sin nombre' : DjVoice.instance.station.value}'
+                      ' · habla cada ${DjVoice.instance.every.value} canciones',
+                  _pickStation,
+                  tip: 'Ponle nombre a tu emisora y elige qué tan seguido habla el locutor.'),
             ),
           ]),
           _group('REPRODUCCIÓN'),

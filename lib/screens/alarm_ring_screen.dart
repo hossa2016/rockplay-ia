@@ -11,6 +11,7 @@ import 'package:just_audio/just_audio.dart';
 import '../models/song.dart';
 import '../services/station_voice.dart';
 import '../services/alarm_service.dart';
+import '../services/energy_sort.dart';
 import '../services/library_service.dart';
 import '../services/mix_service.dart';
 import '../services/playback_service.dart';
@@ -60,6 +61,8 @@ Future<bool> playAlarmSource(Alarm a) async {
     }
   } catch (_) {}
   if (songs.isEmpty) return false;
+  // Curva de energía: arranca suave y va subiendo.
+  if (a.source != AlarmSource.song) songs = await EnergySort.rising(songs);
   if (a.ramp) await PlaybackService.instance.rampUp(const Duration(seconds: 30));
   nowSource.value = 'Despertador';
   await PlaybackService.instance.playQueue(songs, 0);

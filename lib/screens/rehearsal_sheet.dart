@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/song.dart';
 import '../services/ai_client.dart';
@@ -40,12 +42,17 @@ class _RehearsalState extends State<_Rehearsal> {
   Duration? _a, _b;
   bool _loop = false;
   Duration _pos = Duration.zero;
+  double _speed = 1, _semi = 0; // velocidad y semitonos
+  bool _rateOk = false;
   StreamSubscription<Duration>? _posSub;
 
   @override
   void initState() {
     super.initState();
     _load();
+    PlaybackService.instance.rateAvailable().then((v) {
+      if (mounted) setState(() => _rateOk = v);
+    });
     _posSub = PlaybackService.instance.position.listen((p) {
       _pos = p;
       final a = _a, b = _b;
@@ -57,6 +64,9 @@ class _RehearsalState extends State<_Rehearsal> {
 
   @override
   void dispose() {
+    if (_speed != 1 || _semi != 0) {
+      PlaybackService.instance.setRate(1, 1);
+    }
     _tick?.cancel();
     _posSub?.cancel();
     super.dispose();
@@ -174,6 +184,25 @@ class _RehearsalState extends State<_Rehearsal> {
           ]),
         );
 
+  String get _semiLabel {
+    final n = _semi.round();
+    return n == 0 ? 'Original' : '${n > 0 ? '+' : ''}$n st';
+  }
+
+  Future<void> _applyRate() async {
+    // 2^(semitonos/12) es el factor de tono.
+    final pitch = math.pow(2, _semi.round() / 12).toDouble();
+    final ok = await PlaybackService.instance.setRate(_speed, pitch);
+    if (!ok && mounted) setState(() => _rateOk = false);
+  }
+
+  Future<void> _openTab(String base) async {
+    final q = Uri.encodeQueryComponent('${widget.song.artist} ${widget.song.title}');
+    try {
+      await launchUrl(Uri.parse('$base$q'), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final i = _info;
@@ -283,6 +312,67 @@ class _RehearsalState extends State<_Rehearsal> {
           const SizedBox(height: 4),
           Text('Toca A al empezar el pedazo y B al terminar. Funciona mejor con tus MP3 y descargas.',
               style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+          const SizedBox(height: 14),
+          const Text('Velocidad y tono', style: TextStyle(fontWeight: FontWeight.w800)),
+          if (!_rateOk)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                  'Disponible con canciones guardadas en el teléfono o tus MP3. '
+                  'Descarga esta canción para practicarla más lenta.',
+                  style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+            )
+          else ...[
+            Row(children: [
+              const SizedBox(width: 70, child: Text('Velocidad')),
+              Expanded(
+                child: Slider(
+                  value: _speed,
+                  min: 0.5,
+                  max: 1.25,
+                  divisions: 15,
+                  label: '${(_speed * 100).round()} %',
+                  semanticFormatterCallback: (v) => 'Velocidad ${(v * 100).round()} por ciento',
+                  onChanged: (v) => setState(() => _speed = v),
+                  onChangeEnd: (_) => _applyRate(),
+                ),
+              ),
+              SizedBox(width: 48, child: Text('${(_speed * 100).round()}%')),
+            ]),
+            Row(children: [
+              const SizedBox(width: 70, child: Text('Tono')),
+              Expanded(
+                child: Slider(
+                  value: _semi,
+                  min: -6,
+                  max: 6,
+                  divisions: 12,
+                  label: _semiLabel,
+                  semanticFormatterCallback: (_) => 'Tono $_semiLabel',
+                  onChanged: (v) => setState(() => _semi = v),
+                  onChangeEnd: (_) => _applyRate(),
+                ),
+              ),
+              SizedBox(width: 48, child: Text(_semiLabel)),
+            ]),
+          ],
+          const SizedBox(height: 10),
+          const Text('Tablatura', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+              onPressed: () => _openTab(
+                  'https://www.songsterr.com/?pattern='),
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('Songsterr'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _openTab(
+                  'https://www.ultimate-guitar.com/search.php?search_type=title&value='),
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('Ultimate Guitar'),
+            ),
+          ]),
         ]),
       ),
     );

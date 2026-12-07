@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../services/live_mix.dart';
+import '../services/playback_service.dart';
 import '../services/station_voice.dart';
 import '../theme/app_theme.dart';
+import '../widgets/player_route.dart';
 import 'amp_tuner_screen.dart';
 import 'concerts_screen.dart';
+import 'flyers_screen.dart';
 import 'lessons_screen.dart';
 import 'passport_screen.dart';
 import 'record_log_screen.dart';
+import 'trivia_screen.dart';
 
 /// Inicio › «En vivo»: todo lo de conciertos en un solo lugar.
 class LiveHubScreen extends StatelessWidget {
@@ -17,13 +22,30 @@ class LiveHubScreen extends StatelessWidget {
     return _Hub(title: 'En vivo', intro: 'Conciertos de tu ciudad, tu previa, tu quiniela y tu pasaporte.', items: [
       _HubItem(Icons.event_rounded, 'Conciertos', 'Agenda de bares y salas cerca de ti',
           () => const ConcertsScreen()),
+      _HubItem(Icons.inbox_rounded, 'Buzón de flyers',
+          'Conciertos que compartiste desde otras apps', () => const FlyersScreen()),
       _HubItem(Icons.badge_outlined, 'Mi pasaporte', 'Los conciertos a los que fuiste, con sellos',
           () => const PassportScreen()),
       _HubItem(Icons.record_voice_over_rounded, 'Escuchar la agenda del finde',
           'El locutor cuenta qué suena los próximos 4 días', null,
-          action: StationVoice.weekend),
+          action: (_) async => StationVoice.weekend()),
+      _HubItem(Icons.mic_external_on_rounded, 'Mix solo en vivo',
+          'Versiones en concierto de tus bandas', null,
+          action: _playLive),
     ]);
   }
+}
+
+Future<void> _playLive(BuildContext context) async {
+  final m = ScaffoldMessenger.of(context);
+  m.showSnackBar(const SnackBar(content: Text('Buscando versiones en vivo de tus bandas…')));
+  final songs = await LiveMix.build();
+  if (songs.isEmpty) {
+    m.showSnackBar(const SnackBar(content: Text('No encontré versiones en vivo ahora. Prueba más tarde.')));
+    return;
+  }
+  nowSource.value = 'Solo en vivo';
+  await PlaybackService.instance.playQueue(songs, 0);
 }
 
 /// Inicio › «Aprender»: historia, discos y herramientas para tocar.
@@ -37,6 +59,8 @@ class LearnHubScreen extends StatelessWidget {
           () => const LessonsScreen()),
       _HubItem(Icons.album_rounded, 'Bitácora de discos', 'Tu estantería de discos completos',
           () => const RecordLogScreen()),
+      _HubItem(Icons.quiz_rounded, 'Trivia del riff',
+          'Reto diario: 15 segundos para adivinar la canción', () => const TriviaScreen()),
       _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
           () => const AmpTunerScreen()),
       const _HubItem(Icons.piano_rounded, 'Modo ensayo',
@@ -51,7 +75,7 @@ class _HubItem {
   final IconData icon;
   final String title, subtitle;
   final Widget Function()? page;
-  final Future<Object?> Function()? action;
+  final Future<void> Function(BuildContext)? action;
   const _HubItem(this.icon, this.title, this.subtitle, this.page, {this.action});
 }
 
@@ -84,7 +108,7 @@ class _Hub extends StatelessWidget {
                         MaterialPageRoute<void>(builder: (_) => it.page!()))
                     : it.action == null
                         ? null
-                        : () => it.action!(),
+                        : () => it.action!(context),
               ),
             ),
         ],

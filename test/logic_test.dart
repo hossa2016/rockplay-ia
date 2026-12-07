@@ -14,6 +14,8 @@ import 'package:rockplay/services/radio_now.dart';
 import 'package:rockplay/services/record_log.dart';
 import 'package:rockplay/services/rock_history.dart';
 import 'package:rockplay/screens/lessons_screen.dart';
+import 'package:rockplay/services/flyer_inbox.dart';
+import 'package:rockplay/services/live_mix.dart';
 
 void main() {
   group('Normalizar nombres', () {
@@ -168,6 +170,22 @@ void main() {
       expect(RecordLog.norm('Smells Like Teen Spirit (Remastered 2021)'),
           RecordLog.norm('smells like teen spirit'));
       expect(RecordLog.norm('Come As You Are - Live'), RecordLog.norm('Come as you are'));
+    });
+  });
+
+  group('Buzón de flyers y mix en vivo', () {
+    final now = DateTime(2026, 12, 7);
+    test('fecha con barras y con mes en palabras', () {
+      expect(FlyerInbox.guessDate('Sábado 19/12 en el Ace of Spades', now: now),
+          DateTime(2026, 12, 19));
+      expect(FlyerInbox.guessDate('Viernes 15 de marzo, 9 pm', now: now),
+          DateTime(2027, 3, 15));
+      expect(FlyerInbox.guessDate('sin fecha aquí', now: now), isNull);
+    });
+    test('reconoce versiones en vivo', () {
+      expect(LiveMix.isLive(Song(title: 'Lithium (Live at Reading)', artist: 'Nirvana')), isTrue);
+      expect(LiveMix.isLive(Song(title: 'Lamento Boliviano - En Vivo', artist: 'Enanitos Verdes')), isTrue);
+      expect(LiveMix.isLive(Song(title: 'Lithium', artist: 'Nirvana')), isFalse);
     });
   });
 }

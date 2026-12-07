@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/mode_pick_screen.dart';
+import 'services/flyer_inbox.dart';
+import 'screens/flyers_screen.dart';
 import 'services/app_style.dart';
 import 'services/music_mode.dart';
 import 'theme/app_theme.dart';
@@ -17,7 +19,7 @@ class RockPlayApp extends StatefulWidget {
   State<RockPlayApp> createState() => _RockPlayAppState();
 }
 
-class _RockPlayAppState extends State<RockPlayApp> {
+class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   // Un navegador por modo: al cambiar de modo se rearma todo (cambian
   // géneros y datos). Al cambiar solo el estilo, la navegación se conserva
   // (sigues en Ajustes) y todas las pantallas se repintan.
@@ -27,10 +29,28 @@ class _RockPlayAppState extends State<RockPlayApp> {
   void initState() {
     super.initState();
     AppStyleService.style.addListener(_restyle);
+    WidgetsBinding.instance.addObserver(this);
+    // Texto compartido al abrir la app (después de la intro).
+    Future<void>.delayed(const Duration(seconds: 3), _checkShare);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkShare();
+  }
+
+  /// Buzón de flyers: si llegó un texto desde «Compartir», se abre para
+  /// revisarlo y guardarlo.
+  Future<void> _checkShare() async {
+    final t = await FlyerInbox.take();
+    if (t == null) return;
+    final nav = _navKeys[MusicModeService.mode.value.name]?.currentState;
+    await nav?.push(MaterialPageRoute<void>(builder: (_) => FlyerConfirmScreen(text: t)));
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppStyleService.style.removeListener(_restyle);
     super.dispose();
   }
