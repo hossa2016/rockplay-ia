@@ -28,6 +28,7 @@ import '../widgets/cover_art.dart';
 import '../services/mix_service.dart';
 import '../services/dj_voice.dart';
 import 'rehearsal_sheet.dart';
+import 'pogo_screen.dart';
 import '../services/playback_service.dart';
 import '../services/music_mode.dart';
 import '../widgets/rock_decor.dart';

@@ -23,6 +23,7 @@ PINNED = [
     "just_audio:^0.10.5",
     "audio_service:^0.18.18",
     "share_plus:^10.1.4",
+    "qr_flutter:^4.1.0",
     "flutter_local_notifications:^19.4.2",
     "file_picker:^10.3.3",
     "flutter_secure_storage:^9.2.4",
