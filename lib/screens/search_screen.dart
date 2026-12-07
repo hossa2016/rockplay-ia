@@ -1,4 +1,5 @@
 import 'radio_screen.dart';
+import 'lessons_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -573,6 +574,20 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        // Aprender: rutas de historia narradas.
+        Card(
+          margin: const EdgeInsets.only(top: 8),
+          child: ListTile(
+            leading: Icon(Icons.school_rounded, color: AppColors.amber),
+            title: const Text('Lecciones de historia',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('Escucha cómo nació cada género, con datos narrados',
+                style: TextStyle(color: AppColors.textDim)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const LessonsScreen())),
+          ),
+        ),
         if (_history.isNotEmpty) ...[
           const SizedBox(height: 10),
           _label('Recientes', action: 'Borrar', onAction: _clearHistory),

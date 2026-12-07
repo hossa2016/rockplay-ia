@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'passport_screen.dart';
+import 'record_log_screen.dart';
 import '../models/song.dart';
 import '../services/stats_service.dart';
 import '../theme/app_theme.dart';
@@ -152,6 +154,24 @@ class _StatsScreenState extends State<StatsScreen> {
             const PageHeader(
                 title: 'Tus números',
                 subtitle: 'Lo que más escuchas y lo que la app sabe de tu gusto'),
+            // Bitácora de discos y pasaporte de conciertos.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const RecordLogScreen())),
+                  icon: const Icon(Icons.album_rounded),
+                  label: const Text('Bitácora de discos'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const PassportScreen())),
+                  icon: const Icon(Icons.badge_outlined),
+                  label: const Text('Pasaporte de conciertos'),
+                ),
+              ]),
+            ),
             // «Tu año en rock» (solo en diciembre y enero).
             FutureBuilder<MonthSummary?>(
               future: _year ??= MonthSummary.year(),
