@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../screens/concerts_screen.dart';
+import '../screens/prep_screen.dart';
+import '../services/radar_service.dart';
 import '../services/station_voice.dart';
 import '../services/concert_service.dart';
 import '../services/music_mode.dart';
@@ -17,10 +19,63 @@ class ConcertsCard extends StatefulWidget {
 }
 
 class _ConcertsCardState extends State<ConcertsCard> {
+  /// Modo Previa: un concierto de tus bandas en los próximos 7 días.
+  Concert? _soon;
+
   @override
   void initState() {
     super.initState();
     ConcertService.instance.ensureLoaded();
+    _findSoon();
+  }
+
+  Future<void> _findSoon() async {
+    try {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      for (final m in await RadarService.instance.matches()) {
+        final d = m.$1.date;
+        if (d == null) continue;
+        final days = DateTime(d.year, d.month, d.day).difference(today).inDays;
+        if (days >= 0 && days <= 7) {
+          if (mounted) setState(() => _soon = m.$1);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Widget _previa(Concert c) {
+    final now = DateTime.now();
+    final d = c.date!;
+    final days = DateTime(d.year, d.month, d.day)
+        .difference(DateTime(now.year, now.month, now.day))
+        .inDays;
+    final when = days == 0 ? 'hoy' : days == 1 ? 'mañana' : 'en $days días';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: Material(
+        color: AppColors.amberTint,
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => PrepScreen(band: c.band, concert: c))),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Icon(Icons.local_fire_department_rounded, color: AppColors.amber),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Llégala sabiendo: ${c.band} toca $when',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textDim),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   bool _narrating = false;
@@ -211,6 +266,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
                       )
                     else
                     ...[
+                      if (_soon != null) _previa(_soon!),
                       for (final c in items) _row(c),
                       if (venueRow != null) _venueRow(venueRow),
                       const SizedBox(height: AppSpace.sm),

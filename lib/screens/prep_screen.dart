@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../services/concert_night.dart';
 import '../services/concert_service.dart';
+import '../services/share_service.dart';
 import '../services/setlist_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import 'ai_settings_screen.dart';
+import 'passport_screen.dart';
 
 /// «Prepárate»: el setlist probable de la banda (setlist.fm) para llegar al
 /// concierto sabiéndote las canciones, con la cuenta regresiva.
@@ -22,6 +25,24 @@ class PrepScreen extends StatefulWidget {
 class _PrepScreenState extends State<PrepScreen> {
   SetlistResult? _r;
   bool _loading = true;
+  Set<String> _known = {};
+  SetlistBet? _bet;
+  BetScore? _score;
+  List<String>? _actual;
+  bool _checking = false;
+  bool _stamped = false;
+
+  DateTime? get _date => widget.concert?.date;
+
+  /// Días hasta el concierto (negativo si ya pasó; null sin fecha).
+  int? get _days {
+    final d = _date;
+    if (d == null) return null;
+    final now = DateTime.now();
+    return DateTime(d.year, d.month, d.day)
+        .difference(DateTime(now.year, now.month, now.day))
+        .inDays;
+  }
 
   @override
   void initState() {
@@ -32,11 +53,148 @@ class _PrepScreenState extends State<PrepScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final r = await SetlistService.probable(widget.band);
+    final known = await ConcertNight.mastered(widget.band, r.songs);
+    final d = _date;
+    final bet = d == null ? null : await ConcertNight.bet(widget.band, d);
+    final stamped =
+        d != null && await ConcertNight.stamped(widget.band, d);
     if (!mounted) return;
     setState(() {
       _r = r;
+      _known = known;
+      _bet = bet;
+      _stamped = stamped;
       _loading = false;
     });
+  }
+
+  Future<void> _toggleKnown(String title) async {
+    final k = title.toLowerCase();
+    final v = !_known.contains(k);
+    await ConcertNight.setMarked(widget.band, title, v);
+    setState(() => v ? _known.add(k) : _known.remove(k));
+  }
+
+  /// La quiniela: primera canción, última y 5 que crees que van a sonar.
+  Future<void> _makeBet() async {
+    final songs = [for (final s in _r?.songs ?? <SetlistSong>[]) s.title];
+    final d = _date;
+    if (songs.isEmpty || d == null) return;
+    var opener = _bet?.opener ?? songs.first;
+    var closer = _bet?.closer ?? songs.last;
+    if (!songs.contains(opener)) opener = songs.first;
+    if (!songs.contains(closer)) closer = songs.last;
+    final picks = {...?_bet?.picks.where(songs.contains)};
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Mi quiniela del setlist',
+                    style: AppType.oswald(20).copyWith(color: AppColors.text)),
+                const SizedBox(height: 4),
+                Text('Primera acertada: 3 puntos. Última: 3. Cada elegida que suene: 1.',
+                    style: TextStyle(color: AppColors.textDim)),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: opener,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Abre con'),
+                  items: [
+                    for (final s in songs)
+                      DropdownMenuItem(value: s, child: Text(s))
+                  ],
+                  onChanged: (v) => set(() => opener = v ?? opener),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: closer,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Cierra con'),
+                  items: [
+                    for (final s in songs)
+                      DropdownMenuItem(value: s, child: Text(s))
+                  ],
+                  onChanged: (v) => set(() => closer = v ?? closer),
+                ),
+                const SizedBox(height: 12),
+                Text('Elige hasta 5 que van a sonar (${picks.length}/5)',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final s in songs)
+                    FilterChip(
+                      label: Text(s),
+                      selected: picks.contains(s),
+                      onSelected: (v) => set(() {
+                        if (v && picks.length < 5) {
+                          picks.add(s);
+                        } else {
+                          picks.remove(s);
+                        }
+                      }),
+                    ),
+                ]),
+                const SizedBox(height: 16),
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Guardar mi quiniela'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final b = SetlistBet(opener, closer, picks.toList(),
+        DateTime.now().millisecondsSinceEpoch);
+    await ConcertNight.saveBet(widget.band, d, b);
+    if (mounted) setState(() => _bet = b);
+  }
+
+  /// Después del concierto: setlist real y puntaje.
+  Future<void> _check() async {
+    final d = _date;
+    if (d == null) return;
+    setState(() => _checking = true);
+    final actual = await ConcertNight.actualSetlist(widget.band, d);
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _actual = actual;
+      _score = (actual != null && actual.isNotEmpty && _bet != null)
+          ? ConcertNight.score(_bet!, actual)
+          : null;
+    });
+  }
+
+  Future<void> _stamp() async {
+    final c = widget.concert, d = _date;
+    if (c == null || d == null) return;
+    await ConcertNight.stamp(Stamp(widget.band, c.venue, c.city,
+        ConcertNight.day(d), _actual?.length ?? 0, _score?.points ?? -1));
+    if (!mounted) return;
+    setState(() => _stamped = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sellado en tu pasaporte de conciertos')));
+  }
+
+  void _shareScore() {
+    final s = _score;
+    if (s == null) return;
+    ShareService.text('Mi quiniela de ${widget.band}: ${s.points} puntos'
+        '${s.opener ? ' · acerté la primera' : ''}'
+        '${s.closer ? ' · acerté la última' : ''}'
+        ' · ${s.hits} de ${_bet?.picks.length ?? 0} canciones. '
+        'Hecho con RockPlay IA.');
   }
 
   String _countdown() {
@@ -59,7 +217,14 @@ class _PrepScreenState extends State<PrepScreen> {
     final r = _r;
     final cd = _countdown();
     return Scaffold(
-      appBar: AppBar(title: AppTitle('Prepárate')),
+      appBar: AppBar(title: AppTitle('Prepárate'), actions: [
+        IconButton(
+          tooltip: 'Mi pasaporte de conciertos',
+          icon: const Icon(Icons.badge_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const PassportScreen())),
+        ),
+      ]),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 32),
         children: [
@@ -95,7 +260,8 @@ class _PrepScreenState extends State<PrepScreen> {
                 const SizedBox(height: 14),
                 if (r != null && r.songs.isNotEmpty)
                   AppButton.primary(
-                    label: 'Reproducir la previa',
+                    // El día del concierto: el setlist en orden, camino al toque.
+                    label: _days == 0 ? 'Camino al toque' : 'Reproducir la previa',
                     icon: Icons.play_arrow_rounded,
                     onColor: true,
                     onPressed: () => playSongs(context,
@@ -124,6 +290,8 @@ class _PrepScreenState extends State<PrepScreen> {
           else if (r.songs.isEmpty)
             _msg('setlist.fm no tiene conciertos recientes de ${widget.band}.')
           else ...[
+            _progress(r),
+            ..._nightCards(r),
             SectionTitle('Según sus últimos ${r.shows} conciertos'),
             for (var i = 0; i < r.songs.length; i++)
               ListTile(
@@ -138,6 +306,19 @@ class _PrepScreenState extends State<PrepScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('${r.songs[i].times} de ${r.shows}',
                     style: TextStyle(color: AppColors.textDim)),
+                trailing: IconButton(
+                  tooltip: _known.contains(r.songs[i].title.toLowerCase())
+                      ? 'Me la sé (quitar)'
+                      : 'Marcar: me la sé',
+                  icon: Icon(
+                      _known.contains(r.songs[i].title.toLowerCase())
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      color: _known.contains(r.songs[i].title.toLowerCase())
+                          ? AppColors.amber
+                          : AppColors.textFaint),
+                  onPressed: () => _toggleKnown(r.songs[i].title),
+                ),
                 onTap: () => playSongs(context,
                     SetlistService.toSongs(widget.band, r.songs), i),
               ),
@@ -151,6 +332,124 @@ class _PrepScreenState extends State<PrepScreen> {
         ],
       ),
     );
+  }
+
+  /// «Llégala sabiendo»: cuántas del setlist ya te sabes.
+  Widget _progress(SetlistResult r) {
+    final n = r.songs
+        .where((s) => _known.contains(s.title.toLowerCase()))
+        .length;
+    final total = r.songs.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Llégala sabiendo: te sabes $n de $total',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Semantics(
+          label: 'Te sabes $n de $total canciones',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : n / total,
+              minHeight: 8,
+              color: AppColors.amber,
+              backgroundColor: AppColors.surfaceHigh,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text('Cuentan las que escuchaste 2 veces o marcaste con ✓.',
+            style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+      ]),
+    );
+  }
+
+  /// Quiniela antes; puntaje y sello después.
+  List<Widget> _nightCards(SetlistResult r) {
+    final days = _days;
+    if (days == null) return const [];
+    final out = <Widget>[];
+    if (days >= 0) {
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+          onPressed: _makeBet,
+          icon: const Icon(Icons.casino_outlined),
+          label: Text(_bet == null ? 'Hacer mi quiniela del setlist' : 'Cambiar mi quiniela'),
+        ),
+      ));
+      if (_bet != null) {
+        out.add(Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+          child: Text(
+              'Abre con «${_bet!.opener}», cierra con «${_bet!.closer}» · ${_bet!.picks.length} elegidas',
+              style: TextStyle(color: AppColors.textDim)),
+        ));
+      }
+    }
+    if (days <= 0) {
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: _checking ? null : _check,
+            icon: _checking
+                ? const SizedBox(
+                    width: 16, height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.fact_check_outlined),
+            label: const Text('¿Cómo me fue? Ver el setlist real'),
+          ),
+          if (_actual != null && _actual!.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('setlist.fm todavía no tiene el setlist de esa noche. Prueba mañana.',
+                  style: TextStyle(color: AppColors.textDim)),
+            ),
+          if (_score != null)
+            Container(
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_score!.points} puntos',
+                    style: AppType.oswald(28).copyWith(color: AppColors.amber)),
+                Text(
+                    '${_score!.opener ? '✓' : '✗'} Primera · ${_score!.closer ? '✓' : '✗'} Última · '
+                    '${_score!.hits} de ${_bet!.picks.length} elegidas',
+                    style: TextStyle(color: AppColors.text)),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                    onPressed: _shareScore,
+                    icon: const Icon(Icons.share_rounded, size: 18),
+                    label: const Text('Compartir mi resultado')),
+              ]),
+            ),
+          if (_actual != null && _actual!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text('Así sonó (${_actual!.length} canciones):',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            for (var i = 0; i < _actual!.length; i++)
+              Text('${i + 1}. ${_actual![i]}',
+                  style: TextStyle(color: AppColors.textDim, height: 1.5)),
+          ],
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: _stamped ? null : _stamp,
+            icon: Icon(_stamped ? Icons.verified_rounded : Icons.approval_outlined),
+            label: Text(_stamped ? 'Ya está en tu pasaporte' : 'Fui: sellar en mi pasaporte'),
+          ),
+        ]),
+      ));
+    }
+    return out;
   }
 
   Widget _msg(String text, {String? action, VoidCallback? onTap}) => Padding(
