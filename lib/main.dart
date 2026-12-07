@@ -11,6 +11,7 @@ import 'services/block_service.dart';
 import 'services/concert_service.dart';
 import 'services/eq_service.dart';
 import 'services/mode_cleanup.dart';
+import 'services/app_log.dart';
 import 'services/app_style.dart';
 import 'services/intro_day.dart';
 import 'services/music_mode.dart';
@@ -23,6 +24,9 @@ import 'services/lastfm_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Registro de errores: lo que falle queda en Ajustes › Registro.
+  AppLog.install();
+  unawaited(AppLog.load());
   // Primero el modo de música: define colores, textos y géneros.
   await MusicModeService.load();
   await AppStyleService.load();

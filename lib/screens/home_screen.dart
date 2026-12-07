@@ -44,6 +44,7 @@ import '../widgets/nav_signals.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/liquid_intro.dart';
 import '../services/intro_day.dart';
+import 'seed_bands_screen.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
@@ -190,6 +191,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             fullscreenDialog: true,
             builder: (_) => const OnboardingScreen()));
+        // Primer uso: se piden las bandas para que Tu mix funcione ya.
+        if (mounted &&
+            (await MixService.seedArtists()).isEmpty &&
+            (await MixService.personalArtists()).isEmpty &&
+            mounted) {
+          await SeedBandsScreen.open(context);
+        }
       }
     });
   }
@@ -220,13 +228,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: _glassShell(Scaffold(
         // Cristal: fondo transparente para que se vea el color en movimiento.
         backgroundColor: AppLook.glass ? Colors.transparent : null,
+        // Cristal: Inicio se desliza por detrás de la barra y el mini
+        // reproductor (el vidrio desenfoca el contenido de verdad). Las
+        // demás pestañas guardan su margen para no tapar nada.
+        extendBody: AppLook.glass,
         body: IndexedStack(
           index: _tab,
           children: [
             _HomeTab(onNavigate: _go),
-            const SearchHub(),
-            const LibraryScreen(),
-            const AssistantScreen(),
+            _inset(const SearchHub()),
+            _inset(const LibraryScreen()),
+            _inset(const AssistantScreen()),
           ],
         ),
         bottomNavigationBar: Column(
@@ -271,6 +283,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       )),
     );
+  }
+
+  /// Con la barra encima (Cristal), estas pestañas reservan su espacio.
+  Widget _inset(Widget tab) {
+    if (!AppLook.glass) return tab;
+    return Builder(builder: (c) {
+      final b = MediaQuery.paddingOf(c).bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: b),
+        child: MediaQuery.removePadding(
+            context: c, removeBottom: true, child: tab),
+      );
+    });
   }
 
   /// Cristal: el fondo vivo queda detrás de toda la pantalla principal.
@@ -616,6 +641,10 @@ class _HomeTabState extends State<_HomeTab> {
                 ]),
               ),
             ),
+            // Cristal: el contenido pasa por detrás de la barra de vidrio;
+            // este espacio deja ver el final de la lista sobre ella.
+            SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
           ],
         ),
       ),

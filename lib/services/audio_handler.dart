@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:audio_service/audio_service.dart';
+import 'app_log.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart' as yt show PlayerState;
 import 'package:just_audio/just_audio.dart';
@@ -592,8 +593,10 @@ class RockPlayAudioHandler extends BaseAudioHandler
         failure = 'No se pudo reproducir. $_lastDetail';
       } on StreamResolveException catch (e) {
         failure = e.message;
-      } catch (e) {
+        AppLog.i('audio', '«${song.title}»: ${e.message}');
+      } catch (e, st) {
         failure = 'Error: $e | etapa: $_stage | $_lastDetail';
+        AppLog.e('audio', '«${song.title}» ($_stage): $e', st);
       }
 
       if (gen != _gen) return;

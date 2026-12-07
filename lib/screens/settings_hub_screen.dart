@@ -22,6 +22,8 @@ import 'onboarding_screen.dart';
 import '../services/help_settings.dart';
 import '../services/app_style.dart';
 import '../services/intro_day.dart';
+import 'seed_bands_screen.dart';
+import 'log_screen.dart';
 import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
@@ -890,6 +892,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
                 _showFilters,
                 tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
+            _row(Icons.favorite_border_rounded, byMode('Mis bandas', 'Mis artistas'),
+                'Las que eliges para Tu mix',
+                () => SeedBandsScreen.open(context),
+                tip: 'Bandas que cuentan como favoritas desde el primer día.'),
           ]),
           _group('DATOS'),
           _box([
@@ -903,6 +909,9 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
             _row(Icons.info_outline_rounded, 'De dónde sale la música',
                 'YouTube, radio y tus archivos', _showSources),
+            _row(Icons.bug_report_outlined, 'Registro de errores',
+                'Lo que falló, para revisarlo o enviarlo',
+                () => _go(const LogScreen())),
           ]),
           // Perillas técnicas, plegadas.
           Padding(

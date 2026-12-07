@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../models/song.dart';
 import 'ai_client.dart';
+import 'app_log.dart';
 import 'ai_settings.dart';
 import 'block_service.dart';
 import 'artist_info_service.dart';
@@ -263,10 +264,15 @@ Reglas:
               notes.isEmpty ? null : notes.join(' · '));
         }
         notes.add('${t.key}: respuesta no válida');
+        AppLog.i('asistente', '${t.key}: respuesta no válida');
       } on AiFailure catch (e) {
-        if (e.reason != 'sin clave') notes.add(e.toString());
-      } catch (_) {
+        if (e.reason != 'sin clave') {
+          notes.add(e.toString());
+          AppLog.i('asistente', e.toString());
+        }
+      } catch (e, st) {
         notes.add('${t.key}: error inesperado');
+        AppLog.e('asistente', e, st);
       }
     }
     final r = await _rules(text);
