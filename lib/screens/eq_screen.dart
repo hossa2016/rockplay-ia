@@ -111,6 +111,31 @@ class _EqScreenState extends State<EqScreen> {
             value: eq.perDevice,
             onChanged: (v) => eq.setPerDevice(v),
           ),
+          // Compensa el ruido de alrededor (bus, calle) con el micrófono.
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            leading: const Icon(Icons.hearing_rounded),
+            title: const Text('Compensar el ruido de alrededor',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+                eq.noiseLevel == 0
+                    ? 'Escucho 2 segundos y subo graves y presencia. Mejor con audífonos.'
+                    : 'Compensación: ${(eq.noiseLevel * 100).round()} %',
+                style: TextStyle(color: AppColors.textDim)),
+            trailing: eq.noiseLevel == 0
+                ? TextButton(
+                    onPressed: () async {
+                      final m = ScaffoldMessenger.of(context);
+                      final db = await eq.measureNoise();
+                      m.showSnackBar(SnackBar(
+                          content: Text(db == null
+                              ? 'No pude usar el micrófono.'
+                              : 'Listo: ruido de ${db.round()} dB, compensación ${(eq.noiseLevel * 100).round()} %.')));
+                    },
+                    child: const Text('Medir'))
+                : TextButton(
+                    onPressed: eq.clearNoise, child: const Text('Quitar')),
+          ),
           const SizedBox(height: 12),
           Text('PREAJUSTES',
               style: TextStyle(fontSize: AppType.caption, letterSpacing: 1.5, fontWeight: FontWeight.w700, color: AppColors.textDim)),

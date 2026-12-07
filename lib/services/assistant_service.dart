@@ -234,6 +234,10 @@ Reglas:
       if (r != null) return r;
       releaseFailed = true;
     }
+    // Órdenes simples («pon Soda Stereo»): se resuelven en el teléfono, al
+    // instante y sin gastar cuota de IA.
+    final quick = await _onDevice(text);
+    if (quick != null) return quick;
     await AiSettings.instance.load();
     final ctx = await _context();
     final mx = AiSettings.instance.maxSongs;
@@ -363,6 +367,44 @@ Reglas:
         null,
         why,
       );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------- Órdenes simples en el teléfono ----------
+
+  static final RegExp _playCmd = RegExp(
+      r'^\s*(?:pon(?:me)?|reproduce|toca|quiero (?:oír|oir|escuchar)|dale play a)\s+(?:algo de |música de |musica de |lo mejor de |canciones de )?(.+?)\s*[.!]?\s*$',
+      caseSensitive: false);
+
+  /// «Pon X» donde X es un artista que la app conoce (tus artistas, tus
+  /// bandas elegidas o el catálogo): sus canciones más populares, sin IA.
+  Future<AssistantResult?> _onDevice(String text) async {
+    final m = _playCmd.firstMatch(text);
+    if (m == null) return null;
+    final want = m.group(1)!.trim().toLowerCase();
+    if (want.isEmpty || want.split(' ').length > 5) return null;
+    final known = <String>{
+      ...await MixService.personalArtists(),
+      ...await MixService.seedArtists(),
+      for (final g in MixService.genre) ...g.artists,
+    };
+    String? name;
+    for (final a in known) {
+      if (a.toLowerCase() == want) {
+        name = a;
+        break;
+      }
+    }
+    if (name == null) return null;
+    try {
+      final info = await ArtistInfoService.instance.artist(name);
+      if (info == null) return null;
+      final songs = await ArtistInfoService.instance.topTracks(info.id, info.name);
+      if (songs.length < 3) return null;
+      return AssistantResult('Listo: lo mejor de ${info.name}.',
+          'Lo mejor de ${info.name}', songs, 'En el teléfono');
     } catch (_) {
       return null;
     }

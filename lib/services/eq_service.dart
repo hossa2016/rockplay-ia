@@ -5,6 +5,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
+import 'dart:io';
 
 import '../models/song.dart';
 import 'music_mode.dart';
@@ -281,10 +285,68 @@ class EqService extends ChangeNotifier {
     await applyAndroid();
   }
 
+  // ------------------------------------------------------------ ruido ambiente
+
+  /// «Compensar el ruido de alrededor» (0 = silencio, 1 = mucho ruido). Se
+  /// suma a la curva elegida sin cambiarla: más graves y más presencia,
+  /// que es lo primero que se pierde en la calle o el bus.
+  double noiseLevel = 0;
+  static const List<double> _noiseCurve = [3, 3, 2, 1, 0, 0, 1, 2, 1.5, 0];
+
+  /// Curva efectiva: la elegida + la compensación de ruido.
+  List<double> get _eff => [
+        for (var i = 0; i < gains.length; i++)
+          gains[i] + _noiseCurve[i] * noiseLevel
+      ];
+
+  /// Escucha 2 s con el micrófono (mejor con audífonos puestos) y ajusta la
+  /// compensación. Devuelve el nivel medido en dBFS, o null si no se pudo.
+  /// El audio no se guarda: el archivo temporal se borra al terminar.
+  Future<double?> measureNoise() async {
+    if (!await Permission.microphone.request().isGranted) return null;
+    final rec = AudioRecorder();
+    final dir = await getTemporaryDirectory();
+    final path = '${dir.path}/ruido.m4a';
+    final samples = <double>[];
+    try {
+      await rec.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        final a = await rec.getAmplitude();
+        if (a.current.isFinite && a.current > -160) samples.add(a.current);
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        await rec.stop();
+      } catch (_) {}
+      try {
+        await rec.dispose();
+      } catch (_) {}
+      try {
+        await File(path).delete();
+      } catch (_) {}
+    }
+    if (samples.isEmpty) return null;
+    samples.sort();
+    final db = samples[samples.length ~/ 2]; // mediana
+    noiseLevel = ((db + 55) / 35).clamp(0.0, 1.0);
+    await applyAll();
+    notifyListeners();
+    return db;
+  }
+
+  void clearNoise() {
+    noiseLevel = 0;
+    applyAll();
+    notifyListeners();
+  }
+
   // ------------------------------------------------------------ YouTube (Web Audio)
 
   String _js() {
-    final g = '[${gains.map((e) => e.toStringAsFixed(1)).join(',')}]';
+    final g = '[${_eff.map((e) => e.toStringAsFixed(1)).join(',')}]';
     return '''
 (function(g,on){try{
  var f=document.querySelector('iframe'); if(!f) return 'sin-reproductor';
@@ -358,10 +420,11 @@ class EqService extends ChangeNotifier {
       final b = math.log(freqs[i + 1].toDouble());
       if (x <= b) {
         final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-        return gains[i] + (gains[i + 1] - gains[i]) * t;
+        final e = _eff;
+        return e[i] + (e[i + 1] - e[i]) * t;
       }
     }
-    return gains.last;
+    return _eff.last;
   }
 
   // ------------------------------------------------------------ asistente

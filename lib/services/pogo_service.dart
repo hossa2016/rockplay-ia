@@ -107,7 +107,7 @@ class PogoService {
         });
       } else if (action == 'search') {
         final q = (req.uri.queryParameters['q'] ?? '').trim();
-        if (q.isEmpty || q.length > 80) return _json(req.response, []);
+        if (q.isEmpty || q.length > 80) return await _json(req.response, []);
         final res = (await MusicApiService().search(q)).take(8).toList();
         await _json(req.response, [
           for (final s in res)
@@ -122,9 +122,9 @@ class PogoService {
         final id = req.uri.queryParameters['id'] ?? '';
         final name = (req.uri.queryParameters['n'] ?? '').trim();
         final s = _found[id];
-        if (s == null) return _json(req.response, {'ok': false, 'msg': 'No la encontré'}, 400);
+        if (s == null) return await _json(req.response, {'ok': false, 'msg': 'No la encontré'}, 400);
         if (!_allowed(guest)) {
-          return _json(req.response,
+          return await _json(req.response,
               {'ok': false, 'msg': 'Ya pusiste 3 canciones; espera unos minutos'}, 429);
         }
         _byGuest[guest]!.add(DateTime.now().millisecondsSinceEpoch);

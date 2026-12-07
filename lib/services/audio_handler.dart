@@ -14,6 +14,7 @@ import 'embed_bridge.dart';
 import 'eq_service.dart';
 import 'library_service.dart';
 import 'music_api_service.dart';
+import 'mix_service.dart';
 import 'stream_resolver.dart';
 import 'data_saver.dart';
 import 'block_service.dart';
@@ -1430,7 +1431,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
     'fav': 'Favoritos',
     'hist': 'Historial',
     'radio': 'Mis emisoras',
+    'mix': 'Tu mix',
   };
+
+  /// Últimos resultados de la búsqueda por voz o texto del carro.
+  List<Song> _autoSearch = const [];
 
   Future<List<Song>> _browseList(String cat) async {
     try {
@@ -1443,6 +1448,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
           return await LibraryService.instance.history();
         case 'radio':
           return [for (final r in await RadioService.instance.saved()) r.toSong()];
+        case 'busq':
+          return _autoSearch;
+        case 'mix':
+          final artists = await MixService.tunedArtists();
+          if (artists.isEmpty) return await LibraryService.instance.favorites();
+          return await MixService.buildMix(artists, pick: 30, perArtist: 3).last;
       }
     } catch (_) {}
     return <Song>[];
@@ -1475,6 +1486,43 @@ class RockPlayAudioHandler extends BaseAudioHandler
           playable: true,
         )
     ];
+  }
+
+  /// Android Auto: buscar (por voz o con el teclado del carro).
+  @override
+  Future<List<MediaItem>> search(String query,
+      [Map<String, dynamic>? extras]) async {
+    try {
+      _autoSearch = (await MusicApiService().search(query)).take(30).toList();
+    } catch (_) {
+      _autoSearch = const [];
+    }
+    return [
+      for (var i = 0; i < _autoSearch.length; i++)
+        MediaItem(
+          id: 'p:busq:$i',
+          title: _unescape(_autoSearch[i].title),
+          artist: _unescape(_autoSearch[i].artist),
+          artUri: _autoSearch[i].image.isEmpty
+              ? null
+              : Uri.tryParse(_autoSearch[i].image),
+          playable: true,
+        )
+    ];
+  }
+
+  /// «Ok Google, pon Soda Stereo en RockPlay»: busca y reproduce. Sin
+  /// texto, suena Tu mix.
+  @override
+  Future<void> playFromSearch(String query,
+      [Map<String, dynamic>? extras]) async {
+    final q = query.trim();
+    final l = q.isEmpty
+        ? await _browseList('mix')
+        : (await search(q)).isEmpty
+            ? <Song>[]
+            : _autoSearch;
+    if (l.isNotEmpty) await playQueue(l, 0);
   }
 
   @override
