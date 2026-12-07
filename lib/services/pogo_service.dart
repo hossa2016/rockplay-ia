@@ -48,15 +48,28 @@ class PogoService {
     final ip = await _wifiIp();
     if (ip.isEmpty) return null;
     final r = Random.secure();
-    _token = List.generate(6, (_) => r.nextInt(36).toRadixString(36)).join();
+    // 16 caracteres (unos 82 bits): imposible de adivinar en un wifi público.
+    _token = List.generate(16, (_) => r.nextInt(36).toRadixString(36)).join();
     final srv = await HttpServer.bind(InternetAddress(ip), 0);
     _srv = srv;
-    srv.listen(_handle, onError: (_) {});
+    srv.listen((req) {
+      _touch();
+      _handle(req);
+    }, onError: (_) {});
+    _touch();
     url.value = 'http://$ip:${srv.port}/$_token';
     return url.value;
   }
 
+  /// Se apaga solo tras 30 minutos sin que nadie lo use.
+  Timer? _idle;
+  void _touch() {
+    _idle?.cancel();
+    _idle = Timer(const Duration(minutes: 30), stop);
+  }
+
   Future<void> stop() async {
+    _idle?.cancel();
     await _srv?.close(force: true);
     _srv = null;
     url.value = null;

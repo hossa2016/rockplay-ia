@@ -131,7 +131,8 @@ class ConcertNight {
 
   /// Setlist real del concierto de esa fecha (setlist.fm). Vacío si aún no
   /// se publicó; null si no hay clave o falló la conexión.
-  static Future<List<String>?> actualSetlist(String band, DateTime date) async {
+  static Future<List<String>?> actualSetlist(String band, DateTime date,
+      {String city = ''}) async {
     await AiSettings.instance.load();
     final key = AiSettings.instance.setlistKey.trim();
     if (key.isEmpty) return null;
@@ -146,7 +147,19 @@ class ConcertNight {
       if (r.statusCode == 404) return const [];
       if (r.statusCode != 200) return null;
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
-      for (final sl in (j['setlist'] as List?) ?? const []) {
+      // Con la ciudad, primero el de esa ciudad (evita traer el setlist de
+      // un tributo u otra banda con el mismo nombre en otro lugar).
+      final all = [...((j['setlist'] as List?) ?? const [])];
+      final c = city.trim().toLowerCase();
+      if (c.isNotEmpty) {
+        all.sort((a, b) {
+          bool here(dynamic x) => '${(((x as Map)['venue'] as Map?)?['city'] as Map?)?['name'] ?? ''}'
+              .toLowerCase()
+              .contains(c);
+          return (here(b) ? 1 : 0) - (here(a) ? 1 : 0);
+        });
+      }
+      for (final sl in all) {
         final songs = <String>[];
         for (final set in ((sl['sets'] as Map?)?['set'] as List?) ?? const []) {
           for (final s in (set['song'] as List?) ?? const []) {

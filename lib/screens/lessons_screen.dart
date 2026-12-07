@@ -188,13 +188,29 @@ class LessonNarrator {
     }
   }
 
+  /// Paso de la lección que corresponde a lo que suena: artista Y título
+  /// (antes solo artista: si una banda salía dos veces, decía el dato de la
+  /// otra canción). -1 si no es de la lección.
+  static int match(List<LessonStep> steps, String artist, String title) {
+    String n(String x) => x
+        .toLowerCase()
+        .replaceAll(RegExp(r'\(.*?\)|\[.*?\]'), '')
+        .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
+    final a = n(artist), t = n(title);
+    for (var i = 0; i < steps.length; i++) {
+      final sa = n(steps[i].artist), st = n(steps[i].title);
+      final sameArtist = a.contains(sa) || sa.contains(a);
+      final sameTitle = t.contains(st) || st.contains(t);
+      if (sameArtist && sameTitle) return i;
+    }
+    return -1;
+  }
+
   static void _onSong() {
     final l = _lesson;
     final Song? s = PlaybackUi.instance.song.value;
     if (l == null || s == null) return;
-    final i = _steps.indexWhere((x) =>
-        s.artist.toLowerCase().contains(x.artist.toLowerCase()) ||
-        x.artist.toLowerCase().contains(s.artist.toLowerCase()));
+    final i = match(_steps, s.artist, s.title);
     if (i < 0) {
       // Sonó algo fuera de la lección: se apaga.
       _lesson = null;

@@ -40,7 +40,7 @@ class Discography {
 class RecordLog {
   RecordLog._();
 
-  static String _norm(String s) => s
+  static String norm(String s) => s
       .toLowerCase()
       .replaceAll(RegExp(r'\(.*?\)|\[.*?\]'), '')
       .replaceAll(RegExp(r' - .*'), '')
@@ -52,7 +52,7 @@ class RecordLog {
     final plays = await StatsService.instance.plays(days: 730);
     final heardBy = <String, Set<String>>{};
     for (final p in plays) {
-      heardBy.putIfAbsent(p.artist.toLowerCase(), () => {}).add(_norm(p.title));
+      heardBy.putIfAbsent(p.artist.toLowerCase(), () => {}).add(norm(p.title));
     }
     final out = <Discography>[];
     for (final name in artists) {
@@ -90,7 +90,7 @@ class RecordLog {
       }
     } catch (_) {}
     final songs = await ArtistInfoService.instance.albumTracks(a, artist);
-    final t = [for (final s in songs) _norm(s.title)];
+    final t = [for (final s in songs) norm(s.title)];
     await sp.setString(ck,
         jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 't': t}));
     return t;

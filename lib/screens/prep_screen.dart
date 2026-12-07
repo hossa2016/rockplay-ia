@@ -165,7 +165,8 @@ class _PrepScreenState extends State<PrepScreen> {
     final d = _date;
     if (d == null) return;
     setState(() => _checking = true);
-    final actual = await ConcertNight.actualSetlist(widget.band, d);
+    final actual = await ConcertNight.actualSetlist(widget.band, d,
+        city: widget.concert?.city ?? '');
     if (!mounted) return;
     setState(() {
       _checking = false;

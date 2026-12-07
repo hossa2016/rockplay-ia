@@ -97,7 +97,7 @@ class _PogoScreenState extends State<PogoScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text('Pogo se apaga al salir de esta pantalla.',
+                    Text('Pogo se apaga al salir de esta pantalla o tras 30 minutos sin uso.',
                         style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
                   ],
                 ),

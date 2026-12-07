@@ -11,6 +11,9 @@ import 'package:rockplay/services/amp_tuner.dart';
 import 'package:rockplay/services/concert_night.dart';
 import 'package:rockplay/services/key_vault.dart';
 import 'package:rockplay/services/radio_now.dart';
+import 'package:rockplay/services/record_log.dart';
+import 'package:rockplay/services/rock_history.dart';
+import 'package:rockplay/screens/lessons_screen.dart';
 
 void main() {
   group('Normalizar nombres', () {
@@ -148,6 +151,23 @@ void main() {
       expect(p, isNotNull);
       expect(p!.$1, 'Soda Stereo');
       expect(p.$2, 'De Música Ligera');
+    });
+  });
+
+  group('Auditoría v2: arreglos', () {
+    test('lecciones: empareja por artista Y título', () {
+      const steps = [
+        LessonStep('Soda Stereo', 'Persiana americana', 'a'),
+        LessonStep('Soda Stereo', 'De música ligera', 'b'),
+      ];
+      expect(LessonNarrator.match(steps, 'Soda Stereo', 'De Música Ligera (Remastered)'), 1);
+      expect(LessonNarrator.match(steps, 'Soda Stereo', 'Persiana Americana'), 0);
+      expect(LessonNarrator.match(steps, 'Caifanes', 'Afuera'), -1);
+    });
+    test('bitácora: normaliza títulos con versiones y paréntesis', () {
+      expect(RecordLog.norm('Smells Like Teen Spirit (Remastered 2021)'),
+          RecordLog.norm('smells like teen spirit'));
+      expect(RecordLog.norm('Come As You Are - Live'), RecordLog.norm('Come as you are'));
     });
   });
 }

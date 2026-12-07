@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../models/song.dart';
 import '../services/ai_client.dart';
 import '../services/ai_json.dart';
 import '../services/playback_service.dart';
+import '../services/prefs.dart';
 import '../theme/app_theme.dart';
 
 /// «Modo ensayo» (pestaña Tocar del reproductor): tonalidad, BPM,
@@ -60,10 +62,25 @@ class _RehearsalState extends State<_Rehearsal> {
     super.dispose();
   }
 
+  String get _ck =>
+      'rehearsal_${widget.song.artist.toLowerCase()}|${widget.song.title.toLowerCase()}';
+
   Future<void> _load() async {
     final s = widget.song;
     dynamic j;
+    // Caché: la misma canción no vuelve a gastar IA (30 días).
     try {
+      final sp = await Prefs.get();
+      final raw = sp.getString(_ck);
+      if (raw != null) {
+        final m = jsonDecode(raw) as Map;
+        if (DateTime.now().millisecondsSinceEpoch - (m['at'] as num) <
+            const Duration(days: 30).inMilliseconds) {
+          j = m['j'];
+        }
+      }
+    } catch (_) {}
+    if (j == null) try {
       j = await AiJson.ask(
         feature: AiFeature.ensayo,
         'Eres profesor de guitarra. Respondes SOLO JSON. Si no conoces la '
@@ -74,6 +91,11 @@ class _RehearsalState extends State<_Rehearsal> {
             '"secciones":[{"nombre":"Intro","acordes":"Em - C - G - D"}],'
             '"consejo":"una frase para practicarla"}',
       );
+      if (j is Map) {
+        final sp = await Prefs.get();
+        await sp.setString(_ck,
+            jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'j': j}));
+      }
     } catch (_) {}
     if (!mounted) return;
     setState(() {
@@ -84,14 +106,43 @@ class _RehearsalState extends State<_Rehearsal> {
     });
   }
 
+  /// Metrónomo sin desfase: cada golpe se agenda contra un reloj (no se
+  /// acumula el retraso de cada Timer) y el 1 de cada compás de 4 va
+  /// acentuado (vibración fuerte y luz más grande).
+  final Stopwatch _clock = Stopwatch();
+  int _count = 0;
+  bool _accent = false;
+
   void _toggleMetro() {
     _tick?.cancel();
     setState(() => _metro = !_metro);
+    if (!_metro) {
+      _clock.stop();
+      return;
+    }
+    _count = 0;
+    _clock
+      ..reset()
+      ..start();
+    _schedule();
+  }
+
+  void _schedule() {
     if (!_metro) return;
-    _tick = Timer.periodic(Duration(milliseconds: (60000 / _bpm).round()), (_) {
+    final period = 60000 / _bpm;
+    final due = (_count * period).round();
+    final wait = due - _clock.elapsedMilliseconds;
+    _tick = Timer(Duration(milliseconds: wait < 0 ? 0 : wait), () {
+      if (!_metro || !mounted) return;
+      final first = _count % 4 == 0;
       SystemSound.play(SystemSoundType.click);
-      HapticFeedback.lightImpact();
-      if (mounted) setState(() => _beat = !_beat);
+      first ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
+      setState(() {
+        _beat = !_beat;
+        _accent = first;
+      });
+      _count++;
+      _schedule();
     });
   }
 
@@ -178,11 +229,13 @@ class _RehearsalState extends State<_Rehearsal> {
           Row(children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 80),
-              width: 14,
-              height: 14,
+              width: _metro && _accent ? 20 : 14,
+              height: _metro && _accent ? 20 : 14,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _metro && _beat ? AppColors.amber : AppColors.surfaceHigh,
+                color: _metro && (_beat || _accent)
+                    ? AppColors.amber
+                    : AppColors.surfaceHigh,
               ),
             ),
             const SizedBox(width: 10),
