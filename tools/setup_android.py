@@ -171,3 +171,18 @@ if 'android.permission.RECORD_AUDIO' not in m:
 
 open(MANIFEST, "w", encoding="utf-8").write(m)
 print("AndroidManifest.xml parcheado")
+
+# --- ML Kit (flyer por foto): solo se usa el alfabeto latino; los demás
+# reconocedores no se incluyen y R8 no debe exigirlos. Flutter suma
+# android/app/proguard-rules.pro a la compilación release. ---
+import os as _os
+_pg = _os.path.join("android", "app", "proguard-rules.pro")
+_rules = """-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
+"""
+_old = open(_pg, encoding="utf-8").read() if _os.path.exists(_pg) else ""
+if "mlkit.vision.text.chinese" not in _old:
+    with open(_pg, "a", encoding="utf-8") as f:
+        f.write(("\n" if _old and not _old.endswith("\n") else "") + _rules)
