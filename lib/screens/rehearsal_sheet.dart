@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/song.dart';
 import '../services/ai_client.dart';
 import '../services/ai_json.dart';
+import '../services/embed_bridge.dart';
 import '../services/playback_service.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
@@ -42,6 +43,7 @@ class RehearsalSession {
   bool get loop => _loop;
   set loop(bool v) {
     _loop = v;
+    EmbedBridge.instance.keepFast = v;
     _listen();
   }
 
@@ -57,6 +59,8 @@ class RehearsalSession {
     key = k;
     a = b = null;
     _loop = false;
+    EmbedBridge.instance.keepFast = false;
+    bpm = 100; // se vuelve a leer para la canción nueva
     if (speed != 1 || semi != 0) {
       speed = 1;
       semi = 0;
@@ -86,14 +90,20 @@ class RehearsalSession {
       if (s == null) return;
       final k = '${s.artist}|${s.title}'.toLowerCase();
       if (key.isNotEmpty && k != key) {
-        _reset('');
+        _reset(k);
         _listen();
+        onSongChanged?.call();
       }
     });
   }
 
+  /// La hoja abierta se cierra si cambia la canción (sus datos ya no
+  /// corresponden).
+  VoidCallback? onSongChanged;
+
   void close() {
     sheetOpen = false;
+    onSongChanged = null;
     _listen();
   }
 }
@@ -133,6 +143,9 @@ class _RehearsalState extends State<_Rehearsal> {
     super.initState();
     _ses.sheetOpen = true;
     _ses.open(widget.song);
+    _ses.onSongChanged = () {
+      if (mounted) Navigator.of(context).maybePop();
+    };
     _load();
     PlaybackService.instance.rateAvailable().then((v) {
       if (mounted) setState(() => _rateOk = v);

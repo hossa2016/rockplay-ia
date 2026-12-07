@@ -157,22 +157,27 @@ class AlarmService {
   static int _backupId(int a) => a * 10 + 2;
 
   /// Aviso simple (Radar de conciertos, novedades). Abre la app al tocarlo.
-  Future<void> notify(int id, String title, String body) async {
+  Future<void> notify(int id, String title, String body,
+      {String? route, bool ongoing = false}) async {
     await init();
     try {
       await _n.show(
         id,
         title,
         body,
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             'rp_info',
             'Avisos de tus artistas',
             channelDescription: 'Conciertos y lanzamientos de lo que escuchas',
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
+            ongoing: ongoing,
+            autoCancel: !ongoing,
+            silent: ongoing,
           ),
         ),
+        payload: route,
       );
     } catch (_) {}
   }

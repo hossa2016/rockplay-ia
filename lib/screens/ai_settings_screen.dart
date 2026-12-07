@@ -122,7 +122,11 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     m
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-          content: Text(err == null ? '$name: funciona ✓' : '$name: $err')));
+          content: Text(err == null
+              ? (service == 'audd'
+                  ? '$name: el formato se ve bien. Para no gastar saldo, se comprueba de verdad la primera vez que reconozcas una canción.'
+                  : '$name: funciona ✓')
+              : '$name: $err')));
   }
 
   Widget _keyCard({

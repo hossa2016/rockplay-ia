@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
-import 'app_style.dart';
 
 /// Puente con el reproductor oficial de YouTube (IFrame). El WebView vive
 /// en un overlay global (ver app.dart) para que siga sonando al cerrar la
@@ -103,6 +102,8 @@ class EmbedBridge {
   double _at = 0; // segundo actual (última lectura)
   /// Ventanas de fundido (s): ahí se consulta rápido aunque esté apagada.
   double fadeInSecs = 0, fadeOutSecs = 3;
+  /// Lo activa el bucle del ensayo: consulta cada medio segundo siempre.
+  bool keepFast = false;
 
   /// Sonando o cargando (para no consultar al reproductor en pausa).
   bool get isActive =>
@@ -119,10 +120,11 @@ class EmbedBridge {
     // progreso, así que basta consultar cada 2 s (cada consulta despierta el
     // WebView). Cerca del final se vuelve a cada medio segundo para pasar de
     // canción a tiempo.
-    final bg = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
-        AppStyleService.batterySaver.value;
-    final fading = _left <= fadeOutSecs + 1 || _at <= fadeInSecs + 1;
-    if (isActive && bg && !fading && (_bgTicks++ % 4) != 0) return;
+    // Solo cuando nadie mira (con la app abierta la letra y la barra necesitan
+    // precisión). El ensayo con bucle A–B pide consulta rápida siempre.
+    final bg = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+    final fading = _left <= fadeOutSecs + 3 || _at <= fadeInSecs + 3;
+    if (isActive && bg && !fading && !keepFast && (_bgTicks++ % 4) != 0) return;
     try {
       final t = await c.currentTime;
       final d = await c.duration;

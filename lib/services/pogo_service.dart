@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../models/song.dart';
 import '../widgets/playback_ui.dart';
 import 'music_api_service.dart';
+import 'alarm_service.dart';
 import 'dj_voice.dart';
 import 'playback_service.dart';
 
@@ -44,6 +45,7 @@ class PogoService {
   }
 
   /// Enciende Pogo. Devuelve la dirección o null si no hay wifi.
+  static const int _noteId = 799999;
   Future<String?>? _starting;
 
   /// Enciende Pogo (si ya se está encendiendo, espera ese mismo arranque).
@@ -58,12 +60,15 @@ class PogoService {
     _token = List.generate(16, (_) => r.nextInt(36).toRadixString(36)).join();
     final srv = await HttpServer.bind(InternetAddress(ip), 0);
     _srv = srv;
-    srv.listen((req) {
-      _touch();
-      _handle(req);
-    }, onError: (_) {});
+    // Solo las acciones reales (abrir, buscar, agregar) cuentan como uso;
+    // el refresco automático de cada invitado no, para que se apague solo.
+    srv.listen(_handle, onError: (_) {});
     _touch();
     url.value = 'http://$ip:${srv.port}/$_token';
+    // Aviso fijo mientras está encendido (se ve fuera de la app).
+    unawaited(AlarmService.instance.notify(_noteId, 'Pogo encendido',
+        'Tus amigos pueden poner canciones. Toca para verlo o apagarlo.',
+        route: 'go:pogo', ongoing: true));
     return url.value;
   }
 
@@ -75,6 +80,7 @@ class PogoService {
   }
 
   Future<void> stop() async {
+    unawaited(AlarmService.instance.cancel(_noteId));
     _idle?.cancel();
     await _srv?.close(force: true);
     _srv = null;
@@ -127,6 +133,7 @@ class PogoService {
       }
       final guest = req.connectionInfo?.remoteAddress.address ?? '?';
       final action = seg.length > 1 ? seg[1] : '';
+      if (action != 'state') _touch();
       if (action == '') {
         req.response.headers.contentType = ContentType.html;
         req.response.write(_page);

@@ -288,12 +288,20 @@ class ConcertService {
   final ValueNotifier<ConcertState> state =
       ValueNotifier<ConcertState>(const ConcertState());
   bool _cacheRead = false;
+  bool _radarDone = false;
+
+  /// Solo la caché (sin buscar de nuevo ni gastar IA).
+  Future<void> loadCache() async {
+    if (_cacheRead) return;
+    _cacheRead = true;
+    await _readCache();
+  }
 
   /// Lee la caché y busca de nuevo si está vieja.
   Future<void> ensureLoaded() async {
-    if (!_cacheRead) {
-      _cacheRead = true;
-      await _readCache();
+    await loadCache();
+    if (!_radarDone) {
+      _radarDone = true;
       // Radar: revisa al abrir la app (una vez al día) si hay conciertos
       // de tus bandas que aún no te avisé.
       unawaited(RadarService.instance.notifyNew());

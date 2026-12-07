@@ -933,7 +933,14 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                       ? 'Activo porque el teléfono está en ahorro de batería'
                       : 'Sin animaciones ni desenfoque y menos consultas en segundo plano',
                   AppStyleService.batterySaver.value,
-                  (v) => AppStyleService.setSaver(v)),
+                  (v) {
+                    if (AppStyleService.systemSaver.value) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Se apaga solo al quitar el ahorro de batería del teléfono.')));
+                      return;
+                    }
+                    AppStyleService.setSaver(v);
+                  }),
             ),
             ValueListenableBuilder<bool>(
               valueListenable: AutoContinue.on,

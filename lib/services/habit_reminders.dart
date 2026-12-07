@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'alarm_service.dart';
 import 'concert_night.dart';
+import 'concert_service.dart';
 import 'flyer_inbox.dart';
 import 'prefs.dart';
 import 'radar_service.dart';
@@ -52,7 +53,30 @@ class HabitReminders {
 
   static Future<void> schedule() async {
     try {
+      // Sin la lista de conciertos cargada no se reprograma (si no, se
+      // borrarían los avisos ya puestos). Se intenta cargar primero.
+      if (ConcertService.instance.state.value.items.isEmpty) {
+        try {
+          await ConcertService.instance.loadCache().timeout(const Duration(seconds: 20));
+        } catch (_) {}
+        if (ConcertService.instance.state.value.items.isEmpty &&
+            (await FlyerInbox.upcoming()).isEmpty) {
+          return;
+        }
+      }
       await cancelAll();
+      // Avisos de la versión anterior (ids sin registrar): se limpian una vez.
+      final sp0 = await Prefs.get();
+      if (!(sp0.getBool('habit_legacy_clean') ?? false)) {
+        for (final m in await RadarService.instance.matches()) {
+          final d = m.$1.date;
+          if (d == null) continue;
+          for (var k = 1; k <= 3; k++) {
+            await AlarmService.instance.cancel(_id(m.$1.band, d, k));
+          }
+        }
+        await sp0.setBool('habit_legacy_clean', true);
+      }
       if (!await enabled()) return;
       final ids = <String>[];
       Future<void> at(int id, String t, String b, DateTime w, String route) async {

@@ -46,6 +46,7 @@ import '../widgets/liquid_intro.dart';
 import '../services/intro_day.dart';
 import 'seed_bands_screen.dart';
 import 'hubs_screen.dart';
+import 'pogo_screen.dart';
 import '../services/radar_service.dart';
 import 'prep_screen.dart';
 import 'flyers_screen.dart';
@@ -86,7 +87,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (r == null || !mounted) return;
     AlarmService.instance.routeRequest.value = null;
     final nav = Navigator.of(context);
-    if (r == 'go:flyers') {
+    if (r == 'go:pogo') {
+      await nav.push(MaterialPageRoute<void>(builder: (_) => const PogoScreen()));
+    } else if (r == 'go:flyers') {
       await nav.push(MaterialPageRoute<void>(builder: (_) => const FlyersScreen()));
     } else if (r.startsWith('go:prep:')) {
       final parts = r.substring(8).split('|');

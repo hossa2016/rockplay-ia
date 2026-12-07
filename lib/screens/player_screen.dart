@@ -1008,7 +1008,16 @@ class _PlayerScreenState extends State<PlayerScreen>
   static List<String> _labelLines(String label) {
     final w = label.trim().split(RegExp(r'\s+'));
     if (w.length < 2) return [label.trim()];
-    return [w.first, w.skip(1).join(' ')];
+    // Dos renglones lo más parejos posible («Al terminar / la canción»).
+    var best = 1, diff = 1 << 30;
+    for (var i = 1; i < w.length; i++) {
+      final d = (w.take(i).join(' ').length - w.skip(i).join(' ').length).abs();
+      if (d < diff) {
+        diff = d;
+        best = i;
+      }
+    }
+    return [w.take(best).join(' '), w.skip(best).join(' ')];
   }
 
   /// Acciones de abajo: guardar, letra, cola y dormir.
