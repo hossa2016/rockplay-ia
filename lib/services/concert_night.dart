@@ -121,6 +121,62 @@ class ConcertNight {
     await sp.setString(_betKey(band, date), jsonEncode(b.toJson()));
   }
 
+  // ---- Quiniela entre amigos ----
+
+  /// Código para que un amigo cargue tu quiniela y comparen puntos.
+  static String betCode(SetlistBet b, String name) => 'RP1.' +
+      base64Url
+          .encode(utf8.encode(jsonEncode({'n': name, ...b.toJson()})))
+          .replaceAll('=', '');
+
+  /// Lee un código de amigo (null si no es válido).
+  static (String, SetlistBet)? parseCode(String code) {
+    try {
+      final m = RegExp(r'RP1\.([A-Za-z0-9_-]+)').firstMatch(code.trim());
+      if (m == null) return null;
+      var b64 = m.group(1)!;
+      while (b64.length % 4 != 0) {
+        b64 += '=';
+      }
+      final j = jsonDecode(utf8.decode(base64Url.decode(b64))) as Map;
+      final bet = SetlistBet.fromJson(j);
+      if (bet.opener.isEmpty && bet.picks.isEmpty) return null;
+      final n = '${j['n'] ?? ''}'.trim();
+      return (n.isEmpty ? 'Un amigo' : n, bet);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _friendsKey(String band, DateTime date) =>
+      'cn_friends_${_k(band)}_${day(date)}';
+
+  static Future<List<(String, SetlistBet)>> friends(
+      String band, DateTime date) async {
+    try {
+      final sp = await Prefs.get();
+      final l = jsonDecode(sp.getString(_friendsKey(band, date)) ?? '[]') as List;
+      return [
+        for (final e in l)
+          ('${(e as Map)['n']}', SetlistBet.fromJson(e['b'] as Map))
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> addFriend(
+      String band, DateTime date, String name, SetlistBet b) async {
+    final sp = await Prefs.get();
+    final all = [
+      for (final f in await friends(band, date))
+        if (f.$1 != name) f,
+      (name, b),
+    ];
+    await sp.setString(_friendsKey(band, date),
+        jsonEncode([for (final f in all) {'n': f.$1, 'b': f.$2.toJson()}]));
+  }
+
   static BetScore score(SetlistBet b, List<String> actual) {
     final low = [for (final a in actual) a.toLowerCase()];
     final op = low.isNotEmpty && low.first == b.opener.toLowerCase();

@@ -175,6 +175,31 @@ class AlarmService {
     } catch (_) {}
   }
 
+  /// Aviso programado (hábitos: concierto mañana, setlist publicado).
+  Future<void> notifyAt(int id, String title, String body, DateTime when) async {
+    await init();
+    if (when.isBefore(DateTime.now())) return;
+    try {
+      await _n.zonedSchedule(
+        id,
+        title,
+        body,
+        tz.TZDateTime.from(when, tz.UTC),
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'rp_info',
+            'Avisos de tus artistas',
+            channelDescription: 'Conciertos y lanzamientos de lo que escuchas',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'info',
+      );
+    } catch (_) {}
+  }
+
   Future<void> init() async {
     if (_ready) return;
     _ready = true;

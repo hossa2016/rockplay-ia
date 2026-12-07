@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/concert_night.dart';
+import '../services/habit_reminders.dart';
 import '../services/concert_service.dart';
-import '../services/share_service.dart';
+import '../widgets/card_share.dart';
 import '../services/setlist_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
@@ -59,6 +62,7 @@ class _PrepScreenState extends State<PrepScreen> {
     final stamped =
         d != null && await ConcertNight.stamped(widget.band, d);
     if (!mounted) return;
+    unawaited(_loadFriends());
     setState(() {
       _r = r;
       _known = known;
@@ -157,6 +161,7 @@ class _PrepScreenState extends State<PrepScreen> {
     final b = SetlistBet(opener, closer, picks.toList(),
         DateTime.now().millisecondsSinceEpoch);
     await ConcertNight.saveBet(widget.band, d, b);
+    unawaited(HabitReminders.schedule());
     if (mounted) setState(() => _bet = b);
   }
 
@@ -188,14 +193,107 @@ class _PrepScreenState extends State<PrepScreen> {
         const SnackBar(content: Text('Sellado en tu pasaporte de conciertos')));
   }
 
+  List<(String, SetlistBet)> _friends = [];
+
+  Future<void> _loadFriends() async {
+    final d = _date;
+    if (d == null) return;
+    final f = await ConcertNight.friends(widget.band, d);
+    if (mounted) setState(() => _friends = f);
+  }
+
   void _shareScore() {
     final s = _score;
     if (s == null) return;
-    ShareService.text('Mi quiniela de ${widget.band}: ${s.points} puntos'
-        '${s.opener ? ' · acerté la primera' : ''}'
-        '${s.closer ? ' · acerté la última' : ''}'
-        ' · ${s.hits} de ${_bet?.picks.length ?? 0} canciones. '
-        'Hecho con RockPlay IA.');
+    showCardShare(context,
+        kicker: 'Mi quiniela del setlist',
+        title: '${widget.band}: ${s.points} puntos',
+        lines: [
+          '${s.opener ? '✓' : '✗'} Primera canción',
+          '${s.closer ? '✓' : '✗'} Última canción',
+          '${s.hits} de ${_bet?.picks.length ?? 0} elegidas sonaron',
+          if (_friends.isNotEmpty) 'Ranking: ${_ranking().map((e) => '${e.$1} ${e.$2}').join(' · ')}',
+        ],
+        text: 'Mi quiniela de ${widget.band}: ${s.points} puntos. Hecho con RockPlay IA.');
+  }
+
+  /// Tu quiniela como tarjeta + código para que un amigo la cargue.
+  Future<void> _shareBet() async {
+    final b = _bet;
+    if (b == null) return;
+    final name = await _askName();
+    if (name == null || !mounted) return;
+    final code = ConcertNight.betCode(b, name);
+    await showCardShare(context,
+        kicker: 'Mi quiniela · ${widget.band}',
+        title: 'Abre con «${b.opener}»',
+        lines: [
+          'Cierra con «${b.closer}»',
+          for (final p in b.picks) '• $p',
+        ],
+        code: 'en el mensaje',
+        text: 'Mi quiniela para ${widget.band}. Cárgala en RockPlay IA '
+            '(Prepárate › Quiniela de un amigo) y comparamos puntos: $code');
+  }
+
+  Future<String?> _askName() async {
+    final c = TextEditingController();
+    final r = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('¿Con qué nombre te ven tus amigos?'),
+        content: TextField(controller: c, autofocus: true, maxLength: 20),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, c.text.trim().isEmpty ? 'Yo' : c.text.trim()),
+              child: const Text('Listo')),
+        ],
+      ),
+    );
+    return r;
+  }
+
+  Future<void> _addFriend() async {
+    final d = _date;
+    if (d == null) return;
+    final c = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dc) => AlertDialog(
+        title: const Text('Quiniela de un amigo'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          decoration: const InputDecoration(
+              labelText: 'Pega el mensaje o el código (RP1.…)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dc), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dc, c.text), child: const Text('Agregar')),
+        ],
+      ),
+    );
+    if (code == null || !mounted) return;
+    final f = ConcertNight.parseCode(code);
+    if (f == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ese código no es válido.')));
+      return;
+    }
+    await ConcertNight.addFriend(widget.band, d, f.$1, f.$2);
+    await _loadFriends();
+  }
+
+  /// Puntos de todos (tú y tus amigos) con el setlist real.
+  List<(String, int)> _ranking() {
+    final a = _actual;
+    if (a == null || a.isEmpty) return const [];
+    final out = [
+      if (_bet != null) ('Tú', ConcertNight.score(_bet!, a).points),
+      for (final f in _friends) (f.$1, ConcertNight.score(f.$2, a).points),
+    ]..sort((x, y) => y.$2.compareTo(x.$2));
+    return out;
   }
 
   String _countdown() {
@@ -388,6 +486,21 @@ class _PrepScreenState extends State<PrepScreen> {
               'Abre con «${_bet!.opener}», cierra con «${_bet!.closer}» · ${_bet!.picks.length} elegidas',
               style: TextStyle(color: AppColors.textDim)),
         ));
+        out.add(Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+          child: Wrap(spacing: 4, children: [
+            TextButton.icon(
+                onPressed: _shareBet,
+                icon: const Icon(Icons.share_rounded, size: 18),
+                label: const Text('Retar a un amigo')),
+            TextButton.icon(
+                onPressed: _addFriend,
+                icon: const Icon(Icons.group_add_rounded, size: 18),
+                label: Text(_friends.isEmpty
+                    ? 'Quiniela de un amigo'
+                    : 'Amigos: ${_friends.length}')),
+          ]),
+        ));
       }
     }
     if (days <= 0) {
@@ -425,6 +538,14 @@ class _PrepScreenState extends State<PrepScreen> {
                     '${_score!.opener ? '✓' : '✗'} Primera · ${_score!.closer ? '✓' : '✗'} Última · '
                     '${_score!.hits} de ${_bet!.picks.length} elegidas',
                     style: TextStyle(color: AppColors.text)),
+                if (_friends.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  for (final e in _ranking())
+                    Text('${e.$1}: ${e.$2} pts',
+                        style: TextStyle(
+                            color: e.$1 == 'Tú' ? AppColors.amber : AppColors.textDim,
+                            fontWeight: e.$1 == 'Tú' ? FontWeight.w800 : FontWeight.w400)),
+                ],
                 const SizedBox(height: 8),
                 TextButton.icon(
                     onPressed: _shareScore,

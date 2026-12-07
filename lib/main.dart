@@ -14,6 +14,7 @@ import 'services/mode_cleanup.dart';
 import 'services/app_log.dart';
 import 'services/app_style.dart';
 import 'services/intro_day.dart';
+import 'services/habit_reminders.dart';
 import 'services/music_mode.dart';
 import 'services/playback_service.dart';
 import 'widgets/playback_ui.dart';
@@ -74,6 +75,9 @@ Future<void> main() async {
     safe(() async {
       await AlarmService.instance.init();
       unawaited(AlarmService.instance.scheduleAll());
+      // Avisos de hábito (concierto mañana, setlist publicado).
+      unawaited(Future<void>.delayed(
+          const Duration(seconds: 20), HabitReminders.schedule));
       ConcertService.instance.resetForMode();
     }),
   ]);

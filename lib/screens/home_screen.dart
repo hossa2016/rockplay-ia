@@ -45,6 +45,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/liquid_intro.dart';
 import '../services/intro_day.dart';
 import 'seed_bands_screen.dart';
+import 'hubs_screen.dart';
 import '../widgets/live_for_you.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
@@ -620,6 +621,8 @@ class _HomeTabState extends State<_HomeTab> {
                   _quickAccess(),
                   // Diferenciador arriba: concierto de tus bandas pronto.
                   const LiveForYou(),
+                  // Secciones que agrupan lo propio de la app.
+                  const HomeHubsRow(),
                   _personalMix(),
                   _dailyRow(),
                   const SizedBox(height: 4),

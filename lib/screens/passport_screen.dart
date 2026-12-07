@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/concert_night.dart';
-import '../services/share_service.dart';
+import '../widgets/card_share.dart';
 import '../theme/app_theme.dart';
 
 /// Pasaporte de conciertos: un sello por cada concierto al que fuiste, con
@@ -53,9 +53,14 @@ class PassportScreen extends StatelessWidget {
               const SizedBox(height: 4),
               TextButton.icon(
                 style: TextButton.styleFrom(alignment: Alignment.centerLeft),
-                onPressed: () => ShareService.text(
-                    'Mi pasaporte de conciertos: ${l.length} conciertos, $bands bandas. '
-                    'Último: ${l.first.band} (${_pretty(l.first.date)}). Con RockPlay IA.'),
+                onPressed: () => showCardShare(context,
+                    kicker: 'Mi pasaporte de conciertos',
+                    title: '${l.length} conciertos · $bands bandas',
+                    lines: [
+                      for (final s in l.take(6))
+                        '${s.band} · ${_pretty(s.date)}${s.venue.isNotEmpty ? ' · ${s.venue}' : ''}',
+                    ],
+                    text: 'Mi pasaporte de conciertos: ${l.length} conciertos, $bands bandas. Con RockPlay IA.'),
                 icon: const Icon(Icons.share_rounded, size: 18),
                 label: const Text('Compartir'),
               ),

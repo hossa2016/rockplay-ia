@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+
+import '../services/station_voice.dart';
+import '../theme/app_theme.dart';
+import 'amp_tuner_screen.dart';
+import 'concerts_screen.dart';
+import 'lessons_screen.dart';
+import 'passport_screen.dart';
+import 'record_log_screen.dart';
+
+/// Inicio › «En vivo»: todo lo de conciertos en un solo lugar.
+class LiveHubScreen extends StatelessWidget {
+  const LiveHubScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Hub(title: 'En vivo', intro: 'Conciertos de tu ciudad, tu previa, tu quiniela y tu pasaporte.', items: [
+      _HubItem(Icons.event_rounded, 'Conciertos', 'Agenda de bares y salas cerca de ti',
+          () => const ConcertsScreen()),
+      _HubItem(Icons.badge_outlined, 'Mi pasaporte', 'Los conciertos a los que fuiste, con sellos',
+          () => const PassportScreen()),
+      _HubItem(Icons.record_voice_over_rounded, 'Escuchar la agenda del finde',
+          'El locutor cuenta qué suena los próximos 4 días', null,
+          action: StationVoice.weekend),
+    ]);
+  }
+}
+
+/// Inicio › «Aprender»: historia, discos y herramientas para tocar.
+class LearnHubScreen extends StatelessWidget {
+  const LearnHubScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Hub(title: 'Aprender', intro: 'Escucha la historia, completa discografías y toca tus canciones.', items: [
+      _HubItem(Icons.school_rounded, 'Lecciones de historia', 'Rutas escuchables con datos narrados',
+          () => const LessonsScreen()),
+      _HubItem(Icons.album_rounded, 'Bitácora de discos', 'Tu estantería de discos completos',
+          () => const RecordLogScreen()),
+      _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
+          () => const AmpTunerScreen()),
+      const _HubItem(Icons.piano_rounded, 'Modo ensayo',
+          'En el reproductor, toca «Tocar»: tonalidad, acordes, metrónomo y bucle', null),
+      const _HubItem(Icons.account_tree_rounded, 'Árbol del riff',
+          'En la página de cada artista, toca «Raíces»', null),
+    ]);
+  }
+}
+
+class _HubItem {
+  final IconData icon;
+  final String title, subtitle;
+  final Widget Function()? page;
+  final Future<Object?> Function()? action;
+  const _HubItem(this.icon, this.title, this.subtitle, this.page, {this.action});
+}
+
+class _Hub extends StatelessWidget {
+  final String title, intro;
+  final List<_HubItem> items;
+  const _Hub({required this.title, required this.intro, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Text(intro, style: TextStyle(color: AppColors.textDim, height: 1.4)),
+          const SizedBox(height: 12),
+          for (final it in items)
+            Card(
+              child: ListTile(
+                minVerticalPadding: 12,
+                leading: Icon(it.icon, color: AppColors.amber),
+                title: Text(it.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(it.subtitle, style: TextStyle(color: AppColors.textDim)),
+                trailing: (it.page != null || it.action != null)
+                    ? const Icon(Icons.chevron_right_rounded)
+                    : null,
+                onTap: it.page != null
+                    ? () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => it.page!()))
+                    : it.action == null
+                        ? null
+                        : () => it.action!(),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fila de Inicio con las dos secciones.
+class HomeHubsRow extends StatelessWidget {
+  const HomeHubsRow({super.key});
+
+  Widget _card(BuildContext context, IconData i, String t, String s, Widget page) =>
+      Expanded(
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => page)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(i, color: AppColors.amber),
+                const SizedBox(height: 8),
+                Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(s,
+                    maxLines: 2,
+                    style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Row(children: [
+        _card(context, Icons.local_fire_department_rounded, 'En vivo',
+            'Conciertos, quiniela y pasaporte', const LiveHubScreen()),
+        const SizedBox(width: 10),
+        _card(context, Icons.school_rounded, 'Aprender',
+            'Historia, discos y ensayo', const LearnHubScreen()),
+      ]),
+    );
+  }
+}
