@@ -26,6 +26,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
   bool _playedToday = false;
   int _i = 0, _score = 0;
   int? _picked;
+  final List<bool> _hits = [];
   Map<String, dynamic> _stats = {};
   bool _wasPlaying = false;
   Timer? _cut;
@@ -53,6 +54,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
       _i = 0;
       _score = 0;
       _picked = null;
+      _hits.clear();
     });
     _stats = await RiffTrivia.stats();
     _playedToday = _stats['day'] == RiffTrivia.today();
@@ -82,6 +84,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
     final ok = k == _rounds[_i].answer;
     setState(() {
       _picked = k;
+      _hits.add(ok);
       if (ok) _score++;
     });
     SemanticsService.sendAnnouncement(
@@ -130,7 +133,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
   Widget _question() {
     final r = _rounds[_i];
     return ListView(padding: const EdgeInsets.all(20), children: [
-      Text(_daily ? 'RETO DEL DÍA · ${_i + 1} de ${_rounds.length}' : 'PRÁCTICA · ${_i + 1} de ${_rounds.length}',
+      Text(_daily ? 'RIFF DEL DÍA · ${_i + 1} de ${_rounds.length}' : 'PRÁCTICA · ${_i + 1} de ${_rounds.length}',
           style: TextStyle(color: AppColors.amber, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
       const SizedBox(height: 6),
       Text('¿Qué canción de ${r.artist} es?',
@@ -224,14 +227,21 @@ class _TriviaScreenState extends State<TriviaScreen> {
             style: const TextStyle(fontWeight: FontWeight.w700)),
       const SizedBox(height: 20),
       FilledButton.icon(
-        onPressed: () => showCardShare(context,
-            kicker: _daily ? 'TRIVIA DEL RIFF · RETO DEL DÍA' : 'TRIVIA DEL RIFF',
-            title: '$_score de ${_rounds.length}',
-            lines: [
-              for (final r in _rounds) r.artist,
-              if (_playedToday) 'Racha: $streak días',
-            ],
-            text: 'Saqué $_score de ${_rounds.length} en la Trivia del riff de RockPlay IA. ¿Me ganas?'),
+        onPressed: () {
+          final d = DateTime.now();
+          final g = RiffTrivia.grid(_hits);
+          showCardShare(context,
+              kicker: _daily ? 'RIFF DEL DÍA · ${d.day}/${d.month}' : 'TRIVIA DEL RIFF',
+              title: '$_score de ${_rounds.length}  $g',
+              lines: [
+                // Sin decir las respuestas (para no dañarle el reto a nadie).
+                if (_playedToday) 'Racha: $streak días',
+                _daily ? 'Mismo reto para todos hoy' : 'Práctica con tus artistas',
+              ],
+              text: _daily
+                  ? 'Riff del día ${d.day}/${d.month} en RockPlay IA: $g $_score/${_rounds.length}. ¿Me ganas?'
+                  : 'Saqué $_score de ${_rounds.length} en la Trivia del riff de RockPlay IA.');
+        },
         icon: const Icon(Icons.ios_share_rounded),
         label: const Text('Compartir resultado'),
       ),
@@ -242,7 +252,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
         label: const Text('Otra ronda de práctica'),
       ),
       const SizedBox(height: 8),
-      Text('El reto del día cambia cada día; la práctica no cuenta para la racha.',
+      Text('El Riff del día es igual para todos y cambia cada día; la práctica usa tus artistas y no cuenta para la racha.',
           style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
     ]);
   }

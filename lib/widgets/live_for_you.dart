@@ -5,6 +5,9 @@ import '../services/concert_service.dart';
 import '../services/radar_service.dart';
 import '../theme/app_theme.dart';
 
+/// El concierto que ya se muestra arriba (para no repetirlo más abajo).
+final ValueNotifier<Concert?> liveForYouShown = ValueNotifier<Concert?>(null);
+
 /// «En vivo para ti»: arriba en Inicio cuando una de tus bandas toca en los
 /// próximos 14 días (antes los conciertos quedaban al final de la página).
 class LiveForYou extends StatefulWidget {
@@ -39,6 +42,7 @@ class _LiveForYouState extends State<LiveForYou> {
               _days = days;
             });
           }
+          liveForYouShown.value = m.$1;
           return;
         }
       }

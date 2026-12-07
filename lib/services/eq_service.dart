@@ -211,6 +211,7 @@ class EqService extends ChangeNotifier {
         final name = best == null
             ? 'Parlante del teléfono'
             : (best.name.trim().isEmpty ? 'Audífonos' : best.name.trim());
+        _earType = best == null ? '' : best.type.name;
         if (name == device) return;
         device = name;
         final pr = _devPreset[name];
@@ -373,8 +374,23 @@ class EqService extends ChangeNotifier {
   DateTime _songAt = DateTime.now();
   int _eqTicks = 0;
 
-  bool get onHeadphones =>
-      device.isNotEmpty && device != 'Parlante del teléfono';
+  String _earType = '';
+
+  /// Para medir ruido: cable, USB, audífonos de llamada y BLE de audífono
+  /// son audífonos. Un Bluetooth normal (A2DP) puede ser un parlante, así
+  /// que solo cuenta si el nombre parece de audífonos.
+  bool get onHeadphones {
+    if (device.isEmpty || device == 'Parlante del teléfono') return false;
+    final t = _earType.toLowerCase();
+    if (RegExp(r'wired|usb|sco|hearing|bleheadset').hasMatch(t)) return true;
+    if (t.contains('speaker')) return false;
+    return looksLikeEarphones(device);
+  }
+
+  static bool looksLikeEarphones(String name) => RegExp(
+          r'bud|pod|ear|head|auricular|aud[ií]fono|wh-|wf-|wi-|qc|jabra|beats|tws|freeclip|live\d|dots',
+          caseSensitive: false)
+      .hasMatch(name);
 
   bool _playingNow() {
     try {
@@ -425,11 +441,15 @@ class EqService extends ChangeNotifier {
      b.type=i==0?'lowshelf':(i==fr.length-1?'highshelf':'peaking');
      b.frequency.value=x; b.Q.value=1.1; return b;});
    src.connect(pre); var n=pre; fs.forEach(function(b){n.connect(b); n=b;}); n.connect(ctx.destination);
-   e.v=v; e.pre=pre; e.fs=fs;
+   e.v=v; e.pre=pre; e.fs=fs; e.src=src; e.by=false;
  }
- var mx=0; for(var i=0;i<10;i++){ var x=on?g[i]:0; e.fs[i].gain.value=x; if(x>mx) mx=x; }
+ var mx=0, flat=true; for(var i=0;i<10;i++){ var x=on?g[i]:0; e.fs[i].gain.value=x; if(x>mx) mx=x; if(Math.abs(x)>0.05) flat=false; }
  e.pre.gain.value=Math.pow(10,-(mx*0.6)/20);
- return on?'activo':'apagado';
+ // Plano o apagado: el audio va directo a la salida (los 10 filtros dejan
+ // de calcular y se ahorra batería).
+ if(flat && !e.by){ e.src.disconnect(); e.src.connect(e.ctx.destination); e.by=true; }
+ else if(!flat && e.by){ e.src.disconnect(); e.src.connect(e.pre); e.by=false; }
+ return on?(flat?'plano':'activo'):'apagado';
 }catch(err){return 'error: '+err.message;}})($g,$enabled)''';
   }
 

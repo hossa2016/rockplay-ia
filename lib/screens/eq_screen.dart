@@ -47,6 +47,8 @@ class _EqScreenState extends State<EqScreen> {
     switch (eq.embedStatus) {
       case 'activo':
         return 'Activo en las canciones de YouTube y en la radio';
+      case 'plano':
+        return 'Activo y plano: el sonido pasa directo (ahorra batería)';
       case 'apagado':
         return 'Ecualizador apagado';
       case 'esperando':

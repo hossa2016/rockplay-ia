@@ -17,6 +17,8 @@ import 'package:rockplay/screens/lessons_screen.dart';
 import 'package:rockplay/services/flyer_inbox.dart';
 import 'package:rockplay/services/live_mix.dart';
 import 'package:rockplay/services/prefs_janitor.dart';
+import 'package:rockplay/services/riff_trivia.dart';
+import 'package:rockplay/services/eq_service.dart';
 
 void main() {
   group('Normalizar nombres', () {
@@ -208,6 +210,26 @@ void main() {
       });
       expect(b.picks.length, SetlistBet.maxPicks);
       expect(b.picks.where((p) => p.toLowerCase() == 'lithium').length, 1);
+    });
+  });
+
+  group('Fase 6', () {
+    test('código de quiniela con concierto', () {
+      final b = SetlistBet('Lithium', 'Breed', ['Polly'], 1);
+      final code = ConcertNight.betCode(b, 'Ana', band: 'Nirvana', date: DateTime(2027, 3, 5));
+      final w = ConcertNight.codeConcert('Mira: $code');
+      expect(w?.$1, 'Nirvana');
+      expect(w?.$2, DateTime(2027, 3, 5));
+      expect(ConcertNight.parseCode(code)?.$1, 'Ana');
+      expect(ConcertNight.codeConcert(ConcertNight.betCode(b, 'Ana')), isNull);
+    });
+    test('cuadrícula del riff del día', () {
+      expect(RiffTrivia.grid([true, false, true]), '🟩🟥🟩');
+    });
+    test('nombres de audífonos frente a parlantes', () {
+      expect(EqService.looksLikeEarphones('Galaxy Buds2 Pro'), isTrue);
+      expect(EqService.looksLikeEarphones('WH-1000XM5'), isTrue);
+      expect(EqService.looksLikeEarphones('JBL Flip 6'), isFalse);
     });
   });
 }

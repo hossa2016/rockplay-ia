@@ -40,10 +40,22 @@ class RehearsalSession {
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Song?>? _songSub;
 
+  /// Avisa al reproductor para mostrar o quitar el indicador de ensayo.
+  final ValueNotifier<int> changed = ValueNotifier<int>(0);
+  void notify() => changed.value++;
+
   bool get loop => _loop;
   set loop(bool v) {
     _loop = v;
     EmbedBridge.instance.keepFast = v;
+    _listen();
+    notify();
+  }
+
+  /// Quita bucle, velocidad y tono (desde el indicador del reproductor).
+  void stopAll() {
+    final k = key;
+    _reset(k);
     _listen();
   }
 
@@ -61,6 +73,7 @@ class RehearsalSession {
     _loop = false;
     EmbedBridge.instance.keepFast = false;
     bpm = 100; // se vuelve a leer para la canción nueva
+    notify();
     if (speed != 1 || semi != 0) {
       speed = 1;
       semi = 0;
@@ -282,6 +295,7 @@ class _RehearsalState extends State<_Rehearsal> {
     // 2^(semitonos/12) es el factor de tono.
     final pitch = math.pow(2, _semi.round() / 12).toDouble();
     final ok = await PlaybackService.instance.setRate(_speed, pitch);
+    _ses.notify();
     if (!ok && mounted) setState(() => _rateOk = false);
   }
 

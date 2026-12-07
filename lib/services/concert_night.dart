@@ -140,10 +140,36 @@ class ConcertNight {
   // ---- Quiniela entre amigos ----
 
   /// Código para que un amigo cargue tu quiniela y comparen puntos.
-  static String betCode(SetlistBet b, String name) => 'RP1.' +
+  static String betCode(SetlistBet b, String name, {String? band, DateTime? date}) =>
+      'RP1.' +
       base64Url
-          .encode(utf8.encode(jsonEncode({'n': name, ...b.toJson()})))
+          .encode(utf8.encode(jsonEncode({
+            'n': name,
+            ...b.toJson(),
+            if (band != null) 'b': band,
+            if (date != null) 'd': day(date),
+          })))
           .replaceAll('=', '');
+
+  /// Banda y fecha del concierto que trae el código (si las trae).
+  static (String, DateTime)? codeConcert(String code) {
+    try {
+      final m = RegExp(r'RP1\.([A-Za-z0-9_-]{8,5000})').firstMatch(code.trim());
+      if (m == null) return null;
+      var b64 = m.group(1)!;
+      while (b64.length % 4 != 0) {
+        b64 += '=';
+      }
+      final j = jsonDecode(utf8.decode(base64Url.decode(b64))) as Map;
+      var band = '${j['b'] ?? ''}'.trim();
+      final d = DateTime.tryParse('${j['d'] ?? ''}');
+      if (band.isEmpty || d == null) return null;
+      if (band.length > 60) band = band.substring(0, 60);
+      return (band, d);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Lee un código de amigo (null si no es válido).
   static (String, SetlistBet)? parseCode(String code) {

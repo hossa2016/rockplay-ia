@@ -58,7 +58,8 @@ class RockHistory {
           Lesson('vallenato', 'El vallenato en 15 canciones', 'la historia del vallenato de los juglares a hoy'),
           Lesson('reggaeton', 'Del dancehall al reguetón', 'cómo el dancehall y el rap en español llevaron al reguetón'),
           Lesson('pop80', 'El pop de los 80 a hoy', 'la evolución del pop desde los 80'),
-          Lesson('rockcol', 'Rock colombiano', 'la historia del rock colombiano'),
+          Lesson('colombia', 'Rock colombiano: de los 70 a Rock al Parque', '',
+              asset: 'assets/lessons/rock_colombiano.json'),
         ]
       : const [
           Lesson('blues-grunge', 'Del blues al grunge en 20 canciones', 'el camino del blues al grunge'),
@@ -68,8 +69,10 @@ class RockHistory {
           // Curada a mano: es la cara local de la app y no puede tener errores.
           Lesson('espanol', 'Rock en español: de los 80 a hoy', '',
               asset: 'assets/lessons/rock_espanol.json'),
-          // «La escena de Medellín en los 90» se quitó hasta curarla con
-          // fuentes locales: la IA la inventaba con facilidad.
+          // Curada con fuentes colombianas (reemplaza a la de Medellín, que
+          // la IA inventaba con facilidad).
+          Lesson('colombia', 'Rock colombiano: de los 70 a Rock al Parque', '',
+              asset: 'assets/lessons/rock_colombiano.json'),
         ];
 
   /// Cuánto dura lo generado por IA antes de volver a pedirlo.

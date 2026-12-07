@@ -95,7 +95,7 @@ class HabitReminders {
         await at(
             _id(c.band, d, 1),
             'Mañana toca ${c.band}',
-            'Repasa la previa y haz tu quiniela del setlist.',
+            'Repasa la previa, haz tu quiniela y deja el teléfono cargando esta noche.',
             day.subtract(const Duration(hours: 6)), route); // víspera, 6 p. m.
         if (await ConcertNight.bet(c.band, d) != null) {
           await at(
@@ -118,5 +118,22 @@ class HabitReminders {
       }
       await (await Prefs.get()).setStringList(_idsKey, ids);
     } catch (_) {}
+  }
+
+  /// «Modo noche de concierto»: hoy hay un concierto tuyo (con quiniela,
+  /// en el buzón de flyers o de tus bandas). Devuelve la banda o null.
+  static Future<String?> concertToday({DateTime? now}) async {
+    final n = now ?? DateTime.now();
+    bool same(DateTime d) => d.year == n.year && d.month == n.month && d.day == n.day;
+    try {
+      for (final f in await FlyerInbox.upcoming()) {
+        if (f.date != null && same(f.date!)) return f.band;
+      }
+      for (final m in await RadarService.instance.matches()) {
+        final d = m.$1.date;
+        if (d != null && same(d)) return m.$1.band;
+      }
+    } catch (_) {}
+    return null;
   }
 }

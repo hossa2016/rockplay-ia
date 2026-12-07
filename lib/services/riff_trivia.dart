@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
+
 import '../models/song.dart';
 import 'data_saver.dart';
 import 'mix_service.dart';
+import 'music_mode.dart';
 import 'prefs.dart';
 
 /// Una ronda: suena un pedazo (vista previa de Deezer) y hay que
@@ -25,14 +28,29 @@ class RiffTrivia {
     return '${d.year}-${d.month}-${d.day}';
   }
 
+  /// Artistas del «Riff del día»: lista curada, igual para todos, así los
+  /// amigos pueden comparar su resultado.
+  static Future<List<String>> _dailyArtists() async {
+    try {
+      final j = jsonDecode(await rootBundle.loadString('assets/trivia/riff_del_dia.json')) as Map;
+      final l = j[MusicModeService.general ? 'general' : 'rock'] as List;
+      return [for (final a in l) '$a'];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static Future<List<TriviaRound>> build({bool daily = true}) async {
-    var artists = await MixService.personalArtists();
-    if (artists.length < 5) {
+    var artists = daily ? await _dailyArtists() : await MixService.personalArtists();
+    if (!daily && artists.length < 5) {
       artists = {...artists, ...await MixService.seedArtists()}.toList();
     }
     if (artists.isEmpty) return const [];
     // El reto del día es el mismo todo el día (misma semilla).
-    final rnd = daily ? Random(today().hashCode) : Random();
+    // Semilla numérica estable (String.hashCode no es igual en todas las
+    // versiones): AAAAMMDD.
+    final d = DateTime.now();
+    final rnd = daily ? Random(d.year * 10000 + d.month * 100 + d.day) : Random();
     final pool = List<String>.of(artists)..shuffle(rnd);
     final out = <TriviaRound>[];
     for (final a in pool) {
@@ -64,6 +82,8 @@ class RiffTrivia {
         tracks.add((title, p));
       }
       if (tracks.length < 4) return null;
+      // Mismo orden de partida para todos antes de barajar con la semilla.
+      tracks.sort((a, b) => a.$1.compareTo(b.$1));
       tracks.shuffle(rnd);
       final pick = tracks.take(4).toList();
       final ans = rnd.nextInt(4);
@@ -108,6 +128,10 @@ class RiffTrivia {
     await sp.setString(_key, jsonEncode(s));
     return s;
   }
+
+  /// Cuadrícula para compartir: 🟩 acierto, 🟥 fallo.
+  static String grid(List<bool> hits) =>
+      hits.map((h) => h ? '🟩' : '🟥').join();
 
   /// Canción para escuchar completa después de la ronda.
   static Song songOf(TriviaRound r) {

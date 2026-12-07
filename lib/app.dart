@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/mode_pick_screen.dart';
 import 'services/flyer_inbox.dart';
+import 'services/habit_reminders.dart';
+import 'services/concert_night.dart';
+import 'services/concert_service.dart';
+import 'services/radar_service.dart';
+import 'screens/prep_screen.dart';
 import 'screens/flyers_screen.dart';
 import 'services/app_style.dart';
 import 'services/music_mode.dart';
@@ -33,28 +40,68 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // Texto compartido al abrir la app (después de la intro).
     Future<void>.delayed(const Duration(seconds: 3), _checkShare);
+    Future<void>.delayed(const Duration(seconds: 25), _refreshSaver);
+    // El ahorro del sistema puede cambiar con la pantalla apagada: se revisa
+    // cada 5 minutos (una llamada barata).
+    _saverTimer = Timer.periodic(const Duration(minutes: 5), (_) => _refreshSaver());
+  }
+
+  Timer? _saverTimer;
+
+  Future<void> _refreshSaver() async {
+    await AppStyleService.refreshSystemSaver();
+    AppStyleService.setConcertTonight(await HabitReminders.concertToday());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkShare();
-      AppStyleService.refreshSystemSaver();
+      _refreshSaver();
     }
   }
 
   /// Buzón de flyers: si llegó un texto desde «Compartir», se abre para
   /// revisarlo y guardarlo.
   Future<void> _checkShare() async {
+    final nav = _navKeys[MusicModeService.mode.value.name]?.currentState;
+    final img = await FlyerInbox.takeImage();
+    if (img != null) {
+      await nav?.push(MaterialPageRoute<void>(
+          builder: (_) => FlyerConfirmScreen(text: '', imagePath: img)));
+      return;
+    }
     final t = await FlyerInbox.take();
     if (t == null) return;
-    final nav = _navKeys[MusicModeService.mode.value.name]?.currentState;
+    // ¿Es la quiniela de un amigo? Se guarda y se abre la previa.
+    final friend = ConcertNight.parseCode(t);
+    final where = ConcertNight.codeConcert(t);
+    if (friend != null && where != null) {
+      await ConcertNight.addFriend(where.$1, where.$2, friend.$1, friend.$2);
+      Concert? c;
+      try {
+        for (final m in await RadarService.instance.matches()) {
+          final d = m.$1.date;
+          if (d != null &&
+              m.$1.band.toLowerCase() == where.$1.toLowerCase() &&
+              ConcertNight.day(d) == ConcertNight.day(where.$2)) {
+            c = m.$1;
+            break;
+          }
+        }
+      } catch (_) {}
+      c ??= Concert(band: where.$1, city: '', venue: '', date: where.$2);
+      await nav?.push(MaterialPageRoute<void>(
+          builder: (_) => PrepScreen(band: where.$1, concert: c)));
+      return;
+    }
     await nav?.push(MaterialPageRoute<void>(builder: (_) => FlyerConfirmScreen(text: t)));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _saverTimer?.cancel();
     AppStyleService.style.removeListener(_restyle);
     AppStyleService.batterySaver.removeListener(_restyle);
     super.dispose();

@@ -16,6 +16,7 @@ import 'record_log_screen.dart';
 import 'rehearsal_sheet.dart';
 import 'riff_tree_screen.dart';
 import 'trivia_screen.dart';
+import 'year_live_screen.dart';
 
 /// Inicio › «En vivo»: todo lo de conciertos en un solo lugar.
 class LiveHubScreen extends StatelessWidget {
@@ -30,6 +31,8 @@ class LiveHubScreen extends StatelessWidget {
           'Conciertos que compartiste desde otras apps', () => const FlyersScreen()),
       _HubItem(Icons.groups_rounded, 'Pogo: escuchar en grupo',
           'Tus amigos ponen canciones desde su teléfono', () => const PogoScreen()),
+      _HubItem(Icons.auto_awesome_rounded, 'Tu año en vivo',
+          'Tus conciertos del año en una tarjeta para compartir', () => const YearLiveScreen()),
       _HubItem(Icons.badge_outlined, 'Mi pasaporte', 'Los conciertos a los que fuiste, con sellos',
           () => const PassportScreen()),
       _HubItem(Icons.record_voice_over_rounded, 'Escuchar la agenda del finde',
@@ -70,7 +73,7 @@ class LearnHubScreen extends StatelessWidget {
       _HubItem(Icons.album_rounded, 'Bitácora de discos', 'Tu estantería de discos completos',
           () => const RecordLogScreen()),
       _HubItem(Icons.quiz_rounded, 'Trivia del riff',
-          'Reto diario: 15 segundos para adivinar la canción', () => const TriviaScreen()),
+          'Riff del día, igual para todos: 15 segundos para adivinar', () => const TriviaScreen()),
       _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
           () => const AmpTunerScreen()),
       _HubItem(Icons.piano_rounded, 'Modo ensayo',

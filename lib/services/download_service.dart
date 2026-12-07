@@ -259,6 +259,9 @@ class DownloadService {
   int totalBytesOf({required bool mp3}) =>
       itemsOf(mp3: mp3).fold(0, (a, o) => a + o.bytes);
 
+  /// ¿Esta canción ya suena sin internet (descargada o MP3 propio)?
+  bool isOffline(Song s) => _find(s) != null;
+
   OfflineEntry? _find(Song s) =>
       (s.query.startsWith('local:') ? _byKey['q:${s.query}'] : null) ??
       _byKey[keyOf(s)] ??

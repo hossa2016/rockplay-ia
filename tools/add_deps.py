@@ -30,6 +30,8 @@ PINNED = [
     "flutter_tts:^4.2.3",
     "crypto:^3.0.6",
     "android_intent_plus:^5.3.0",
+    # Buzón de flyers por foto: lee el texto del flyer en el teléfono, sin red.
+    "google_mlkit_text_recognition:^0.15.0",
 ]
 # Sin versión: pub elige la compatible con las anteriores.
 # Versiones fijas (las que compilaron en la 163): así una versión nueva de

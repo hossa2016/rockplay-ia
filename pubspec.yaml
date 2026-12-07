@@ -25,6 +25,8 @@ flutter:
     - assets/sounds/rock_riff.wav
     - assets/sounds/soft_chime.wav
     - assets/lessons/rock_espanol.json
+    - assets/lessons/rock_colombiano.json
+    - assets/trivia/riff_del_dia.json
   fonts:
     - family: Oswald
       fonts:

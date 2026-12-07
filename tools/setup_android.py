@@ -116,6 +116,11 @@ if "android.intent.action.SEND" not in m:
              '                <action android:name="android.intent.action.SEND" />\n'
              '                <category android:name="android.intent.category.DEFAULT" />\n'
              '                <data android:mimeType="text/plain" />\n'
+             '            </intent-filter>\n'
+             '            <intent-filter>\n'
+             '                <action android:name="android.intent.action.SEND" />\n'
+             '                <category android:name="android.intent.category.DEFAULT" />\n'
+             '                <data android:mimeType="image/*" />\n'
              '            </intent-filter>')
     m, n = re.subn(r'(android\.intent\.category\.LAUNCHER"\s*/>\s*</intent-filter>)',
                    lambda x: x.group(1) + share, m, count=1)

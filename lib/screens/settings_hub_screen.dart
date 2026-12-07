@@ -30,6 +30,7 @@ import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
 import '../services/dj_voice.dart';
 import '../services/habit_reminders.dart';
+import '../services/pocket_mode.dart';
 
 /// Un solo lugar para todos los ajustes (agrupados).
 class SettingsHubScreen extends StatefulWidget {
@@ -241,6 +242,11 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               '• En algunos teléfonos se detiene con la pantalla apagada.\n'
               '• Gasta más datos y batería que un archivo de audio.\n'
               '• Depende de YouTube: si cambia sus reglas, puede dejar de sonar.\n\n'
+              'Batería con la pantalla apagada (aproximado, sin medir en tu teléfono):\n'
+              '• YouTube dentro de la app: alto (el teléfono decodifica un video que no ves).\n'
+              '• Radio: medio (solo audio por internet).\n'
+              '• Descargas y tus MP3: bajo (sin internet ni video).\n'
+              'El «Modo bolsillo» cambia solo a tus descargas o a la radio al apagar la pantalla.\n\n'
               'Para escuchar con la pantalla apagada y sin datos, usa la radio, '
               'importa tus MP3 o descarga canciones en «Sin internet». Las '
               'descargas y «Guardar lo que escucho» son opciones avanzadas y '
@@ -922,6 +928,27 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'La víspera del concierto y el día después (quiniela y flyers)',
                   on,
                   (v) => HabitReminders.setEnabled(v)),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: PocketMode.instance.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.phonelink_lock_rounded,
+                  'Modo bolsillo',
+                  'Con la pantalla apagada, sigue con tus descargas o la radio en vez de YouTube (gasta mucho menos)',
+                  on,
+                  (v) => PocketMode.instance.set(v)),
+            ),
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [AppStyleService.concertNightOn, AppStyleService.concertNight]),
+              builder: (context, _) => _switchRow(
+                  Icons.nightlife_rounded,
+                  'Modo noche de concierto',
+                  AppStyleService.concertNight.value != null
+                      ? 'Hoy toca ${AppStyleService.concertNight.value}: ahorro desde las 5 p. m.'
+                      : 'El día de tu concierto activa el ahorro desde las 5 p. m.',
+                  AppStyleService.concertNightOn.value,
+                  (v) => AppStyleService.setConcertNightOn(v)),
             ),
             ListenableBuilder(
               listenable: Listenable.merge(

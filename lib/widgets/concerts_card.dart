@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'live_for_you.dart';
+
 import '../screens/concerts_screen.dart';
 import '../screens/prep_screen.dart';
 import '../services/radar_service.dart';
@@ -188,15 +190,19 @@ class _ConcertsCardState extends State<ConcertsCard> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ConcertState>(
-      valueListenable: ConcertService.instance.state,
-      builder: (context, s, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([ConcertService.instance.state, liveForYouShown]),
+      builder: (context, _) {
+        final s = ConcertService.instance.state.value;
+        final top = liveForYouShown.value;
+        bool shownAbove(Concert c) =>
+            top != null && c.band == top.band && c.date == top.date;
         // Primero los que dicen quién toca; los toques sin cartel del mismo
         // bar se juntan en una sola fila.
         // Las bandas reales antes que los tributos («Tributo a Queen»).
         final named = [
-          ...s.items.where((c) => !c.lineupUnknown && !isTribute(c)),
-          ...s.items.where((c) => !c.lineupUnknown && isTribute(c)),
+          ...s.items.where((c) => !c.lineupUnknown && !isTribute(c) && !shownAbove(c)),
+          ...s.items.where((c) => !c.lineupUnknown && isTribute(c) && !shownAbove(c)),
         ];
         final unknown = s.items.where((c) => c.lineupUnknown).toList();
         // Solo el próximo: la tarjeta es un avance, la lista completa está

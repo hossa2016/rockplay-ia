@@ -15,6 +15,7 @@ class MainActivity : AudioServiceActivity() {
     private var pendingPath: String? = null
     private var mcLock: android.net.wifi.WifiManager.MulticastLock? = null
     private var sharedText: String? = null
+    private var sharedImage: String? = null
 
     private fun takeShare(i: Intent?) {
         if (i == null) return
@@ -26,6 +27,31 @@ class MainActivity : AudioServiceActivity() {
             // Se consume: al girar la pantalla no se vuelve a ofrecer.
             i.action = Intent.ACTION_MAIN
             i.removeExtra(Intent.EXTRA_TEXT)
+        } else if (i.action == Intent.ACTION_SEND && i.type?.startsWith("image/") == true) {
+            // Flyer como imagen: se copia a la caché para leerlo en Flutter.
+            try {
+                @Suppress("DEPRECATION")
+                val uri = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+                if (uri != null) {
+                    val out = java.io.File(cacheDir, "flyer_compartido.jpg")
+                    contentResolver.openInputStream(uri)?.use { inp ->
+                        out.outputStream().use { o ->
+                            val buf = ByteArray(16384)
+                            var total = 0L
+                            while (true) {
+                                val n = inp.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > 15L * 1024 * 1024) break // máx. 15 MB
+                                o.write(buf, 0, n)
+                            }
+                        }
+                    }
+                    sharedImage = out.absolutePath
+                }
+            } catch (_: Exception) {}
+            i.action = Intent.ACTION_MAIN
+            i.removeExtra(Intent.EXTRA_STREAM)
         }
     }
 
@@ -71,6 +97,10 @@ class MainActivity : AudioServiceActivity() {
                     "sharedText" -> {
                         result.success(sharedText)
                         sharedText = null
+                    }
+                    "sharedImage" -> {
+                        result.success(sharedImage)
+                        sharedImage = null
                     }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).

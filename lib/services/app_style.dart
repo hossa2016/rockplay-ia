@@ -49,8 +49,31 @@ class AppStyleService {
   static final ValueNotifier<bool> batterySaver = ValueNotifier(false);
   static const _saverKey = 'battery_saver_v1';
 
+  /// Noche de concierto: ahorro automático desde las 5 p. m. del día del
+  /// show (para llegar con batería a grabar y ver el setlist).
+  static final ValueNotifier<String?> concertNight = ValueNotifier(null);
+  static final ValueNotifier<bool> concertNightOn = ValueNotifier(true);
+  static const _nightKey = 'concert_night_saver';
+
+  static Future<void> setConcertNightOn(bool v) async {
+    concertNightOn.value = v;
+    _syncSaver();
+    try {
+      final sp = await Prefs.get();
+      await sp.setBool(_nightKey, v);
+    } catch (_) {}
+  }
+
+  static void setConcertTonight(String? band) {
+    concertNight.value = band;
+    _syncSaver();
+  }
+
+  static bool get _nightActive =>
+      concertNightOn.value && concertNight.value != null && DateTime.now().hour >= 17;
+
   static void _syncSaver() =>
-      batterySaver.value = saverManual.value || systemSaver.value;
+      batterySaver.value = saverManual.value || systemSaver.value || _nightActive;
 
   static Future<void> setSaver(bool v) async {
     saverManual.value = v;
@@ -83,6 +106,7 @@ class AppStyleService {
           orElse: () => AppStyle.clasico);
       reduceGlass.value = sp.getBool(_reduceKey) ?? false;
       saverManual.value = sp.getBool(_saverKey) ?? false;
+      concertNightOn.value = sp.getBool(_nightKey) ?? true;
     } catch (_) {}
     await refreshSystemSaver();
     try {

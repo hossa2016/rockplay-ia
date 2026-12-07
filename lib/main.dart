@@ -15,6 +15,7 @@ import 'services/app_log.dart';
 import 'services/app_style.dart';
 import 'services/intro_day.dart';
 import 'services/habit_reminders.dart';
+import 'services/pocket_mode.dart';
 import 'services/prefs_janitor.dart';
 import 'services/music_mode.dart';
 import 'services/playback_service.dart';
@@ -70,6 +71,7 @@ Future<void> main() async {
       await PlaybackService.instance.init();
       PlaybackUi.instance.start();
       unawaited(DjVoice.instance.init());
+      unawaited(PocketMode.instance.init());
       unawaited(LastFmService.instance.init());
       unawaited(EqService.instance.init());
     }),

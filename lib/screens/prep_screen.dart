@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/concert_night.dart';
 import '../services/habit_reminders.dart';
@@ -223,7 +224,7 @@ class _PrepScreenState extends State<PrepScreen> {
     if (b == null) return;
     final name = await _askName();
     if (name == null || !mounted) return;
-    final code = ConcertNight.betCode(b, name);
+    final code = ConcertNight.betCode(b, name, band: widget.band, date: _date);
     await showCardShare(context,
         kicker: 'Mi quiniela · ${widget.band}',
         title: 'Abre con «${b.opener}»',
@@ -232,8 +233,9 @@ class _PrepScreenState extends State<PrepScreen> {
           for (final p in b.picks) '• $p',
         ],
         code: 'en el mensaje',
-        text: 'Mi quiniela para ${widget.band}. Cárgala en RockPlay IA '
-            '(Prepárate › Quiniela de un amigo) y comparamos puntos: $code');
+        text: 'Mi quiniela para ${widget.band}. Mantén presionado este mensaje, '
+            'toca Compartir y elige RockPlay IA (o pégalo en Prepárate › '
+            'Quiniela de un amigo) y comparamos puntos: $code');
   }
 
   Future<String?> _askName() async {
@@ -258,6 +260,12 @@ class _PrepScreenState extends State<PrepScreen> {
     final d = _date;
     if (d == null) return;
     final c = TextEditingController();
+    // Si copiaste el mensaje del amigo, ya viene pegado.
+    try {
+      final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+      if (clip.contains('RP1.')) c.text = clip;
+    } catch (_) {}
+    if (!mounted) return;
     final code = await showDialog<String>(
       context: context,
       builder: (dc) => AlertDialog(

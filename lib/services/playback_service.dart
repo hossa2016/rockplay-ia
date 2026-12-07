@@ -32,14 +32,35 @@ class PlaybackService {
       await Permission.notification.request();
     } catch (_) {}
     try {
-      // Una sola vez: pide que Android no limite la batería de la app
-      // (evita que HyperOS corte la música con la pantalla apagada).
+      // La exención de batería ya no se pide al primer arranque: solo si la
+      // última vez la música se cortó sola (el sistema cerró la app mientras
+      // sonaba). Así la app no gasta de más en teléfonos que no la cortan.
       final sp = await Prefs.get();
-      if (sp.getBool('battery_asked') != true) {
+      final cut = sp.getBool('was_playing') ?? false;
+      if (cut && sp.getBool('battery_asked') != true) {
         await sp.setBool('battery_asked', true);
         await Permission.ignoreBatteryOptimizations.request();
       }
     } catch (_) {}
+    _watchCuts();
+  }
+
+  bool _watching = false;
+
+  /// Guarda si está sonando (solo al cambiar). Si el proceso muere con la
+  /// música sonando, al abrir queda «true»: eso es un corte.
+  void _watchCuts() {
+    if (_watching) return;
+    _watching = true;
+    bool? last;
+    playing.listen((p) async {
+      if (p == last) return;
+      last = p;
+      try {
+        final sp = await Prefs.get();
+        await sp.setBool('was_playing', p);
+      } catch (_) {}
+    });
   }
 
   Future<void> _doInit() async {

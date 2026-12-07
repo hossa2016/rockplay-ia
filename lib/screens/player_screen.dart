@@ -884,6 +884,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         ),
         _errorBanner(),
         _status(),
+        _rehearsalChip(),
         _glassDock([
           _progress(),
           _controls(context, song),
@@ -907,6 +908,31 @@ class _PlayerScreenState extends State<PlayerScreen>
       ),
     );
   }
+
+  /// Ensayo activo (bucle, velocidad o tono siguen tras cerrar la hoja):
+  /// se muestra para que no parezca que la canción suena rara.
+  Widget _rehearsalChip() => ValueListenableBuilder<int>(
+        valueListenable: RehearsalSession.instance.changed,
+        builder: (context, _, _) {
+          final r = RehearsalSession.instance;
+          if (!r.active) return const SizedBox.shrink();
+          final parts = [
+            if (r.speed != 1) '${(r.speed * 100).round()} %',
+            if (r.semi.round() != 0) '${r.semi.round() > 0 ? '+' : ''}${r.semi.round()} st',
+            if (r.loop) 'bucle A–B',
+          ];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: InputChip(
+              avatar: const Icon(Icons.piano_rounded, size: 18),
+              label: Text('Ensayo: ${parts.join(' · ')}'),
+              onPressed: () => showRehearsal(context, pb.song.value!),
+              onDeleted: r.stopAll,
+              deleteButtonTooltipMessage: 'Quitar ensayo',
+            ),
+          );
+        },
+      );
 
   /// «Cargando…» y similares: un renglón gris que desaparece solo.
   Widget _status() {

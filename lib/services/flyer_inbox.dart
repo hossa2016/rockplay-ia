@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import 'ai_client.dart';
 import 'ai_json.dart';
@@ -52,6 +53,28 @@ class FlyerInbox {
       return (t == null || t.trim().isEmpty) ? null : t.trim();
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Imagen compartida pendiente (ruta del archivo) o null.
+  static Future<String?> takeImage() async {
+    try {
+      return await _ch.invokeMethod<String>('sharedImage');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Lee el texto de una foto de flyer en el teléfono (sin internet).
+  static Future<String> readImage(String path) async {
+    final rec = TextRecognizer(script: TextRecognitionScript.latin);
+    try {
+      final r = await rec.processImage(InputImage.fromFilePath(path));
+      return r.text.trim();
+    } catch (_) {
+      return '';
+    } finally {
+      await rec.close();
     }
   }
 
