@@ -7,6 +7,10 @@ import 'package:rockplay/services/block_service.dart';
 import 'package:rockplay/services/download_service.dart';
 import 'package:rockplay/services/stats_service.dart';
 import 'package:rockplay/services/library_service.dart';
+import 'package:rockplay/services/amp_tuner.dart';
+import 'package:rockplay/services/concert_night.dart';
+import 'package:rockplay/services/key_vault.dart';
+import 'package:rockplay/services/radio_now.dart';
 
 void main() {
   group('Normalizar nombres', () {
@@ -103,6 +107,47 @@ void main() {
     test('respeta el límite n', () {
       final plays = [for (var i = 0; i < 20; i++) p('Canción $i', 'Banda')];
       expect(StatsService.topSongs(plays, n: 5).length, 5);
+    });
+  });
+
+  group('Auditoría: lógica nueva', () {
+    test('la copia de seguridad cifra y descifra las claves', () async {
+      final box = await KeyVault.seal('{"groq":"gsk_123"}', 'clave-larga');
+      expect(box['ct'], isNot(contains('gsk_123')));
+      expect(await KeyVault.open(box, 'clave-larga'), '{"groq":"gsk_123"}');
+    });
+    test('contraseña equivocada no abre la copia', () async {
+      final box = await KeyVault.seal('secreto', 'correcta');
+      expect(await KeyVault.open(box, 'otra'), isNull);
+    });
+    test('quiniela: 3 por la primera, 3 por la última y 1 por acierto', () {
+      const bet = SetlistBet('Intro', 'Final', ['A', 'B', 'Z'], 0);
+      final s = ConcertNight.score(bet, ['Intro', 'A', 'B', 'C', 'Final']);
+      expect(s.opener, isTrue);
+      expect(s.closer, isTrue);
+      expect(s.hits, 2);
+      expect(s.points, 8);
+    });
+    test('afinador: ganancia alta elige géneros pesados', () {
+      const t = AmpTuner(enabled: true, gain: 1, era: 0.4, language: 0);
+      expect(t.nearestGenres().first.title, 'Heavy metal');
+    });
+    test('afinador: idioma español elige rock en español', () {
+      const t = AmpTuner(enabled: true, gain: 0.45, era: 0.5, language: 1);
+      expect(t.nearestGenres().first.title, 'Rock en español');
+    });
+    test('afinador: descubrir al máximo mete más artistas nuevos', () {
+      final base = [for (var i = 0; i < 30; i++) 'Mía $i'];
+      final poco = const AmpTuner(enabled: true, discovery: 0).apply(base);
+      final mucho = const AmpTuner(enabled: true, discovery: 1).apply(base);
+      int mias(List<String> l) => l.where((a) => a.startsWith('Mía')).length;
+      expect(mias(poco), greaterThan(mias(mucho)));
+    });
+    test('radio: separa artista y canción del título de la emisora', () {
+      final p = RadioNow.parse('Soda Stereo - De Música Ligera');
+      expect(p, isNotNull);
+      expect(p!.$1, 'Soda Stereo');
+      expect(p.$2, 'De Música Ligera');
     });
   });
 }
