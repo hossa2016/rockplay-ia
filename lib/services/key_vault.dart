@@ -16,7 +16,13 @@ import 'package:flutter/foundation.dart';
 class KeyVault {
   KeyVault._();
 
-  static const int _iterations = 40000;
+  /// v1 (copias viejas): 40.000 iteraciones y 64 bytes derivados.
+  static const int _iterationsV1 = 40000;
+
+  /// v2: 300.000 iteraciones y un solo bloque de 32 bytes; las claves de
+  /// cifrado y de etiqueta salen de él con HMAC (mismo costo que 150.000
+  /// de la v1 por bloque, el doble de difícil de adivinar por fuerza bruta).
+  static const int _iterations = 300000;
 
   /// Cifra [plain]. Corre en otro isolate para no trabar la pantalla.
   static Future<Map<String, String>> seal(String plain, String password) =>
@@ -68,6 +74,12 @@ Uint8List _stream(List<int> key, List<int> iv, List<int> data) {
   return out;
 }
 
+(List<int>, List<int>) _keysV2(List<int> pass, List<int> salt, int iter) {
+  final master = _pbkdf2(pass, salt, iter, 32);
+  final h = Hmac(sha256, master);
+  return (h.convert(utf8.encode('rp-enc')).bytes, h.convert(utf8.encode('rp-mac')).bytes);
+}
+
 bool _same(List<int> a, List<int> b) {
   if (a.length != b.length) return false;
   var d = 0;
@@ -82,11 +94,12 @@ Map<String, String> _seal(List<Object> args) {
   final pass = utf8.encode(args[1] as String);
   final salt = _rand(16);
   final iv = _rand(16);
-  final k = _pbkdf2(pass, salt, KeyVault._iterations, 64);
-  final ct = _stream(k.sublist(0, 32), iv, utf8.encode(plain));
-  final tag = Hmac(sha256, k.sublist(32)).convert([...iv, ...ct]).bytes;
+  final k = _keysV2(pass, salt, KeyVault._iterations);
+  final ct = _stream(k.$1, iv, utf8.encode(plain));
+  final tag = Hmac(sha256, k.$2).convert([...iv, ...ct]).bytes;
   return {
-    'v': '1',
+    'v': '2',
+    'it': '${KeyVault._iterations}',
     'salt': base64Encode(salt),
     'iv': base64Encode(iv),
     'ct': base64Encode(ct),
@@ -102,10 +115,21 @@ String? _open(List<Object> args) {
     final iv = base64Decode(box['iv'] as String);
     final ct = base64Decode(box['ct'] as String);
     final tag = base64Decode(box['tag'] as String);
-    final k = _pbkdf2(pass, salt, KeyVault._iterations, 64);
-    final want = Hmac(sha256, k.sublist(32)).convert([...iv, ...ct]).bytes;
+    final List<int> enc, auth;
+    if ('${box['v']}' == '2') {
+      final it = int.tryParse('${box['it']}') ?? KeyVault._iterations;
+      if (it < 10000 || it > 2000000) return null;
+      final k = _keysV2(pass, salt, it);
+      enc = k.$1;
+      auth = k.$2;
+    } else {
+      final k = _pbkdf2(pass, salt, KeyVault._iterationsV1, 64);
+      enc = k.sublist(0, 32);
+      auth = k.sublist(32);
+    }
+    final want = Hmac(sha256, auth).convert([...iv, ...ct]).bytes;
     if (!_same(want, tag)) return null;
-    return utf8.decode(_stream(k.sublist(0, 32), iv, ct));
+    return utf8.decode(_stream(enc, iv, ct));
   } catch (_) {
     return null;
   }

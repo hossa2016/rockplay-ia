@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import 'app_style.dart';
+
 /// Puente con el reproductor oficial de YouTube (IFrame). El WebView vive
 /// en un overlay global (ver app.dart) para que siga sonando al cerrar la
 /// pantalla del reproductor. Solo funciona con la pantalla encendida.
@@ -96,6 +98,11 @@ class EmbedBridge {
   }
 
   int _idleTicks = 0;
+  int _bgTicks = 0;
+  double _left = 999; // segundos que faltan (última lectura)
+  double _at = 0; // segundo actual (última lectura)
+  /// Ventanas de fundido (s): ahí se consulta rápido aunque esté apagada.
+  double fadeInSecs = 0, fadeOutSecs = 3;
 
   /// Sonando o cargando (para no consultar al reproductor en pausa).
   bool get isActive =>
@@ -108,9 +115,19 @@ class EmbedBridge {
     // ahorra batería.
     if (!isActive && (_idleTicks++ % 6) != 0) return;
     if (isActive) _idleTicks = 0;
+    // Pantalla apagada o app en segundo plano: nadie mira la barra de
+    // progreso, así que basta consultar cada 2 s (cada consulta despierta el
+    // WebView). Cerca del final se vuelve a cada medio segundo para pasar de
+    // canción a tiempo.
+    final bg = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        AppStyleService.batterySaver.value;
+    final fading = _left <= fadeOutSecs + 1 || _at <= fadeInSecs + 1;
+    if (isActive && bg && !fading && (_bgTicks++ % 4) != 0) return;
     try {
       final t = await c.currentTime;
       final d = await c.duration;
+      _left = d > 0 ? d - t : 999;
+      _at = t;
       onTick?.call(Duration(milliseconds: (t * 1000).round()),
           d > 0 ? Duration(milliseconds: (d * 1000).round()) : null);
       // Respaldo: si el evento "terminó" no llega (pantalla apagada),

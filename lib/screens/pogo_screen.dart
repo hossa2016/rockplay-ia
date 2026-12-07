@@ -5,7 +5,7 @@ import '../services/pogo_service.dart';
 import '../theme/app_theme.dart';
 
 /// Pogo: los demás escanean el QR y agregan canciones a tu cola desde su
-/// navegador. Se apaga al salir de esta pantalla.
+/// navegador. Sigue encendido al salir; se apaga con el botón o sin uso.
 class PogoScreen extends StatefulWidget {
   const PogoScreen({super.key});
 
@@ -30,11 +30,8 @@ class _PogoScreenState extends State<PogoScreen> {
     });
   }
 
-  @override
-  void dispose() {
-    PogoService.instance.stop();
-    super.dispose();
-  }
+  // Pogo sigue encendido al salir (la fiesta no se corta por mirar otra
+  // pantalla); se apaga con el botón o solo tras 30 min sin uso.
 
   @override
   Widget build(BuildContext context) {
@@ -96,8 +93,17 @@ class _PogoScreenState extends State<PogoScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text('Pogo se apaga al salir de esta pantalla o tras 30 minutos sin uso.',
+                    const SizedBox(height: 20),
+                    FilledButton.tonalIcon(
+                      onPressed: () async {
+                        await PogoService.instance.stop();
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                      icon: const Icon(Icons.power_settings_new_rounded),
+                      label: const Text('Apagar Pogo'),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Puedes salir de esta pantalla: Pogo sigue encendido hasta que lo apagues o pasen 30 minutos sin uso.',
                         style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
                   ],
                 ),

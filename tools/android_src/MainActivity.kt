@@ -17,19 +17,27 @@ class MainActivity : AudioServiceActivity() {
     private var sharedText: String? = null
 
     private fun takeShare(i: Intent?) {
-        if (i?.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) {
+        if (i == null) return
+        // Abierta desde «Recientes»: Android repite el intent viejo.
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (i.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) {
             val t = i.getStringExtra(Intent.EXTRA_TEXT)
             if (!t.isNullOrBlank()) sharedText = t.take(4000)
+            // Se consume: al girar la pantalla no se vuelve a ofrecer.
+            i.action = Intent.ACTION_MAIN
+            i.removeExtra(Intent.EXTRA_TEXT)
         }
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        takeShare(intent)
+        // Recreada (rotación, cambio de tema): el intent ya se usó.
+        if (savedInstanceState == null) takeShare(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         takeShare(intent)
     }
 
@@ -66,6 +74,10 @@ class MainActivity : AudioServiceActivity() {
                     }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
+                    "powerSave" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                        result.success(pm.isPowerSaveMode)
+                    }
                     "lowEnd" -> {
                         try {
                             val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager

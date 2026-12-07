@@ -170,6 +170,7 @@ class _FlyersScreenState extends State<FlyersScreen> {
                       icon: const Icon(Icons.delete_outline_rounded),
                       onPressed: () async {
                         await FlyerInbox.remove(f);
+                        await HabitReminders.schedule(); // quita su aviso
                         await _load();
                       },
                     ),

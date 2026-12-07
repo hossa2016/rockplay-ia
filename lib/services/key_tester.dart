@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
@@ -13,6 +13,8 @@ class KeyTester {
     return 'error $code';
   }
 
+  static const Duration _limit = Duration(seconds: 12);
+
   /// Devuelve null si funciona, o el motivo si no.
   static Future<String?> test(String service, String key) async {
     final k = key.trim();
@@ -22,35 +24,38 @@ class KeyTester {
       switch (service) {
         case 'gemini':
           r = await http.get(Uri.parse(
-              'https://generativelanguage.googleapis.com/v1beta/models?key=$k'));
+              'https://generativelanguage.googleapis.com/v1beta/models?key=$k')).timeout(_limit);
         case 'groq':
           r = await http.get(Uri.parse('https://api.groq.com/openai/v1/models'),
-              headers: {'Authorization': 'Bearer $k'});
+              headers: {'Authorization': 'Bearer $k'}).timeout(_limit);
         case 'tavily':
-          r = await http.post(Uri.parse('https://api.tavily.com/search'),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({'api_key': k, 'query': 'rock', 'max_results': 1}));
+          // Consulta de uso: no gasta créditos de búsqueda.
+          r = await http.get(Uri.parse('https://api.tavily.com/usage'),
+              headers: {'Authorization': 'Bearer $k'}).timeout(_limit);
+          if (r.statusCode == 404) {
+            return k.startsWith('tvly-')
+                ? null
+                : 'no parece una clave de Tavily (empieza por «tvly-»)';
+          }
         case 'setlist':
           r = await http.get(
               Uri.https('api.setlist.fm', '/rest/1.0/search/artists',
                   {'artistName': 'Metallica', 'p': '1'}),
-              headers: {'x-api-key': k, 'Accept': 'application/json'});
+              headers: {'x-api-key': k, 'Accept': 'application/json'}).timeout(_limit);
         case 'apify':
           r = await http.get(Uri.parse('https://api.apify.com/v2/users/me'),
-              headers: {'Authorization': 'Bearer $k'});
+              headers: {'Authorization': 'Bearer $k'}).timeout(_limit);
         case 'audd':
-          r = await http.post(Uri.parse('https://api.audd.io/'),
-              body: {'api_token': k, 'url': 'https://audd.tech/example.mp3'});
-          if (r.statusCode == 200) {
-            final j = jsonDecode(r.body);
-            if (j is Map && j['status'] == 'error') {
-              return 'la clave no es válida o no tiene saldo';
-            }
-          }
+          // Reconocer una canción gasta saldo: solo se revisa el formato.
+          return RegExp(r'^[A-Za-z0-9]{20,64}$').hasMatch(k)
+              ? null
+              : 'no parece una clave de AudD (letras y números, sin espacios)';
         default:
           return 'servicio desconocido';
       }
       return r.statusCode == 200 ? null : _why(r.statusCode);
+    } on TimeoutException {
+      return 'el servicio no respondió (prueba más tarde)';
     } catch (_) {
       return 'sin conexión';
     }

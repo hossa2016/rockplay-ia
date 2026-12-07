@@ -282,6 +282,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
     };
     eb.onTick = (pos, dur) {
       _embedPos = pos;
+      eb.fadeInSecs = FadePrefs.inMs / 1000;
+      eb.fadeOutSecs = FadePrefs.outMs / 1000;
       if (_embedPlaying) _edgeFade(pos, dur ?? _s.duration.valueOrNull);
       if (!_resolving) {
         _s.position.add(pos);
@@ -301,7 +303,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
     };
     // Se guarda en un campo para poder cancelarlo (antes quedaba suelto).
     _embedSaveTimer?.cancel();
-    _embedSaveTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+    // Cada 45 s (antes 20): menos escrituras a disco; al pausar o salir
+    // también se guarda.
+    _embedSaveTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (_embedPlaying) _saveNow();
     });
     eb.onEnded = () {
@@ -1408,7 +1412,10 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _interrupted = false;
     _callWait = false;
     if (_radio) return _player.pause();
-    if (_useEmbed) return EmbedBridge.instance.pause();
+    if (_useEmbed) {
+      _scheduleSave(); // guarda la posición al pausar
+      return EmbedBridge.instance.pause();
+    }
     await _player.pause();
   }
 

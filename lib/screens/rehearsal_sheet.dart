@@ -24,6 +24,80 @@ Future<void> showRehearsal(BuildContext context, Song song) =>
       builder: (_) => _Rehearsal(song: song),
     );
 
+/// Lo que se configuró en el ensayo sigue vivo al cerrar la hoja: bucle
+/// A–B, velocidad y tono se mantienen hasta que cambia la canción.
+class RehearsalSession {
+  RehearsalSession._();
+  static final RehearsalSession instance = RehearsalSession._();
+
+  String key = '';
+  Duration? a, b;
+  bool _loop = false;
+  double speed = 1, semi = 0;
+  int bpm = 100;
+  Duration pos = Duration.zero;
+  StreamSubscription<Duration>? _posSub;
+  StreamSubscription<Song?>? _songSub;
+
+  bool get loop => _loop;
+  set loop(bool v) {
+    _loop = v;
+    _listen();
+  }
+
+  bool get active => _loop || speed != 1 || semi != 0;
+
+  void open(Song s) {
+    final k = '${s.artist}|${s.title}'.toLowerCase();
+    if (k != key) _reset(k);
+    _listen();
+  }
+
+  void _reset(String k) {
+    key = k;
+    a = b = null;
+    _loop = false;
+    if (speed != 1 || semi != 0) {
+      speed = 1;
+      semi = 0;
+      PlaybackService.instance.setRate(1, 1);
+    }
+  }
+
+  /// Escucha la posición solo mientras la hoja está abierta o hay bucle
+  /// (no gasta batería en reposo).
+  bool sheetOpen = false;
+  void _listen() {
+    final need = sheetOpen || _loop;
+    if (need && _posSub == null) {
+      _posSub = PlaybackService.instance.position.listen((p) {
+        pos = p;
+        final x = a, y = b;
+        if (_loop && x != null && y != null && y > x && p >= y) {
+          PlaybackService.instance.seek(x);
+        }
+      });
+    } else if (!need) {
+      _posSub?.cancel();
+      _posSub = null;
+    }
+    // Al cambiar de canción se apaga todo.
+    _songSub ??= PlaybackService.instance.currentSong.listen((s) {
+      if (s == null) return;
+      final k = '${s.artist}|${s.title}'.toLowerCase();
+      if (key.isNotEmpty && k != key) {
+        _reset('');
+        _listen();
+      }
+    });
+  }
+
+  void close() {
+    sheetOpen = false;
+    _listen();
+  }
+}
+
 class _Rehearsal extends StatefulWidget {
   final Song song;
   const _Rehearsal({required this.song});
@@ -35,40 +109,41 @@ class _Rehearsal extends StatefulWidget {
 class _RehearsalState extends State<_Rehearsal> {
   Map? _info;
   bool _loading = true;
-  int _bpm = 100;
+  final RehearsalSession _ses = RehearsalSession.instance;
+  int get _bpm => _ses.bpm;
+  set _bpm(int v) => _ses.bpm = v;
   bool _metro = false;
   Timer? _tick;
   bool _beat = false;
-  Duration? _a, _b;
-  bool _loop = false;
-  Duration _pos = Duration.zero;
-  double _speed = 1, _semi = 0; // velocidad y semitonos
+  Duration? get _a => _ses.a;
+  set _a(Duration? v) => _ses.a = v;
+  Duration? get _b => _ses.b;
+  set _b(Duration? v) => _ses.b = v;
+  bool get _loop => _ses.loop;
+  set _loop(bool v) => _ses.loop = v;
+  Duration get _pos => _ses.pos;
+  double get _speed => _ses.speed;
+  set _speed(double v) => _ses.speed = v;
+  double get _semi => _ses.semi;
+  set _semi(double v) => _ses.semi = v;
   bool _rateOk = false;
-  StreamSubscription<Duration>? _posSub;
 
   @override
   void initState() {
     super.initState();
+    _ses.sheetOpen = true;
+    _ses.open(widget.song);
     _load();
     PlaybackService.instance.rateAvailable().then((v) {
       if (mounted) setState(() => _rateOk = v);
-    });
-    _posSub = PlaybackService.instance.position.listen((p) {
-      _pos = p;
-      final a = _a, b = _b;
-      if (_loop && a != null && b != null && b > a && p >= b) {
-        PlaybackService.instance.seek(a);
-      }
     });
   }
 
   @override
   void dispose() {
-    if (_speed != 1 || _semi != 0) {
-      PlaybackService.instance.setRate(1, 1);
-    }
+    // Bucle, velocidad y tono siguen; el metrónomo se detiene.
+    _ses.close();
     _tick?.cancel();
-    _posSub?.cancel();
     super.dispose();
   }
 
@@ -111,7 +186,8 @@ class _RehearsalState extends State<_Rehearsal> {
     setState(() {
       _info = j is Map ? j : null;
       final b = (_info?['bpm'] as num?)?.round();
-      if (b != null && b >= 40 && b <= 240) _bpm = b;
+      // Solo la primera vez: si ya lo ajustaste, se respeta.
+      if (b != null && b >= 40 && b <= 240 && _bpm == 100) _bpm = b;
       _loading = false;
     });
   }
@@ -310,7 +386,7 @@ class _RehearsalState extends State<_Rehearsal> {
             ),
           ]),
           const SizedBox(height: 4),
-          Text('Toca A al empezar el pedazo y B al terminar. Funciona mejor con tus MP3 y descargas.',
+          Text('Toca A al empezar el pedazo y B al terminar. El bucle, la velocidad y el tono siguen al cerrar esta hoja y se apagan al cambiar de canción.',
               style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
           const SizedBox(height: 14),
           const Text('Velocidad y tono', style: TextStyle(fontWeight: FontWeight.w800)),

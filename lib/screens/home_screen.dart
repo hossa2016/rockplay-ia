@@ -46,6 +46,9 @@ import '../widgets/liquid_intro.dart';
 import '../services/intro_day.dart';
 import 'seed_bands_screen.dart';
 import 'hubs_screen.dart';
+import '../services/radar_service.dart';
+import 'prep_screen.dart';
+import 'flyers_screen.dart';
 import '../widgets/live_for_you.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
@@ -77,6 +80,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _ringOpen = false;
 
   /// Si hay una alarma sonando, abre su pantalla (al abrir o volver a la app).
+  /// Tocaron un aviso de hábito: abre la previa del concierto o el buzón.
+  Future<void> _onRoute() async {
+    final r = AlarmService.instance.routeRequest.value;
+    if (r == null || !mounted) return;
+    AlarmService.instance.routeRequest.value = null;
+    final nav = Navigator.of(context);
+    if (r == 'go:flyers') {
+      await nav.push(MaterialPageRoute<void>(builder: (_) => const FlyersScreen()));
+    } else if (r.startsWith('go:prep:')) {
+      final parts = r.substring(8).split('|');
+      final band = parts.first;
+      Concert? c;
+      try {
+        for (final m in await RadarService.instance.matches()) {
+          final d = m.$1.date;
+          if (m.$1.band.toLowerCase() == band.toLowerCase() &&
+              d != null &&
+              (parts.length < 2 || d.toIso8601String().startsWith(parts[1]))) {
+            c = m.$1;
+            break;
+          }
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      await nav.push(MaterialPageRoute<void>(
+          builder: (_) => PrepScreen(band: band, concert: c)));
+    }
+  }
+
   Future<void> _checkAlarm() async {
     if (_ringOpen) return;
     _ringOpen = true;
@@ -109,6 +141,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AlarmService.instance.ringRequest.removeListener(_checkAlarm);
+    AlarmService.instance.routeRequest.removeListener(_onRoute);
     mainTabWant.removeListener(_onTabWant);
     _widgetSub?.cancel();
     super.dispose();
@@ -183,6 +216,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
     AlarmService.instance.ringRequest.addListener(_checkAlarm);
+    AlarmService.instance.routeRequest.addListener(_onRoute);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRoute());
     mainTabWant.addListener(_onTabWant);
     HelpSettings.load();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -621,9 +656,8 @@ class _HomeTabState extends State<_HomeTab> {
                   _quickAccess(),
                   // Diferenciador arriba: concierto de tus bandas pronto.
                   const LiveForYou(),
-                  // Secciones que agrupan lo propio de la app.
-                  const HomeHubsRow(),
                   _personalMix(),
+                  const HomeHubsRow(),
                   _dailyRow(),
                   const SizedBox(height: 4),
                   SectionTitle(

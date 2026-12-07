@@ -29,6 +29,7 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     AppStyleService.style.addListener(_restyle);
+    AppStyleService.batterySaver.addListener(_restyle);
     WidgetsBinding.instance.addObserver(this);
     // Texto compartido al abrir la app (después de la intro).
     Future<void>.delayed(const Duration(seconds: 3), _checkShare);
@@ -36,7 +37,10 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkShare();
+    if (state == AppLifecycleState.resumed) {
+      _checkShare();
+      AppStyleService.refreshSystemSaver();
+    }
   }
 
   /// Buzón de flyers: si llegó un texto desde «Compartir», se abre para
@@ -52,6 +56,7 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppStyleService.style.removeListener(_restyle);
+    AppStyleService.batterySaver.removeListener(_restyle);
     super.dispose();
   }
 
@@ -97,7 +102,18 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
         // la app y hasta 2,0 en las pantallas de lectura (ReadingScale).
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.6,
-          child: EmbedOverlay(child: child ?? const SizedBox.shrink()),
+          // Ahorro de batería: se apagan las animaciones que se repiten
+          // (disco, pulsos, ondas); las pantallas leen esto por MediaQuery.
+          child: ValueListenableBuilder<bool>(
+            valueListenable: AppStyleService.batterySaver,
+            builder: (context, saver, _) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: saver ? mq.copyWith(disableAnimations: true) : mq,
+                child: EmbedOverlay(child: child ?? const SizedBox.shrink()),
+              );
+            },
+          ),
         ),
         home: const _IntroGate(),
       ),

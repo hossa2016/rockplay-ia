@@ -4,13 +4,17 @@ import '../services/live_mix.dart';
 import '../services/playback_service.dart';
 import '../services/station_voice.dart';
 import '../theme/app_theme.dart';
+import '../widgets/playback_ui.dart';
 import '../widgets/player_route.dart';
 import 'amp_tuner_screen.dart';
 import 'concerts_screen.dart';
 import 'flyers_screen.dart';
 import 'lessons_screen.dart';
 import 'passport_screen.dart';
+import 'pogo_screen.dart';
 import 'record_log_screen.dart';
+import 'rehearsal_sheet.dart';
+import 'riff_tree_screen.dart';
 import 'trivia_screen.dart';
 
 /// Inicio › «En vivo»: todo lo de conciertos en un solo lugar.
@@ -24,6 +28,8 @@ class LiveHubScreen extends StatelessWidget {
           () => const ConcertsScreen()),
       _HubItem(Icons.inbox_rounded, 'Buzón de flyers',
           'Conciertos que compartiste desde otras apps', () => const FlyersScreen()),
+      _HubItem(Icons.groups_rounded, 'Pogo: escuchar en grupo',
+          'Tus amigos ponen canciones desde su teléfono', () => const PogoScreen()),
       _HubItem(Icons.badge_outlined, 'Mi pasaporte', 'Los conciertos a los que fuiste, con sellos',
           () => const PassportScreen()),
       _HubItem(Icons.record_voice_over_rounded, 'Escuchar la agenda del finde',
@@ -35,6 +41,10 @@ class LiveHubScreen extends StatelessWidget {
     ]);
   }
 }
+
+void _needSong(BuildContext c) =>
+    ScaffoldMessenger.of(c).showSnackBar(const SnackBar(
+        content: Text('Pon una canción primero y vuelve aquí.')));
 
 Future<void> _playLive(BuildContext context) async {
   final m = ScaffoldMessenger.of(context);
@@ -63,10 +73,20 @@ class LearnHubScreen extends StatelessWidget {
           'Reto diario: 15 segundos para adivinar la canción', () => const TriviaScreen()),
       _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
           () => const AmpTunerScreen()),
-      const _HubItem(Icons.piano_rounded, 'Modo ensayo',
-          'En el reproductor, toca «Tocar»: tonalidad, acordes, metrónomo y bucle', null),
-      const _HubItem(Icons.account_tree_rounded, 'Árbol del riff',
-          'En la página de cada artista, toca «Raíces»', null),
+      _HubItem(Icons.piano_rounded, 'Modo ensayo',
+          'Con la canción que suena: tonalidad, acordes, metrónomo, bucle y velocidad', null,
+          action: (c) async {
+        final s = PlaybackUi.instance.song.value;
+        if (s == null || s.isRadio) return _needSong(c);
+        await showRehearsal(c, s);
+      }),
+      _HubItem(Icons.account_tree_rounded, 'Árbol del riff',
+          'Las raíces y herederos del artista que suena', null, action: (c) async {
+        final s = PlaybackUi.instance.song.value;
+        if (s == null || s.isRadio || s.artist.isEmpty) return _needSong(c);
+        await Navigator.of(c).push(
+            MaterialPageRoute<void>(builder: (_) => RiffTreeScreen(artist: s.artist)));
+      }),
     ]);
   }
 }

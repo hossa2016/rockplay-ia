@@ -44,7 +44,12 @@ class PogoService {
   }
 
   /// Enciende Pogo. Devuelve la dirección o null si no hay wifi.
-  Future<String?> start() async {
+  Future<String?>? _starting;
+
+  /// Enciende Pogo (si ya se está encendiendo, espera ese mismo arranque).
+  Future<String?> start() => _starting ??= _start().whenComplete(() => _starting = null);
+
+  Future<String?> _start() async {
     if (_srv != null) return url.value;
     final ip = await _wifiIp();
     if (ip.isEmpty) return null;
@@ -75,7 +80,26 @@ class PogoService {
     _srv = null;
     url.value = null;
     _byGuest.clear();
+    _searches.clear();
     _found.clear();
+  }
+
+  /// Búsquedas: máximo 20 por minuto por invitado.
+  final Map<String, List<int>> _searches = {};
+  bool _searchAllowed(String guest) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final l = (_searches[guest] ?? [])..removeWhere((t) => now - t > 60 * 1000);
+    _searches[guest] = l;
+    if (l.length >= 20) return false;
+    l.add(now);
+    return true;
+  }
+
+  /// Nombre de invitado limpio (va a la pantalla y a la voz del locutor).
+  static String cleanName(String raw) {
+    var n = raw.replaceAll(RegExp(r'[^\p{L}\p{N} ._-]', unicode: true), '').trim();
+    n = n.replaceAll(RegExp(r'\s+'), ' ');
+    return n.length > 20 ? n.substring(0, 20) : n;
   }
 
   bool _allowed(String guest) {
@@ -122,6 +146,9 @@ class PogoService {
       } else if (action == 'search') {
         final q = (req.uri.queryParameters['q'] ?? '').trim();
         if (q.isEmpty || q.length > 80) return await _json(req.response, []);
+        if (!_searchAllowed(guest)) {
+          return await _json(req.response, [], 429);
+        }
         final res = (await MusicApiService().search(q)).take(8).toList();
         await _json(req.response, [
           for (final s in res)
@@ -134,7 +161,7 @@ class PogoService {
         ]);
       } else if (action == 'add' && req.method == 'POST') {
         final id = req.uri.queryParameters['id'] ?? '';
-        final name = (req.uri.queryParameters['n'] ?? '').trim();
+        final name = cleanName(req.uri.queryParameters['n'] ?? '');
         final s = _found[id];
         if (s == null) return await _json(req.response, {'ok': false, 'msg': 'No la encontré'}, 400);
         if (!_allowed(guest)) {
@@ -143,7 +170,7 @@ class PogoService {
         }
         _byGuest[guest]!.add(DateTime.now().millisecondsSinceEpoch);
         await PlaybackService.instance.queueAdd(s);
-        final who = name.isEmpty ? 'Alguien' : name.substring(0, min(20, name.length));
+        final who = name.isEmpty ? 'Alguien' : name;
         if (name.isNotEmpty) DjVoice.instance.requested(s, who);
         log.value = ['$who puso ${s.artist} – ${s.title}', ...log.value].take(30).toList();
         await _json(req.response, {'ok': true});

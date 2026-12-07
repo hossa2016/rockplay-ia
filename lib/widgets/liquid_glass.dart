@@ -110,11 +110,13 @@ class _LiquidBackdropState extends State<LiquidBackdrop>
       if (f != _frame.value) _frame.value = f;
     });
     AppStyleService.reduceGlass.addListener(_sync);
+    AppStyleService.batterySaver.addListener(_sync);
   }
 
   bool get _still =>
       AppMotion.reduced(context) ||
       AppStyleService.reduceGlass.value ||
+      AppStyleService.batterySaver.value ||
       AppStyleService.lowEnd;
 
   void _sync() {
@@ -136,6 +138,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop>
   @override
   void dispose() {
     AppStyleService.reduceGlass.removeListener(_sync);
+    AppStyleService.batterySaver.removeListener(_sync);
     _c.dispose();
     _frame.dispose();
     super.dispose();

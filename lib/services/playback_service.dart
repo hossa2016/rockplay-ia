@@ -95,6 +95,7 @@ class PlaybackService {
 
   Stream<Song?> get currentSong => _s.currentSong.stream;
   Stream<bool> get playing => _s.playing.stream;
+  bool get isPlaying => _s.playing.valueOrNull ?? false;
   Stream<bool> get loading => _s.loading.stream;
 
   /// Mensaje en español cuando una canción falla; después emite null (~4 s).

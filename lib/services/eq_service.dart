@@ -13,6 +13,7 @@ import 'dart:io';
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'ai_client.dart';
+import 'app_style.dart';
 import 'embed_bridge.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
@@ -174,10 +175,14 @@ class EqService extends ChangeNotifier {
     } catch (_) {}
     // Preajuste guardado de rock («Metal») abriendo en modo general.
     syncMode();
-    // Reaplica cada 3 s: YouTube puede cambiar el elemento de video al pasar de canción.
+    // YouTube puede cambiar el elemento de video al pasar de canción: se
+    // reaplica cada 3 s durante los primeros 15 s de cada canción y después
+    // solo cada 30 s (antes era cada 3 s siempre; ahorra batería).
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       // Solo mientras suena (en pausa no hace falta reaplicar).
-      if (EmbedBridge.instance.isActive) _applyEmbed();
+      if (!EmbedBridge.instance.isActive) return;
+      final fresh = DateTime.now().difference(_songAt).inSeconds < 15;
+      if (fresh || (_eqTicks++ % 10) == 0) _applyEmbed();
     });
     try {
       PlaybackService.instance.currentSong.listen(_onSong);
@@ -357,7 +362,7 @@ class EqService extends ChangeNotifier {
     } catch (_) {}
     if (v) {
       _startAutoNoise();
-      unawaited(measureNoise(ask: false));
+      if (onHeadphones) unawaited(measureNoise(ask: false));
     } else {
       _noiseTimer?.cancel();
       _noiseTimer = null;
@@ -365,11 +370,28 @@ class EqService extends ChangeNotifier {
     notifyListeners();
   }
 
+  DateTime _songAt = DateTime.now();
+  int _eqTicks = 0;
+
+  bool get onHeadphones =>
+      device.isNotEmpty && device != 'Parlante del teléfono';
+
+  bool _playingNow() {
+    try {
+      return PlaybackService.instance.isPlaying;
+    } catch (_) {
+      return false;
+    }
+  }
+
   void _startAutoNoise() {
     _noiseTimer?.cancel();
     _noiseTimer = Timer.periodic(const Duration(minutes: 10), (_) {
       if (!autoNoise) return;
       if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      // Con el parlante el micrófono oye la propia música y la compensación
+      // subiría en bucle; sin música no hace falta (ahorra batería).
+      if (!onHeadphones || !_playingNow() || AppStyleService.batterySaver.value) return;
       unawaited(measureNoise(ask: false));
     });
   }
@@ -470,6 +492,7 @@ class EqService extends ChangeNotifier {
 
   void _onSong(Song? s) {
     _lastSong = s;
+    _songAt = DateTime.now();
     // El reproductor de radio/audio directo crea su sesión al cargar: reaplicar.
     unawaited(Future<void>.delayed(const Duration(seconds: 2), applyAndroid));
     if (s == null || s.isRadio) return;

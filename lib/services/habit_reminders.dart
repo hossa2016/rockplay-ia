@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
+
 import 'alarm_service.dart';
 import 'concert_night.dart';
 import 'flyer_inbox.dart';
+import 'prefs.dart';
 import 'radar_service.dart';
 
 /// Avisos que crean hábito alrededor de los conciertos de tus bandas:
@@ -15,8 +18,48 @@ class HabitReminders {
   static int _id(String band, DateTime d, int kind) =>
       800000 + ('${band.toLowerCase()}|${ConcertNight.day(d)}|$kind'.hashCode & 0x1FFFF);
 
+  /// Se pueden apagar en Ajustes.
+  static final ValueNotifier<bool> on = ValueNotifier<bool>(true);
+
+  static Future<bool> enabled() async =>
+      on.value = (await Prefs.get()).getBool('habit_on') ?? true;
+
+  static Future<void> setEnabled(bool v) async {
+    on.value = v;
+    await (await Prefs.get()).setBool('habit_on', v);
+    if (v) {
+      await schedule();
+    } else {
+      await cancelAll();
+    }
+  }
+
+  static const String _idsKey = 'habit_ids';
+
+  /// Cancela todos los avisos programados (al apagar o antes de reprogramar,
+  /// así no queda el de un flyer borrado).
+  static Future<void> cancelAll() async {
+    final sp = await Prefs.get();
+    for (final s in sp.getStringList(_idsKey) ?? const <String>[]) {
+      final id = int.tryParse(s);
+      if (id != null) await AlarmService.instance.cancel(id);
+    }
+    await sp.setStringList(_idsKey, const []);
+  }
+
+  static String _day(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   static Future<void> schedule() async {
     try {
+      await cancelAll();
+      if (!await enabled()) return;
+      final ids = <String>[];
+      Future<void> at(int id, String t, String b, DateTime w, String route) async {
+        if (w.isBefore(DateTime.now())) return;
+        ids.add('$id');
+        await AlarmService.instance.notifyAt(id, t, b, w, route: route);
+      }
       final now = DateTime.now();
       for (final m in (await RadarService.instance.matches()).take(10)) {
         final c = m.$1;
@@ -24,17 +67,18 @@ class HabitReminders {
         if (d == null) continue;
         final day = DateTime(d.year, d.month, d.day);
         if (day.isBefore(DateTime(now.year, now.month, now.day))) continue;
-        await AlarmService.instance.notifyAt(
+        final route = 'go:prep:${c.band}|${_day(d)}';
+        await at(
             _id(c.band, d, 1),
             'Mañana toca ${c.band}',
             'Repasa la previa y haz tu quiniela del setlist.',
-            day.subtract(const Duration(hours: 6))); // víspera, 6 p. m.
+            day.subtract(const Duration(hours: 6)), route); // víspera, 6 p. m.
         if (await ConcertNight.bet(c.band, d) != null) {
-          await AlarmService.instance.notifyAt(
+          await at(
               _id(c.band, d, 2),
               '¿Ya salió el setlist de ${c.band}?',
               'Abre Prepárate y mira cuántos puntos sacaste.',
-              day.add(const Duration(days: 1, hours: 13)));
+              day.add(const Duration(days: 1, hours: 13)), route);
         }
       }
       // Flyers guardados desde «Compartir».
@@ -42,12 +86,13 @@ class HabitReminders {
         final d = f.date;
         if (d == null) continue;
         final day = DateTime(d.year, d.month, d.day);
-        await AlarmService.instance.notifyAt(
+        await at(
             _id(f.band, d, 3),
             'Mañana: ${f.band}',
             f.venue.isEmpty ? 'Lo guardaste en tu buzón de flyers.' : 'En ${f.venue}. Lo guardaste en tu buzón de flyers.',
-            day.subtract(const Duration(hours: 6)));
+            day.subtract(const Duration(hours: 6)), 'go:flyers');
       }
+      await (await Prefs.get()).setStringList(_idsKey, ids);
     } catch (_) {}
   }
 }

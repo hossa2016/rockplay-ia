@@ -17,9 +17,25 @@ class SetlistBet {
 
   Map<String, dynamic> toJson() =>
       {'o': opener, 'c': closer, 'p': picks, 'at': at};
-  static SetlistBet fromJson(Map j) => SetlistBet('${j['o'] ?? ''}',
-      '${j['c'] ?? ''}', [for (final p in (j['p'] as List? ?? const [])) '$p'],
-      (j['at'] as num?)?.toInt() ?? 0);
+  static String _cut(Object? v) {
+    final s = '${v ?? ''}'.trim();
+    return s.length > 80 ? s.substring(0, 80) : s;
+  }
+
+  /// Sin repetidas y con tope (un código de amigo no puede inflar puntos).
+  static SetlistBet fromJson(Map j) {
+    final seen = <String>{};
+    final picks = <String>[];
+    for (final p in (j['p'] is List ? j['p'] as List : const [])) {
+      final s = _cut(p);
+      if (s.isNotEmpty && seen.add(s.toLowerCase())) picks.add(s);
+      if (picks.length >= maxPicks) break;
+    }
+    return SetlistBet(_cut(j['o']), _cut(j['c']), picks,
+        (j['at'] as num?)?.toInt() ?? 0);
+  }
+
+  static const int maxPicks = 5;
 }
 
 /// Resultado de comparar la quiniela con el setlist real.
@@ -132,7 +148,8 @@ class ConcertNight {
   /// Lee un código de amigo (null si no es válido).
   static (String, SetlistBet)? parseCode(String code) {
     try {
-      final m = RegExp(r'RP1\.([A-Za-z0-9_-]+)').firstMatch(code.trim());
+      if (code.length > 6000) return null;
+      final m = RegExp(r'RP1\.([A-Za-z0-9_-]{8,5000})').firstMatch(code.trim());
       if (m == null) return null;
       var b64 = m.group(1)!;
       while (b64.length % 4 != 0) {
@@ -141,7 +158,8 @@ class ConcertNight {
       final j = jsonDecode(utf8.decode(base64Url.decode(b64))) as Map;
       final bet = SetlistBet.fromJson(j);
       if (bet.opener.isEmpty && bet.picks.isEmpty) return null;
-      final n = '${j['n'] ?? ''}'.trim();
+      var n = '${j['n'] ?? ''}'.replaceAll(RegExp(r'[\x00-\x1F<>]'), '').trim();
+      if (n.length > 20) n = n.substring(0, 20);
       return (n.isEmpty ? 'Un amigo' : n, bet);
     } catch (_) {
       return null;
@@ -173,6 +191,7 @@ class ConcertNight {
         if (f.$1 != name) f,
       (name, b),
     ];
+    if (all.length > 20) all.removeRange(0, all.length - 20);
     await sp.setString(_friendsKey(band, date),
         jsonEncode([for (final f in all) {'n': f.$1, 'b': f.$2.toJson()}]));
   }
@@ -181,7 +200,9 @@ class ConcertNight {
     final low = [for (final a in actual) a.toLowerCase()];
     final op = low.isNotEmpty && low.first == b.opener.toLowerCase();
     final cl = low.isNotEmpty && low.last == b.closer.toLowerCase();
-    final hits = b.picks.where((p) => low.contains(p.toLowerCase())).length;
+    final hits = {for (final p in b.picks) p.toLowerCase()}
+        .where(low.contains)
+        .length;
     return BetScore((op ? 3 : 0) + (cl ? 3 : 0) + hits, op, cl, hits, actual);
   }
 

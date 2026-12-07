@@ -29,6 +29,7 @@ import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
 import '../services/dj_voice.dart';
+import '../services/habit_reminders.dart';
 
 /// Un solo lugar para todos los ajustes (agrupados).
 class SettingsHubScreen extends StatefulWidget {
@@ -120,14 +121,14 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                     onChanged: (_) => set(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Contraseña para las claves',
-                      helperText: 'Mínimo 6 caracteres. Sin ella no se pueden recuperar.',
+                      helperText: 'Mínimo 8 caracteres. Sin ella no se pueden recuperar.',
                     ),
                   ),
                 const SizedBox(height: 8),
                 AppButton.primary(
                   label: 'Exportar copia',
                   icon: Icons.upload_file_rounded,
-                  onPressed: keys && pass.text.length < 6 ? null : () async {
+                  onPressed: keys && pass.text.length < 8 ? null : () async {
                     final pw = pass.text;
                     Navigator.of(ctx).pop();
                     try {
@@ -913,6 +914,27 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           ]),
           _group('REPRODUCCIÓN'),
           _box([
+            ValueListenableBuilder<bool>(
+              valueListenable: HabitReminders.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.notifications_active_outlined,
+                  'Avisos de conciertos',
+                  'La víspera del concierto y el día después (quiniela y flyers)',
+                  on,
+                  (v) => HabitReminders.setEnabled(v)),
+            ),
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [AppStyleService.saverManual, AppStyleService.systemSaver]),
+              builder: (context, _) => _switchRow(
+                  Icons.battery_saver_rounded,
+                  'Ahorro de batería',
+                  AppStyleService.systemSaver.value
+                      ? 'Activo porque el teléfono está en ahorro de batería'
+                      : 'Sin animaciones ni desenfoque y menos consultas en segundo plano',
+                  AppStyleService.batterySaver.value,
+                  (v) => AppStyleService.setSaver(v)),
+            ),
             ValueListenableBuilder<bool>(
               valueListenable: AutoContinue.on,
               builder: (context, on, _) => _switchRow(

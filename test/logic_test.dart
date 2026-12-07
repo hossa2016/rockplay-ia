@@ -16,6 +16,7 @@ import 'package:rockplay/services/rock_history.dart';
 import 'package:rockplay/screens/lessons_screen.dart';
 import 'package:rockplay/services/flyer_inbox.dart';
 import 'package:rockplay/services/live_mix.dart';
+import 'package:rockplay/services/prefs_janitor.dart';
 
 void main() {
   group('Normalizar nombres', () {
@@ -186,6 +187,27 @@ void main() {
       expect(LiveMix.isLive(Song(title: 'Lithium (Live at Reading)', artist: 'Nirvana')), isTrue);
       expect(LiveMix.isLive(Song(title: 'Lamento Boliviano - En Vivo', artist: 'Enanitos Verdes')), isTrue);
       expect(LiveMix.isLive(Song(title: 'Lithium', artist: 'Nirvana')), isFalse);
+    });
+  });
+
+  group('Fase 5', () {
+    final now = DateTime(2026, 12, 7);
+    test('limpieza de preferencias viejas', () {
+      final old = now.subtract(const Duration(days: 40)).millisecondsSinceEpoch;
+      final fresh = now.subtract(const Duration(days: 2)).millisecondsSinceEpoch;
+      expect(PrefsJanitor.shouldRemove('rehearsal_a|b', '{"at":$old,"j":{}}', now), isTrue);
+      expect(PrefsJanitor.shouldRemove('rehearsal_a|b', '{"at":$fresh,"j":{}}', now), isFalse);
+      expect(PrefsJanitor.shouldRemove('riff_trivia_v1', '{"day":"x","streak":3}', now), isFalse);
+      expect(PrefsJanitor.shouldRemove('cn_bet_x_2025-01-02', '{}', now), isTrue);
+      expect(PrefsJanitor.shouldRemove('cn_bet_x_2026-11-02', '{}', now), isFalse);
+    });
+    test('quiniela de amigo: sin repetidas y con tope', () {
+      final b = SetlistBet.fromJson({
+        'o': 'A', 'c': 'B',
+        'p': ['Lithium', 'lithium', 'LITHIUM', 'Breed', 'Polly', 'Dive', 'Sliver', 'Drain You', 'Lounge Act'],
+      });
+      expect(b.picks.length, SetlistBet.maxPicks);
+      expect(b.picks.where((p) => p.toLowerCase() == 'lithium').length, 1);
     });
   });
 }

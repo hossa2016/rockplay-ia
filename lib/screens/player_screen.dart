@@ -1004,6 +1004,13 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  /// Etiqueta en 1 o 2 renglones, cortando solo entre palabras.
+  static List<String> _labelLines(String label) {
+    final w = label.trim().split(RegExp(r'\s+'));
+    if (w.length < 2) return [label.trim()];
+    return [w.first, w.skip(1).join(' ')];
+  }
+
   /// Acciones de abajo: guardar, letra, cola y dormir.
   Widget _extraControls(BuildContext context, Song song) {
     Widget btn(IconData icon, String label, VoidCallback onTap,
@@ -1029,17 +1036,21 @@ class _PlayerScreenState extends State<PlayerScreen>
                   children: [
                     Icon(icon, size: AppLook.minimal ? 22 : 24, color: c),
                     const SizedBox(height: 4),
-                    // Misma letra para todos: si no cabe, pasa a 2 renglones
-                    // en vez de encogerse.
-                    Text(label,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: AppType.caption,
-                            fontWeight: FontWeight.w600,
-                            height: 1.1,
-                            color: c)),
+                    // Nunca se parte una palabra («Añadi-r»): cada renglón
+                    // (máx. 2, cortando entre palabras) se encoge si no cabe.
+                    for (final line in _labelLines(label))
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(line,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: AppType.caption,
+                                fontWeight: FontWeight.w600,
+                                height: 1.1,
+                                color: c)),
+                      ),
                   ],
                 )),
               ),

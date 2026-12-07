@@ -144,6 +144,8 @@ class AlarmService {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
   /// La app pide abrir la pantalla de alarma (el id de la alarma).
   final ValueNotifier<int?> ringRequest = ValueNotifier<int?>(null);
+  /// Un aviso pide abrir una pantalla («go:prep:banda|aaaa-mm-dd», «go:flyers»).
+  final ValueNotifier<String?> routeRequest = ValueNotifier<String?>(null);
 
   List<Alarm>? _cache;
   bool _ready = false;
@@ -176,7 +178,14 @@ class AlarmService {
   }
 
   /// Aviso programado (hábitos: concierto mañana, setlist publicado).
-  Future<void> notifyAt(int id, String title, String body, DateTime when) async {
+  Future<void> cancel(int id) async {
+    try {
+      await _n.cancel(id);
+    } catch (_) {}
+  }
+
+  Future<void> notifyAt(int id, String title, String body, DateTime when,
+      {String route = 'info'}) async {
     await init();
     if (when.isBefore(DateTime.now())) return;
     try {
@@ -195,7 +204,7 @@ class AlarmService {
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: 'info',
+        payload: route,
       );
     } catch (_) {}
   }
@@ -220,6 +229,10 @@ class AlarmService {
   }
 
   void _onTap(String? payload) {
+    if (payload != null && payload.startsWith('go:')) {
+      routeRequest.value = payload;
+      return;
+    }
     final id = int.tryParse(payload ?? '');
     if (id != null) ringRequest.value = id;
   }
