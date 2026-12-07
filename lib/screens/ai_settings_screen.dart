@@ -458,6 +458,7 @@ class _AiUsage extends StatelessWidget {
     AiFeature.letras: 'Letras',
     AiFeature.ecualizador: 'Ecualizador',
     AiFeature.conciertos: 'Conciertos',
+    AiFeature.ensayo: 'Modo ensayo',
     AiFeature.otros: 'Otros',
   };
 

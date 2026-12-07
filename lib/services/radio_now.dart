@@ -78,7 +78,8 @@ class RadioNow {
       final l = ((m[station] as List?) ?? []).cast<dynamic>().toList();
       if (l.isNotEmpty && (l.first as Map)['t'] == text) return;
       l.insert(0, {'t': text, 'at': DateTime.now().millisecondsSinceEpoch});
-      if (l.length > 20) l.removeRange(20, l.length);
+      // 200 por emisora: alcanza para aprender su estilo (Radio a la carta).
+      if (l.length > 200) l.removeRange(200, l.length);
       m[station] = l;
       await sp.setString(_prefKey, jsonEncode(m));
     } catch (_) {}
@@ -101,6 +102,46 @@ class RadioNow {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// «Radio a la carta»: los artistas que más pone [station], primero los
+  /// que también están en tus gustos ([mine]).
+  static Future<List<String>> dnaArtists(String station,
+      {List<String> mine = const []}) async {
+    final count = <String, int>{};
+    final shown = <String, String>{};
+    for (final e in await history(station)) {
+      final p = parse(e.$1, station: station);
+      if (p == null) continue;
+      final k = p.$1.toLowerCase();
+      shown.putIfAbsent(k, () => p.$1);
+      count[k] = (count[k] ?? 0) + 1;
+    }
+    final mineK = {for (final m in mine) m.toLowerCase()};
+    final keys = count.keys.toList()
+      ..sort((a, b) {
+        final ma = mineK.contains(a) ? 1 : 0, mb = mineK.contains(b) ? 1 : 0;
+        if (ma != mb) return mb - ma;
+        return count[b]!.compareTo(count[a]!);
+      });
+    return [for (final k in keys.take(25)) shown[k]!];
+  }
+
+  /// «Lo que me perdí hoy»: lo que sonó hoy en [station], en orden.
+  static Future<List<Song>> missedToday(String station) async {
+    final now = DateTime.now();
+    final out = <Song>[];
+    final seen = <String>{};
+    for (final e in (await history(station)).reversed) {
+      final d = e.$2;
+      if (d.year != now.year || d.month != now.month || d.day != now.day) {
+        continue;
+      }
+      final p = parse(e.$1, station: station);
+      if (p == null || !seen.add('${p.$1}|${p.$2}'.toLowerCase())) continue;
+      out.add(Song(title: p.$2, artist: p.$1, query: '${p.$1} ${p.$2}'));
+    }
+    return out;
   }
 
   /// Busca la canción en YouTube y la guarda en favoritas. Devuelve la

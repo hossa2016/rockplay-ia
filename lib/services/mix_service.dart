@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../models/song.dart';
+import 'amp_tuner.dart';
 import 'artist_pools.dart';
 import 'general_catalog.dart';
 import 'music_mode.dart';
@@ -293,6 +294,9 @@ class MixService {
       };
       base = [for (final a in base) if (!drop.contains(a.toLowerCase())) a];
     }
+    // Afinador de distorsión: si está encendido, las perillas mandan.
+    final amp = await AmpTuner.load();
+    if (amp.enabled) return amp.apply(base);
     if (sel.isEmpty) return base;
     final extra = <String>[
       for (final g in genre)

@@ -22,6 +22,36 @@ extension _PlayerRadio on _PlayerScreenState {
                       style: const TextStyle(
                           fontSize: AppType.title, fontWeight: FontWeight.w800)),
                 ),
+                // Radio a la carta: el estilo de la emisora, sin anuncios.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.pop(c);
+                        _radioDna(station);
+                      },
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                      label: const Text('Mix con su estilo'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(c);
+                        final songs = await RadioNow.missedToday(station);
+                        if (!mounted) return;
+                        if (songs.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text('Hoy todavía no registré canciones de esta emisora.')));
+                          return;
+                        }
+                        nowSource.value = 'Lo que sonó hoy en $station';
+                        await PlaybackService.instance.playQueue(songs, 0);
+                      },
+                      icon: const Icon(Icons.history_rounded, size: 18),
+                      label: const Text('Lo que me perdí hoy'),
+                    ),
+                  ]),
+                ),
                 for (final e in l)
                   ListTile(
                     title: Text(e.$1, maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -44,6 +74,24 @@ extension _PlayerRadio on _PlayerScreenState {
               ]),
       ),
     );
+  }
+
+  /// «Radio a la carta»: mix con los artistas que más pone la emisora y los
+  /// que también te gustan (sin anuncios, a tu ritmo).
+  Future<void> _radioDna(String station) async {
+    final m = ScaffoldMessenger.of(context);
+    final mine = await MixService.personalArtists();
+    final artists = await RadioNow.dnaArtists(station, mine: mine);
+    if (artists.length < 3) {
+      m.showSnackBar(const SnackBar(
+          content: Text('Escucha un poco más esta emisora: necesito al menos 3 artistas para conocer su estilo.')));
+      return;
+    }
+    m.showSnackBar(SnackBar(content: Text('Armando un mix con el estilo de $station…')));
+    final songs = await MixService.buildMix(artists, pick: 30, perArtist: 3).last;
+    if (songs.isEmpty) return;
+    nowSource.value = 'Radio a la carta · $station';
+    await PlaybackService.instance.playQueue(songs, 0);
   }
 
   Widget _liveBar() {

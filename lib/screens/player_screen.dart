@@ -25,6 +25,9 @@ import '../services/track_info_service.dart';
 import '../services/block_service.dart';
 import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
+import '../services/mix_service.dart';
+import '../services/dj_voice.dart';
+import 'rehearsal_sheet.dart';
 import '../services/playback_service.dart';
 import '../services/music_mode.dart';
 import '../widgets/rock_decor.dart';
@@ -1044,7 +1047,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: ListenableBuilder(
-        listenable: pb.sleepLabel,
+        listenable: Listenable.merge([pb.sleepLabel, DjVoice.instance.on]),
         builder: (context, _) => Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -1055,7 +1058,17 @@ class _PlayerScreenState extends State<PlayerScreen>
                   'Letra', () => setState(() => _lyrics = !_lyrics),
                   on: _lyrics),
               btn(Icons.queue_music_rounded, 'Cola', () => _showQueue(context)),
+              // Modo ensayo: tonalidad, acordes, metrónomo y bucle A–B.
+              btn(Icons.piano_rounded, 'Tocar', () => showRehearsal(context, song)),
             ],
+            // El locutor se enciende aquí mismo (antes solo en Ajustes).
+            btn(
+                DjVoice.instance.on.value
+                    ? Icons.record_voice_over_rounded
+                    : Icons.voice_over_off_rounded,
+                'Locutor',
+                () => DjVoice.instance.set(!DjVoice.instance.on.value),
+                on: DjVoice.instance.on.value),
             btn(Icons.bedtime_outlined,
                 pb.sleepLabel.value == null ? 'Dormir' : pb.sleepLabel.value!,
                 _sleepSheet,

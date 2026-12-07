@@ -24,6 +24,7 @@ import '../services/app_style.dart';
 import '../services/intro_day.dart';
 import 'seed_bands_screen.dart';
 import 'log_screen.dart';
+import 'amp_tuner_screen.dart';
 import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
@@ -896,6 +897,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 'Las que eliges para Tu mix',
                 () => SeedBandsScreen.open(context),
                 tip: 'Bandas que cuentan como favoritas desde el primer día.'),
+            _row(Icons.tune_rounded, 'Afinador de distorsión',
+                'Perillas para mover Tu mix',
+                () => _go(const AmpTunerScreen()),
+                tip: 'Ganancia, época, descubrimiento e idioma, como en un amplificador.'),
           ]),
           _group('DATOS'),
           _box([
