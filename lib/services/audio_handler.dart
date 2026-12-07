@@ -1586,8 +1586,23 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// Baraja solo lo que viene después de la canción actual.
   void qShuffle() {
     if (_index < 0 || _index + 1 >= _songs.length) return;
+    _beforeShuffle = _songs.sublist(_index + 1);
     final rest = _songs.sublist(_index + 1)..shuffle();
     _songs = [..._songs.sublist(0, _index + 1), ...rest];
+    _publishQueue();
+  }
+
+  /// Lo que seguía antes del último «Aleatorio» (para Deshacer).
+  List<Song>? _beforeShuffle;
+
+  /// Deshace el último «Aleatorio» (si la cola no cambió de tamaño).
+  void qUnshuffle() {
+    final b = _beforeShuffle;
+    _beforeShuffle = null;
+    if (b == null || _index < 0 || _songs.length - _index - 1 != b.length) {
+      return;
+    }
+    _songs = [..._songs.sublist(0, _index + 1), ...b];
     _publishQueue();
   }
 

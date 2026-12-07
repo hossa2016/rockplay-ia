@@ -40,6 +40,7 @@ class _Msg {
             'source': result!.source,
             'note': result!.note,
             'songs': [for (final x in result!.songs) x.toJson()],
+            if (result!.why.isNotEmpty) 'why': result!.why,
           },
       };
 
@@ -59,6 +60,10 @@ class _Msg {
               ],
               (r['source'] ?? 'Reglas simples') as String,
               r['note'] as String?,
+              {
+                for (final e in ((r['why'] as Map?) ?? const {}).entries)
+                  '${e.key}': '${e.value}'
+              },
             ),
     );
   }
@@ -503,6 +508,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
               children: [
                 Align(alignment: Alignment.centerLeft, child: box),
                 if (r != null && r.songs.isNotEmpty) _playlistCard(r, () => _close(m)),
+                // Por qué eligió cada canción (transparencia del asistente).
+                if (r != null && r.why.isNotEmpty) _whyList(r),
                 if (r != null && r.source == 'Reglas simples' && !_noKeys)
                   _quotaBanner(r.note ?? ''),
                 // Si la lista salió con IA (aunque fuera con el segundo
@@ -539,6 +546,48 @@ class _AssistantScreenState extends State<AssistantScreen> {
           colors: _grads[i % _grads.length],
         ),
       );
+
+  Widget _whyList(AssistantResult r) {
+    final rows = [
+      for (final s in r.songs)
+        if (r.why[AssistantResult.whyKey(s)] != null)
+          (s, r.why[AssistantResult.whyKey(s)]!)
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('Por qué elegí estas canciones',
+            style: TextStyle(
+                fontSize: AppType.label,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDim)),
+        children: [
+          for (final e in rows.take(20))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(
+                      text: '${e.$1.artist} – ${e.$1.title}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  TextSpan(
+                      text: e.$2, style: TextStyle(color: AppColors.textDim)),
+                ])),
+              ),
+            ),
+          if (rows.length > 20)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text('…y ${rows.length - 20} más.',
+                  style: TextStyle(color: AppColors.textFaint)),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _mosaic(double size, List<Song> songs) {
     return ClipRRect(

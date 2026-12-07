@@ -65,7 +65,8 @@ class _MiniBody extends StatelessWidget {
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)))
               : BoxDecoration(
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+            borderRadius: BorderRadius.circular(
+                AppLook.r(AppLook.glass ? AppRadius.xl : AppRadius.lg)),
             border: Border.all(
                 color: AppLook.coverTint
                     ? AppColors.borderSubtle
@@ -91,7 +92,8 @@ class _MiniBody extends StatelessWidget {
           ),
           child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        borderRadius: BorderRadius.circular(
+                AppLook.r(AppLook.glass ? AppRadius.xl : AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         // A los lados: sigue al dedo y cambia de canción (o de emisora).
         child: SwipeToChange(

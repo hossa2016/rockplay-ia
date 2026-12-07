@@ -83,6 +83,7 @@ class PlaybackService {
   Future<void> queuePlayNext(Song s) async => (await _h()).qPlayNext(s);
   Future<void> queueAdd(Song s) async => (await _h()).qAdd(s);
   Future<void> queueShuffle() async => (await _h()).qShuffle();
+  Future<void> queueUnshuffle() async => (await _h()).qUnshuffle();
   Future<void> setRepeat(int mode) async => (await _h()).setRepeat(mode);
   Future<void> setSleep(Duration? d, {bool endOfSong = false}) async =>
       (await _h()).setSleep(d, endOfSong: endOfSong);

@@ -35,22 +35,23 @@ Future<void> main() async {
   unawaited(Future<void>.delayed(const Duration(seconds: 20), ReleaseWatch.check));
   await ModeCleanup.run();
   unawaited(ModeCleanup.fixTitles());
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.surface,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  // Barras del sistema: en Cristal la de navegación es transparente (se ve
+  // el vidrio de abajo); se actualiza al cambiar de modo o de estilo.
+  void systemBars() => SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor:
+            AppLook.glass ? Colors.transparent : AppColors.surface,
+        systemNavigationBarContrastEnforced: false,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ));
+  systemBars();
+  AppStyleService.style.addListener(systemBars);
   MusicModeService.mode.addListener(() {
     EqService.instance.syncMode();
     unawaited(AlarmService.instance.scheduleAll());
     ConcertService.instance.resetForMode();
-      SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.surface,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ));
+    systemBars();
   });
   // Lo demás arranca a la vez (antes iba en fila, uno tras otro).
   Future<void> safe(Future<void> Function() f) async {

@@ -62,7 +62,8 @@ const _rock = _Tone(
   accent: [Color(0xFFE5332E), Color(0xFFB3201B)],
   hero: [Color(0xFFB3201B), Color(0xFF5A0F0D), Color(0xFF1A1014)],
   cards: [
-    [Color(0xFFC2331A), Color(0xFF2C0A05)],
+    // Inicio más oscuro: el texto claro encima pasa 4,5:1 (antes ~3,9-4,4).
+    [Color(0xFFA82B16), Color(0xFF2C0A05)],
     [Color(0xFF4A4A56), Color(0xFF16161C)],
     [Color(0xFF7A1411), Color(0xFF1A1014)],
     [Color(0xFF8A5A2A), Color(0xFF241608)],
@@ -266,6 +267,11 @@ class AppColors {
   static Color get redDeep => _t.redDeep;
   /// Acento secundario (ámbar en rock, cian en Pulso).
   static Color get amber => _t.amber;
+
+  /// Nombres semánticos (el código nuevo usa estos; «red» y «amber» siguen
+  /// por compatibilidad, pero en Pulso no son rojo ni ámbar).
+  static Color get primary => _t.red;
+  static Color get secondary => _t.amber;
   static const Color text = Color(0xFFF4F4F6);
   /// Texto de cuerpo un poco más suave que [text].
   static const Color textBody = Color(0xFFD0D0D8);
@@ -301,7 +307,8 @@ class AppColors {
   static const LinearGradient bottomScrim = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0x00000000), Color(0x40000000)],
+    // 55 % abajo (antes 25 %): subtítulos legibles sobre collages claros.
+    colors: [Color(0x00000000), Color(0x8C000000)],
   );
 }
 
@@ -336,6 +343,11 @@ class AppType {
 
   /// Familia de los títulos según el modo.
   static String get head => _t.head;
+
+  /// Nombre semántico de [oswald] (en Pulso la fuente no es Oswald).
+  static TextStyle headline(double size,
+          {Color color = AppColors.text, double height = 1.05}) =>
+      oswald(size, color: color, height: height);
 
   /// Título grande de marca.
   static TextStyle oswald(double size,

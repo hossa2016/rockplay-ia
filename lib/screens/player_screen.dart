@@ -437,7 +437,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                     valueListenable: pb.song,
                     builder: (context, s, _) {
                       return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 500),
+                        duration: AppMotion.reduced(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 500),
                         child: KeyedSubtree(
                           key: ValueKey<String>(s?.image ?? ''),
                           child: _background(s),
@@ -1510,9 +1512,11 @@ class _PlayerScreenState extends State<PlayerScreen>
                   svc.queueShuffle();
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
-                    ..showSnackBar(const SnackBar(
-                        content: Text('Mezclé lo que sigue'),
-                        duration: Duration(seconds: 2)));
+                    ..showSnackBar(SnackBar(
+                        content: const Text('Mezclé lo que sigue'),
+                        duration: const Duration(seconds: 4),
+                        action: SnackBarAction(
+                            label: 'Deshacer', onPressed: svc.queueUnshuffle)));
                 },
               ),
               IconButton(

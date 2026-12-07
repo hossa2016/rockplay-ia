@@ -165,11 +165,7 @@ class _PlayingBarsState extends State<PlayingBars>
   late final AnimationController _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 900));
 
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
+  // El arranque va en didChangeDependencies (necesita MediaQuery).
 
   @override
   void didUpdateWidget(covariant PlayingBars old) {
@@ -177,9 +173,15 @@ class _PlayingBarsState extends State<PlayingBars>
     _sync();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
   void _sync() {
-    final reduce = WidgetsBinding.instance.platformDispatcher
-        .accessibilityFeatures.disableAnimations;
+    // Lee «reducir animaciones» igual que el resto de la app (MediaQuery).
+    final reduce = AppMotion.reduced(context);
     if (widget.playing && !reduce) {
       if (!_c.isAnimating) _c.repeat();
     } else {

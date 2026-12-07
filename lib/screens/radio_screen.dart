@@ -123,7 +123,9 @@ void playStation(BuildContext context, RadioStation s) {
 class RadioScreen extends StatefulWidget {
   /// true = va dentro de la pestaña Buscar (sin barra ni mini player propios).
   final bool embedded;
-  const RadioScreen({super.key, this.embedded = false});
+  /// Búsqueda inicial (desde el filtro «Emisoras» de Buscar).
+  final String initialQuery;
+  const RadioScreen({super.key, this.embedded = false, this.initialQuery = ''});
 
   @override
   State<RadioScreen> createState() => _RadioScreenState();
@@ -146,6 +148,7 @@ class _RadioScreenState extends State<RadioScreen> {
     _svc.revision.addListener(_loadSaved);
     _svc.lastChanged.addListener(_loadSaved);
     _loadSaved();
+    if (widget.initialQuery.isNotEmpty) _q.text = widget.initialQuery;
     _search();
   }
 
