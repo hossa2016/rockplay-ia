@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../models/song.dart';
@@ -45,10 +46,28 @@ class PocketMode with WidgetsBindingObserver {
   static bool isStreamed(Song s) =>
       !s.isRadio && !s.query.startsWith('local:') && !DownloadService.instance.isOffline(s);
 
+  static const MethodChannel _ch = MethodChannel('rockplay/capture');
+
+  /// Pantalla realmente apagada (no solo «usando otra app»).
+  Future<bool> _screenOff() async {
+    try {
+      return !(await _ch.invokeMethod<bool>('screenOn') ?? true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _onSong(Song? s) async {
     if (!on.value || !_away || _switching || s == null) return;
     if (!isStreamed(s)) return;
+    if (!await _screenOff()) return;
     _switching = true;
+    // Se guarda la cola para poder volver (desde el aviso).
+    final q = PlaybackService.instance.queueNow;
+    if (q.isNotEmpty) {
+      _saved = List<Song>.of(q);
+      _savedIndex = PlaybackService.instance.indexNow;
+    }
     try {
       final downloads = List<Song>.of(DownloadService.instance.songs);
       if (downloads.length >= 3) {
@@ -74,6 +93,21 @@ class PocketMode with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _tell(String body) =>
-      AlarmService.instance.notify(799998, 'Modo bolsillo', body);
+  List<Song>? _saved;
+  int _savedIndex = 0;
+  bool get canRestore => _saved != null;
+
+  /// Vuelve a la cola que sonaba antes del cambio (empieza en la canción
+  /// de YouTube que se saltó).
+  Future<void> restore() async {
+    final q = _saved;
+    if (q == null) return;
+    _saved = null;
+    nowSource.value = 'Tu cola';
+    await PlaybackService.instance.playQueue(q, _savedIndex.clamp(0, q.length - 1));
+  }
+
+  Future<void> _tell(String body) => AlarmService.instance.notify(
+      799998, 'Modo bolsillo', '$body Toca para volver a tu cola.',
+      route: 'go:pocket-back');
 }

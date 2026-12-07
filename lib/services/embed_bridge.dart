@@ -127,7 +127,10 @@ class EmbedBridge {
   void _schedulePoll() {
     _timer?.cancel();
     _timer = Timer(_nextDelay(), () async {
-      await _poll();
+      // Si el reproductor no responde, no se detienen las consultas.
+      try {
+        await _poll().timeout(const Duration(seconds: 4));
+      } catch (_) {}
       if (controller != null) _schedulePoll();
     });
   }

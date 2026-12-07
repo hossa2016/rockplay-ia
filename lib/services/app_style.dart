@@ -52,7 +52,7 @@ class AppStyleService {
   /// Noche de concierto: ahorro automático desde las 5 p. m. del día del
   /// show (para llegar con batería a grabar y ver el setlist).
   static final ValueNotifier<String?> concertNight = ValueNotifier(null);
-  static final ValueNotifier<bool> concertNightOn = ValueNotifier(true);
+  static final ValueNotifier<bool> concertNightOn = ValueNotifier(false);
   static const _nightKey = 'concert_night_saver';
 
   static Future<void> setConcertNightOn(bool v) async {
@@ -106,7 +106,7 @@ class AppStyleService {
           orElse: () => AppStyle.clasico);
       reduceGlass.value = sp.getBool(_reduceKey) ?? false;
       saverManual.value = sp.getBool(_saverKey) ?? false;
-      concertNightOn.value = sp.getBool(_nightKey) ?? true;
+      concertNightOn.value = sp.getBool(_nightKey) ?? false;
     } catch (_) {}
     await refreshSystemSaver();
     try {

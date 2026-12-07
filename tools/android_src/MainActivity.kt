@@ -33,7 +33,9 @@ class MainActivity : AudioServiceActivity() {
                 @Suppress("DEPRECATION")
                 val uri = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
                 if (uri != null) {
-                    val out = java.io.File(cacheDir, "flyer_compartido.jpg")
+                    // Nombre nuevo cada vez: así no se muestra el flyer anterior.
+                    cacheDir.listFiles { f -> f.name.startsWith("flyer_") }?.forEach { it.delete() }
+                    val out = java.io.File(cacheDir, "flyer_${System.currentTimeMillis()}.jpg")
                     contentResolver.openInputStream(uri)?.use { inp ->
                         out.outputStream().use { o ->
                             val buf = ByteArray(16384)
@@ -49,7 +51,7 @@ class MainActivity : AudioServiceActivity() {
                     }
                     sharedImage = out.absolutePath
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {}
             i.action = Intent.ACTION_MAIN
             i.removeExtra(Intent.EXTRA_STREAM)
         }
@@ -104,6 +106,10 @@ class MainActivity : AudioServiceActivity() {
                     }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
+                    "screenOn" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                        result.success(pm.isInteractive)
+                    }
                     "powerSave" -> {
                         val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
                         result.success(pm.isPowerSaveMode)

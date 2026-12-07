@@ -946,7 +946,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'Modo noche de concierto',
                   AppStyleService.concertNight.value != null
                       ? 'Hoy toca ${AppStyleService.concertNight.value}: ahorro desde las 5 p. m.'
-                      : 'El día de tu concierto activa el ahorro desde las 5 p. m.',
+                      : 'El día de un concierto al que vas (con quiniela o flyer guardado), ahorro desde las 5 p. m.',
                   AppStyleService.concertNightOn.value,
                   (v) => AppStyleService.setConcertNightOn(v)),
             ),
@@ -965,6 +965,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                           content: Text('Se apaga solo al quitar el ahorro de batería del teléfono.')));
                       return;
+                    }
+                    if (!v && AppStyleService.concertNight.value != null &&
+                        AppStyleService.concertNightOn.value) {
+                      AppStyleService.setConcertNightOn(false);
                     }
                     AppStyleService.setSaver(v);
                   }),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
@@ -93,6 +94,12 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
       c ??= Concert(band: where.$1, city: '', venue: '', date: where.$2);
       await nav?.push(MaterialPageRoute<void>(
           builder: (_) => PrepScreen(band: where.$1, concert: c)));
+      return;
+    }
+    // Código viejo (sin banda ni fecha): no es un flyer; se carga desde
+    // Prepárate › Quiniela de un amigo (el texto queda en el portapapeles).
+    if (friend != null) {
+      await Clipboard.setData(ClipboardData(text: t));
       return;
     }
     await nav?.push(MaterialPageRoute<void>(builder: (_) => FlyerConfirmScreen(text: t)));

@@ -129,9 +129,12 @@ class HabitReminders {
       for (final f in await FlyerInbox.upcoming()) {
         if (f.date != null && same(f.date!)) return f.band;
       }
+      // Solo si vas: hiciste la quiniela de ese concierto.
       for (final m in await RadarService.instance.matches()) {
         final d = m.$1.date;
-        if (d != null && same(d)) return m.$1.band;
+        if (d != null && same(d) && await ConcertNight.bet(m.$1.band, d) != null) {
+          return m.$1.band;
+        }
       }
     } catch (_) {}
     return null;

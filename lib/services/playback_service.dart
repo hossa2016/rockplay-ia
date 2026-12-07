@@ -128,6 +128,8 @@ class PlaybackService {
   Stream<Duration?> get duration => _s.duration.stream;
   Stream<List<Song>> get queue => _s.queue.stream;
   Stream<int?> get currentIndex => _s.currentIndex.stream;
+  List<Song> get queueNow => _s.queue.valueOrNull ?? const [];
+  int get indexNow => _s.currentIndex.valueOrNull ?? 0;
 
   bool get hasNext {
     final i = _s.currentIndex.valueOrNull;
