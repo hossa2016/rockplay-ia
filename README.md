@@ -17,3 +17,20 @@ Secrets de GitHub (Settings › Secrets and variables › Actions):
 Sin esos dos secrets la compilación se detiene con un aviso. Guarda una copia
 de la clave fuera de GitHub: si se pierde, las actualizaciones obligan a
 desinstalar la app.
+
+## Instalar el APK desde 2027 (verificación de desarrolladores de Android)
+
+Desde enero de 2027 Android exige que las apps vengan de un desarrollador
+verificado. Mientras RockPlay IA no tenga cuenta verificada, quien instale el
+APK debe activar una vez la opción de «apps de desarrolladores sin verificar»:
+
+1. Ajustes › Información del teléfono › toca 7 veces «Número de compilación»
+   para activar las Opciones de desarrollador.
+2. En Opciones de desarrollador, activa la instalación de apps de
+   desarrolladores sin verificar y confirma con tu huella o PIN.
+3. Reinicia el teléfono. Android pide esperar 24 horas antes de la primera
+   instalación; después se instala y actualiza como siempre.
+
+Para evitar esa espera, el dueño del repo puede registrar una cuenta gratuita
+de distribución limitada (hasta 20 dispositivos) en la consola de Android
+Developer y verificarla con su documento.

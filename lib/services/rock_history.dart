@@ -1,8 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show rootBundle;
+
 import '../models/song.dart';
 import 'ai_client.dart';
 import 'ai_json.dart';
+import 'artist_info_service.dart';
+import 'deezer_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
 
@@ -35,7 +39,10 @@ class Lesson {
   final String id;
   final String title;
   final String brief; // qué pedirle a la IA
-  const Lesson(this.id, this.title, this.brief);
+  /// Curada a mano (archivo del repo): no la genera la IA.
+  final String? asset;
+  const Lesson(this.id, this.title, this.brief, {this.asset});
+  bool get curated => asset != null;
 }
 
 /// Árbol del riff y lecciones de historia narradas.
@@ -58,19 +65,69 @@ class RockHistory {
           Lesson('rocknroll', 'El nacimiento del rock and roll', 'los orígenes del rock and roll en los 50'),
           Lesson('punk', 'El punk en 15 canciones', 'la historia del punk de los 70 a hoy'),
           Lesson('metal', 'Metal: de Black Sabbath al nu metal', 'la evolución del heavy metal'),
-          Lesson('espanol', 'Rock en español: de los 80 a hoy', 'la historia del rock en español'),
-          Lesson('medellin90', 'La escena de Medellín en los 90', 'la escena rock y metal de Medellín en los años 90'),
+          // Curada a mano: es la cara local de la app y no puede tener errores.
+          Lesson('espanol', 'Rock en español: de los 80 a hoy', '',
+              asset: 'assets/lessons/rock_espanol.json'),
+          // «La escena de Medellín en los 90» se quitó hasta curarla con
+          // fuentes locales: la IA la inventaba con facilidad.
         ];
+
+  /// Cuánto dura lo generado por IA antes de volver a pedirlo.
+  static const Duration _ttl = Duration(days: 30);
+
+  static String _wrap(dynamic j) =>
+      jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'j': j});
+
+  /// Lo guardado si no caducó (las cachés viejas, sin fecha, se renuevan).
+  static dynamic _fresh(String? raw) {
+    if (raw == null) return null;
+    try {
+      final m = jsonDecode(raw);
+      if (m is Map && m['at'] is num &&
+          DateTime.now().millisecondsSinceEpoch - (m['at'] as num) <
+              _ttl.inMilliseconds) {
+        return m['j'];
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Borra lo generado para pedirlo de nuevo (botón «Regenerar»).
+  static Future<void> forgetTree(String artist) async {
+    final sp = await Prefs.get();
+    await sp.remove(modeKey('riff_${artist.toLowerCase()}'));
+  }
+
+  static Future<void> forgetLesson(Lesson l) async {
+    final sp = await Prefs.get();
+    await sp.remove(modeKey('lesson_${l.id}'));
+  }
+
+  static String _n(String s) =>
+      s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
+
+  /// Solo artistas que existen en Deezer con ese nombre (la IA a veces
+  /// inventa o confunde nombres).
+  static Future<List<RiffLink>> _verifyArtists(List<RiffLink> l) async {
+    final out = <RiffLink>[];
+    for (final e in l) {
+      try {
+        final a = await ArtistInfoService.instance.artist(e.artist);
+        if (a != null && _n(a.name) == _n(e.artist)) {
+          out.add(RiffLink(a.name, e.why));
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
 
   // ---- Árbol del riff ----
 
   static Future<RiffTree> tree(String artist) async {
     final ck = modeKey('riff_${artist.toLowerCase()}');
     final sp = await Prefs.get();
-    try {
-      final raw = sp.getString(ck);
-      if (raw != null) return _treeFrom(jsonDecode(raw));
-    } catch (_) {}
+    final cached = _fresh(sp.getString(ck));
+    if (cached != null) return _treeFrom(cached);
     final j = await AiJson.ask(
       feature: AiFeature.otros,
       'Eres historiador musical. Respondes SOLO JSON y solo con artistas '
@@ -80,8 +137,18 @@ class RockHistory {
           'con una razón de máximo 10 palabras.\nFormato: {"raices":[{"artista":"...",'
           '"por_que":"..."}],"herederos":[{"artista":"...","por_que":"..."}]}',
     );
-    final t = _treeFrom(j);
-    if (!t.isEmpty) await sp.setString(ck, jsonEncode(j));
+    final raw = _treeFrom(j);
+    // Se verifica cada artista en Deezer antes de mostrarlo y guardarlo.
+    final t = RiffTree(
+        await _verifyArtists(raw.roots), await _verifyArtists(raw.heirs));
+    if (!t.isEmpty) {
+      await sp.setString(
+          ck,
+          _wrap({
+            'raices': [for (final e in t.roots) {'artista': e.artist, 'por_que': e.why}],
+            'herederos': [for (final e in t.heirs) {'artista': e.artist, 'por_que': e.why}],
+          }));
+    }
     return t;
   }
 
@@ -98,12 +165,17 @@ class RockHistory {
   // ---- Lecciones ----
 
   static Future<List<LessonStep>> steps(Lesson l) async {
+    if (l.asset != null) {
+      try {
+        return _stepsFrom(jsonDecode(await rootBundle.loadString(l.asset!)));
+      } catch (_) {
+        return const [];
+      }
+    }
     final ck = modeKey('lesson_${l.id}');
     final sp = await Prefs.get();
-    try {
-      final raw = sp.getString(ck);
-      if (raw != null) return _stepsFrom(jsonDecode(raw));
-    } catch (_) {}
+    final cached = _fresh(sp.getString(ck));
+    if (cached != null) return _stepsFrom(cached);
     final j = await AiJson.ask(
       feature: AiFeature.otros,
       'Eres locutor y profesor de historia de la música. Español neutro. '
@@ -112,9 +184,20 @@ class RockHistory {
           'Para cada una, un dato de 1 o 2 frases (año y por qué importa).\n'
           'Formato: {"pasos":[{"artista":"...","cancion":"...","dato":"..."}]}',
     );
-    final s = _stepsFrom(j);
-    if (s.length >= 5) await sp.setString(ck, jsonEncode(j));
-    return s;
+    // Solo canciones que existen en Deezer: lo inventado se descarta.
+    final s = <LessonStep>[];
+    final dz = DeezerService();
+    for (final x in _stepsFrom(j)) {
+      if (await dz.trackExists(x.artist, x.title)) s.add(x);
+    }
+    if (s.length >= 5) {
+      await sp.setString(ck, _wrap({
+        'pasos': [
+          for (final x in s) {'artista': x.artist, 'cancion': x.title, 'dato': x.fact}
+        ]
+      }));
+    }
+    return s.length >= 5 ? s : const [];
   }
 
   static List<LessonStep> _stepsFrom(dynamic j) {

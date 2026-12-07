@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/ai_client.dart';
 import '../services/ai_settings.dart';
+import '../services/key_tester.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
 import '../services/lastfm_service.dart';
@@ -101,6 +102,29 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   }
 
   /// Tarjeta de una clave: estado, pasos, abrir página, pegar y campo.
+  /// Prueba la clave con una llamada mínima al servicio.
+  Future<void> _probar(String name, String key) async {
+    final m = ScaffoldMessenger.of(context);
+    final n = name.toLowerCase();
+    final service = n.startsWith('gemini')
+        ? 'gemini'
+        : n.startsWith('groq')
+            ? 'groq'
+            : n.startsWith('tavily')
+                ? 'tavily'
+                : n.startsWith('setlist')
+                    ? 'setlist'
+                    : n.startsWith('audd')
+                        ? 'audd'
+                        : 'apify';
+    m.showSnackBar(SnackBar(content: Text('Probando $name…')));
+    final err = await KeyTester.test(service, key);
+    m
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text(err == null ? '$name: funciona ✓' : '$name: $err')));
+  }
+
   Widget _keyCard({
     required String name,
     required String subtitle,
@@ -131,6 +155,11 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => _probar(name, c.text),
+            child: const Text('Probar'),
           ),
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
@@ -290,6 +319,15 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   'límite gratis, usa Groq. Sin ninguna clave usa reglas simples. '
                   'Las claves se guardan solo en este teléfono.',
                   style: TextStyle(color: AppColors.textDim, height: 1.45),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Lo mínimo: con solo Groq (gratis) ya funcionan el asistente, '
+                  'el locutor, las letras, el ensayo y las lecciones. Las demás '
+                  'claves son opcionales: Tavily mejora las fechas, setlist.fm '
+                  'da la previa y la quiniela, AudD reconoce canciones y Apify '
+                  'lee el Instagram de tus bares. Sin ninguna, la app usa reglas simples.',
+                  style: TextStyle(color: AppColors.textDim, height: 1.45, fontSize: AppType.caption),
                 ),
                 if (AiSettings.secureFailed) ...[
                   const SizedBox(height: 12),
@@ -486,6 +524,15 @@ class _AiUsage extends StatelessWidget {
                   'la cuota gratis de las demás. Se reinicia a medianoche.',
                   style: TextStyle(
                       color: AppColors.textDim, fontSize: AppType.caption)),
+              if (AiSettings.instance.groqKey.trim().isEmpty &&
+                  AiSettings.instance.geminiKey.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                      'Ojo: con solo Gemini gratis tienes unas 20 peticiones al día. '
+                      'Agrega Groq (gratis) para que el asistente no se quede sin cuota.',
+                      style: TextStyle(color: AppColors.amber, fontSize: AppType.caption)),
+                ),
               const SizedBox(height: 8),
               for (final f in AiFeature.values)
                 Padding(

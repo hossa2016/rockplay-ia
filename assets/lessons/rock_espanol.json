@@ -1,0 +1,86 @@
+{
+ "titulo": "Rock en español: de los 80 a hoy",
+ "revisado": "Curada a mano. Años de publicación del sencillo o del disco.",
+ "pasos": [
+  {
+   "artista": "Charly García",
+   "cancion": "Demoliendo hoteles",
+   "dato": "De 1984, en «Piano bar». Charly ya era leyenda por Sui Generis y Serú Girán; aquí abre la década del rock argentino en libertad."
+  },
+  {
+   "artista": "Hombres G",
+   "cancion": "Devuélveme a mi chica",
+   "dato": "De 1985. Desde Madrid, la movida española llevó el pop rock a toda Latinoamérica."
+  },
+  {
+   "artista": "Los Prisioneros",
+   "cancion": "El baile de los que sobran",
+   "dato": "De 1986. Desde Chile, una crítica social que se volvió himno de toda una generación."
+  },
+  {
+   "artista": "Soda Stereo",
+   "cancion": "Persiana americana",
+   "dato": "De 1986, en «Signos». Con esa gira Soda Stereo recorrió el continente y se volvió un fenómeno latinoamericano."
+  },
+  {
+   "artista": "Caifanes",
+   "cancion": "La negra Tomasa",
+   "dato": "De finales de los 80. Caifanes mezcló el rock oscuro con un son cubano y abrió las radios mexicanas al rock."
+  },
+  {
+   "artista": "Héroes del Silencio",
+   "cancion": "Entre dos tierras",
+   "dato": "De 1990, en «Senderos de traición». Desde Zaragoza, el rock en español sonó fuerte también en Europa."
+  },
+  {
+   "artista": "Soda Stereo",
+   "cancion": "De música ligera",
+   "dato": "De 1990, en «Canción animal». Su riff es quizá el más famoso del rock en español."
+  },
+  {
+   "artista": "Los Fabulosos Cadillacs",
+   "cancion": "Matador",
+   "dato": "De 1993. El ska y los ritmos latinos entran con fuerza: rock para bailar y para protestar."
+  },
+  {
+   "artista": "Fito Páez",
+   "cancion": "Mariposa tecknicolor",
+   "dato": "De 1994, en «Circo Beat». El rosarino escribió una de las canciones más queridas del rock argentino."
+  },
+  {
+   "artista": "Café Tacvba",
+   "cancion": "Las flores",
+   "dato": "De 1994, en «Re». Café Tacvba mezcló rock, son jarocho y punk: el rock mexicano se reinventó."
+  },
+  {
+   "artista": "Enanitos Verdes",
+   "cancion": "Lamento boliviano",
+   "dato": "Su versión de 1994. Desde Mendoza, uno de los coros más cantados en cualquier concierto en español."
+  },
+  {
+   "artista": "Aterciopelados",
+   "cancion": "Bolero falaz",
+   "dato": "De 1995, en «El Dorado». Desde Bogotá, Aterciopelados puso al rock colombiano en el mapa del continente."
+  },
+  {
+   "artista": "Molotov",
+   "cancion": "Gimme tha Power",
+   "dato": "De 1997. Rap, rock y letras sin filtro: el rock en español se volvió más pesado y político."
+  },
+  {
+   "artista": "Maná",
+   "cancion": "Clavado en un bar",
+   "dato": "De 1997, en «Sueños líquidos». Maná llevó el rock pop latino a los estadios."
+  },
+  {
+   "artista": "Zoé",
+   "cancion": "Soñé",
+   "dato": "De 2003. Zoé abrió la etapa del rock alternativo mexicano del nuevo siglo."
+  },
+  {
+   "artista": "Los Bunkers",
+   "cancion": "Llueve sobre la ciudad",
+   "dato": "De la década de 2000. Desde Chile, una nueva generación que recogió la herencia de los 60 y de Los Prisioneros."
+  }
+ ]
+}

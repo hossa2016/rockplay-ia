@@ -35,7 +35,9 @@ class LessonsScreen extends StatelessWidget {
                     leading: Icon(Icons.school_rounded, color: AppColors.amber),
                     title: Text(l.title,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(done == 0 ? 'Sin empezar' : 'Vas en la canción $done',
+                    subtitle: Text(
+                        '${done == 0 ? 'Sin empezar' : 'Vas en la canción $done'}'
+                        '${l.curated ? ' · curada a mano' : ''}',
                         style: TextStyle(color: AppColors.textDim)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -142,9 +144,25 @@ class _LessonScreenState extends State<LessonScreen> {
                             style: TextStyle(color: AppColors.textDim, height: 1.35)),
                         onTap: () => _play(i),
                       ),
-                    Text('Contenido generado por IA; puede tener imprecisiones.',
+                    Text(
+                        widget.lesson.curated
+                            ? 'Ruta curada a mano.'
+                            : 'Generada por IA. Cada canción se verificó en Deezer; los datos no los revisó una persona.',
                         style: TextStyle(
                             color: AppColors.textFaint, fontSize: AppType.caption)),
+                    if (!widget.lesson.curated)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            await RockHistory.forgetLesson(widget.lesson);
+                            setState(() => _steps = null);
+                            _load();
+                          },
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: const Text('Regenerar'),
+                        ),
+                      ),
                   ],
                 ),
     );

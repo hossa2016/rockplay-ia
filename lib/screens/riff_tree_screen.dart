@@ -115,9 +115,28 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
                     _branch('Herederos: a quién influyó', t.heirs,
                         Icons.call_split_rounded, 'de herederos'),
                     const SizedBox(height: 12),
-                    Text('Relaciones sugeridas por IA.',
+                    Text(
+                        'Relaciones sugeridas por IA. Cada artista se verificó en Deezer; las razones no las revisó una persona.',
                         style: TextStyle(
                             color: AppColors.textFaint, fontSize: AppType.caption)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          await RockHistory.forgetTree(widget.artist);
+                          setState(() => _loading = true);
+                          final t = await RockHistory.tree(widget.artist);
+                          if (mounted) {
+                            setState(() {
+                              _t = t;
+                              _loading = false;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Regenerar'),
+                      ),
+                    ),
                   ],
                 ),
     );
