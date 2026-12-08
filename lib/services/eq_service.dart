@@ -420,8 +420,21 @@ class EqService extends ChangeNotifier {
 
   // ------------------------------------------------------------ YouTube (Web Audio)
 
+  /// Ganancias que se mandan al reproductor de YouTube. En el parlante del
+  /// teléfono no se suben los graves (31–125 Hz): ese parlante no los puede
+  /// sonar y subirlos solo distorsiona y obliga a bajar todo el volumen.
+  List<double> get _embedGains {
+    final g = List<double>.of(_eff);
+    if (device == 'Parlante del teléfono' || device.isEmpty) {
+      for (var i = 0; i < 3 && i < g.length; i++) {
+        if (g[i] > 0) g[i] = 0;
+      }
+    }
+    return g;
+  }
+
   String _js() {
-    final g = '[${_eff.map((e) => e.toStringAsFixed(1)).join(',')}]';
+    final g = '[${_embedGains.map((e) => e.toStringAsFixed(1)).join(',')}]';
     return '''
 (function(g,on){try{
  var f=document.querySelector('iframe'); if(!f) return 'sin-reproductor';
@@ -430,7 +443,8 @@ class EqService extends ChangeNotifier {
  var v=d.querySelector('video'); if(!v) return 'sin-video';
  var w=window; var e=w.__rpeq;
  if(!e){ var AC=w.AudioContext||w.webkitAudioContext; if(!AC) return 'sin-webaudio';
-   e={ctx:new AC(),v:null}; w.__rpeq=e; }
+   var ctx0; try{ ctx0=new AC({latencyHint:'playback'}); }catch(x){ ctx0=new AC(); }
+   e={ctx:ctx0,v:null}; w.__rpeq=e; }
  if(e.ctx.state!=='running'){ e.ctx.resume(); if(!e.v) return 'esperando'; }
  if(e.v!==v){
    if(!on && !e.v) return 'apagado';
@@ -440,11 +454,17 @@ class EqService extends ChangeNotifier {
    var fs=fr.map(function(x,i){var b=ctx.createBiquadFilter();
      b.type=i==0?'lowshelf':(i==fr.length-1?'highshelf':'peaking');
      b.frequency.value=x; b.Q.value=1.1; return b;});
-   src.connect(pre); var n=pre; fs.forEach(function(b){n.connect(b); n=b;}); n.connect(ctx.destination);
+   // Limitador al final: evita la distorsión de los refuerzos sin tener
+   // que bajar todo el volumen (antes se bajaba hasta 6 dB).
+   var lim=ctx.createDynamicsCompressor();
+   lim.threshold.value=-1.5; lim.knee.value=0; lim.ratio.value=20;
+   lim.attack.value=0.003; lim.release.value=0.25;
+   src.connect(pre); var n=pre; fs.forEach(function(b){n.connect(b); n=b;}); n.connect(lim); lim.connect(ctx.destination);
    e.v=v; e.pre=pre; e.fs=fs; e.src=src; e.by=false;
  }
  var mx=0, flat=true; for(var i=0;i<10;i++){ var x=on?g[i]:0; e.fs[i].gain.value=x; if(x>mx) mx=x; if(Math.abs(x)>0.05) flat=false; }
- e.pre.gain.value=Math.pow(10,-(mx*0.6)/20);
+ // Compensación suave (el limitador se encarga de los picos).
+ e.pre.gain.value=Math.pow(10,-(mx*0.25)/20);
  // Plano o apagado: el audio va directo a la salida (los 10 filtros dejan
  // de calcular y se ahorra batería).
  if(flat && !e.by){ e.src.disconnect(); e.src.connect(e.ctx.destination); e.by=true; }
