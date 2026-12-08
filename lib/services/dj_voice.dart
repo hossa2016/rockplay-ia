@@ -5,13 +5,14 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import '../models/song.dart';
 import '../widgets/playback_ui.dart';
+import 'ai_client.dart';
 import 'ai_json.dart';
 import 'artist_info_service.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
 import 'genre_profile.dart';
 
-/// Locutor con IA en español: cada 3 canciones baja la música y presenta lo
+/// Locutor con IA en español: cada N canciones (3 por defecto) baja la música y presenta lo
 /// que viene («Eso fue System of a Down… ahora, Turnstile»). Usa la voz del
 /// propio teléfono (gratis); el texto lo escribe Gemini/Groq o, sin clave,
 /// una frase simple.
@@ -27,9 +28,39 @@ class DjVoice {
   int _count = 0;
   bool _speaking = false;
 
+  /// Cada cuántas canciones habla (2, 3, 5 u 8).
+  final ValueNotifier<int> every = ValueNotifier<int>(3);
+  static const List<int> everyOptions = [2, 3, 5, 8];
+
+  /// Nombre de la emisora («Radio Garaje»); vacío = sin nombre.
+  final ValueNotifier<String> station = ValueNotifier<String>('');
+
+  /// Canciones pedidas desde Pogo: «artista|título» → quién la pidió.
+  final Map<String, String> requests = {};
+
+  void requested(Song s, String who) {
+    requests['${s.artist}|${s.title}'.toLowerCase()] = who;
+    if (requests.length > 50) requests.remove(requests.keys.first);
+  }
+
+  Future<void> setEvery(int n) async {
+    every.value = n;
+    final sp = await Prefs.get();
+    await sp.setInt('dj_every', n);
+  }
+
+  Future<void> setStation(String name) async {
+    final v = name.trim();
+    station.value = v.length > 30 ? v.substring(0, 30) : v;
+    final sp = await Prefs.get();
+    await sp.setString('dj_station', station.value);
+  }
+
   Future<void> init() async {
     final sp = await Prefs.get();
     on.value = sp.getBool('dj_voice') ?? false;
+    every.value = sp.getInt('dj_every') ?? 3;
+    station.value = sp.getString('dj_station') ?? '';
     PlaybackUi.instance.song.addListener(_onSong);
   }
 
@@ -37,7 +68,7 @@ class DjVoice {
     on.value = v;
     final sp = await Prefs.get();
     await sp.setBool('dj_voice', v);
-    _count = 2; // que hable en la próxima canción
+    _count = every.value - 1; // que hable en la próxima canción
   }
 
   bool _ok = false;
@@ -71,12 +102,16 @@ class DjVoice {
     final prev = _prev;
     _prev = s;
     if (!on.value || prev == null) return;
-    if (++_count < 3) return;
+    // Una canción pedida desde Pogo se presenta siempre, con dedicatoria.
+    final who = requests.remove(key.toLowerCase());
+    if (who == null && ++_count < every.value) return;
     _count = 0;
-    unawaited(_talk(prev, s));
+    unawaited(_talk(prev, s, who: who));
   }
 
-  Future<String> _line(Song prev, Song next) async {
+  Future<String> _line(Song prev, Song next, {String? who}) async {
+    final name = station.value;
+    final ded = who == null ? '' : ' La pidió $who.';
     // Datos reales: la biografía de Wikipedia del artista que viene.
     var bio = '';
     try {
@@ -84,8 +119,10 @@ class DjVoice {
       if (bio.length > 600) bio = bio.substring(0, 600);
     } catch (_) {}
     try {
-      final j = await AiJson.ask(
+      final j = await AiJson.ask(feature: AiFeature.locutor,
+          
         'Eres locutor de una emisora ${GenreProfile.current.stationKind} '
+            '${name.isEmpty ? '' : 'llamada «$name» '}'
             'en Colombia. Hablas en español neutro, cálido y breve. Respondes SOLO JSON.',
         'Presenta la transición en máximo 25 palabras. Usa SOLO datos de la '
             'biografía dada; si no hay biografía, no des datos (nada de fechas '
@@ -93,16 +130,37 @@ class DjVoice {
             'Biografía de ${next.artist}: ${bio.isEmpty ? '(no hay)' : bio}\n'
             'Acaba de sonar: "${prev.title}" de ${prev.artist}.\n'
             'Ahora suena: "${next.title}" de ${next.artist}.\n'
+            '${who == null ? '' : 'Esta canción la pidió $who desde su teléfono: dedícasela.\n'}'
+            '${name.isEmpty ? '' : 'Menciona el nombre de la emisora una vez.\n'}'
             'Formato: {"texto":"..."}',
       );
       if (j is Map && '${j['texto'] ?? ''}'.trim().isNotEmpty) {
         return '${j['texto']}'.trim();
       }
     } catch (_) {}
-    return 'Eso fue ${prev.artist}. Ahora, ${next.title}, de ${next.artist}.';
+    final intro = name.isEmpty ? '' : 'Estás en $name. ';
+    return '${intro}Eso fue ${prev.artist}. Ahora, ${next.title}, de ${next.artist}.$ded';
   }
 
-  Future<void> _talk(Song prev, Song next) async {
+  /// Dice un texto con la voz del locutor (agenda del finde, buenos días
+  /// del despertador). [duck]: baja la música mientras habla.
+  Future<void> say(String text, {bool duck = true}) async {
+    if (_speaking) return;
+    _speaking = true;
+    try {
+      await _prepare();
+      if (!_ok) return;
+      await _tts.setPitch(GenreProfile.current.voicePitch);
+      if (duck) await PlaybackService.instance.duck(true);
+      await _tts.speak(text).timeout(const Duration(seconds: 60));
+    } catch (_) {
+    } finally {
+      if (duck) await PlaybackService.instance.duck(false);
+      _speaking = false;
+    }
+  }
+
+  Future<void> _talk(Song prev, Song next, {String? who}) async {
     if (_speaking) return;
     _speaking = true;
     try {
@@ -110,7 +168,7 @@ class DjVoice {
       if (!_ok) return;
       // El tono sigue al modo actual.
       await _tts.setPitch(GenreProfile.current.voicePitch);
-      final text = await _line(prev, next);
+      final text = await _line(prev, next, who: who);
       // Que la canción arranque un momento antes de hablar.
       await Future<void>.delayed(const Duration(seconds: 4));
       if (!PlaybackUi.instance.playing.value) return;

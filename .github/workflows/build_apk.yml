@@ -18,11 +18,23 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.47.9'
+          cache: true
+      # Caché de paquetes y de Gradle: compilaciones más rápidas y estables.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: deps-${{ runner.os }}-${{ hashFiles('tools/add_deps.py', 'pubspec.yaml') }}
+          restore-keys: deps-${{ runner.os }}-
       - run: flutter create --platforms=android --project-name rockplay --org com.rockplayia .
       - name: Fuente del modo Pulso (Space Grotesk)
         run: |
-          curl -fsSL -o assets/fonts/SpaceGrotesk-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
-          curl -fsSL -o assets/fonts/Inter-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
+          # Versión fija de google/fonts (antes «main»: cada build podía cambiar).
+          FONTS=4662aa00aa3cbe69de11428b65ead922c2ab9683
+          curl -fsSL -o assets/fonts/SpaceGrotesk-Variable.ttf "https://github.com/google/fonts/raw/$FONTS/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+          curl -fsSL -o assets/fonts/Inter-Variable.ttf "https://github.com/google/fonts/raw/$FONTS/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
           ls -la assets/fonts
       - run: python3 tools/setup_android.py
       - run: python3 tools/add_deps.py
@@ -38,17 +50,19 @@ jobs:
       - run: flutter pub get
       - name: Pruebas de lógica
         run: rm -f test/widget_test.dart && flutter test test/logic_test.dart
-      - name: Parchear flutter_inappwebview
+      - name: Ícono
         run: |
-          for f in $(find ~/.pub-cache -path '*flutter_inappwebview_android*/android/build.gradle'); do
-            sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" "$f"
-          done
           pip install pillow
           python tools/setup_icon.py
-      - name: Firma fija (permite actualizar sin desinstalar)
+      - name: Clave de firma (desde los Secrets del repo, no del código)
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          cp tools/debug.keystore ~/.android/debug.keystore
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Falta el secret RELEASE_KEYSTORE_B64. Ver README, sección Firma."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > android/app/release.keystore
       - name: Evitar atasco de Gradle (vigilante de archivos)
         run: |
           echo "org.gradle.vfs.watch=false" >> android/gradle.properties
@@ -57,17 +71,24 @@ jobs:
           echo "kotlin.daemon.jvmargs=-Xmx2g" >> android/gradle.properties
           free -m
       - run: python3 tools/fix_signing.py
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
       - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
       - name: Publicar APK en Releases (no gasta el espacio de Actions)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk RockPlayIA.apk
-          gh release delete ultima --yes --cleanup-tag || true
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          gh release create ultima RockPlayIA.apk --target "${{ github.sha }}" --prerelease \
+          TMP="b${{ github.run_number }}"
+          # Primero se publica la nueva y solo después se quita la anterior
+          # (antes se borraba «ultima» antes de tener la nueva lista).
+          gh release create "$TMP" RockPlayIA.apk --target "${{ github.sha }}" --prerelease \
             --title "RockPlay IA v$VER (compilación ${{ github.run_number }})" \
             --notes "Compilado automáticamente del commit ${{ github.sha }}"
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release edit "$TMP" --tag ultima
+          git push origin --delete "refs/tags/$TMP" || true
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:

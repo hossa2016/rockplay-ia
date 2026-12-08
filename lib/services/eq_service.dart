@@ -3,12 +3,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
+import 'dart:io';
 
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'ai_client.dart';
+import 'app_style.dart';
 import 'embed_bridge.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
@@ -143,6 +148,8 @@ class EqService extends ChangeNotifier {
       enabled = p.getBool('eq_on') ?? true;
       auto = p.getBool('eq_auto') ?? false;
       perDevice = p.getBool('eq_per_device') ?? false;
+      autoNoise = p.getBool('eq_auto_noise') ?? false;
+      if (autoNoise) _startAutoNoise();
       final dp = p.getString('eq_dev_presets');
       if (dp != null) {
         _devPreset = (jsonDecode(dp) as Map).map((k, v) => MapEntry('$k', '$v'));
@@ -168,10 +175,14 @@ class EqService extends ChangeNotifier {
     } catch (_) {}
     // Preajuste guardado de rock («Metal») abriendo en modo general.
     syncMode();
-    // Reaplica cada 3 s: YouTube puede cambiar el elemento de video al pasar de canción.
+    // YouTube puede cambiar el elemento de video al pasar de canción: se
+    // reaplica cada 3 s durante los primeros 15 s de cada canción y después
+    // solo cada 30 s (antes era cada 3 s siempre; ahorra batería).
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       // Solo mientras suena (en pausa no hace falta reaplicar).
-      if (EmbedBridge.instance.isActive) _applyEmbed();
+      if (!EmbedBridge.instance.isActive) return;
+      final fresh = DateTime.now().difference(_songAt).inSeconds < 15;
+      if (fresh || (_eqTicks++ % 10) == 0) _applyEmbed();
     });
     try {
       PlaybackService.instance.currentSong.listen(_onSong);
@@ -200,6 +211,7 @@ class EqService extends ChangeNotifier {
         final name = best == null
             ? 'Parlante del teléfono'
             : (best.name.trim().isEmpty ? 'Audífonos' : best.name.trim());
+        _earType = best == null ? '' : best.type.name;
         if (name == device) return;
         device = name;
         final pr = _devPreset[name];
@@ -281,10 +293,148 @@ class EqService extends ChangeNotifier {
     await applyAndroid();
   }
 
+  // ------------------------------------------------------------ ruido ambiente
+
+  /// «Compensar el ruido de alrededor» (0 = silencio, 1 = mucho ruido). Se
+  /// suma a la curva elegida sin cambiarla: más graves y más presencia,
+  /// que es lo primero que se pierde en la calle o el bus.
+  double noiseLevel = 0;
+  static const List<double> _noiseCurve = [3, 3, 2, 1, 0, 0, 1, 2, 1.5, 0];
+
+  /// Curva efectiva: la elegida + la compensación de ruido.
+  List<double> get _eff => [
+        for (var i = 0; i < gains.length; i++)
+          gains[i] + _noiseCurve[i] * noiseLevel
+      ];
+
+  /// Escucha 2 s con el micrófono (mejor con audífonos puestos) y ajusta la
+  /// compensación. Devuelve el nivel medido en dBFS, o null si no se pudo.
+  /// El audio no se guarda: el archivo temporal se borra al terminar.
+  Future<double?> measureNoise({bool ask = true}) async {
+    if (ask) {
+      if (!await Permission.microphone.request().isGranted) return null;
+    } else if (!await Permission.microphone.isGranted) {
+      return null;
+    }
+    final rec = AudioRecorder();
+    final dir = await getTemporaryDirectory();
+    final path = '${dir.path}/ruido.m4a';
+    final samples = <double>[];
+    try {
+      await rec.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        final a = await rec.getAmplitude();
+        if (a.current.isFinite && a.current > -160) samples.add(a.current);
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      try {
+        await rec.stop();
+      } catch (_) {}
+      try {
+        await rec.dispose();
+      } catch (_) {}
+      try {
+        await File(path).delete();
+      } catch (_) {}
+    }
+    if (samples.isEmpty) return null;
+    samples.sort();
+    final db = samples[samples.length ~/ 2]; // mediana
+    noiseLevel = ((db + 55) / 35).clamp(0.0, 1.0);
+    await applyAll();
+    notifyListeners();
+    return db;
+  }
+
+  /// Medición automática cada 10 minutos, solo con la app abierta (el
+  /// sistema no deja usar el micrófono en segundo plano sin avisar).
+  bool autoNoise = false;
+  Timer? _noiseTimer;
+
+  Future<void> setAutoNoise(bool v) async {
+    if (v && !await Permission.microphone.request().isGranted) return;
+    autoNoise = v;
+    try {
+      final p = await Prefs.get();
+      await p.setBool('eq_auto_noise', v);
+    } catch (_) {}
+    if (v) {
+      _startAutoNoise();
+      if (onHeadphones) unawaited(measureNoise(ask: false));
+    } else {
+      _noiseTimer?.cancel();
+      _noiseTimer = null;
+    }
+    notifyListeners();
+  }
+
+  DateTime _songAt = DateTime.now();
+  int _eqTicks = 0;
+
+  String _earType = '';
+
+  /// Para medir ruido: cable, USB, audífonos de llamada y BLE de audífono
+  /// son audífonos. Un Bluetooth normal (A2DP) puede ser un parlante, así
+  /// que solo cuenta si el nombre parece de audífonos.
+  bool get onHeadphones {
+    if (device.isEmpty || device == 'Parlante del teléfono') return false;
+    final t = _earType.toLowerCase();
+    if (RegExp(r'wired|usb|sco|hearing|bleheadset').hasMatch(t)) return true;
+    if (t.contains('speaker')) return false;
+    return looksLikeEarphones(device);
+  }
+
+  static bool looksLikeEarphones(String name) => RegExp(
+          r'bud|pod|ear|head|auricular|aud[ií]fono|wh-|wf-|wi-|qc|jabra|beats|tws|freeclip|live\d|dots',
+          caseSensitive: false)
+      .hasMatch(name);
+
+  bool _playingNow() {
+    try {
+      return PlaybackService.instance.isPlaying;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _startAutoNoise() {
+    _noiseTimer?.cancel();
+    _noiseTimer = Timer.periodic(const Duration(minutes: 10), (_) {
+      if (!autoNoise) return;
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      // Con el parlante el micrófono oye la propia música y la compensación
+      // subiría en bucle; sin música no hace falta (ahorra batería).
+      if (!onHeadphones || !_playingNow() || AppStyleService.batterySaver.value) return;
+      unawaited(measureNoise(ask: false));
+    });
+  }
+
+  void clearNoise() {
+    noiseLevel = 0;
+    applyAll();
+    notifyListeners();
+  }
+
   // ------------------------------------------------------------ YouTube (Web Audio)
 
+  /// Ganancias que se mandan al reproductor de YouTube. En el parlante del
+  /// teléfono no se suben los graves (31–125 Hz): ese parlante no los puede
+  /// sonar y subirlos solo distorsiona y obliga a bajar todo el volumen.
+  List<double> get _embedGains {
+    final g = List<double>.of(_eff);
+    if (device == 'Parlante del teléfono' || device.isEmpty) {
+      for (var i = 0; i < 3 && i < g.length; i++) {
+        if (g[i] > 0) g[i] = 0;
+      }
+    }
+    return g;
+  }
+
   String _js() {
-    final g = '[${gains.map((e) => e.toStringAsFixed(1)).join(',')}]';
+    final g = '[${_embedGains.map((e) => e.toStringAsFixed(1)).join(',')}]';
     return '''
 (function(g,on){try{
  var f=document.querySelector('iframe'); if(!f) return 'sin-reproductor';
@@ -293,7 +443,8 @@ class EqService extends ChangeNotifier {
  var v=d.querySelector('video'); if(!v) return 'sin-video';
  var w=window; var e=w.__rpeq;
  if(!e){ var AC=w.AudioContext||w.webkitAudioContext; if(!AC) return 'sin-webaudio';
-   e={ctx:new AC(),v:null}; w.__rpeq=e; }
+   var ctx0; try{ ctx0=new AC({latencyHint:'playback'}); }catch(x){ ctx0=new AC(); }
+   e={ctx:ctx0,v:null}; w.__rpeq=e; }
  if(e.ctx.state!=='running'){ e.ctx.resume(); if(!e.v) return 'esperando'; }
  if(e.v!==v){
    if(!on && !e.v) return 'apagado';
@@ -303,12 +454,22 @@ class EqService extends ChangeNotifier {
    var fs=fr.map(function(x,i){var b=ctx.createBiquadFilter();
      b.type=i==0?'lowshelf':(i==fr.length-1?'highshelf':'peaking');
      b.frequency.value=x; b.Q.value=1.1; return b;});
-   src.connect(pre); var n=pre; fs.forEach(function(b){n.connect(b); n=b;}); n.connect(ctx.destination);
-   e.v=v; e.pre=pre; e.fs=fs;
+   // Limitador al final: evita la distorsión de los refuerzos sin tener
+   // que bajar todo el volumen (antes se bajaba hasta 6 dB).
+   var lim=ctx.createDynamicsCompressor();
+   lim.threshold.value=-1.5; lim.knee.value=0; lim.ratio.value=20;
+   lim.attack.value=0.003; lim.release.value=0.25;
+   src.connect(pre); var n=pre; fs.forEach(function(b){n.connect(b); n=b;}); n.connect(lim); lim.connect(ctx.destination);
+   e.v=v; e.pre=pre; e.fs=fs; e.src=src; e.by=false;
  }
- var mx=0; for(var i=0;i<10;i++){ var x=on?g[i]:0; e.fs[i].gain.value=x; if(x>mx) mx=x; }
- e.pre.gain.value=Math.pow(10,-(mx*0.6)/20);
- return on?'activo':'apagado';
+ var mx=0, flat=true; for(var i=0;i<10;i++){ var x=on?g[i]:0; e.fs[i].gain.value=x; if(x>mx) mx=x; if(Math.abs(x)>0.05) flat=false; }
+ // Compensación suave (el limitador se encarga de los picos).
+ e.pre.gain.value=Math.pow(10,-(mx*0.25)/20);
+ // Plano o apagado: el audio va directo a la salida (los 10 filtros dejan
+ // de calcular y se ahorra batería).
+ if(flat && !e.by){ e.src.disconnect(); e.src.connect(e.ctx.destination); e.by=true; }
+ else if(!flat && e.by){ e.src.disconnect(); e.src.connect(e.pre); e.by=false; }
+ return on?(flat?'plano':'activo'):'apagado';
 }catch(err){return 'error: '+err.message;}})($g,$enabled)''';
   }
 
@@ -358,10 +519,11 @@ class EqService extends ChangeNotifier {
       final b = math.log(freqs[i + 1].toDouble());
       if (x <= b) {
         final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-        return gains[i] + (gains[i + 1] - gains[i]) * t;
+        final e = _eff;
+        return e[i] + (e[i + 1] - e[i]) * t;
       }
     }
-    return gains.last;
+    return _eff.last;
   }
 
   // ------------------------------------------------------------ asistente
@@ -370,6 +532,7 @@ class EqService extends ChangeNotifier {
 
   void _onSong(Song? s) {
     _lastSong = s;
+    _songAt = DateTime.now();
     // El reproductor de radio/audio directo crea su sesión al cargar: reaplicar.
     unawaited(Future<void>.delayed(const Duration(seconds: 2), applyAndroid));
     if (s == null || s.isRadio) return;
@@ -428,8 +591,10 @@ class EqService extends ChangeNotifier {
         '{"preset":"<opción>","reason":"<una frase corta en español, máximo 18 palabras>"}';
     final msgs = [AiMessage(true, 'Canción: "${s.title}" de ${s.artist}.')];
     for (final entry in <MapEntry<String, Future<String> Function()>>[
-      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs)),
-      MapEntry('Groq', () => AiClient.instance.groq(system, msgs)),
+      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs,
+          feature: AiFeature.ecualizador)),
+      MapEntry('Groq', () => AiClient.instance.groq(system, msgs,
+          feature: AiFeature.ecualizador)),
     ]) {
       try {
         if (!counted) { counted = true; unawaited(_countAi()); }

@@ -280,7 +280,10 @@ class _LyricsViewState extends State<LyricsView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ReadingScale(child: Builder(builder: _body));
+
+  Widget _body(BuildContext context) {
     if (_loading) {
       return Center(
           child: Text('Buscando la letra…',

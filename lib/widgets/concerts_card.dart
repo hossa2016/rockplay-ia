@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'live_for_you.dart';
+
 import '../screens/concerts_screen.dart';
+import '../screens/prep_screen.dart';
+import '../services/radar_service.dart';
+import '../services/station_voice.dart';
 import '../services/concert_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
@@ -16,10 +21,79 @@ class ConcertsCard extends StatefulWidget {
 }
 
 class _ConcertsCardState extends State<ConcertsCard> {
+  /// Modo Previa: un concierto de tus bandas en los próximos 7 días.
+  Concert? _soon;
+
   @override
   void initState() {
     super.initState();
     ConcertService.instance.ensureLoaded();
+    _findSoon();
+  }
+
+  Future<void> _findSoon() async {
+    try {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      for (final m in await RadarService.instance.matches()) {
+        final d = m.$1.date;
+        if (d == null) continue;
+        final days = DateTime(d.year, d.month, d.day).difference(today).inDays;
+        if (days >= 0 && days <= 7) {
+          if (mounted) setState(() => _soon = m.$1);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Widget _previa(Concert c) {
+    final now = DateTime.now();
+    final d = c.date!;
+    final days = DateTime(d.year, d.month, d.day)
+        .difference(DateTime(now.year, now.month, now.day))
+        .inDays;
+    final when = days == 0 ? 'hoy' : days == 1 ? 'mañana' : 'en $days días';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: Material(
+        color: AppColors.amberTint,
+        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => PrepScreen(band: c.band, concert: c))),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Icon(Icons.local_fire_department_rounded, color: AppColors.amber),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Llégala sabiendo: ${c.band} toca $when',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textDim),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _narrating = false;
+
+  /// El locutor narra los conciertos de los próximos 4 días y después pone
+  /// una canción de cada banda.
+  Future<void> _listenAgenda() async {
+    setState(() => _narrating = true);
+    try {
+      final text = await StationVoice.weekend();
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+            content: Text(text), duration: const Duration(seconds: 8)));
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _narrating = false);
   }
 
   Future<void> _open() async {
@@ -116,15 +190,19 @@ class _ConcertsCardState extends State<ConcertsCard> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ConcertState>(
-      valueListenable: ConcertService.instance.state,
-      builder: (context, s, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([ConcertService.instance.state, liveForYouShown]),
+      builder: (context, _) {
+        final s = ConcertService.instance.state.value;
+        final top = liveForYouShown.value;
+        bool shownAbove(Concert c) =>
+            top != null && c.band == top.band && c.date == top.date;
         // Primero los que dicen quién toca; los toques sin cartel del mismo
         // bar se juntan en una sola fila.
         // Las bandas reales antes que los tributos («Tributo a Queen»).
         final named = [
-          ...s.items.where((c) => !c.lineupUnknown && !isTribute(c)),
-          ...s.items.where((c) => !c.lineupUnknown && isTribute(c)),
+          ...s.items.where((c) => !c.lineupUnknown && !isTribute(c) && !shownAbove(c)),
+          ...s.items.where((c) => !c.lineupUnknown && isTribute(c) && !shownAbove(c)),
         ];
         final unknown = s.items.where((c) => c.lineupUnknown).toList();
         // Solo el próximo: la tarjeta es un avance, la lista completa está
@@ -194,8 +272,24 @@ class _ConcertsCardState extends State<ConcertsCard> {
                       )
                     else
                     ...[
+                      if (_soon != null) _previa(_soon!),
                       for (final c in items) _row(c),
                       if (venueRow != null) _venueRow(venueRow),
+                      const SizedBox(height: AppSpace.sm),
+                      // Emisora personal: el locutor cuenta la agenda.
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44)),
+                        onPressed: _narrating ? null : _listenAgenda,
+                        icon: _narrating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.record_voice_over_rounded,
+                                size: 18),
+                        label: const Text('Escuchar la agenda del finde'),
+                      ),
                     ],
                     const SizedBox(height: AppSpace.md),
                     // «Ver todos ›» se ve como enlace; la fecha, aparte.

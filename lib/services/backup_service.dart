@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'ai_settings.dart';
+import 'key_vault.dart';
 import 'stats_service.dart';
 import 'alarm_service.dart';
 import 'playback_service.dart';
@@ -69,7 +70,8 @@ class BackupService {
     await sp.setInt('backup_snooze', DateTime.now().millisecondsSinceEpoch);
   }
 
-  static Future<Map<String, dynamic>> _collect({required bool keys}) async {
+  static Future<Map<String, dynamic>> _collect(
+      {required bool keys, String? password}) async {
     await StatsService.instance.flush();
     final sp = await Prefs.get();
     final data = <String, dynamic>{};
@@ -94,17 +96,20 @@ class BackupService {
       'at': DateTime.now().toIso8601String(),
       'data': data,
     };
-    if (keys) {
+    if (keys && password != null && password.isNotEmpty) {
+      // Las claves van cifradas con la contraseña que eligió el usuario:
+      // quien tenga el archivo sin la contraseña no puede leerlas.
       await AiSettings.instance.load();
-      out['keys'] = AiSettings.instance.keysMap();
+      out['keysEnc'] = await KeyVault.seal(
+          jsonEncode(AiSettings.instance.keysMap()), password);
     }
     return out;
   }
 
   /// Crea el archivo y abre «Compartir» para guardarlo donde quieras.
   /// Devuelve cuántos datos se copiaron.
-  static Future<int> export({bool keys = false}) async {
-    final j = await _collect(keys: keys);
+  static Future<int> export({bool keys = false, String? password}) async {
+    final j = await _collect(keys: keys, password: password);
     final dir = await getTemporaryDirectory();
     final d = DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
@@ -142,7 +147,23 @@ class BackupService {
   /// id; escuchas ordenadas y recortadas a 3.000); si no, reemplaza todo.
   /// Antes deja todo quieto: pausa, guarda/descarta lo pendiente y cancela
   /// las alarmas programadas. Después hay que cerrar la app (exit).
-  static Future<int> restore(Map<String, dynamic> j, {bool merge = true}) async {
+  /// La copia trae claves cifradas (pide la contraseña antes de restaurar).
+  static bool hasSealedKeys(Map<String, dynamic> j) => j['keysEnc'] is Map;
+
+  /// Descifra las claves de la copia; null si la contraseña no es correcta.
+  static Future<Map<String, dynamic>?> openKeys(
+      Map<String, dynamic> j, String password) async {
+    final box = j['keysEnc'];
+    if (box is! Map) return null;
+    final txt = await KeyVault.open(box.cast<String, dynamic>(), password);
+    if (txt == null) return null;
+    final m = jsonDecode(txt);
+    return m is Map<String, dynamic> ? m : null;
+  }
+
+  /// [keys]: claves ya descifradas con [openKeys] (o null para no tocarlas).
+  static Future<int> restore(Map<String, dynamic> j,
+      {bool merge = true, Map<String, dynamic>? keys}) async {
     try {
       await PlaybackService.instance.pause();
     } catch (_) {}
@@ -194,10 +215,12 @@ class BackupService {
       }
       n++;
     }
-    final keys = j['keys'];
-    if (keys is Map) {
+    // Copias viejas traían las claves sin cifrar: se siguen aceptando.
+    final legacy = j['keys'];
+    final k = keys ?? (legacy is Map ? legacy.cast<String, dynamic>() : null);
+    if (k != null) {
       await AiSettings.instance.load();
-      await AiSettings.instance.restoreKeys(keys.cast<String, dynamic>());
+      await AiSettings.instance.restoreKeys(k);
     }
     return n;
   }

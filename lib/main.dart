@@ -11,7 +11,12 @@ import 'services/block_service.dart';
 import 'services/concert_service.dart';
 import 'services/eq_service.dart';
 import 'services/mode_cleanup.dart';
+import 'services/app_log.dart';
 import 'services/app_style.dart';
+import 'services/intro_day.dart';
+import 'services/habit_reminders.dart';
+import 'services/pocket_mode.dart';
+import 'services/prefs_janitor.dart';
 import 'services/music_mode.dart';
 import 'services/playback_service.dart';
 import 'widgets/playback_ui.dart';
@@ -22,6 +27,9 @@ import 'services/lastfm_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Registro de errores: lo que falle queda en Ajustes › Registro.
+  AppLog.install();
+  unawaited(AppLog.load());
   // Primero el modo de música: define colores, textos y géneros.
   await MusicModeService.load();
   await AppStyleService.load();
@@ -30,42 +38,59 @@ Future<void> main() async {
   unawaited(Future<void>.delayed(const Duration(seconds: 20), ReleaseWatch.check));
   await ModeCleanup.run();
   unawaited(ModeCleanup.fixTitles());
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.surface,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  // Barras del sistema: en Cristal la de navegación es transparente (se ve
+  // el vidrio de abajo); se actualiza al cambiar de modo o de estilo.
+  void systemBars() => SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor:
+            AppLook.glass ? Colors.transparent : AppColors.surface,
+        systemNavigationBarContrastEnforced: false,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ));
+  systemBars();
+  AppStyleService.style.addListener(systemBars);
   MusicModeService.mode.addListener(() {
     EqService.instance.syncMode();
     unawaited(AlarmService.instance.scheduleAll());
     ConcertService.instance.resetForMode();
-      SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.surface,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ));
+    systemBars();
   });
-  try {
-    await DataSaver.instance.load();
-  } catch (_) {}
-  try {
-    await BlockService.instance.ensureLoaded();
-  } catch (_) {}
-  try {
-    await PlaybackService.instance.init();
-    PlaybackUi.instance.start();
-    unawaited(DjVoice.instance.init());
-    unawaited(LastFmService.instance.init());
-    unawaited(EqService.instance.init());
-  } catch (_) {
-    // La interfaz debe abrir aunque el audio falle al iniciar.
+  // Lo demás arranca a la vez (antes iba en fila, uno tras otro).
+  Future<void> safe(Future<void> Function() f) async {
+    try {
+      await f();
+    } catch (_) {}
   }
-  try {
-    await AlarmService.instance.init();
-    unawaited(AlarmService.instance.scheduleAll());
-    ConcertService.instance.resetForMode();
-  } catch (_) {}
+
+  await Future.wait([
+    safe(DataSaver.instance.load),
+    safe(BlockService.instance.ensureLoaded),
+    safe(() async {
+      // La interfaz debe abrir aunque el audio falle al iniciar.
+      await PlaybackService.instance.init();
+      PlaybackUi.instance.start();
+      unawaited(DjVoice.instance.init());
+      unawaited(PocketMode.instance.init());
+      unawaited(LastFmService.instance.init());
+      unawaited(EqService.instance.init());
+    }),
+    safe(() async {
+      await AlarmService.instance.init();
+      unawaited(AlarmService.instance.scheduleAll());
+      // Avisos de hábito (concierto mañana, setlist publicado).
+      unawaited(Future<void>.delayed(
+          const Duration(seconds: 20), HabitReminders.schedule));
+      // Limpieza semanal de cachés viejas.
+      unawaited(Future<void>.delayed(
+          const Duration(seconds: 40), () => PrefsJanitor.run()));
+      ConcertService.instance.resetForMode();
+    }),
+  ]);
   runApp(const RockPlayApp());
+  // Permisos con la app ya en pantalla, después de la intro.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    Future<void>.delayed(const Duration(milliseconds: 2500),
+        PlaybackService.instance.askPermissions);
+  });
 }

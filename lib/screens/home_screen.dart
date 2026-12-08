@@ -41,6 +41,17 @@ import '../services/data_saver.dart';
 import '../services/radio_service.dart';
 import 'radio_screen.dart';
 import '../widgets/nav_signals.dart';
+import '../widgets/liquid_glass.dart';
+import '../widgets/liquid_intro.dart';
+import '../services/intro_day.dart';
+import 'seed_bands_screen.dart';
+import 'hubs_screen.dart';
+import '../services/pocket_mode.dart';
+import 'pogo_screen.dart';
+import '../services/radar_service.dart';
+import 'prep_screen.dart';
+import 'flyers_screen.dart';
+import '../widgets/live_for_you.dart';
 import '../services/backup_service.dart';
 import '../services/local_scene.dart';
 import '../services/release_watch.dart';
@@ -71,6 +82,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _ringOpen = false;
 
   /// Si hay una alarma sonando, abre su pantalla (al abrir o volver a la app).
+  /// Tocaron un aviso de hábito: abre la previa del concierto o el buzón.
+  Future<void> _onRoute() async {
+    final r = AlarmService.instance.routeRequest.value;
+    if (r == null || !mounted) return;
+    AlarmService.instance.routeRequest.value = null;
+    final nav = Navigator.of(context);
+    if (r == 'go:pocket-back') {
+      await PocketMode.instance.restore();
+    } else if (r == 'go:pogo') {
+      await nav.push(MaterialPageRoute<void>(builder: (_) => const PogoScreen()));
+    } else if (r == 'go:flyers') {
+      await nav.push(MaterialPageRoute<void>(builder: (_) => const FlyersScreen()));
+    } else if (r.startsWith('go:prep:')) {
+      final parts = r.substring(8).split('|');
+      final band = parts.first;
+      Concert? c;
+      try {
+        for (final m in await RadarService.instance.matches()) {
+          final d = m.$1.date;
+          if (m.$1.band.toLowerCase() == band.toLowerCase() &&
+              d != null &&
+              (parts.length < 2 || d.toIso8601String().startsWith(parts[1]))) {
+            c = m.$1;
+            break;
+          }
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      await nav.push(MaterialPageRoute<void>(
+          builder: (_) => PrepScreen(band: band, concert: c)));
+    }
+  }
+
   Future<void> _checkAlarm() async {
     if (_ringOpen) return;
     _ringOpen = true;
@@ -80,6 +124,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _ringOpen = false;
       return;
     }
+    IntroDay.skip();
     await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
             fullscreenDialog: true,
@@ -102,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AlarmService.instance.ringRequest.removeListener(_checkAlarm);
+    AlarmService.instance.routeRequest.removeListener(_onRoute);
     mainTabWant.removeListener(_onTabWant);
     _widgetSub?.cancel();
     super.dispose();
@@ -112,6 +158,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       const qa = QuickActions();
       qa.initialize((type) {
+        IntroDay.skip();
         if (!mounted) return;
         if (type == 'mix') {
           _go(0);
@@ -137,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Botones del widget de la pantalla del celular.
   Future<void> _onWidget(Uri? u) async {
     if (u == null || !mounted) return;
+    IntroDay.skip();
     switch (u.host) {
       case 'mix':
         _go(0);
@@ -174,6 +222,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {}
     WidgetsBinding.instance.addObserver(this);
     AlarmService.instance.ringRequest.addListener(_checkAlarm);
+    AlarmService.instance.routeRequest.addListener(_onRoute);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRoute());
     mainTabWant.addListener(_onTabWant);
     HelpSettings.load();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -184,6 +234,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             fullscreenDialog: true,
             builder: (_) => const OnboardingScreen()));
+        // Primer uso: se piden las bandas para que Tu mix funcione ya.
+        if (mounted &&
+            (await MixService.seedArtists()).isEmpty &&
+            (await MixService.personalArtists()).isEmpty &&
+            mounted) {
+          await SeedBandsScreen.open(context);
+        }
       }
     });
   }
@@ -211,21 +268,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (_tab == 2 && (libraryBackHook?.call() ?? false)) return;
         _go(0);
       },
-      child: Scaffold(
+      child: _glassShell(Scaffold(
+        // Cristal: fondo transparente para que se vea el color en movimiento.
+        backgroundColor: AppLook.glass ? Colors.transparent : null,
+        // Cristal: Inicio se desliza por detrás de la barra y el mini
+        // reproductor (el vidrio desenfoca el contenido de verdad). Las
+        // demás pestañas guardan su margen para no tapar nada.
+        extendBody: AppLook.glass,
         body: IndexedStack(
           index: _tab,
           children: [
             _HomeTab(onNavigate: _go),
-            const SearchHub(),
-            const LibraryScreen(),
-            const AssistantScreen(),
+            _inset(const SearchHub()),
+            _inset(const LibraryScreen()),
+            _inset(const AssistantScreen()),
           ],
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const MiniPlayer(),
-            Container(
+            if (AppLook.glass) _glassNav() else Container(
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(color: AppColors.navLine, width: 1),
@@ -261,10 +324,84 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
+      )),
+    );
+  }
+
+  /// Con la barra encima (Cristal), estas pestañas reservan su espacio.
+  Widget _inset(Widget tab) {
+    if (!AppLook.glass) return tab;
+    return Builder(builder: (c) {
+      final b = MediaQuery.paddingOf(c).bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: b),
+        child: MediaQuery.removePadding(
+            context: c, removeBottom: true, child: tab),
+      );
+    });
+  }
+
+  /// Cristal: el fondo vivo queda detrás de toda la pantalla principal.
+  Widget _glassShell(Widget scaffold) {
+    if (!AppLook.glass) return scaffold;
+    // BackdropGroup: la barra y el mini reproductor comparten una sola
+    // captura del fondo (antes cada uno hacía la suya en cada cuadro).
+    return Stack(fit: StackFit.expand, children: [
+      const Positioned.fill(child: LiquidBackdrop()),
+      BackdropGroup(child: scaffold),
+    ]);
+  }
+
+  /// Cristal: barra de pestañas flotante de vidrio.
+  Widget _glassNav() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+        child: GlassPanel(
+          radius: 34,
+          grouped: true,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: Dense(
+              child: NavigationBar(
+                selectedIndex: _tab,
+                onDestinationSelected: _go,
+                height: 64,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                destinations: _destinations,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
+
+const _destinations = [
+  NavigationDestination(
+    icon: Icon(Icons.home_outlined),
+    selectedIcon: Icon(Icons.home_rounded),
+    label: 'Inicio',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.search_rounded),
+    selectedIcon: Icon(Icons.search_rounded),
+    label: 'Buscar',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.library_music_outlined),
+    selectedIcon: Icon(Icons.library_music_rounded),
+    label: 'Mi música',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.auto_awesome_outlined),
+    selectedIcon: Icon(Icons.auto_awesome_rounded),
+    label: 'Asistente',
+  ),
+];
 
 /// Acción pedida desde un atajo del ícono (ej. 'mix').
 final ValueNotifier<String?> homeWantAction = ValueNotifier<String?>(null);
@@ -523,7 +660,10 @@ class _HomeTabState extends State<_HomeTab> {
                   _stopNotice(),
                   _backupNotice(),
                   _quickAccess(),
+                  // Diferenciador arriba: concierto de tus bandas pronto.
+                  const LiveForYou(),
                   _personalMix(),
+                  const HomeHubsRow(),
                   _dailyRow(),
                   const SizedBox(height: 4),
                   SectionTitle(
@@ -547,6 +687,10 @@ class _HomeTabState extends State<_HomeTab> {
                 ]),
               ),
             ),
+            // Cristal: el contenido pasa por detrás de la barra de vidrio;
+            // este espacio deja ver el final de la lista sobre ella.
+            SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
           ],
         ),
       ),

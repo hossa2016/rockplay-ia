@@ -47,6 +47,8 @@ class _EqScreenState extends State<EqScreen> {
     switch (eq.embedStatus) {
       case 'activo':
         return 'Activo en las canciones de YouTube y en la radio';
+      case 'plano':
+        return 'Activo y plano: el sonido pasa directo (ahorra batería)';
       case 'apagado':
         return 'Ecualizador apagado';
       case 'esperando':
@@ -110,6 +112,41 @@ class _EqScreenState extends State<EqScreen> {
                 style: TextStyle(color: AppColors.textDim)),
             value: eq.perDevice,
             onChanged: (v) => eq.setPerDevice(v),
+          ),
+          // Compensa el ruido de alrededor (bus, calle) con el micrófono.
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            leading: const Icon(Icons.hearing_rounded),
+            title: const Text('Compensar el ruido de alrededor',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+                eq.noiseLevel == 0
+                    ? 'Escucho 2 segundos y subo graves y presencia. Mejor con audífonos.'
+                    : 'Compensación: ${(eq.noiseLevel * 100).round()} %',
+                style: TextStyle(color: AppColors.textDim)),
+            trailing: eq.noiseLevel == 0
+                ? TextButton(
+                    onPressed: () async {
+                      final m = ScaffoldMessenger.of(context);
+                      final db = await eq.measureNoise();
+                      m.showSnackBar(SnackBar(
+                          content: Text(db == null
+                              ? 'No pude usar el micrófono.'
+                              : 'Listo: ruido de ${db.round()} dB, compensación ${(eq.noiseLevel * 100).round()} %.')));
+                    },
+                    child: const Text('Medir'))
+                : TextButton(
+                    onPressed: eq.clearNoise, child: const Text('Quitar')),
+          ),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            secondary: const Icon(Icons.autorenew_rounded),
+            title: const Text('Medir solo cada 10 minutos',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('Con la app abierta y audífonos puestos. El audio no se guarda.',
+                style: TextStyle(color: AppColors.textDim)),
+            value: eq.autoNoise,
+            onChanged: (v) => eq.setAutoNoise(v),
           ),
           const SizedBox(height: 12),
           Text('PREAJUSTES',

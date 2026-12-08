@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../models/song.dart';
 import 'ai_client.dart';
+import 'app_log.dart';
 import 'ai_settings.dart';
 import 'block_service.dart';
 import 'artist_info_service.dart';
@@ -22,8 +23,14 @@ class AssistantResult {
   /// Avisos (por ejemplo, por qué falló un servicio).
   final String? note;
 
+  /// Por qué eligió cada canción («artista|título» en minúsculas → frase).
+  final Map<String, String> why;
+
   const AssistantResult(this.reply, this.title, this.songs, this.source,
-      [this.note]);
+      [this.note, this.why = const {}]);
+
+  static String whyKey(Song s) =>
+      '${s.artist.toLowerCase()}|${s.title.toLowerCase()}';
 }
 
 /// Cerebro del asistente: intenta Groq, luego Gemini y, si ninguno responde,
@@ -47,7 +54,7 @@ Armas listas de canciones REALES de cualquier género (pop, pop latino, salsa, r
 
   static const String _rules0 = '''
 Reglas:
-- Devuelve SOLO un objeto JSON con esta forma exacta: {"reply":"texto corto (máx. 2 frases)","title":"nombre corto de la lista","songs":[{"artist":"...","title":"..."}]}
+- Devuelve SOLO un objeto JSON con esta forma exacta: {"reply":"texto corto (máx. 2 frases)","title":"nombre corto de la lista","songs":[{"artist":"...","title":"...","why":"por qué la elegiste, máx. 8 palabras"}]}
 - Entre __MIN__ y __MAX__ canciones, todas distintas. Mezcla canciones conocidas con algunas menos conocidas que encajen con sus gustos.
 - No repitas artistas más de 2 veces y no pongas dos canciones seguidas del mismo artista. No inventes canciones: si dudas de una, no la incluyas.
 - Si la persona pide cambiar la lista anterior (más tranquilo, más pesado, solo en español...), ajusta según eso.
@@ -216,7 +223,7 @@ Reglas:
     final songs = BlockService.instance.filter(r.songs);
     if (songs.length <= mx && songs.length == r.songs.length) return r;
     return AssistantResult(r.reply, r.title, songs.take(mx).toList(),
-        r.source, r.note);
+        r.source, r.note, r.why);
   }
 
   Future<AssistantResult> _ask(String text, List<AiMessage> history) async {
@@ -227,6 +234,10 @@ Reglas:
       if (r != null) return r;
       releaseFailed = true;
     }
+    // Órdenes simples («pon Soda Stereo»): se resuelven en el teléfono, al
+    // instante y sin gastar cuota de IA.
+    final quick = await _onDevice(text);
+    if (quick != null) return quick;
     await AiSettings.instance.load();
     final ctx = await _context();
     final mx = AiSettings.instance.maxSongs;
@@ -248,8 +259,10 @@ Reglas:
         'No pude consultar lanzamientos reales; esta lista es de la IA y puede no ser tan reciente. Vuelve a pedirla en un momento.',
     ];
     final tries = <MapEntry<String, Future<String> Function()>>[
-      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs)),
-      MapEntry('Groq', () => AiClient.instance.groq(system, msgs)),
+      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs,
+          feature: AiFeature.asistente, budget: const Duration(seconds: 28))),
+      MapEntry('Groq', () => AiClient.instance.groq(system, msgs,
+          feature: AiFeature.asistente, budget: const Duration(seconds: 30))),
     ];
     for (final t in tries) {
       try {
@@ -258,13 +271,18 @@ Reglas:
         if (r != null) {
           final songs = await _balance(r.songs);
           return AssistantResult(r.reply, r.title, songs, t.key,
-              notes.isEmpty ? null : notes.join(' · '));
+              notes.isEmpty ? null : notes.join(' · '), r.why);
         }
         notes.add('${t.key}: respuesta no válida');
+        AppLog.i('asistente', '${t.key}: respuesta no válida');
       } on AiFailure catch (e) {
-        if (e.reason != 'sin clave') notes.add(e.toString());
-      } catch (_) {
+        if (e.reason != 'sin clave') {
+          notes.add(e.toString());
+          AppLog.i('asistente', e.toString());
+        }
+      } catch (e, st) {
         notes.add('${t.key}: error inesperado');
+        AppLog.e('asistente', e, st);
       }
     }
     final r = await _rules(text);
@@ -324,6 +342,7 @@ Reglas:
       final j = jsonDecode(raw.substring(a, z + 1));
       final songs = <Song>[];
       final seen = <String>{};
+      final why = <String, String>{};
       for (final e in (j['songs'] as List? ?? const [])) {
         if (e is! Map) continue;
         final artist = (e['artist'] ?? '').toString().trim();
@@ -332,8 +351,10 @@ Reglas:
         if (!seen.add('${artist.toLowerCase()}|${title.toLowerCase()}')) {
           continue;
         }
-        songs.add(Song(
-            title: title, artist: artist, query: '$artist $title'));
+        final s = Song(title: title, artist: artist, query: '$artist $title');
+        songs.add(s);
+        final w = (e['why'] ?? '').toString().trim();
+        if (w.isNotEmpty) why[AssistantResult.whyKey(s)] = w;
       }
       if (songs.length < 3) return null;
       final title = (j['title'] ?? '').toString().trim();
@@ -343,7 +364,47 @@ Reglas:
         title.isEmpty ? 'Lista del asistente' : title,
         songs,
         source,
+        null,
+        why,
       );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------- Órdenes simples en el teléfono ----------
+
+  static final RegExp _playCmd = RegExp(
+      r'^\s*(?:pon(?:me)?|reproduce|toca|quiero (?:oír|oir|escuchar)|dale play a)\s+(?:algo de |música de |musica de |lo mejor de |canciones de )?(.+?)\s*[.!]?\s*$',
+      caseSensitive: false);
+
+  /// «Pon X» donde X es un artista que la app conoce (tus artistas, tus
+  /// bandas elegidas o el catálogo): sus canciones más populares, sin IA.
+  Future<AssistantResult?> _onDevice(String text) async {
+    final m = _playCmd.firstMatch(text);
+    if (m == null) return null;
+    final want = m.group(1)!.trim().toLowerCase();
+    if (want.isEmpty || want.split(' ').length > 5) return null;
+    final known = <String>{
+      ...await MixService.personalArtists(),
+      ...await MixService.seedArtists(),
+      for (final g in MixService.genre) ...g.artists,
+    };
+    String? name;
+    for (final a in known) {
+      if (a.toLowerCase() == want) {
+        name = a;
+        break;
+      }
+    }
+    if (name == null) return null;
+    try {
+      final info = await ArtistInfoService.instance.artist(name);
+      if (info == null) return null;
+      final songs = await ArtistInfoService.instance.topTracks(info.id, info.name);
+      if (songs.length < 3) return null;
+      return AssistantResult('Listo: lo mejor de ${info.name}.',
+          'Lo mejor de ${info.name}', songs, 'En el teléfono');
     } catch (_) {
       return null;
     }

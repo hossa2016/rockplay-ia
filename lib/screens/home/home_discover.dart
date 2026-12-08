@@ -109,10 +109,8 @@ extension _HomeDiscover on _HomeTabState {
     }
     if (!mounted) return;
     if (artists.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text(
-            'Marca algunas canciones como favoritas o escucha música y armo tu mix.'),
-      ));
+      // Sin historial: se piden bandas en vez de un aviso sin salida.
+      if (await SeedBandsScreen.open(context) && mounted) await _playMix();
       return;
     }
     _openMix(

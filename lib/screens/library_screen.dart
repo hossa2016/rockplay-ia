@@ -804,10 +804,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 title: 'Mi música',
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   // Solo íconos: el encabezado cabe en una línea.
-                  IconButton(
-                    tooltip: 'Tus números',
-                    color: AppColors.amber,
+                  // Con etiqueta: antes era solo un ícono y pasaba inadvertido.
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: AppColors.amber),
                     icon: const Icon(Icons.insights_rounded),
+                    label: const Text('Tus números'),
                     onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                             builder: (_) => const StatsScreen())),

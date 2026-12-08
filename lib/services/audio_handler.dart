@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:audio_service/audio_service.dart';
+import 'app_log.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart' as yt show PlayerState;
 import 'package:just_audio/just_audio.dart';
@@ -13,6 +14,7 @@ import 'embed_bridge.dart';
 import 'eq_service.dart';
 import 'library_service.dart';
 import 'music_api_service.dart';
+import 'mix_service.dart';
 import 'stream_resolver.dart';
 import 'data_saver.dart';
 import 'block_service.dart';
@@ -57,6 +59,7 @@ class PlaybackSubjects {
 /// de YouTube se resuelven de forma perezosa y caducan.
 class RockPlayAudioHandler extends BaseAudioHandler
     with QueueHandler, SeekHandler {
+  Timer? _embedSaveTimer;
   RockPlayAudioHandler(this._s) {
     _init();
   }
@@ -172,6 +175,21 @@ class RockPlayAudioHandler extends BaseAudioHandler
   bool _fadeIn = false;
   Timer? _rampTimer;
 
+  /// Modo ensayo: velocidad y tono. Solo con archivos guardados o propios
+  /// (el reproductor de video no lo permite). Devuelve false si no aplica.
+  Future<bool> setRate(double speed, double pitch) async {
+    if (_useEmbed) return false;
+    try {
+      await _player.setSpeed(speed);
+      await _player.setPitch(pitch);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool get rateAvailable => !_useEmbed;
+
   /// Locutor: baja la música mientras habla.
   void duck(bool on) {
     _duckVol = on ? 0.22 : 1;
@@ -264,6 +282,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
     };
     eb.onTick = (pos, dur) {
       _embedPos = pos;
+      eb.fadeInSecs = FadePrefs.inMs / 1000;
+      eb.fadeOutSecs = FadePrefs.outMs / 1000;
       if (_embedPlaying) _edgeFade(pos, dur ?? _s.duration.valueOrNull);
       if (!_resolving) {
         _s.position.add(pos);
@@ -281,7 +301,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
         }
       }
     };
-    Timer.periodic(const Duration(seconds: 20), (_) {
+    // Se guarda en un campo para poder cancelarlo (antes quedaba suelto).
+    _embedSaveTimer?.cancel();
+    // Cada 45 s (antes 20): menos escrituras a disco; al pausar o salir
+    // también se guarda.
+    _embedSaveTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (_embedPlaying) _saveNow();
     });
     eb.onEnded = () {
@@ -589,8 +613,10 @@ class RockPlayAudioHandler extends BaseAudioHandler
         failure = 'No se pudo reproducir. $_lastDetail';
       } on StreamResolveException catch (e) {
         failure = e.message;
-      } catch (e) {
+        AppLog.i('audio', '«${song.title}»: ${e.message}');
+      } catch (e, st) {
         failure = 'Error: $e | etapa: $_stage | $_lastDetail';
+        AppLog.e('audio', '«${song.title}» ($_stage): $e', st);
       }
 
       if (gen != _gen) return;
@@ -1386,7 +1412,10 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _interrupted = false;
     _callWait = false;
     if (_radio) return _player.pause();
-    if (_useEmbed) return EmbedBridge.instance.pause();
+    if (_useEmbed) {
+      _scheduleSave(); // guarda la posición al pausar
+      return EmbedBridge.instance.pause();
+    }
     await _player.pause();
   }
 
@@ -1424,7 +1453,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
     'fav': 'Favoritos',
     'hist': 'Historial',
     'radio': 'Mis emisoras',
+    'mix': 'Tu mix',
   };
+
+  /// Últimos resultados de la búsqueda por voz o texto del carro.
+  List<Song> _autoSearch = const [];
 
   Future<List<Song>> _browseList(String cat) async {
     try {
@@ -1437,6 +1470,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
           return await LibraryService.instance.history();
         case 'radio':
           return [for (final r in await RadioService.instance.saved()) r.toSong()];
+        case 'busq':
+          return _autoSearch;
+        case 'mix':
+          final artists = await MixService.tunedArtists();
+          if (artists.isEmpty) return await LibraryService.instance.favorites();
+          return await MixService.buildMix(artists, pick: 30, perArtist: 3).last;
       }
     } catch (_) {}
     return <Song>[];
@@ -1469,6 +1508,43 @@ class RockPlayAudioHandler extends BaseAudioHandler
           playable: true,
         )
     ];
+  }
+
+  /// Android Auto: buscar (por voz o con el teclado del carro).
+  @override
+  Future<List<MediaItem>> search(String query,
+      [Map<String, dynamic>? extras]) async {
+    try {
+      _autoSearch = (await MusicApiService().search(query)).take(30).toList();
+    } catch (_) {
+      _autoSearch = const [];
+    }
+    return [
+      for (var i = 0; i < _autoSearch.length; i++)
+        MediaItem(
+          id: 'p:busq:$i',
+          title: _unescape(_autoSearch[i].title),
+          artist: _unescape(_autoSearch[i].artist),
+          artUri: _autoSearch[i].image.isEmpty
+              ? null
+              : Uri.tryParse(_autoSearch[i].image),
+          playable: true,
+        )
+    ];
+  }
+
+  /// «Ok Google, pon Soda Stereo en RockPlay»: busca y reproduce. Sin
+  /// texto, suena Tu mix.
+  @override
+  Future<void> playFromSearch(String query,
+      [Map<String, dynamic>? extras]) async {
+    final q = query.trim();
+    final l = q.isEmpty
+        ? await _browseList('mix')
+        : (await search(q)).isEmpty
+            ? <Song>[]
+            : _autoSearch;
+    if (l.isNotEmpty) await playQueue(l, 0);
   }
 
   @override
@@ -1580,8 +1656,23 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// Baraja solo lo que viene después de la canción actual.
   void qShuffle() {
     if (_index < 0 || _index + 1 >= _songs.length) return;
+    _beforeShuffle = _songs.sublist(_index + 1);
     final rest = _songs.sublist(_index + 1)..shuffle();
     _songs = [..._songs.sublist(0, _index + 1), ...rest];
+    _publishQueue();
+  }
+
+  /// Lo que seguía antes del último «Aleatorio» (para Deshacer).
+  List<Song>? _beforeShuffle;
+
+  /// Deshace el último «Aleatorio» (si la cola no cambió de tamaño).
+  void qUnshuffle() {
+    final b = _beforeShuffle;
+    _beforeShuffle = null;
+    if (b == null || _index < 0 || _songs.length - _index - 1 != b.length) {
+      return;
+    }
+    _songs = [..._songs.sublist(0, _index + 1), ...b];
     _publishQueue();
   }
 

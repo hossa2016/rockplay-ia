@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 
+import 'ai_client.dart';
 import 'ai_json.dart';
 import 'prefs.dart';
 
@@ -76,7 +77,8 @@ class LyricsTranslate {
     final numbered = [
       for (var i = 0; i < lines.length; i++) {'i': i, 't': lines[i]}
     ];
-    final j = await AiJson.ask(
+    final j = await AiJson.ask(feature: AiFeature.letras,
+          
       'Eres traductor musical. Traduces letras de canciones al español '
           'latinoamericano, natural y fiel al sentido (no literal palabra por '
           'palabra). Respondes SOLO JSON.',

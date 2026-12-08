@@ -24,20 +24,46 @@ class PlaybackService {
   /// Idempotente. Llamar antes de runApp.
   Future<void> init() => _initFuture ??= _doInit();
 
-  Future<void> _doInit() async {
+  /// Permisos del sistema. Se piden con la app ya dibujada (antes salían
+  /// sobre una pantalla vacía y frenaban el arranque).
+  Future<void> askPermissions() async {
     try {
       // Android 13+: sin este permiso la notificación no se muestra.
       await Permission.notification.request();
     } catch (_) {}
     try {
-      // Una sola vez: pide que Android no limite la batería de la app
-      // (evita que HyperOS corte la música con la pantalla apagada).
+      // La exención de batería ya no se pide al primer arranque: solo si la
+      // última vez la música se cortó sola (el sistema cerró la app mientras
+      // sonaba). Así la app no gasta de más en teléfonos que no la cortan.
       final sp = await Prefs.get();
-      if (sp.getBool('battery_asked') != true) {
+      final cut = sp.getBool('was_playing') ?? false;
+      if (cut && sp.getBool('battery_asked') != true) {
         await sp.setBool('battery_asked', true);
         await Permission.ignoreBatteryOptimizations.request();
       }
     } catch (_) {}
+    _watchCuts();
+  }
+
+  bool _watching = false;
+
+  /// Guarda si está sonando (solo al cambiar). Si el proceso muere con la
+  /// música sonando, al abrir queda «true»: eso es un corte.
+  void _watchCuts() {
+    if (_watching) return;
+    _watching = true;
+    bool? last;
+    playing.listen((p) async {
+      if (p == last) return;
+      last = p;
+      try {
+        final sp = await Prefs.get();
+        await sp.setBool('was_playing', p);
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _doInit() async {
     unawaited(AutoContinue.load());
     unawaited(FadePrefs.load());
     unawaited(LoudnessService.instance.load());
@@ -70,6 +96,9 @@ class PlaybackService {
   /// Despertador: sube el volumen poco a poco durante [d].
   Future<void> rampUp(Duration d) async => (await _h()).rampUp(d);
   Future<void> duck(bool on) async => (await _h()).duck(on);
+  Future<bool> setRate(double speed, double pitch) async =>
+      (await _h()).setRate(speed, pitch);
+  Future<bool> rateAvailable() async => (await _h()).rateAvailable;
   Future<void> setRecording(bool on) async => (await _h()).setRecording(on);
 
   // Cola editable, repetir, temporizador.
@@ -78,6 +107,7 @@ class PlaybackService {
   Future<void> queuePlayNext(Song s) async => (await _h()).qPlayNext(s);
   Future<void> queueAdd(Song s) async => (await _h()).qAdd(s);
   Future<void> queueShuffle() async => (await _h()).qShuffle();
+  Future<void> queueUnshuffle() async => (await _h()).qUnshuffle();
   Future<void> setRepeat(int mode) async => (await _h()).setRepeat(mode);
   Future<void> setSleep(Duration? d, {bool endOfSong = false}) async =>
       (await _h()).setSleep(d, endOfSong: endOfSong);
@@ -86,6 +116,7 @@ class PlaybackService {
 
   Stream<Song?> get currentSong => _s.currentSong.stream;
   Stream<bool> get playing => _s.playing.stream;
+  bool get isPlaying => _s.playing.valueOrNull ?? false;
   Stream<bool> get loading => _s.loading.stream;
 
   /// Mensaje en español cuando una canción falla; después emite null (~4 s).
@@ -97,6 +128,8 @@ class PlaybackService {
   Stream<Duration?> get duration => _s.duration.stream;
   Stream<List<Song>> get queue => _s.queue.stream;
   Stream<int?> get currentIndex => _s.currentIndex.stream;
+  List<Song> get queueNow => _s.queue.valueOrNull ?? const [];
+  int get indexNow => _s.currentIndex.valueOrNull ?? 0;
 
   bool get hasNext {
     final i = _s.currentIndex.valueOrNull;

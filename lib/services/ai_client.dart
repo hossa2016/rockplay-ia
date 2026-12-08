@@ -3,6 +3,63 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'ai_settings.dart';
+import 'prefs.dart';
+
+/// Para qué se usa cada llamada (cada uso tiene su tope diario).
+enum AiFeature { asistente, locutor, letras, ecualizador, conciertos, ensayo, otros }
+
+/// Presupuesto diario de llamadas por uso. Las cuotas gratis de Gemini y
+/// Groq se recortan sin aviso: así el locutor (que habla cada 3 canciones)
+/// no se come lo que necesita el asistente.
+class AiBudget {
+  AiBudget._();
+  static const Map<AiFeature, int> limits = {
+    AiFeature.asistente: 120,
+    AiFeature.locutor: 80,
+    AiFeature.letras: 60,
+    AiFeature.ecualizador: 15,
+    AiFeature.conciertos: 30,
+    AiFeature.ensayo: 30,
+    AiFeature.otros: 40,
+  };
+  static const _key = 'ai_budget_v1';
+
+  static String get _today {
+    final d = DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  static Future<Map<String, int>> _read() async {
+    try {
+      final sp = await Prefs.get();
+      final j = jsonDecode(sp.getString(_key) ?? '{}');
+      if (j is Map && j['day'] == _today && j['n'] is Map) {
+        return (j['n'] as Map)
+            .map((k, v) => MapEntry('$k', v is int ? v : 0));
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  /// Llamadas de hoy por uso.
+  static Future<Map<AiFeature, int>> usage() async {
+    final n = await _read();
+    return {for (final f in AiFeature.values) f: n[f.name] ?? 0};
+  }
+
+  /// Gasta una llamada; false si ese uso ya llegó a su tope de hoy.
+  static Future<bool> take(AiFeature f) async {
+    final n = await _read();
+    final used = n[f.name] ?? 0;
+    if (used >= (limits[f] ?? 40)) return false;
+    n[f.name] = used + 1;
+    try {
+      final sp = await Prefs.get();
+      await sp.setString(_key, jsonEncode({'day': _today, 'n': n}));
+    } catch (_) {}
+    return true;
+  }
+}
 
 class AiMessage {
   final bool fromUser;
@@ -24,17 +81,23 @@ class AiClient {
   AiClient._();
   static final AiClient instance = AiClient._();
 
-  static const Duration _timeout = Duration(seconds: 25);
-
   static const List<String> _groqFallbacks = [
     'openai/gpt-oss-120b',
     'openai/gpt-oss-20b',
     'qwen/qwen3.6-27b',
   ];
 
-  Future<String> groq(String system, List<AiMessage> msgs) async {
+  /// [budget]: tiempo total para esta petición (con los modelos de
+  /// respaldo incluidos). Antes podía tardar más de 2 minutos en fallar.
+  Future<String> groq(String system, List<AiMessage> msgs,
+      {AiFeature feature = AiFeature.otros,
+      Duration budget = const Duration(seconds: 40)}) async {
     final s = AiSettings.instance;
     if (s.groqKey.trim().isEmpty) throw const AiFailure('Groq', 'sin clave');
+    if (!await AiBudget.take(feature)) {
+      throw const AiFailure('Groq', 'tope diario de este uso alcanzado');
+    }
+    final deadline = DateTime.now().add(budget);
     final models = <String>[
       s.groqModel,
       for (final m in _groqFallbacks)
@@ -42,19 +105,21 @@ class AiClient {
     ];
     AiFailure? last;
     for (final model in models) {
+      final left = deadline.difference(DateTime.now());
+      if (left < const Duration(seconds: 3)) break;
       try {
-        return await _groqOnce(model, system, msgs);
+        return await _groqOnce(model, system, msgs, left);
       } on AiFailure catch (e) {
         last = e;
         // Solo prueba otro modelo si este no existe o fue retirado.
         if (e.reason != 'modelo no encontrado') rethrow;
       }
     }
-    throw last ?? const AiFailure('Groq', 'modelo no encontrado');
+    throw last ?? const AiFailure('Groq', 'sin conexión o tardó demasiado');
   }
 
-  Future<String> _groqOnce(
-      String model, String system, List<AiMessage> msgs) async {
+  Future<String> _groqOnce(String model, String system, List<AiMessage> msgs,
+      Duration timeout) async {
     final s = AiSettings.instance;
     try {
       final r = await http
@@ -77,7 +142,7 @@ class AiClient {
               ],
             }),
           )
-          .timeout(const Duration(seconds: 40));
+          .timeout(timeout);
       if (r.statusCode != 200) {
         throw AiFailure('Groq', _why(r.statusCode));
       }
@@ -94,22 +159,31 @@ class AiClient {
     }
   }
 
-  Future<String> gemini(String system, List<AiMessage> msgs) async {
-    try {
-      return await _geminiOnce(system, msgs);
-    } on AiFailure catch (e) {
-      // 503 = servidor saturado: un reintento suele bastar.
-      if (e.reason != 'error 503') rethrow;
-      await Future<void>.delayed(const Duration(seconds: 2));
-      return _geminiOnce(system, msgs);
-    }
-  }
-
-  Future<String> _geminiOnce(String system, List<AiMessage> msgs) async {
+  Future<String> gemini(String system, List<AiMessage> msgs,
+      {AiFeature feature = AiFeature.otros,
+      Duration budget = const Duration(seconds: 30)}) async {
     final s = AiSettings.instance;
     if (s.geminiKey.trim().isEmpty) {
       throw const AiFailure('Gemini', 'sin clave');
     }
+    if (!await AiBudget.take(feature)) {
+      throw const AiFailure('Gemini', 'tope diario de este uso alcanzado');
+    }
+    final deadline = DateTime.now().add(budget);
+    try {
+      return await _geminiOnce(system, msgs, budget);
+    } on AiFailure catch (e) {
+      // 503 = servidor saturado: un reintento suele bastar (si queda tiempo).
+      final left = deadline.difference(DateTime.now());
+      if (e.reason != 'error 503' || left < const Duration(seconds: 6)) rethrow;
+      await Future<void>.delayed(const Duration(seconds: 2));
+      return _geminiOnce(system, msgs, left - const Duration(seconds: 2));
+    }
+  }
+
+  Future<String> _geminiOnce(
+      String system, List<AiMessage> msgs, Duration timeout) async {
+    final s = AiSettings.instance;
     try {
       final r = await http
           .post(
@@ -140,7 +214,7 @@ class AiClient {
               },
             }),
           )
-          .timeout(_timeout);
+          .timeout(timeout);
       if (r.statusCode != 200) {
         throw AiFailure('Gemini', _why(r.statusCode));
       }
@@ -160,7 +234,10 @@ class AiClient {
   static String _why(int code) {
     if (code == 429) return 'límite diario o por minuto alcanzado';
     if (code == 401 || code == 403) return 'clave rechazada';
-    if (code == 404 || code == 400) return 'modelo no encontrado';
+    if (code == 404) return 'modelo no encontrado';
+    // 400 es una petición mal formada (antes se confundía con un modelo
+    // retirado y se probaban los demás modelos en vano).
+    if (code == 400) return 'petición no válida';
     return 'error $code';
   }
 }

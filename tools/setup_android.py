@@ -109,6 +109,24 @@ if uses_audio_service:
 '''
         m = m.replace("</application>", extra + "    </application>", 1)
 
+# --- Buzón de flyers: «Compartir» texto (p. ej. la descripción de un
+# concierto en Instagram) con RockPlay IA ---
+if "android.intent.action.SEND" not in m:
+    share = ('\n            <intent-filter>\n'
+             '                <action android:name="android.intent.action.SEND" />\n'
+             '                <category android:name="android.intent.category.DEFAULT" />\n'
+             '                <data android:mimeType="text/plain" />\n'
+             '            </intent-filter>\n'
+             '            <intent-filter>\n'
+             '                <action android:name="android.intent.action.SEND" />\n'
+             '                <category android:name="android.intent.category.DEFAULT" />\n'
+             '                <data android:mimeType="image/*" />\n'
+             '            </intent-filter>')
+    m, n = re.subn(r'(android\.intent\.category\.LAUNCHER"\s*/>\s*</intent-filter>)',
+                   lambda x: x.group(1) + share, m, count=1)
+    if n == 0:
+        print("AVISO: no se encontró el intent-filter LAUNCHER para el buzón de flyers")
+
 # --- Android Auto: la app aparece como reproductor de música en el carro ---
 if "com.google.android.gms.car.application" not in m:
     meta = ('        <meta-data android:name="com.google.android.gms.car.application"\n'
@@ -153,3 +171,18 @@ if 'android.permission.RECORD_AUDIO' not in m:
 
 open(MANIFEST, "w", encoding="utf-8").write(m)
 print("AndroidManifest.xml parcheado")
+
+# --- ML Kit (flyer por foto): solo se usa el alfabeto latino; los demás
+# reconocedores no se incluyen y R8 no debe exigirlos. Flutter suma
+# android/app/proguard-rules.pro a la compilación release. ---
+import os as _os
+_pg = _os.path.join("android", "app", "proguard-rules.pro")
+_rules = """-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
+"""
+_old = open(_pg, encoding="utf-8").read() if _os.path.exists(_pg) else ""
+if "mlkit.vision.text.chinese" not in _old:
+    with open(_pg, "a", encoding="utf-8") as f:
+        f.write(("\n" if _old and not _old.endswith("\n") else "") + _rules)

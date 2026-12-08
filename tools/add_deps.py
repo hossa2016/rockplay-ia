@@ -22,14 +22,16 @@ PINNED = [
     "youtube_explode_dart:^3.1.0",
     "just_audio:^0.10.5",
     "audio_service:^0.18.18",
-    "flutter_inappwebview:^6.1.5",
     "share_plus:^10.1.4",
+    "qr_flutter:^4.1.0",
     "flutter_local_notifications:^19.4.2",
     "file_picker:^10.3.3",
     "flutter_secure_storage:^9.2.4",
     "flutter_tts:^4.2.3",
     "crypto:^3.0.6",
     "android_intent_plus:^5.3.0",
+    # Buzón de flyers por foto: lee el texto del flyer en el teléfono, sin red.
+    "google_mlkit_text_recognition:^0.15.0",
 ]
 # Sin versión: pub elige la compatible con las anteriores.
 # Versiones fijas (las que compilaron en la 163): así una versión nueva de

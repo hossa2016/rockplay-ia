@@ -1,3 +1,4 @@
+import '../widgets/liquid_glass.dart';
 import '../widgets/recognize_sheet.dart';
 import '../services/auto_save.dart';
 import '../widgets/download_action.dart';
@@ -7,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter/scheduler.dart';
@@ -23,6 +25,10 @@ import '../services/track_info_service.dart';
 import '../services/block_service.dart';
 import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
+import '../services/mix_service.dart';
+import '../services/dj_voice.dart';
+import 'rehearsal_sheet.dart';
+import 'pogo_screen.dart';
 import '../services/playback_service.dart';
 import '../services/music_mode.dart';
 import '../widgets/rock_decor.dart';
@@ -31,6 +37,7 @@ import '../widgets/favorite_button.dart';
 import '../widgets/music_card.dart';
 import '../widgets/lyrics_view.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/card_share.dart';
 import '../widgets/pressable.dart';
 import '../widgets/sleep_wake_sheet.dart';
 import 'artist_screen.dart';
@@ -41,6 +48,7 @@ import '../widgets/player_route.dart';
 import '../widgets/swipe_change.dart';
 import '../services/radio_service.dart';
 import '../services/radio_now.dart';
+import '../services/artist_info_service.dart';
 import '../widgets/nav_signals.dart';
 import 'search_hub.dart';
 import 'search_screen.dart';
@@ -432,7 +440,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                     valueListenable: pb.song,
                     builder: (context, s, _) {
                       return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 500),
+                        duration: AppMotion.reduced(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 500),
                         child: KeyedSubtree(
                           key: ValueKey<String>(s?.image ?? ''),
                           child: _background(s),
@@ -874,12 +884,55 @@ class _PlayerScreenState extends State<PlayerScreen>
         ),
         _errorBanner(),
         _status(),
-        _progress(),
-        _controls(context, song),
-        _extraControls(context, song),
+        _rehearsalChip(),
+        _glassDock([
+          _progress(),
+          _controls(context, song),
+          _extraControls(context, song),
+        ]),
       ],
     );
   }
+
+  /// Cristal: barra y controles sobre una lámina de vidrio (la carátula
+  /// difuminada se ve a través). Los demás estilos, sin cambios.
+  Widget _glassDock(List<Widget> kids) {
+    final col = Column(mainAxisSize: MainAxisSize.min, children: kids);
+    if (!AppLook.glass) return col;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      child: GlassPanel(
+        radius: 28,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: col,
+      ),
+    );
+  }
+
+  /// Ensayo activo (bucle, velocidad o tono siguen tras cerrar la hoja):
+  /// se muestra para que no parezca que la canción suena rara.
+  Widget _rehearsalChip() => ValueListenableBuilder<int>(
+        valueListenable: RehearsalSession.instance.changed,
+        builder: (context, _, __) {
+          final r = RehearsalSession.instance;
+          if (!r.active) return const SizedBox.shrink();
+          final parts = [
+            if (r.speed != 1) '${(r.speed * 100).round()} %',
+            if (r.semi.round() != 0) '${r.semi.round() > 0 ? '+' : ''}${r.semi.round()} st',
+            if (r.loop) 'bucle A–B',
+          ];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: InputChip(
+              avatar: const Icon(Icons.piano_rounded, size: 18),
+              label: Text('Ensayo: ${parts.join(' · ')}'),
+              onPressed: () => showRehearsal(context, pb.song.value!),
+              onDeleted: r.stopAll,
+              deleteButtonTooltipMessage: 'Quitar ensayo',
+            ),
+          );
+        },
+      );
 
   /// «Cargando…» y similares: un renglón gris que desaparece solo.
   Widget _status() {
@@ -977,6 +1030,22 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  /// Etiqueta en 1 o 2 renglones, cortando solo entre palabras.
+  static List<String> _labelLines(String label) {
+    final w = label.trim().split(RegExp(r'\s+'));
+    if (w.length < 2) return [label.trim()];
+    // Dos renglones lo más parejos posible («Al terminar / la canción»).
+    var best = 1, diff = 1 << 30;
+    for (var i = 1; i < w.length; i++) {
+      final d = (w.take(i).join(' ').length - w.skip(i).join(' ').length).abs();
+      if (d < diff) {
+        diff = d;
+        best = i;
+      }
+    }
+    return [w.take(best).join(' '), w.skip(best).join(' ')];
+  }
+
   /// Acciones de abajo: guardar, letra, cola y dormir.
   Widget _extraControls(BuildContext context, Song song) {
     Widget btn(IconData icon, String label, VoidCallback onTap,
@@ -1002,17 +1071,21 @@ class _PlayerScreenState extends State<PlayerScreen>
                   children: [
                     Icon(icon, size: AppLook.minimal ? 22 : 24, color: c),
                     const SizedBox(height: 4),
-                    // Misma letra para todos: si no cabe, pasa a 2 renglones
-                    // en vez de encogerse.
-                    Text(label,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: AppType.caption,
-                            fontWeight: FontWeight.w600,
-                            height: 1.1,
-                            color: c)),
+                    // Nunca se parte una palabra («Añadi-r»): cada renglón
+                    // (máx. 2, cortando entre palabras) se encoge si no cabe.
+                    for (final line in _labelLines(label))
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(line,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: AppType.caption,
+                                fontWeight: FontWeight.w600,
+                                height: 1.1,
+                                color: c)),
+                      ),
                   ],
                 )),
               ),
@@ -1025,7 +1098,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: ListenableBuilder(
-        listenable: pb.sleepLabel,
+        listenable: Listenable.merge([pb.sleepLabel, DjVoice.instance.on]),
         builder: (context, _) => Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -1036,7 +1109,17 @@ class _PlayerScreenState extends State<PlayerScreen>
                   'Letra', () => setState(() => _lyrics = !_lyrics),
                   on: _lyrics),
               btn(Icons.queue_music_rounded, 'Cola', () => _showQueue(context)),
+              // Modo ensayo: tonalidad, acordes, metrónomo y bucle A–B.
+              btn(Icons.piano_rounded, 'Tocar', () => showRehearsal(context, song)),
             ],
+            // El locutor se enciende aquí mismo (antes solo en Ajustes).
+            btn(
+                DjVoice.instance.on.value
+                    ? Icons.record_voice_over_rounded
+                    : Icons.voice_over_off_rounded,
+                'Locutor',
+                () => DjVoice.instance.set(!DjVoice.instance.on.value),
+                on: DjVoice.instance.on.value),
             btn(Icons.bedtime_outlined,
                 pb.sleepLabel.value == null ? 'Dormir' : pb.sleepLabel.value!,
                 _sleepSheet,
@@ -1205,7 +1288,15 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   /// Deslizar la portada (o el disco) a los lados cambia de canción.
   Widget _swipeable(Widget child) {
-    return GestureDetector(
+    // TalkBack: deslizar la carátula también como acciones.
+    return Semantics(
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Siguiente canción'):
+            PlaybackService.instance.next,
+        const CustomSemanticsAction(label: 'Canción anterior'):
+            PlaybackService.instance.previous,
+      },
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragStart: (_) => _swipeAnim = false,
       onHorizontalDragUpdate: (d) => setState(() => _swipe += d.delta.dx),
@@ -1237,7 +1328,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           child: child,
         ),
       ),
-    );
+    ));
   }
 
   Widget _visual(Song song) {
@@ -1367,6 +1458,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                         value: total > 0 ? value : 0.0,
                         min: 0.0,
                         max: totalD,
+                        // TalkBack dice «1:42 de 3:58», no un porcentaje.
+                        semanticFormatterCallback: (v) =>
+                            '${_fmt(Duration(milliseconds: v.round()))} de '
+                            '${_fmt(Duration(milliseconds: totalD.round()))}',
                         onChanged: total > 0
                             ? (v) {
                                 // Un «clic» cada 10 s al arrastrar.
@@ -1466,9 +1561,11 @@ class _PlayerScreenState extends State<PlayerScreen>
                   svc.queueShuffle();
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
-                    ..showSnackBar(const SnackBar(
-                        content: Text('Mezclé lo que sigue'),
-                        duration: Duration(seconds: 2)));
+                    ..showSnackBar(SnackBar(
+                        content: const Text('Mezclé lo que sigue'),
+                        duration: const Duration(seconds: 4),
+                        action: SnackBarAction(
+                            label: 'Deshacer', onPressed: svc.queueUnshuffle)));
                 },
               ),
               IconButton(

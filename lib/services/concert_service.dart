@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'ai_client.dart';
 import 'ai_settings.dart';
 import 'music_mode.dart';
 import 'radar_service.dart';
@@ -287,12 +288,20 @@ class ConcertService {
   final ValueNotifier<ConcertState> state =
       ValueNotifier<ConcertState>(const ConcertState());
   bool _cacheRead = false;
+  bool _radarDone = false;
+
+  /// Solo la caché (sin buscar de nuevo ni gastar IA).
+  Future<void> loadCache() async {
+    if (_cacheRead) return;
+    _cacheRead = true;
+    await _readCache();
+  }
 
   /// Lee la caché y busca de nuevo si está vieja.
   Future<void> ensureLoaded() async {
-    if (!_cacheRead) {
-      _cacheRead = true;
-      await _readCache();
+    await loadCache();
+    if (!_radarDone) {
+      _radarDone = true;
       // Radar: revisa al abrir la app (una vez al día) si hay conciertos
       // de tus bandas que aún no te avisé.
       unawaited(RadarService.instance.notifyNew());
@@ -747,8 +756,12 @@ class ConcertService {
     try {
       r = await http
           .post(
-            Uri.parse('https://api.apify.com/v2/acts/$actor/runs?token=$token'),
-            headers: {'Content-Type': 'application/json'},
+            Uri.parse('https://api.apify.com/v2/acts/$actor/runs'),
+            // El token va en la cabecera, no en la URL (no queda en registros).
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
             body: jsonEncode(input),
           )
           .timeout(const Duration(seconds: 30));
@@ -769,7 +782,8 @@ class ConcertService {
       await Future<void>.delayed(const Duration(seconds: 8));
       try {
         final st = await http
-            .get(Uri.parse('https://api.apify.com/v2/actor-runs/$runId?token=$token'))
+            .get(Uri.parse('https://api.apify.com/v2/actor-runs/$runId'),
+                headers: {'Authorization': 'Bearer $token'})
             .timeout(const Duration(seconds: 20));
         if (st.statusCode == 200) {
           run = (jsonDecode(utf8.decode(st.bodyBytes)) as Map)['data'] as Map;
@@ -784,8 +798,10 @@ class ConcertService {
     final dsId = run['defaultDatasetId'];
     try {
       r = await http
-          .get(Uri.parse('https://api.apify.com/v2/datasets/$dsId/items'
-              '?token=$token&clean=true&format=json'))
+          .get(
+              Uri.parse('https://api.apify.com/v2/datasets/$dsId/items'
+                  '?clean=true&format=json'),
+              headers: {'Authorization': 'Bearer $token'})
           .timeout(const Duration(seconds: 30));
     } catch (_) {
       throw 'no se pudieron descargar las publicaciones';
@@ -1003,6 +1019,9 @@ class ConcertService {
   Future<String> _gemini(String model, String key, String prompt,
       {bool search = true,
       List<Map<String, dynamic>> extraParts = const []}) async {
+    if (!await AiBudget.take(AiFeature.conciertos)) {
+      throw 'tope diario de IA para conciertos alcanzado';
+    }
     http.Response r;
     try {
       r = await http
@@ -1060,6 +1079,9 @@ class ConcertService {
   /// Groq Compound busca en la web por su cuenta.
   Future<String> _groq(String model, String key, String prompt,
       {bool json = false}) async {
+    if (!await AiBudget.take(AiFeature.conciertos)) {
+      throw 'tope diario de IA para conciertos alcanzado';
+    }
     http.Response r;
     try {
       r = await http

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
@@ -6,6 +7,7 @@ import '../services/playback_service.dart';
 import '../services/cover_color.dart';
 import '../theme/app_theme.dart';
 import 'cover_art.dart';
+import 'liquid_glass.dart';
 import 'swipe_change.dart';
 import 'player_route.dart';
 import 'playback_ui.dart';
@@ -26,7 +28,9 @@ class MiniPlayer extends StatelessWidget {
       valueListenable: PlaybackUi.instance.song,
       builder: (context, song, _) {
         return AnimatedSize(
-          duration: const Duration(milliseconds: 260),
+          duration: AppMotion.reduced(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
           alignment: Alignment.bottomCenter,
           child: song == null
@@ -52,12 +56,17 @@ class _MiniBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
       child: FutureBuilder<Color?>(
         // El color sale de la misma carátula que se muestra.
-        future: SongArtwork.of(song).then(CoverColor.of),
+        future: _tintFor(song),
         initialData: CoverColor.peek(SongArtwork.peek(song)),
-        builder: (context, snap) => AnimatedContainer(
+        builder: (context, snap) => _glassWrap(snap.data, AnimatedContainer(
           duration: const Duration(milliseconds: 500),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          // Cristal: el vidrio (GlassPanel) pone el fondo y el borde.
+          decoration: AppLook.glass
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)))
+              : BoxDecoration(
+            borderRadius: BorderRadius.circular(
+                AppLook.r(AppLook.glass ? AppRadius.xl : AppRadius.lg)),
             border: Border.all(
                 color: AppLook.coverTint
                     ? AppColors.borderSubtle
@@ -83,7 +92,8 @@ class _MiniBody extends StatelessWidget {
           ),
           child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        borderRadius: BorderRadius.circular(
+                AppLook.r(AppLook.glass ? AppRadius.xl : AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         // A los lados: sigue al dedo y cambia de canción (o de emisora).
         child: SwipeToChange(
@@ -99,6 +109,19 @@ class _MiniBody extends StatelessWidget {
             }
             _miniUp = 0;
           },
+          // TalkBack: los gestos de deslizar también como acciones.
+          child: Semantics(
+            customSemanticsActions: song.isRadio
+                ? null
+                : {
+                    const CustomSemanticsAction(label: 'Siguiente canción'):
+                        PlaybackService.instance.next,
+                    const CustomSemanticsAction(label: 'Canción anterior'):
+                        PlaybackService.instance.previous,
+                    const CustomSemanticsAction(label: 'Ver artista'): () =>
+                        Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => ArtistScreen(name: song.artist))),
+                  },
           child: InkWell(
           onTap: () {
             HapticFeedback.selectionClick();
@@ -157,7 +180,7 @@ class _MiniBody extends StatelessWidget {
                                     ? err
                                     : hasSt
                                         ? st
-                                        : (now != null ? 'Ahora: ${now.$1} — ${now.$2}' : (song.isRadio ? 'Radio en vivo' : '${song.artist} ›')),
+                                        : (now != null ? 'Ahora: ${now.$1} — ${now.$2}' : (song.isRadio ? 'Radio en vivo' : song.artist)),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -167,36 +190,9 @@ class _MiniBody extends StatelessWidget {
                                       : AppColors.textDim,
                                 ),
                               );
-                              // El artista se puede tocar: abre su página
-                              // (el resto del mini reproductor abre el
-                              // reproductor completo).
-                              if (hasErr || hasSt || song.isRadio || now != null) {
-                                return line;
-                              }
-                              return Semantics(
-                                button: true,
-                                label: 'Ver artista ${song.artist}',
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                            builder: (_) => ArtistScreen(
-                                                name: song.artist)));
-                                  },
-                                  // Zona de toque de todo el ancho y más alta
-                                  // que el texto (también: mantener pulsado
-                                  // el mini reproductor).
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 7),
-                                      child: line,
-                                    ),
-                                  ),
-                                ),
-                              );
+                              // Toda la tarjeta abre el reproductor; el
+                              // artista se abre manteniendo pulsado.
+                              return line;
                             })),
                           ),
                         ],
@@ -288,9 +284,26 @@ class _MiniBody extends StatelessWidget {
         ),
         ),
         ),
-      ),
         ),
+      ),
+        )),
       ),
     );
   }
+}
+
+/// Cristal: el mini reproductor es una lámina de vidrio teñida con el
+/// color de la carátula. Los demás estilos quedan como estaban.
+Widget _glassWrap(Color? cover, Widget child) => AppLook.glass
+    ? GlassPanel(
+        radius: AppLook.r(AppRadius.xl), tint: cover, grouped: true, child: child)
+    : child;
+
+/// El color de cada carátula se pide una sola vez (antes, en cada
+/// reconstrucción del mini reproductor).
+final Map<String, Future<Color?>> _tints = {};
+Future<Color?> _tintFor(Song song) {
+  final k = '${song.artist}|${song.title}|${song.image}';
+  if (_tints.length > 40) _tints.clear();
+  return _tints[k] ??= SongArtwork.of(song).then(CoverColor.of);
 }

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../models/song.dart';
+import 'amp_tuner.dart';
 import 'artist_pools.dart';
 import 'general_catalog.dart';
 import 'music_mode.dart';
@@ -293,6 +294,9 @@ class MixService {
       };
       base = [for (final a in base) if (!drop.contains(a.toLowerCase())) a];
     }
+    // Afinador de distorsión: si está encendido, las perillas mandan.
+    final amp = await AmpTuner.load();
+    if (amp.enabled) return amp.apply(base);
     if (sel.isEmpty) return base;
     final extra = <String>[
       for (final g in genre)
@@ -308,6 +312,24 @@ class MixService {
 
   /// Artistas más presentes en favoritos (peso 2), historial (peso 1) y
   /// escuchas de los últimos 30 días (1 por escucha).
+  /// Bandas elegidas a mano en «Elige tus bandas» (por modo).
+  static Future<List<String>> seedArtists() async {
+    try {
+      final sp = await Prefs.get();
+      return sp.getStringList(modeKey('seed_artists')) ?? const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> setSeedArtists(List<String> names) async {
+    try {
+      final sp = await Prefs.get();
+      await sp.setStringList(modeKey('seed_artists'), names);
+    } catch (_) {}
+    _paCache = null;
+  }
+
   static Future<List<String>> personalArtists() async {
     final mk = modeKey('pa');
     if (_paCache != null &&
@@ -346,6 +368,14 @@ class MixService {
         score[k] = (score[k] ?? 0) + 1;
       }
     } catch (_) {}
+    // Bandas elegidas en el primer uso («Elige 3 bandas»): cuentan como
+    // favoritas fuertes, así Tu mix funciona desde el primer día.
+    for (final a in await seedArtists()) {
+      final k = SongMeta.artistKey(a);
+      if (k.isEmpty) continue;
+      display.putIfAbsent(k, () => a);
+      score[k] = (score[k] ?? 0) + 3;
+    }
     // Fuera: nombres que en realidad son títulos de canción («Killing In
     // The Name» guardado como artista) y los que aparecen una sola vez.
     final keys = score.keys

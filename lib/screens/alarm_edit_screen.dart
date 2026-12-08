@@ -458,6 +458,17 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               SwitchListTile(
+                title: const Text('Buenos días del locutor',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                    'Tras la primera canción: la fecha, tus conciertos cercanos y discos nuevos',
+                    style: TextStyle(color: AppColors.textDim)),
+                value: _a.brief,
+                activeTrackColor: AppColors.redBtn,
+                onChanged: (v) => setState(() => _a.brief = v),
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              SwitchListTile(
                 title: const Text('Tono de respaldo',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../services/playback_service.dart';
 import 'package:flutter/services.dart';
 
@@ -133,7 +134,14 @@ class MusicCard extends StatelessWidget {
                       color: AppColors.amber, fontWeight: FontWeight.w700)),
             ]),
           ),
-          child: card,
+          // TalkBack: deslizar también como acción.
+          child: Semantics(
+            customSemanticsActions: {
+              const CustomSemanticsAction(label: 'Sonar a continuación'): () =>
+                  PlaybackService.instance.queuePlayNext(song),
+            },
+            child: card,
+          ),
         );
       },
     );
@@ -157,11 +165,7 @@ class _PlayingBarsState extends State<PlayingBars>
   late final AnimationController _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 900));
 
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
+  // El arranque va en didChangeDependencies (necesita MediaQuery).
 
   @override
   void didUpdateWidget(covariant PlayingBars old) {
@@ -169,9 +173,15 @@ class _PlayingBarsState extends State<PlayingBars>
     _sync();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
   void _sync() {
-    final reduce = WidgetsBinding.instance.platformDispatcher
-        .accessibilityFeatures.disableAnimations;
+    // Lee «reducir animaciones» igual que el resto de la app (MediaQuery).
+    final reduce = AppMotion.reduced(context);
     if (widget.playing && !reduce) {
       if (!_c.isAnimating) _c.repeat();
     } else {

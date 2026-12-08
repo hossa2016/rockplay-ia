@@ -28,4 +28,11 @@ class ShareService {
       await Share.share(lines.join('\n'));
     } catch (_) {}
   }
+
+  /// Comparte un texto cualquiera (por ejemplo, el puntaje de la quiniela).
+  static Future<void> text(String t) async {
+    try {
+      await Share.share(t);
+    } catch (_) {}
+  }
 }

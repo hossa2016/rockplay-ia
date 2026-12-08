@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
 import '../services/radar_service.dart';
 import 'prep_screen.dart';
+import 'passport_screen.dart';
 
 /// Cuadrito con mes y día.
 class ConcertDateBox extends StatelessWidget {
@@ -553,6 +554,12 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
         backgroundColor: AppColors.bg,
         title: const AppTitle('Conciertos'),
         actions: [
+          IconButton(
+            tooltip: 'Mi pasaporte de conciertos',
+            icon: const Icon(Icons.badge_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const PassportScreen())),
+          ),
           IconButton(
             tooltip: 'Mis bares',
             onPressed: _editBars,

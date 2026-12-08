@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+
 /// Puente con el reproductor oficial de YouTube (IFrame). El WebView vive
 /// en un overlay global (ver app.dart) para que siga sonando al cerrar la
 /// pantalla del reproductor. Solo funciona con la pantalla encendida.
@@ -35,6 +36,8 @@ class EmbedBridge {
     if (videoId.isEmpty) return;
     _videoId = videoId;
     _endedFired = false;
+    _left = 999;
+    _at = start;
     _startNudge();
     final c = controller;
     if (c == null) {
@@ -50,7 +53,7 @@ class EmbedBridge {
       );
       controller = nc;
       _sub = nc.listen(_onValue);
-      _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => _poll());
+      _schedulePoll();
       _created.add(nc);
     } else {
       c.loadVideoById(videoId: videoId, startSeconds: start);
@@ -70,6 +73,8 @@ class EmbedBridge {
       onPlaying?.call(v.playerState == PlayerState.playing ||
           v.playerState == PlayerState.buffering);
       if (v.playerState == PlayerState.ended) _fireEnded();
+      // Cambió el estado: el próximo intervalo de consulta también.
+      if (controller != null) _schedulePoll();
     }
   }
 
@@ -95,22 +100,49 @@ class EmbedBridge {
     });
   }
 
-  int _idleTicks = 0;
+  double _left = 999; // segundos que faltan (última lectura)
+  double _at = 0; // segundo actual (última lectura)
+  /// Ventanas de fundido (s): ahí se consulta rápido aunque esté apagada.
+  double fadeInSecs = 0, fadeOutSecs = 3;
+  /// Lo activa el bucle del ensayo: consulta cada medio segundo siempre.
+  bool keepFast = false;
 
   /// Sonando o cargando (para no consultar al reproductor en pausa).
   bool get isActive =>
       _last == PlayerState.playing || _last == PlayerState.buffering;
 
+  /// El temporizador se reprograma con el intervalo que toca (antes
+  /// despertaba la app cada medio segundo aunque no consultara):
+  /// - sonando y alguien mira, en un fundido o con bucle de ensayo: 0,5 s;
+  /// - sonando con la pantalla apagada: 2 s;
+  /// - en pausa: 3 s.
+  Duration _nextDelay() {
+    if (!isActive) return const Duration(seconds: 3);
+    final bg = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+    final fading = _left <= fadeOutSecs + 3 || _at <= fadeInSecs + 3;
+    if (bg && !fading && !keepFast) return const Duration(seconds: 2);
+    return const Duration(milliseconds: 500);
+  }
+
+  void _schedulePoll() {
+    _timer?.cancel();
+    _timer = Timer(_nextDelay(), () async {
+      // Si el reproductor no responde, no se detienen las consultas.
+      try {
+        await _poll().timeout(const Duration(seconds: 4));
+      } catch (_) {}
+      if (controller != null) _schedulePoll();
+    });
+  }
+
   Future<void> _poll() async {
     final c = controller;
     if (c == null || _videoId.isEmpty) return;
-    // En pausa basta consultar cada 3 s (antes cada medio segundo siempre):
-    // ahorra batería.
-    if (!isActive && (_idleTicks++ % 6) != 0) return;
-    if (isActive) _idleTicks = 0;
     try {
       final t = await c.currentTime;
       final d = await c.duration;
+      _left = d > 0 ? d - t : 999;
+      _at = t;
       onTick?.call(Duration(milliseconds: (t * 1000).round()),
           d > 0 ? Duration(milliseconds: (d * 1000).round()) : null);
       // Respaldo: si el evento "terminó" no llega (pantalla apagada),

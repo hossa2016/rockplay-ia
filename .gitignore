@@ -4,3 +4,7 @@ android/
 .flutter-plugins*
 pubspec.lock
 *.iml
+
+# Claves de firma: nunca en el repo
+*.keystore
+*.jks

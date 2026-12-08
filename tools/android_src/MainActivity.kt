@@ -14,6 +14,60 @@ class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingPath: String? = null
     private var mcLock: android.net.wifi.WifiManager.MulticastLock? = null
+    private var sharedText: String? = null
+    private var sharedImage: String? = null
+
+    private fun takeShare(i: Intent?) {
+        if (i == null) return
+        // Abierta desde «Recientes»: Android repite el intent viejo.
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (i.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) {
+            val t = i.getStringExtra(Intent.EXTRA_TEXT)
+            if (!t.isNullOrBlank()) sharedText = t.take(4000)
+            // Se consume: al girar la pantalla no se vuelve a ofrecer.
+            i.action = Intent.ACTION_MAIN
+            i.removeExtra(Intent.EXTRA_TEXT)
+        } else if (i.action == Intent.ACTION_SEND && i.type?.startsWith("image/") == true) {
+            // Flyer como imagen: se copia a la caché para leerlo en Flutter.
+            try {
+                @Suppress("DEPRECATION")
+                val uri = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+                if (uri != null) {
+                    // Nombre nuevo cada vez: así no se muestra el flyer anterior.
+                    cacheDir.listFiles { f -> f.name.startsWith("flyer_") }?.forEach { it.delete() }
+                    val out = java.io.File(cacheDir, "flyer_${System.currentTimeMillis()}.jpg")
+                    contentResolver.openInputStream(uri)?.use { inp ->
+                        out.outputStream().use { o ->
+                            val buf = ByteArray(16384)
+                            var total = 0L
+                            while (true) {
+                                val n = inp.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > 15L * 1024 * 1024) break // máx. 15 MB
+                                o.write(buf, 0, n)
+                            }
+                        }
+                    }
+                    sharedImage = out.absolutePath
+                }
+            } catch (e: Exception) {}
+            i.action = Intent.ACTION_MAIN
+            i.removeExtra(Intent.EXTRA_STREAM)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Recreada (rotación, cambio de tema): el intent ya se usó.
+        if (savedInstanceState == null) takeShare(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeShare(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -41,6 +95,35 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
+                    // Buzón de flyers: texto compartido desde otra app.
+                    "sharedText" -> {
+                        result.success(sharedText)
+                        sharedText = null
+                    }
+                    "sharedImage" -> {
+                        result.success(sharedImage)
+                        sharedImage = null
+                    }
+                    // Estilo Cristal: en teléfonos de gama baja se apaga el
+                    // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
+                    "screenOn" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                        result.success(pm.isInteractive)
+                    }
+                    "powerSave" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                        result.success(pm.isPowerSaveMode)
+                    }
+                    "lowEnd" -> {
+                        try {
+                            val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                            val mi = android.app.ActivityManager.MemoryInfo()
+                            am.getMemoryInfo(mi)
+                            result.success(am.isLowRamDevice || mi.totalMem < 3500L * 1024 * 1024)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "start" -> {
                         if (Build.VERSION.SDK_INT < 29) {
                             result.success(false)

@@ -1,3 +1,5 @@
+import 'radio_screen.dart';
+import 'lessons_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -50,6 +52,8 @@ class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   final MusicApiService _api = MusicApiService();
   List<Song> _results = [];
+  /// Filtro de resultados: 0 todo, 1 canciones, 2 artistas.
+  int _filter = 0;
   bool _loading = false;
   /// Artista que coincide con la búsqueda (fila «Artista» arriba).
   ArtistInfo? _artist;
@@ -408,6 +412,29 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   /// Fila «Artista» arriba de las canciones.
+  /// Filtros: Todo · Canciones · Artistas · Letra · Emisoras.
+  Widget _filterChips() {
+    Widget chip(String label, bool sel, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+              label: Text(label), selected: sel, onSelected: (_) => onTap()),
+        );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Row(children: [
+        chip('Todo', _filter == 0, () => setState(() => _filter = 0)),
+        chip('Canciones', _filter == 1, () => setState(() => _filter = 1)),
+        chip('Artistas', _filter == 2, () => setState(() => _filter = 2)),
+        chip('Letra', false, _byLyric),
+        chip('Emisoras', false, () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+                builder: (_) =>
+                    RadioScreen(initialQuery: _controller.text.trim())))),
+      ]),
+    );
+  }
+
   Widget _artistRow() {
     // Sin esqueleto: la fila entra deslizándose solo si hay coincidencia
     // (antes aparecía un brillo que luego desaparecía y la lista saltaba).
@@ -547,6 +574,20 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        // Aprender: rutas de historia narradas.
+        Card(
+          margin: const EdgeInsets.only(top: 8),
+          child: ListTile(
+            leading: Icon(Icons.school_rounded, color: AppColors.amber),
+            title: const Text('Lecciones de historia',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('Escucha cómo nació cada género, con datos narrados',
+                style: TextStyle(color: AppColors.textDim)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const LessonsScreen())),
+          ),
+        ),
         if (_history.isNotEmpty) ...[
           const SizedBox(height: 10),
           _label('Recientes', action: 'Borrar', onAction: _clearHistory),
@@ -698,12 +739,14 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 16),
-      itemCount: _results.length + 1,
+      itemCount: _filter == 2 ? 1 : _results.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _filterChips(),
+              if (_filter != 1)
               AnimatedSize(
                 duration: AppMotion.of(context, AppMotion.base),
                 curve: Curves.easeOutCubic,
@@ -714,6 +757,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   id: 'buscar_resultados',
                   text: 'Mantén pulsada una canción para más opciones.'),
               _localMatches(),
+              if (_filter != 2)
               Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(

@@ -32,6 +32,9 @@ class Alarm {
   /// MP3 propio como respaldo (copiado dentro de la app). Vacío = riff.
   String backupPath;
   String backupLabel;
+  /// «Buenos días del locutor»: tras la primera canción, la fecha, tus
+  /// conciertos cercanos y lanzamientos nuevos.
+  bool brief;
 
   Alarm({
     required this.id,
@@ -47,6 +50,7 @@ class Alarm {
     this.volume = 1.0,
     this.backupPath = '',
     this.backupLabel = '',
+    this.brief = false,
   }) : days = days ?? {1, 2, 3, 4, 5};
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +67,7 @@ class Alarm {
         'v': volume,
         'bp': backupPath,
         'bl': backupLabel,
+        'br': brief,
       };
 
   factory Alarm.fromJson(Map<String, dynamic> j) => Alarm(
@@ -82,6 +87,7 @@ class Alarm {
         volume: ((j['v'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 1.0),
         backupPath: (j['bp'] as String?) ?? '',
         backupLabel: (j['bl'] as String?) ?? '',
+        brief: j['br'] == true,
       );
 
   Alarm copy() => Alarm.fromJson(toJson());
@@ -138,6 +144,8 @@ class AlarmService {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
   /// La app pide abrir la pantalla de alarma (el id de la alarma).
   final ValueNotifier<int?> ringRequest = ValueNotifier<int?>(null);
+  /// Un aviso pide abrir una pantalla («go:prep:banda|aaaa-mm-dd», «go:flyers»).
+  final ValueNotifier<String?> routeRequest = ValueNotifier<String?>(null);
 
   List<Alarm>? _cache;
   bool _ready = false;
@@ -149,13 +157,48 @@ class AlarmService {
   static int _backupId(int a) => a * 10 + 2;
 
   /// Aviso simple (Radar de conciertos, novedades). Abre la app al tocarlo.
-  Future<void> notify(int id, String title, String body) async {
+  Future<void> notify(int id, String title, String body,
+      {String? route, bool ongoing = false}) async {
     await init();
     try {
       await _n.show(
         id,
         title,
         body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'rp_info',
+            'Avisos de tus artistas',
+            channelDescription: 'Conciertos y lanzamientos de lo que escuchas',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            ongoing: ongoing,
+            autoCancel: !ongoing,
+            silent: ongoing,
+          ),
+        ),
+        payload: route,
+      );
+    } catch (_) {}
+  }
+
+  /// Aviso programado (hábitos: concierto mañana, setlist publicado).
+  Future<void> cancel(int id) async {
+    try {
+      await _n.cancel(id);
+    } catch (_) {}
+  }
+
+  Future<void> notifyAt(int id, String title, String body, DateTime when,
+      {String route = 'info'}) async {
+    await init();
+    if (when.isBefore(DateTime.now())) return;
+    try {
+      await _n.zonedSchedule(
+        id,
+        title,
+        body,
+        tz.TZDateTime.from(when, tz.UTC),
         const NotificationDetails(
           android: AndroidNotificationDetails(
             'rp_info',
@@ -165,6 +208,8 @@ class AlarmService {
             priority: Priority.defaultPriority,
           ),
         ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: route,
       );
     } catch (_) {}
   }
@@ -189,6 +234,10 @@ class AlarmService {
   }
 
   void _onTap(String? payload) {
+    if (payload != null && payload.startsWith('go:')) {
+      routeRequest.value = payload;
+      return;
+    }
     final id = int.tryParse(payload ?? '');
     if (id != null) ringRequest.value = id;
   }
