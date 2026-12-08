@@ -1,0 +1,6 @@
+# Análisis de código. Sin reglas extra de estilo por ahora (las de
+# flutter_lints se pueden activar después, cuando el código esté más limpio).
+analyzer:
+  exclude:
+    - build/**
+    - android/**

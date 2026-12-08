@@ -26,54 +26,27 @@ jobs:
             ~/.pub-cache
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: deps-${{ runner.os }}-${{ hashFiles('tools/add_deps.py', 'pubspec.yaml') }}
+          key: deps-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle.kts') }}
           restore-keys: deps-${{ runner.os }}-
-      - run: flutter create --platforms=android --project-name rockplay --org com.rockplayia .
-      - name: Fuente del modo Pulso (Space Grotesk)
-        run: |
-          # Versión fija de google/fonts (antes «main»: cada build podía cambiar).
-          FONTS=4662aa00aa3cbe69de11428b65ead922c2ab9683
-          curl -fsSL -o assets/fonts/SpaceGrotesk-Variable.ttf "https://github.com/google/fonts/raw/$FONTS/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
-          curl -fsSL -o assets/fonts/Inter-Variable.ttf "https://github.com/google/fonts/raw/$FONTS/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
-          ls -la assets/fonts
-      - run: python3 tools/setup_android.py
-      - run: python3 tools/add_deps.py
-      - run: python3 tools/setup_android.py
-      - run: python3 tools/setup_widget.py
-      - run: python3 tools/setup_splash.py
-      - run: python3 tools/setup_alarm.py
-      - run: |
-          pip install pillow
-          python3 tools/make_icon.py
-          flutter pub add --dev flutter_launcher_icons
-          dart run flutter_launcher_icons
-      - run: flutter pub get
+      # Todo lo de Android (manifiesto, widget, alarma, íconos, arranque) ya
+      # está en la carpeta android/ del repo: no se regenera en cada build.
+      - run: flutter pub get --enforce-lockfile
       - name: Pruebas de lógica
-        run: rm -f test/widget_test.dart && flutter test test/logic_test.dart
-      - name: Ícono
-        run: |
-          pip install pillow
-          python tools/setup_icon.py
+        run: flutter test test/logic_test.dart
       - name: Clave de firma (desde los Secrets del repo, no del código)
         env:
           KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KS_B64" ]; then
-            echo "::error::Falta el secret RELEASE_KEYSTORE_B64. Ver README, sección Firma."
+          if [ -z "$KS_B64" ] || [ -z "$KS_PW" ]; then
+            echo "::error::Faltan los secrets RELEASE_KEYSTORE_B64 / RELEASE_KEYSTORE_PASSWORD. Ver README, sección Firma."
             exit 1
           fi
           echo "$KS_B64" | base64 -d > android/app/release.keystore
-      - name: Evitar atasco de Gradle (vigilante de archivos)
-        run: |
-          echo "org.gradle.vfs.watch=false" >> android/gradle.properties
-          echo "org.gradle.daemon=false" >> android/gradle.properties
-          echo "org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError" >> android/gradle.properties
-          echo "kotlin.daemon.jvmargs=-Xmx2g" >> android/gradle.properties
-          free -m
-      - run: python3 tools/fix_signing.py
+      # android/app/build.gradle.kts lee la contraseña de esta variable.
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
       - name: Publicar APK en Releases (no gasta el espacio de Actions)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,8 +54,7 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk RockPlayIA.apk
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
           TMP="b${{ github.run_number }}"
-          # Primero se publica la nueva y solo después se quita la anterior
-          # (antes se borraba «ultima» antes de tener la nueva lista).
+          # Primero se publica la nueva y solo después se quita la anterior.
           gh release create "$TMP" RockPlayIA.apk --target "${{ github.sha }}" --prerelease \
             --title "RockPlay IA v$VER (compilación ${{ github.run_number }})" \
             --notes "Compilado automáticamente del commit ${{ github.sha }}"
