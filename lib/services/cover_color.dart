@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
+import 'data_saver.dart';
 
 /// Color dominante (oscurecido) de una portada, calculado una vez y guardado.
 class CoverColor {
@@ -23,12 +24,24 @@ class CoverColor {
 
   static Future<Color?> _compute(String url) async {
     try {
-      final r = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 8));
-      if (r.statusCode != 200 || r.bodyBytes.isEmpty) return null;
-      final codec =
-          await ui.instantiateImageCodec(r.bodyBytes, targetWidth: 16);
+      // La misma copia en disco que la carátula (antes se bajaba otra vez).
+      Uint8List? bytes;
+      final p = await DataSaver.instance.image(url);
+      if (p is FileImage) {
+        bytes = await p.file.readAsBytes();
+      } else if (p is MemoryImage) {
+        bytes = p.bytes;
+      } else if (p == null) {
+        return null; // sin imágenes con datos móviles
+      } else {
+        final r = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 8));
+        if (r.statusCode != 200 || r.bodyBytes.isEmpty) return null;
+        bytes = r.bodyBytes;
+      }
+      if (bytes.isEmpty) return null;
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 16);
       final frame = await codec.getNextFrame();
       final data =
           await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);

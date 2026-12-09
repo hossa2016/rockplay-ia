@@ -21,6 +21,7 @@ import 'data_saver.dart';
 import 'block_service.dart';
 import 'music_mode.dart';
 import 'radio_now.dart';
+import 'file_store.dart';
 import 'song_fix.dart';
 import 'auto_continue.dart';
 import 'radio_service.dart';
@@ -858,7 +859,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       var dd = (j['d'] as num?)?.toInt();
       // La posición más reciente va aparte (se guarda sin la cola).
       try {
-        final pr = sp.getString('queue_pos_v1');
+        final pr = await FileStore.read('queue_pos_v1');
         if (pr != null) {
           final q = jsonDecode(pr) as Map<String, dynamic>;
           final qi = (q['i'] as num?)?.toInt() ?? -1;

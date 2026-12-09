@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show FileImage;
+import '../services/data_saver.dart';
 import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
@@ -117,6 +119,11 @@ class PlaybackUi {
       if (url.startsWith('/')) {
         path = url;
       } else if (url.startsWith('http')) {
+        // La copia en disco de la carátula, si ya está (sin bajarla otra vez).
+        final p = await DataSaver.instance.image(url);
+        if (p is FileImage) path = p.file.path;
+      }
+      if (path.isEmpty && url.startsWith('http')) {
         final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
         if (r.statusCode == 200 && r.bodyBytes.length > 500) {
           final dir = await getApplicationDocumentsDirectory();

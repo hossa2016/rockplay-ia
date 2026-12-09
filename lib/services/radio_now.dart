@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/song.dart';
+import 'file_store.dart';
 import 'deezer_service.dart';
 import 'library_service.dart';
 import 'music_api_service.dart';
-import 'prefs.dart';
 import 'app_log.dart';
 
 /// «¿Qué está sonando?» en la radio: el título que envía la emisora (ICY),
@@ -73,8 +73,7 @@ class RadioNow {
     if (now.value != text) return; // ya cambió
     song.value = p;
     try {
-      final sp = await Prefs.get();
-      final m = (jsonDecode(sp.getString(_prefKey) ?? '{}') as Map)
+      final m = (jsonDecode(await FileStore.read(_prefKey) ?? '{}') as Map)
           .cast<String, dynamic>();
       final l = ((m[station] as List?) ?? []).cast<dynamic>().toList();
       if (l.isNotEmpty && (l.first as Map)['t'] == text) return;
@@ -82,7 +81,7 @@ class RadioNow {
       // 200 por emisora: alcanza para aprender su estilo (Radio a la carta).
       if (l.length > 200) l.removeRange(200, l.length);
       m[station] = l;
-      await sp.setString(_prefKey, jsonEncode(m));
+      await FileStore.write(_prefKey, jsonEncode(m));
     } catch (e) { AppLog.w('radio_now', e); }
   }
 
@@ -94,8 +93,7 @@ class RadioNow {
   /// Lo que sonó en [station], lo más reciente primero.
   static Future<List<(String, DateTime)>> history(String station) async {
     try {
-      final sp = await Prefs.get();
-      final m = (jsonDecode(sp.getString(_prefKey) ?? '{}') as Map);
+      final m = (jsonDecode(await FileStore.read(_prefKey) ?? '{}') as Map);
       return [
         for (final e in (m[station] as List?) ?? const [])
           ('${e['t']}', DateTime.fromMillisecondsSinceEpoch((e['at'] as num).toInt()))

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,18 @@ class MusicCard extends StatelessWidget {
     this.trailing,
     this.actions = true,
   });
+
+  static final RegExp _yearEnd = RegExp(r'\s*\(((?:19|20)\d{2})\)\s*$');
+
+  /// MP3 propios: el año que se añadió al título va al lado del artista
+  /// («7 Seconds (Ft Neneh Cherry) (1994)» se leía cortado).
+  String get _shownTitle => song.query.startsWith('local:')
+      ? song.title.replaceFirst(_yearEnd, '')
+      : song.title;
+
+  String? get _year => song.query.startsWith('local:')
+      ? _yearEnd.firstMatch(song.title)?.group(1)
+      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -55,14 +68,18 @@ class MusicCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
               child: Row(
                 children: [
-                  SongCover(song, size: 56, radius: 8),
+                  // MP3 propios: la carátula se busca al sonar, no por fila.
+                  SongCover(song,
+                      size: 56,
+                      radius: 8,
+                      lookup: !song.query.startsWith('local:')),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          song.title,
+                          _shownTitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -78,7 +95,9 @@ class MusicCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          song.artist,
+                          _year == null
+                              ? song.artist
+                              : '${song.artist} · $_year',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -160,12 +179,46 @@ class PlayingBars extends StatefulWidget {
   State<PlayingBars> createState() => _PlayingBarsState();
 }
 
-class _PlayingBarsState extends State<PlayingBars>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 900));
+/// Reloj compartido de las barritas: 8 cuadros por segundo para todas,
+/// y quieto con la app en fondo. Antes cada barrita pedía un cuadro en cada
+/// refresco de pantalla (60–120 Hz), también con el video oculto detrás.
+class _BarsClock {
+  static final ValueNotifier<double> t = ValueNotifier<double>(0);
+  static int _users = 0;
+  static Timer? _timer;
+  static AppLifecycleListener? _life;
 
-  // El arranque va en didChangeDependencies (necesita MediaQuery).
+  static bool get _fg =>
+      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+      AppLifecycleState.resumed;
+
+  static void _sync() {
+    if (_users > 0 && _fg) {
+      _timer ??= Timer.periodic(const Duration(milliseconds: 125), (_) {
+        t.value = (t.value + 0.125 / 0.9) % 1.0;
+      });
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  static void add() {
+    _users++;
+    _life ??= AppLifecycleListener(onStateChange: (_) => _sync());
+    _sync();
+  }
+
+  static void remove() {
+    _users--;
+    _sync();
+  }
+}
+
+class _PlayingBarsState extends State<PlayingBars> {
+  bool _on = false;
+  // Animación con el reloj compartido; quieta si está tapada o en pausa.
+  ValueNotifier<double> get _c => _BarsClock.t;
 
   @override
   void didUpdateWidget(covariant PlayingBars old) {
@@ -181,17 +234,17 @@ class _PlayingBarsState extends State<PlayingBars>
 
   void _sync() {
     // Lee «reducir animaciones» igual que el resto de la app (MediaQuery).
-    final reduce = AppMotion.reduced(context);
-    if (widget.playing && !reduce) {
-      if (!_c.isAnimating) _c.repeat();
-    } else {
-      _c.stop();
-    }
+    final want = widget.playing &&
+        !AppMotion.reduced(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (want == _on) return;
+    _on = want;
+    want ? _BarsClock.add() : _BarsClock.remove();
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    if (_on) _BarsClock.remove();
     super.dispose();
   }
 

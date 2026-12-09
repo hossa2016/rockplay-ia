@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../services/ai_settings.dart';
 import '../services/app_log.dart';
+import '../services/concert_service.dart';
 import '../services/key_share.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
@@ -342,7 +343,39 @@ class KeyShareImport {
       return false;
     }
     await AiSettings.instance.load();
+    // Si ya tenías una clave propia, pregunta antes de reemplazarla.
+    final mine = AiSettings.instance.keysMap();
+    final clash = [
+      for (final k in keys.keys)
+        if ((mine[k] ?? '').isNotEmpty && mine[k] != keys[k])
+          KeyShare.names[k] ?? k
+    ];
+    if (clash.isNotEmpty && context.mounted) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('¿Reemplazar tus claves?'),
+          content: Text('Ya tienes clave propia de: ${clash.join(', ')}. '
+              'Si sigues, se cambian por las de tu amigo.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Cancelar')),
+            FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Reemplazar')),
+          ],
+        ),
+      );
+      if (ok != true) return false;
+    }
     await AiSettings.instance.restoreKeys(keys);
+    // Claves de búsqueda (Tavily/Apify) compartidas: la agenda de
+    // conciertos se actualiza con menos frecuencia para no gastar la cuota
+    // de quien las compartió.
+    if (keys.containsKey('ai_tavily_key') || keys.containsKey('ai_apify_key')) {
+      await ConcertService.markSharedSearchKeys();
+    }
     final names = keys.keys.map((k) => KeyShare.names[k] ?? k).join(', ');
     m.showSnackBar(SnackBar(content: Text('Claves guardadas: $names.')));
     return true;

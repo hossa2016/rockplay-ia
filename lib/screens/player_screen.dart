@@ -77,7 +77,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   final PlaybackUi pb = PlaybackUi.instance;
   double? _drag;
   final GlobalKey _slotKey = GlobalKey();
-  late final Ticker _ticker;
+  // Medir en cada cuadro que YA se dibuja (no pide cuadros nuevos: antes un
+  // Ticker forzaba 60–120 cuadros por segundo con el video a la vista).
+  bool _measuring = false;
   late final AnimationController _spin;
   /// Arrastre hacia abajo para cerrar (en dp).
   double _pull = 0;
@@ -191,7 +193,12 @@ class _PlayerScreenState extends State<PlayerScreen>
     super.initState();
     // El ticker y el temporizador solo corren con el video a la vista: sin
     // video no hay nada que medir y así no se redibuja sin parar.
-    _ticker = createTicker((_) => _measure());
+    SchedulerBinding.instance.addPersistentFrameCallback((_) {
+      if (!_measuring || !mounted) return;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_measuring && mounted) _measure();
+      });
+    });
     _spin = AnimationController(
         vsync: this, duration: const Duration(seconds: 14));
     pb.playing.addListener(_onPlaying);
@@ -212,13 +219,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _startMeasure() {
-    if (!_ticker.isActive) _ticker.start();
+    _measuring = true;
     _measureTimer ??= Timer.periodic(
         const Duration(milliseconds: 150), (_) { if (mounted) _measure(); });
   }
 
   void _stopMeasure() {
-    if (_ticker.isActive) _ticker.stop();
+    _measuring = false;
     _measureTimer?.cancel();
     _measureTimer = null;
     EmbedBridge.instance.slot.value = null;
@@ -293,7 +300,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _measureTimer?.cancel();
     pb.playing.removeListener(_onPlaying);
     _spin.dispose();
-    _ticker.dispose();
+    _measuring = false;
     EmbedBridge.instance.slot.value = null;
     if (EmbedBridge.instance.fullscreen.value) {
       EmbedBridge.instance.fullscreen.value = false;
@@ -350,13 +357,7 @@ class _PlayerScreenState extends State<PlayerScreen>
             imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40),
             child: Opacity(
               opacity: 0.35,
-              child: Image.network(
-                url,
-                cacheWidth: 64,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stack) =>
-                    const SizedBox.shrink(),
-              ),
+              child: SavedImage(url, cacheWidth: 64),
             ),
           ),
         DecoratedBox(
@@ -1228,12 +1229,11 @@ class _PlayerScreenState extends State<PlayerScreen>
                     scale: square ? 1.0 : 1.34,
                     child: thumb.isEmpty
                         ? _noCover(song)
-                        : Image.network(
+                        : SavedImage(
                             thumb,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => fallback.isEmpty
+                            error: fallback.isEmpty || fallback == thumb
                                 ? _noCover(song)
-                                : Image.network(fallback, fit: BoxFit.cover),
+                                : SavedImage(fallback, error: _noCover(song)),
                           ),
                   ),
                 ),
