@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:audio_service/audio_service.dart';
 import 'app_log.dart';
 import 'package:audio_session/audio_session.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:youtube_player_iframe/youtube_player_iframe.dart' as yt show PlayerState;
 import 'package:just_audio/just_audio.dart';
 import 'package:rxdart/rxdart.dart';
@@ -1303,8 +1304,16 @@ class RockPlayAudioHandler extends BaseAudioHandler
     } else if (_wdStuck == 6 && vid.isNotEmpty) {
       eb.load(vid, start: pos.inMilliseconds / 1000.0);
     } else if (_wdStuck >= 8) {
-      // ~32 s sin sonar: pasar a la siguiente (y anotarlo).
       _wdStuck = 0;
+      final life = WidgetsBinding.instance.lifecycleState;
+      if (life != null && life != AppLifecycleState.resumed) {
+        // Fuera de la app el sistema (o YouTube) detuvo el video: saltar
+        // no sirve, la siguiente tampoco sonaría. Se queda en esta canción
+        // y el vigilante la reanuda al volver.
+        AppLog.i('audio', '«${_songs[_index].title}»: detenida fuera de la app (${life.name}); no se salta.');
+        return;
+      }
+      // ~32 s sin sonar con la app abierta: pasar a la siguiente.
       SkipLog.add('«${_songs[_index].title}»: se quedó sin sonar fuera de la app; pasé a la siguiente.');
       if (hasNextTrack) {
         _startAt(_index + 1);
