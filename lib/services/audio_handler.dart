@@ -271,11 +271,15 @@ class RockPlayAudioHandler extends BaseAudioHandler
     eb.onPlaying = (p) {
       if (p) _chainSkips = 0;
       // Con «Ver video», una pausa en el propio video es tuya: el vigilante
-      // no debe reanudarla.
+      // no debe reanudarla. Solo con la app a la vista: fuera de ella la
+      // pausa la hace Android al ocultar la ventana, y tomarla como tuya
+      // soltaba el servicio en primer plano y Android congelaba la app.
+      final life = WidgetsBinding.instance.lifecycleState;
       if (!p &&
           eb.slot.value != null &&
           eb.state == yt.PlayerState.paused &&
-          !_interrupted) {
+          !_interrupted &&
+          (life == null || life == AppLifecycleState.resumed)) {
         _wantPlay = false;
       }
       _embedPlaying = p;
