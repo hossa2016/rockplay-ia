@@ -689,8 +689,10 @@ class OfflineScreenState extends State<OfflineScreen>
                       ? null
                       : () => playSongs(context, songs, 0, source: src),
                   icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Reproducir',
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  // Con letra grande se achica en vez de cortarse («Repr…»).
+                  label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Reproducir', maxLines: 1)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -705,8 +707,10 @@ class OfflineScreenState extends State<OfflineScreen>
                           context, List<Song>.of(songs)..shuffle(), 0,
                           source: src),
                   icon: const Icon(Icons.shuffle_rounded),
-                  label: const Text('Aleatorio',
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  // Con letra grande se achica en vez de cortarse («Repr…»).
+                  label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Aleatorio', maxLines: 1)),
                 ),
               ),
               if (all.length > 20)

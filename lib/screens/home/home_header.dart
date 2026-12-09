@@ -2,7 +2,7 @@ part of '../home_screen.dart';
 
 extension _HomeHeader on _HomeTabState {
   /// Cabecera que se encoge al hacer scroll: frase grande + última portada.
-  Widget _sliverHeader(BuildContext context) {
+  Widget _sliverHeader(BuildContext context, bool scrolled) {
     // Cabecera fija y baja: más música a la vista (se quitaron la frase
     // grande y la carátula girada).
     // Se esconde al bajar y vuelve al subir: más música a la vista.
@@ -11,8 +11,12 @@ extension _HomeHeader on _HomeTabState {
       floating: true,
       snap: true,
       automaticallyImplyLeading: false,
-      // Cristal: sin franja oscura, se ve el color de fondo.
-      backgroundColor: AppLook.glass ? Colors.transparent : AppColors.bg,
+      // Cristal: sin franja oscura arriba del todo (se ve el color de
+      // fondo); al volver a aparecer con la lista bajada, fondo casi opaco
+      // para que el título no quede encima de las tarjetas.
+      backgroundColor: AppLook.glass && !scrolled
+          ? Colors.transparent
+          : AppColors.bg.withValues(alpha: AppLook.glass ? 0.94 : 1),
       surfaceTintColor: Colors.transparent,
       toolbarHeight: 72,
       titleSpacing: 16,
