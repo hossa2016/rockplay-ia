@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../services/embed_bridge.dart';
@@ -50,6 +52,27 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
   @override
   Widget build(BuildContext context) => Overlay(initialEntries: [_entry]);
 
+  /// El WebView del video. En Android va como vista nativa (Hybrid
+  /// Composition) y no como textura pintada por Flutter: al salir a otra
+  /// app Flutter deja de pintar y, con textura, el video se quedaba
+  /// «cargando» sin sonar. La clave mantiene el mismo WebView al pasar de
+  /// oculto a visible o a pantalla completa.
+  Widget _videoView(YoutubePlayerController c) {
+    final p = c.webViewController.platform;
+    if (p is AndroidWebViewController) {
+      return WebViewWidget.fromPlatformCreationParams(
+        key: _viewKey,
+        params: AndroidWebViewWidgetCreationParams(
+          controller: p,
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(key: _viewKey, controller: c.webViewController);
+  }
+
+  final GlobalKey _viewKey = GlobalKey();
+
   Widget _content(BuildContext context) {
     return Stack(
       textDirection: TextDirection.ltr,
@@ -79,14 +102,7 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: YoutubePlayer(
-                            controller: _c!,
-                            aspectRatio: rect.width / rect.height,
-                            backgroundColor: Colors.black,
-                            keepAlive: true,
-                            enableFullScreenOnVerticalDrag: false,
-                            autoFullScreen: false,
-                          ),
+                          child: _videoView(_c!),
                         ),
                         if (full)
                           Positioned(
