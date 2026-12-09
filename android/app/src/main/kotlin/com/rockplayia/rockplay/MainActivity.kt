@@ -1,4 +1,4 @@
-package __PKG__
+package com.rockplayia.rockplay
 
 import android.app.Activity
 import android.content.Context

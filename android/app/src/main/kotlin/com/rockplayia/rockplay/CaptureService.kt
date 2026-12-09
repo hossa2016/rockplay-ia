@@ -1,4 +1,4 @@
-package __PKG__
+package com.rockplayia.rockplay
 
 import android.annotation.SuppressLint
 import android.app.Notification

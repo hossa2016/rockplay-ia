@@ -1,7 +1,8 @@
 name: Analizar
 on:
   push:
-    branches: ['wip/**']
+    branches: ['wip/**', 'claude/**']
+  pull_request:
   workflow_dispatch:
 jobs:
   analyze:
@@ -12,9 +13,24 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.47.9'
-      - run: flutter create --platforms=android --project-name rockplay --org com.rockplayia .
-      - run: python3 tools/add_deps.py
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib 2>&1 | grep -E "error •|^[0-9]+ issues|No issues" | head -150
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
-      - run: touch assets/fonts/SpaceGrotesk-Variable.ttf assets/fonts/Inter-Variable.ttf && rm -f test/widget_test.dart && flutter test test/logic_test.dart
+      # Versiones exactas de pubspec.lock: si alguna no calza, falla aquí.
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos lib
+      - run: flutter test test/logic_test.dart
+  # Comprueba que la APK compila (firmada con la clave de debug: no se
+  # publica, solo sirve para saber que nada se rompió).
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release --target-platform android-arm64

@@ -1,10 +1,10 @@
 build/
 .dart_tool/
-android/
 .flutter-plugins*
-pubspec.lock
 *.iml
+.idea/
 
 # Claves de firma: nunca en el repo
 *.keystore
 *.jks
+key.properties

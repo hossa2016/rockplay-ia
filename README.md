@@ -2,7 +2,24 @@
 
 App personal de música rock con asistente de IA (Gemini → Groq → reglas simples). Cada función de IA tiene un tope diario de llamadas (Ajustes › Claves del asistente).
 
-APK: GitHub → Actions → última ejecución → Artifacts → RockPlayIA-APK.
+APK: GitHub → Releases → «ultima» (o Actions → última ejecución → Artifacts → RockPlayIA-APK).
+
+## Compilar en tu computador
+
+Todo lo necesario está en el repo (librerías con versiones fijas en
+`pubspec.lock` y la carpeta `android/` ya configurada):
+
+```
+flutter pub get
+flutter run            # o: flutter build apk --release
+```
+
+Usa Flutter 3.47.9 (la misma versión que GitHub Actions). Sin la clave de
+firma, la APK sale firmada con la clave de debug: sirve para probar, pero no
+actualiza la que ya está instalada en los teléfonos.
+
+Para actualizar una librería: cambia su versión en `pubspec.yaml`, corre
+`flutter pub get` y sube también el `pubspec.lock` que cambió.
 
 Las claves de Groq y Gemini se pegan dentro de la app (pestaña Asistente → engranaje «Ajustes de la IA»). No se guardan en el código.
 
@@ -13,6 +30,10 @@ Secrets de GitHub (Settings › Secrets and variables › Actions):
 
 - `RELEASE_KEYSTORE_B64`: el archivo de la clave en base64.
 - `RELEASE_KEYSTORE_PASSWORD`: su contraseña (alias `rockplay`).
+
+`android/app/build.gradle.kts` lee la contraseña de la variable de entorno
+`RELEASE_KEYSTORE_PASSWORD` y la clave de `android/app/release.keystore`
+(ignorada por git). Nunca se escribe en un archivo del repo.
 
 Sin esos dos secrets la compilación se detiene con un aviso. Guarda una copia
 de la clave fuera de GitHub: si se pierde, las actualizaciones obligan a
