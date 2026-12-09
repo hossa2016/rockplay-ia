@@ -73,7 +73,7 @@ class _SeedBandsScreenState extends State<SeedBandsScreen> {
     final left = _min - _sel.length;
     return Scaffold(
       appBar: AppBar(
-        title: Text(byMode('Elige tus bandas', 'Elige tus artistas')),
+        title: Text(MusicModeService.profile.chooseArtists),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
@@ -89,7 +89,7 @@ class _SeedBandsScreenState extends State<SeedBandsScreen> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _addCustom(),
             decoration: InputDecoration(
-              labelText: byMode('Otra banda', 'Otro artista'),
+              labelText: MusicModeService.profile.otherArtist,
               suffixIcon: IconButton(
                 tooltip: 'Agregar',
                 icon: const Icon(Icons.add_rounded),

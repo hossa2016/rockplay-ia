@@ -17,7 +17,6 @@ import 'app_style.dart';
 import 'embed_bridge.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
-import 'genre_profile.dart';
 import 'app_log.dart';
 
 /// Sugerencia del asistente para una canción.

@@ -528,7 +528,7 @@ class _DjScreenState extends State<DjScreen> {
             if (widget.artist == null)
               AppSearchField(
                 controller: _controller,
-                hint: byMode('Artista, ej: Linkin Park', 'Artista, ej: Karol G'),
+                hint: 'Artista, ej: ${MusicModeService.profile.exampleArtist}',
                 icon: Icons.person_search_rounded,
                 onSubmit: _create,
               ),

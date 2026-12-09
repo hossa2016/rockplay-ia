@@ -357,7 +357,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    [byMode('Una de tus bandas', 'Uno de tus artistas'), _daysTo(c.date)]
+                    [MusicModeService.profile.oneOfYours, _daysTo(c.date)]
                         .where((e) => e.isNotEmpty)
                         .join(' · '),
                     style: TextStyle(
@@ -415,7 +415,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: () => Navigator.of(context).pop(_bandQuery(c.band)),
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(byMode('Escuchar banda', 'Escuchar artista'), maxLines: 1)),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text('Escuchar ${MusicModeService.profile.artist}', maxLines: 1)),
               ),
             ),
           ]),
@@ -458,7 +458,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
             Text(
                 'Uno por línea: nombre del bar y su @usuario de Instagram '
                 '(o el enlace del perfil).\n'
-                'Ejemplo: ${byMode('Kings Rock @kingsrockbar', 'Café Teatro @cafeteatro')}\n'
+                'Ejemplo: ${MusicModeService.profile.exampleBar}\n'
                 'Con el @usuario y el token de Apify, la app lee sus flyers.',
                 style: TextStyle(color: AppColors.textDim, fontSize: AppType.label)),
             const SizedBox(height: 12),
@@ -529,7 +529,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
-                label: Text(c == _mine ? byMode('Tus bandas', 'Tus artistas') : c),
+                label: Text(c == _mine ? MusicModeService.profile.yourArtists : c),
                 selected: _city == c,
                 showCheckmark: false,
                 selectedColor: AppColors.redBtn,

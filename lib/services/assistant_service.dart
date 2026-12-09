@@ -42,17 +42,7 @@ class AssistantService {
   static final AssistantService instance = AssistantService._();
 
   static String get _system =>
-      (MusicModeService.general ? _introGeneral : _introRock) + _rules0;
-
-  static const String _introRock = '''
-Eres el asistente musical de una app de rock llamada RockPlay IA. Hablas en español, con tono cercano y breve.
-Armas listas de canciones REALES de rock (cualquier época y subgénero, incluido rock en español) según lo que pida la persona: estado de ánimo, momento del día, actividad, artistas parecidos o descubrimiento.
-''';
-
-  static const String _introGeneral = '''
-Eres «Tu guía musical», el asistente de una app de música llamada Pulso. Hablas en español, con tono cercano y breve.
-Armas listas de canciones REALES de cualquier género (pop, pop latino, salsa, reguetón y urbano, vallenato, rock, electrónica, jazz, clásica, baladas, merengue, bachata y más) según lo que pida la persona: estado de ánimo, momento del día, actividad, artistas parecidos o descubrimiento. Si pide un género, respétalo. Si no pide uno, VARÍA los géneros (al menos tres distintos en la lista) y no armes una lista solo de rock ni de metal salvo que lo pida.
-''';
+      MusicModeService.profile.assistantIntro + _rules0;
 
   static const String _rules0 = '''
 Reglas:
@@ -275,7 +265,7 @@ Reglas:
       }
       if (songs.length < 5) return null;
       return AssistantResult(
-        'Estos son lanzamientos reales de ${year == last ? '$year' : '$year a $last'} de ${byMode('bandas', 'artistas')} que te pueden gustar.',
+        'Estos son lanzamientos reales de ${year == last ? '$year' : '$year a $last'} de ${MusicModeService.profile.artists} que te pueden gustar.',
         year == last ? 'Lanzamientos $year' : 'Lanzamientos $year-$last',
         songs,
         'Deezer',
