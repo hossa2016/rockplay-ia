@@ -55,7 +55,16 @@ class EmbedBridge {
         ),
       );
       controller = nc;
-      _keepVisible(nc);
+      // Sin el widget YoutubePlayer (ver EmbedOverlay) la página del
+      // reproductor se carga aquí, después de registrar el script.
+      unawaited(_keepVisible(nc).whenComplete(() async {
+        try {
+          // ignore: invalid_use_of_internal_member
+          await nc.init();
+        } catch (e) {
+          AppLog.w('embed_bridge', e);
+        }
+      }));
       _sub = nc.listen(_onValue);
       _schedulePoll();
       _created.add(nc);
