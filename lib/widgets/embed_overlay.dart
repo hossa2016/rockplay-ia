@@ -74,10 +74,16 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
                             child: Material(
                               color: Colors.black54,
                               shape: const CircleBorder(),
+                              // Sin «tooltip»: este botón está por encima
+                              // del Navigator, donde no hay Overlay, y el
+                              // tooltip fallaba con «No Overlay widget
+                              // found» en cada cuadro de la pantalla
+                              // completa. La etiqueta va para el lector de
+                              // pantalla.
                               child: IconButton(
-                                tooltip: 'Salir de pantalla completa',
                                 icon: const Icon(Icons.close_rounded,
-                                    color: Colors.white),
+                                    color: Colors.white,
+                                    semanticLabel: 'Salir de pantalla completa'),
                                 onPressed: () {
                                   eb.fullscreen.value = false;
                                   SystemChrome.setPreferredOrientations(
