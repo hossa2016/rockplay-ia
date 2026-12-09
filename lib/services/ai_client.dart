@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'ai_settings.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Para qué se usa cada llamada (cada uso tiene su tope diario).
 enum AiFeature { asistente, locutor, letras, ecualizador, conciertos, ensayo, otros }
@@ -37,7 +38,7 @@ class AiBudget {
         return (j['n'] as Map)
             .map((k, v) => MapEntry('$k', v is int ? v : 0));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_client', e); }
     return {};
   }
 
@@ -56,7 +57,7 @@ class AiBudget {
     try {
       final sp = await Prefs.get();
       await sp.setString(_key, jsonEncode({'day': _today, 'n': n}));
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_client', e); }
     return true;
   }
 }

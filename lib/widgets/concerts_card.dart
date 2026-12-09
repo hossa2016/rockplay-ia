@@ -9,6 +9,7 @@ import '../services/station_voice.dart';
 import '../services/concert_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
+import '../services/app_log.dart';
 
 /// Tarjeta de Inicio con los próximos conciertos. Al tocarla abre la lista
 /// completa. [onListen] recibe la banda cuando eliges «Escuchar banda».
@@ -44,7 +45,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
           return;
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('concerts_card', e); }
   }
 
   Widget _previa(Concert c) {
@@ -92,7 +93,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
             content: Text(text), duration: const Duration(seconds: 8)));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('concerts_card', e); }
     if (mounted) setState(() => _narrating = false);
   }
 

@@ -12,9 +12,14 @@ import 'package:path_provider/path_provider.dart';
 class AppLog {
   AppLog._();
 
-  static const int _max = 300;
+  static const int _max = 500;
   static final List<String> _lines = [];
   static Timer? _flush;
+
+  // Para juntar avisos repetidos seguidos en una sola línea («×N»).
+  static String _lastKey = '';
+  static String _lastLine = '';
+  static int _repeat = 1;
 
   static String _stamp() {
     final d = DateTime.now();
@@ -24,18 +29,41 @@ class AppLog {
   }
 
   static void _add(String level, String tag, String msg) {
-    final line = '${_stamp()} $level [$tag] $msg';
-    _lines.add(line);
-    if (_lines.length > _max) _lines.removeRange(0, _lines.length - _max);
-    if (kDebugMode) debugPrint(line);
+    final key = '$level|$tag|$msg';
+    if (key == _lastKey &&
+        _lines.isNotEmpty &&
+        _lines.last.startsWith(_lastLine)) {
+      // Mismo aviso otra vez: se cuenta en la línea anterior.
+      _repeat++;
+      _lines[_lines.length - 1] = '$_lastLine (×$_repeat)';
+    } else {
+      final line = '${_stamp()} $level [$tag] $msg';
+      _lastKey = key;
+      _lastLine = line;
+      _repeat = 1;
+      _lines.add(line);
+      if (_lines.length > _max) _lines.removeRange(0, _lines.length - _max);
+      if (kDebugMode) debugPrint(line);
+    }
+    // Los errores se guardan enseguida; los avisos, en tandas.
     if (level == 'E') {
       _flush?.cancel();
       _flush = Timer(const Duration(seconds: 2), save);
+    } else if (level == 'W' && !(_flush?.isActive ?? false)) {
+      _flush = Timer(const Duration(seconds: 15), save);
     }
   }
 
   /// Información útil (por ejemplo, qué proveedor de IA respondió).
   static void i(String tag, String msg) => _add('I', tag, msg);
+
+  /// Algo falló pero la app siguió (sin conexión, un dato raro, un permiso
+  /// negado...). Antes estos fallos se tragaban sin dejar rastro.
+  static void w(String tag, Object error) {
+    var msg = '$error'.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (msg.length > 240) msg = '${msg.substring(0, 240)}…';
+    _add('W', tag, msg);
+  }
 
   /// Un error, con su traza si la hay (se recortan las primeras 6 líneas).
   static void e(String tag, Object error, [StackTrace? st]) {
@@ -78,6 +106,7 @@ class AppLog {
 
   static Future<void> clear() async {
     _lines.clear();
+    _lastKey = '';
     await save();
   }
 

@@ -9,6 +9,7 @@ import '../services/riff_trivia.dart';
 import '../theme/app_theme.dart';
 import '../widgets/card_share.dart';
 import '../widgets/playback_ui.dart';
+import '../services/app_log.dart';
 
 /// «Trivia del riff»: suenan 15 segundos y adivinas la canción.
 class TriviaScreen extends StatefulWidget {
@@ -76,7 +77,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
       await _p.seek(const Duration(seconds: 5));
       unawaited(_p.play());
       _cut = Timer(const Duration(seconds: 15), () => _p.pause());
-    } catch (_) {}
+    } catch (e) { AppLog.w('trivia_screen', e); }
   }
 
   Future<void> _pick(int k) async {

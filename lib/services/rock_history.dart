@@ -9,6 +9,7 @@ import 'artist_info_service.dart';
 import 'deezer_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Un artista relacionado en el árbol, con la razón.
 class RiffLink {
@@ -91,7 +92,7 @@ class RockHistory {
               _ttl.inMilliseconds) {
         return m['j'];
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('rock_history', e); }
     return null;
   }
 
@@ -119,7 +120,7 @@ class RockHistory {
         if (a != null && _n(a.name) == _n(e.artist)) {
           out.add(RiffLink(a.name, e.why));
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('rock_history', e); }
     }
     return out;
   }

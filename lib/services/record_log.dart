@@ -5,6 +5,7 @@ import 'mix_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
 import 'stats_service.dart';
+import 'app_log.dart';
 
 /// Un disco de la estantería, con cuánto llevas escuchado.
 class ShelfAlbum {
@@ -71,7 +72,7 @@ class RecordLog {
           albums.add(ShelfAlbum(info.name, a.title, a.cover, a.year, h, tracks.length));
         }
         if (albums.isNotEmpty) out.add(Discography(info.name, albums));
-      } catch (_) {}
+      } catch (e) { AppLog.w('record_log', e); }
     }
     return out;
   }
@@ -88,7 +89,7 @@ class RecordLog {
           return [for (final t in j['t'] as List) '$t'];
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('record_log', e); }
     final songs = await ArtistInfoService.instance.albumTracks(a, artist);
     final t = [for (final s in songs) norm(s.title)];
     await sp.setString(ck,

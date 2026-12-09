@@ -5,6 +5,7 @@ import '../models/song.dart';
 import '../services/library_service.dart';
 import '../theme/app_theme.dart';
 import 'playback_ui.dart';
+import '../services/app_log.dart';
 
 /// Botón de favorito. Se desactiva mientras la canción no tenga videoId
 /// (LibraryService guarda favoritos por videoId).
@@ -52,7 +53,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
     bool f = false;
     try {
       f = await LibraryService.instance.isFavorite(id);
-    } catch (_) {}
+    } catch (e) { AppLog.w('favorite_button', e); }
     if (!mounted || id != LibraryService.keyOf(widget.song)) return;
     setState(() => _fav = f);
   }

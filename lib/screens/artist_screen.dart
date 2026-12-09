@@ -14,6 +14,7 @@ import 'song_list_screen.dart';
 import '../services/radar_service.dart';
 import '../services/concert_service.dart';
 import 'dj_screen.dart';
+import '../services/app_log.dart';
 
 /// Ficha de artista: foto, biografía, lo más escuchado y discos.
 class ArtistScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
       try {
         final t = await _svc.topTracks(a.id, a.name);
         if (mounted && t.isNotEmpty) setState(() => _top = t);
-      } catch (_) {}
+      } catch (e) { AppLog.w('artist_screen', e); }
       if (_top.isEmpty) {
         await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
       }
@@ -78,7 +79,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
       try {
         final al = await _svc.albums(a.id);
         if (mounted && al.isNotEmpty) setState(() => _albums = al);
-      } catch (_) {}
+      } catch (e) { AppLog.w('artist_screen', e); }
       if (_albums.isEmpty) {
         await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
       }

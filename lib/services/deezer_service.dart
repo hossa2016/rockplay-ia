@@ -1,6 +1,7 @@
 import '../models/song.dart';
 import 'data_saver.dart';
 import 'block_service.dart';
+import 'app_log.dart';
 
 class RadioResult {
   final String artistName;
@@ -63,7 +64,7 @@ class DeezerService {
       for (final x in (a['data'] as List?) ?? <dynamic>[]) {
         if (x is Map && x['name'] is String) add(x['name'] as String);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('deezer_service', e); }
     try {
       final t = await _get('/search', {'q': q, 'limit': '6'},
           ttl: const Duration(hours: 6));
@@ -72,7 +73,7 @@ class DeezerService {
           add('${x['artist']['name']} - ${x['title']}');
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('deezer_service', e); }
     return out.take(8).toList();
   }
 
@@ -114,7 +115,7 @@ class DeezerService {
         if (name.isNotEmpty) names[n(name)] = name;
       }
       if (names.length == 1) return names.values.first;
-    } catch (_) {}
+    } catch (e) { AppLog.w('deezer_service', e); }
     return null;
   }
 
@@ -259,7 +260,7 @@ class DeezerService {
           ids.add(a['id'].toString());
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('deezer_service', e); }
     // Parecidos de los parecidos: más variedad de artistas.
     final extra = await Future.wait([
       for (final rid in ids.take(16))
@@ -316,7 +317,7 @@ class DeezerService {
           similarIds.add(a['id'].toString());
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('deezer_service', e); }
 
     final futures = <Future<List<Song>>>[
       safeTracks('/artist/$id/top', '50'),

@@ -16,7 +16,7 @@ extension _HomeDiscover on _HomeTabState {
     var names = <String>[];
     try {
       names = await MixService.personalArtists();
-    } catch (_) {}
+    } catch (e) { AppLog.w('home_discover', e); }
     names = names.toSet().take(12).toList();
     await ReleaseWatch.ensureLoaded();
     final l = await ArtistInfoService.instance.recentReleases(names);
@@ -35,7 +35,7 @@ extension _HomeDiscover on _HomeTabState {
     var seeds = <String>[];
     try {
       seeds = await MixService.personalArtists();
-    } catch (_) {}
+    } catch (e) { AppLog.w('home_discover', e); }
     if (MusicModeService.general) {
       // Cuota de variedad: como máximo la mitad de las semillas son tuyas;
       // el resto sale de tus géneros favoritos o de las semillas del modo.

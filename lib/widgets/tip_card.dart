@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/help_settings.dart';
 import '../theme/app_theme.dart';
 import '../services/prefs.dart';
+import '../services/app_log.dart';
 
 /// Consejo corto que aparece una sola vez en una pantalla.
 class TipCard extends StatefulWidget {
@@ -32,7 +33,7 @@ class _TipCardState extends State<TipCard> {
             await HelpSettings.markTip(widget.id, true);
             v = true;
           }
-        } catch (_) {}
+        } catch (e) { AppLog.w('tip_card', e); }
       }
       if (mounted) setState(() => _seen = v);
     });

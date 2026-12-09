@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
 import 'ai_settings.dart';
+import 'app_log.dart';
 
 class Recognized {
   final String artist;
@@ -46,7 +47,7 @@ class Recognizer {
     } finally {
       try {
         await _rec.stop();
-      } catch (_) {}
+      } catch (e) { AppLog.w('recognizer', e); }
     }
     final f = File(path);
     if (!f.existsSync() || f.lengthSync() < 2000) {
@@ -121,7 +122,7 @@ class Recognizer {
           // ~10 s a 128 kbps, o 14 s como máximo.
           if (got >= 180000 || sw.elapsed.inSeconds >= 14) break;
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('recognizer', e); }
       await sink.close();
       if (got < 20000) {
         throw const RecognizeError('No llegó suficiente sonido de la emisora.');

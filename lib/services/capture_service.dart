@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'app_log.dart';
 
 /// Puente con Android para «grabar mientras suena» (Android 10 o más).
 class Capture {
@@ -46,7 +47,7 @@ class Capture {
   static Future<void> pause(bool on) async {
     try {
       await _ch.invokeMethod<bool>('pause', {'on': on});
-    } catch (_) {}
+    } catch (e) { AppLog.w('capture_service', e); }
   }
 
   static Future<bool> active() async {

@@ -13,6 +13,7 @@ import '../services/playback_service.dart';
 import '../services/stats_service.dart';
 import '../services/music_mode.dart';
 import 'cover_art.dart';
+import '../services/app_log.dart';
 
 /// Espejo del estado de reproducción para la interfaz.
 ///
@@ -89,7 +90,7 @@ class PlaybackUi {
       await HomeWidget.saveWidgetData<String>(
           'np_brand', MusicModeService.appName);
       await HomeWidget.updateWidget(androidName: 'NowPlayingWidget');
-    } catch (_) {}
+    } catch (e) { AppLog.w('playback_ui', e); }
   }
 
   /// Widget de pantalla de inicio «Seguir escuchando».
@@ -103,7 +104,7 @@ class PlaybackUi {
       await HomeWidget.saveWidgetData<String>(
           'np_artist', s.isRadio ? 'Radio en vivo' : s.artist);
       await HomeWidget.updateWidget(androidName: 'NowPlayingWidget');
-    } catch (_) {}
+    } catch (e) { AppLog.w('playback_ui', e); }
     unawaited(_widgetCover(s, k));
   }
 
@@ -127,7 +128,7 @@ class PlaybackUi {
       if (k != _widgetKey) return;
       await HomeWidget.saveWidgetData<String>('np_cover', path);
       await HomeWidget.updateWidget(androidName: 'NowPlayingWidget');
-    } catch (_) {}
+    } catch (e) { AppLog.w('playback_ui', e); }
   }
 
   Timer? _logTimer;
@@ -158,6 +159,6 @@ class PlaybackUi {
       await LibraryService.instance.addToHistory(s);
       await StatsService.instance.record(s);
       bumpLibrary();
-    } catch (_) {}
+    } catch (e) { AppLog.w('playback_ui', e); }
   }
 }

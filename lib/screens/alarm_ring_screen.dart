@@ -21,6 +21,7 @@ import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/playback_ui.dart';
+import '../services/app_log.dart';
 
 /// Arranca lo que suena en la alarma. Devuelve false si no hubo qué poner.
 Future<bool> playAlarmSource(Alarm a) async {
@@ -59,7 +60,7 @@ Future<bool> playAlarmSource(Alarm a) async {
         }
         break;
     }
-  } catch (_) {}
+  } catch (e) { AppLog.w('alarm_ring_screen', e); }
   if (songs.isEmpty) return false;
   // Curva de energía: arranca suave y va subiendo.
   if (a.source != AlarmSource.song) songs = await EnergySort.rising(songs);
@@ -100,7 +101,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     if (v == null) return;
     try {
       await FlutterVolumeController.setVolume(v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_ring_screen', e); }
   }
   late DateTime _now = DateTime.now();
   Timer? _clock;
@@ -123,7 +124,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     try {
       _prevVolume = await FlutterVolumeController.getVolume();
       await FlutterVolumeController.setVolume(a.volume);
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_ring_screen', e); }
     final ok = await playAlarmSource(a);
     // Si en 15 s no suena nada, el respaldo suena dentro de la app.
     _backupTimer = Timer(ok ? AlarmService.backupDelay : Duration.zero, () {
@@ -157,7 +158,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
       await p.play();
       await AlarmService.instance.musicStarted(widget.alarm.id);
       if (mounted) setState(() {});
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_ring_screen', e); }
   }
 
   void _stopBackup() {

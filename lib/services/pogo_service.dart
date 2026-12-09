@@ -11,6 +11,7 @@ import 'music_api_service.dart';
 import 'alarm_service.dart';
 import 'dj_voice.dart';
 import 'playback_service.dart';
+import 'app_log.dart';
 
 /// «Pogo»: escuchar en grupo. El teléfono abre una página en el wifi; los
 /// demás escanean el QR, buscan y agregan canciones a la cola (sin instalar
@@ -189,7 +190,7 @@ class PogoService {
       try {
         req.response.statusCode = 500;
         await req.response.close();
-      } catch (_) {}
+      } catch (e) { AppLog.w('pogo_service', e); }
     }
   }
 

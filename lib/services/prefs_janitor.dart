@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Limpia preferencias viejas que se acumulan (cachés de ensayo y del árbol
 /// del riff vencidas, quinielas de conciertos de hace más de un año). Corre
@@ -42,7 +43,7 @@ class PrefsJanitor {
             now.millisecondsSinceEpoch - at > const Duration(days: 31).inMilliseconds) {
           return true;
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('prefs_janitor', e); }
       return false;
     }
     // Quinielas y retos de amigos de conciertos de hace más de 400 días.

@@ -11,6 +11,7 @@ import 'artist_info_service.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
 import 'genre_profile.dart';
+import 'app_log.dart';
 
 /// Locutor con IA en español: cada N canciones (3 por defecto) baja la música y presenta lo
 /// que viene («Eso fue System of a Down… ahora, Turnstile»). Usa la voz del
@@ -117,7 +118,7 @@ class DjVoice {
     try {
       bio = (await ArtistInfoService.instance.bio(next.artist)) ?? '';
       if (bio.length > 600) bio = bio.substring(0, 600);
-    } catch (_) {}
+    } catch (e) { AppLog.w('dj_voice', e); }
     try {
       final j = await AiJson.ask(feature: AiFeature.locutor,
           
@@ -137,7 +138,7 @@ class DjVoice {
       if (j is Map && '${j['texto'] ?? ''}'.trim().isNotEmpty) {
         return '${j['texto']}'.trim();
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('dj_voice', e); }
     final intro = name.isEmpty ? '' : 'Estás en $name. ';
     return '${intro}Eso fue ${prev.artist}. Ahora, ${next.title}, de ${next.artist}.$ded';
   }

@@ -10,6 +10,7 @@ import 'package:multicast_dns/multicast_dns.dart';
 
 import '../models/song.dart';
 import 'download_service.dart';
+import 'app_log.dart';
 
 /// Un Chromecast encontrado en el wifi.
 class CastDevice {
@@ -80,7 +81,7 @@ class CastService {
     final found = <String, CastDevice>{};
     try {
       await _channel.invokeMethod('multicast', {'on': true});
-    } catch (_) {}
+    } catch (e) { AppLog.w('cast_service', e); }
     final client = MDnsClient();
     try {
       await client.start();
@@ -111,17 +112,17 @@ class CastService {
             for (final line in txt.text.split('\n')) {
               if (line.startsWith('fn=')) name = line.substring(3);
             }
-          } catch (_) {}
+          } catch (e) { AppLog.w('cast_service', e); }
           final host = ip.address.address;
           found[host] = CastDevice(name, host, srv.port);
-        } catch (_) {}
+        } catch (e) { AppLog.w('cast_service', e); }
       }
     } catch (_) {
     } finally {
       client.stop();
       try {
         await _channel.invokeMethod('multicast', {'on': false});
-      } catch (_) {}
+      } catch (e) { AppLog.w('cast_service', e); }
     }
     return found.values.toList();
   }
@@ -346,12 +347,12 @@ class CastService {
       if (_transport != null) {
         _send(_nsRecv, 'receiver-0', {'type': 'STOP', 'requestId': _reqId++});
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('cast_service', e); }
     _beat?.cancel();
     _beat = null;
     try {
       await _sock?.close();
-    } catch (_) {}
+    } catch (e) { AppLog.w('cast_service', e); }
     _sock = null;
     _transport = null;
     _mediaSession = null;
@@ -425,13 +426,13 @@ class CastService {
       res.contentLength = end - start + 1;
       try {
         await res.addStream(f.openRead(start, end + 1));
-      } catch (_) {}
+      } catch (e) { AppLog.w('cast_service', e); }
       await res.close();
      } catch (_) {
       try {
         req.response.statusCode = 500;
         await req.response.close();
-      } catch (_) {}
+      } catch (e) { AppLog.w('cast_service', e); }
      }
     });
   }

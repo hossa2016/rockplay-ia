@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// «Seguir con música parecida»: al acabar la cola, la música no se
 /// detiene; se agregan canciones parecidas al último artista.
@@ -14,7 +15,7 @@ class AutoContinue {
     try {
       final p = await Prefs.get();
       on.value = p.getBool(_key) ?? true;
-    } catch (_) {}
+    } catch (e) { AppLog.w('auto_continue', e); }
   }
 
   static Future<void> set(bool v) async {
@@ -22,7 +23,7 @@ class AutoContinue {
     try {
       final p = await Prefs.get();
       await p.setBool(_key, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('auto_continue', e); }
   }
 }
 
@@ -40,7 +41,7 @@ class FadePrefs {
     try {
       final p = await Prefs.get();
       mode.value = (p.getInt(_key) ?? 1).clamp(0, 2);
-    } catch (_) {}
+    } catch (e) { AppLog.w('auto_continue', e); }
   }
 
   static Future<void> set(int v) async {
@@ -48,7 +49,7 @@ class FadePrefs {
     try {
       final p = await Prefs.get();
       await p.setInt(_key, mode.value);
-    } catch (_) {}
+    } catch (e) { AppLog.w('auto_continue', e); }
   }
 
   static int get outMs => const [0, 2500, 6000][mode.value];

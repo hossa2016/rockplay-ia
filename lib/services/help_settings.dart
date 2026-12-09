@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Ayudas de la app: guía de bienvenida, explicaciones en Ajustes y consejos.
 class HelpSettings {
@@ -14,7 +15,7 @@ class HelpSettings {
     try {
       final p = await Prefs.get();
       showTips.value = p.getBool('help_tips') ?? false;
-    } catch (_) {}
+    } catch (e) { AppLog.w('help_settings', e); }
   }
 
   static Future<void> setShowTips(bool v) async {
@@ -22,7 +23,7 @@ class HelpSettings {
     try {
       final p = await Prefs.get();
       await p.setBool('help_tips', v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('help_settings', e); }
   }
 
   static Future<bool> onboardingSeen() async {
@@ -38,7 +39,7 @@ class HelpSettings {
     try {
       final p = await Prefs.get();
       await p.setBool('help_onboarding', seen);
-    } catch (_) {}
+    } catch (e) { AppLog.w('help_settings', e); }
   }
 
   static Future<bool> tipSeen(String id) async {
@@ -54,7 +55,7 @@ class HelpSettings {
     try {
       final p = await Prefs.get();
       await p.setBool('help_tip_$id', seen);
-    } catch (_) {}
+    } catch (e) { AppLog.w('help_settings', e); }
   }
 
   /// Vuelve a mostrar los consejos de cada pantalla.

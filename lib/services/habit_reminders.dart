@@ -6,6 +6,7 @@ import 'concert_service.dart';
 import 'flyer_inbox.dart';
 import 'prefs.dart';
 import 'radar_service.dart';
+import 'app_log.dart';
 
 /// Avisos que crean hábito alrededor de los conciertos de tus bandas:
 /// - la víspera a las 6 p. m.: «Mañana toca X: repasa la previa»;
@@ -58,7 +59,7 @@ class HabitReminders {
       if (ConcertService.instance.state.value.items.isEmpty) {
         try {
           await ConcertService.instance.loadCache().timeout(const Duration(seconds: 20));
-        } catch (_) {}
+        } catch (e) { AppLog.w('habit_reminders', e); }
         if (ConcertService.instance.state.value.items.isEmpty &&
             (await FlyerInbox.upcoming()).isEmpty) {
           return;
@@ -117,7 +118,7 @@ class HabitReminders {
             day.subtract(const Duration(hours: 6)), 'go:flyers');
       }
       await (await Prefs.get()).setStringList(_idsKey, ids);
-    } catch (_) {}
+    } catch (e) { AppLog.w('habit_reminders', e); }
   }
 
   /// «Modo noche de concierto»: hoy hay un concierto tuyo (con quiniela,
@@ -136,7 +137,7 @@ class HabitReminders {
           return m.$1.band;
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('habit_reminders', e); }
     return null;
   }
 }

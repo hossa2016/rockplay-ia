@@ -132,7 +132,7 @@ extension _PlayerRadio on _PlayerScreenState {
           if (have.add(n.toLowerCase())) extra.add(n);
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('player_radio', e); }
     final songs = await MixService.buildMix([...artists, ...extra], pick: 30, perArtist: 3).last;
     if (songs.isEmpty) return;
     nowSource.value = 'Radio a la carta · $station';

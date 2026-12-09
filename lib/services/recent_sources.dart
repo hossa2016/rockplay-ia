@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Algo que pusiste a sonar: una lista, un mix, un álbum, tus MP3…
 class RecentSource {
@@ -56,7 +57,7 @@ class RecentSources {
           ]));
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('recent_sources', e); }
     items.value = out;
   }
 
@@ -88,6 +89,6 @@ class RecentSources {
                 's': [for (final s in r.songs) s.toJson()]
               }
           ]));
-    } catch (_) {}
+    } catch (e) { AppLog.w('recent_sources', e); }
   }
 }

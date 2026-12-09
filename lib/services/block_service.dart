@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/song.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Artistas que el usuario no quiere escuchar. Se filtran de búsquedas,
 /// mixes y DJ.
@@ -48,7 +49,7 @@ class BlockService {
         _rest[k] = u;
         if (p.length > 3) _restLabel[k] = p.sublist(3).join('|');
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
     _loaded = true;
   }
 
@@ -62,7 +63,7 @@ class BlockService {
         for (final e in _rest.entries)
           '${e.key}|${e.value}|${_restLabel[e.key] ?? ''}'
       ]);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 
   Future<void> setShowBlocked(bool v) async {
@@ -71,7 +72,7 @@ class BlockService {
     try {
       final prefs = await Prefs.get();
       await prefs.setBool(_showKey, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 
   Future<void> add(String name) async {
@@ -265,7 +266,7 @@ class BadVideos {
         final i = l.indexOf('\t');
         if (i > 0) names[l.substring(0, i)] = l.substring(i + 1);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 
   static Future<void> add(String id, {String title = '', String artist = ''}) async {
@@ -283,7 +284,7 @@ class BadVideos {
       var list = ids.toList();
       if (list.length > 1500) list = list.sublist(list.length - 1500);
       await prefs.setStringList(_key, list);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 
   static Future<void> clear() async {
@@ -293,7 +294,7 @@ class BadVideos {
       final prefs = await Prefs.get();
       await prefs.remove(_key);
       await prefs.remove(_nameKey);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 }
 
@@ -321,7 +322,7 @@ class StopLog {
     try {
       final prefs = await Prefs.get();
       last.value = prefs.getString(_key);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 
   static Future<void> record(String reason) async {
@@ -333,7 +334,7 @@ class StopLog {
     try {
       final prefs = await Prefs.get();
       await prefs.setString(_key, text);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 
   static Future<void> clear() async {
@@ -341,6 +342,6 @@ class StopLog {
     try {
       final prefs = await Prefs.get();
       await prefs.remove(_key);
-    } catch (_) {}
+    } catch (e) { AppLog.w('block_service', e); }
   }
 }

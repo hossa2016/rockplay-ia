@@ -11,6 +11,7 @@ import 'playback_service.dart';
 import 'radar_service.dart';
 import 'release_watch.dart';
 import 'mix_service.dart';
+import 'app_log.dart';
 
 /// «Emisora personal» v1: el locutor narra cosas tuyas.
 ///
@@ -62,7 +63,7 @@ class StationVoice {
       if (j is Map && '${j['texto'] ?? ''}'.trim().isNotEmpty) {
         return '${j['texto']}'.trim();
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('station_voice', e); }
     return fallback;
   }
 
@@ -109,7 +110,7 @@ class StationVoice {
         if (a == null) continue;
         final t = await ArtistInfoService.instance.topTracks(a.id, a.name);
         if (t.isNotEmpty) songs.add(t.first);
-      } catch (_) {}
+      } catch (e) { AppLog.w('station_voice', e); }
     }
     if (songs.isNotEmpty) {
       await PlaybackService.instance.playQueue(songs, 0);
@@ -136,7 +137,7 @@ class StationVoice {
             : 'Faltan $left días para ${m.$1.band}'
                 '${m.$1.venue.isNotEmpty ? ' en ${m.$1.venue}' : ''}.');
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('station_voice', e); }
     try {
       await ReleaseWatch.ensureLoaded();
       final names = (await MixService.personalArtists()).take(8).toList();
@@ -148,7 +149,7 @@ class StationVoice {
           facts.add('${r.artist} tiene disco nuevo: ${r.album.title}.');
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('station_voice', e); }
     final greet = now.hour < 12 ? 'Buenos días' : 'Hola';
     final fallback = '$greet. ${facts.join(' ')}';
     final text = await _narrate(

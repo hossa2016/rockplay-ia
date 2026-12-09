@@ -26,6 +26,7 @@ import '../services/prefs.dart';
 import '../services/download_service.dart';
 import '../services/block_service.dart';
 import 'offline_screen.dart';
+import '../services/app_log.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
@@ -155,7 +156,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final sp = await Prefs.get();
       final l = sp.getStringList(_histKey) ?? [];
       if (mounted) setState(() => _history = l);
-    } catch (_) {}
+    } catch (e) { AppLog.w('search_screen', e); }
   }
 
   Future<void> _saveHistory(String q) async {
@@ -166,7 +167,7 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       final sp = await Prefs.get();
       await sp.setStringList(_histKey, l);
-    } catch (_) {}
+    } catch (e) { AppLog.w('search_screen', e); }
   }
 
   Future<void> _clearHistory() async {
@@ -175,7 +176,7 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       final sp = await Prefs.get();
       await sp.remove(_histKey);
-    } catch (_) {}
+    } catch (e) { AppLog.w('search_screen', e); }
     if (!mounted) return;
     showUndo(context, 'Búsquedas recientes borradas', () async {
       if (!mounted) return;
@@ -183,7 +184,7 @@ class _SearchScreenState extends State<SearchScreen> {
       try {
         final sp = await Prefs.get();
         await sp.setStringList(_histKey, old);
-      } catch (_) {}
+      } catch (e) { AppLog.w('search_screen', e); }
     });
   }
 

@@ -13,6 +13,7 @@ import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 import '../services/prefs.dart';
 import 'offline_screen.dart';
+import '../services/app_log.dart';
 
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).
@@ -71,11 +72,11 @@ class _DjScreenState extends State<DjScreen> {
     try {
       final prefs = await Prefs.get();
       _pinned = prefs.getStringList(_pinKey) ?? <String>[];
-    } catch (_) {}
+    } catch (e) { AppLog.w('dj_screen', e); }
     var mine = <String>[];
     try {
       mine = await MixService.personalArtists();
-    } catch (_) {}
+    } catch (e) { AppLog.w('dj_screen', e); }
     final seen = _pinned.map(SongMeta.artistKey).toSet();
     // Los más escuchados primero (personalArtists ya viene ordenado);
     // se baraja solo dentro de ese grupo para que varíe un poco. Sin
@@ -107,7 +108,7 @@ class _DjScreenState extends State<DjScreen> {
     try {
       final prefs = await Prefs.get();
       await prefs.setStringList(_pinKey, _pinned);
-    } catch (_) {}
+    } catch (e) { AppLog.w('dj_screen', e); }
   }
 
   Future<void> _addPinned() async {
@@ -171,7 +172,7 @@ class _DjScreenState extends State<DjScreen> {
           artistName = base.artistName;
           similar = base.similar;
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('dj_screen', e); }
 
       // 2) Canciones directamente de YouTube (ya traen el video listo).
       // ~100 artistas, pocas canciones de cada uno (~500 en total).
@@ -204,7 +205,7 @@ class _DjScreenState extends State<DjScreen> {
           }
           final pool = List<Song>.of(last)..shuffle();
           got[i] = pool.take(i == 0 ? 30 : 5).toList();
-        } catch (_) {}
+        } catch (e) { AppLog.w('dj_screen', e); }
       }
 
       // Máximo 14 búsquedas a la vez.
@@ -222,7 +223,7 @@ class _DjScreenState extends State<DjScreen> {
         try {
           await Future.wait([for (var w = 0; w < 16; w++) worker()])
               .timeout(const Duration(seconds: 75));
-        } catch (_) {}
+        } catch (e) { AppLog.w('dj_screen', e); }
         finished = true;
       }
 

@@ -20,6 +20,7 @@ import 'package:rockplay/services/prefs_janitor.dart';
 import 'package:rockplay/services/riff_trivia.dart';
 import 'package:rockplay/services/eq_service.dart';
 import 'package:rockplay/services/source_config.dart';
+import 'package:rockplay/services/app_log.dart';
 import 'dart:io';
 
 void main() {
@@ -253,6 +254,23 @@ void main() {
       expect(SourceConfig.parse('{"invidious": [], "piped": []}'), isNull);
       expect(SourceConfig.parse('[]'), isNull);
       expect(SourceConfig.parse(''), isNull);
+    });
+  });
+
+  group('Registro de errores', () {
+    test('avisos repetidos seguidos se juntan en una línea', () {
+      final before = AppLog.lines.length;
+      AppLog.w('prueba', 'sin conexión');
+      AppLog.w('prueba', 'sin conexión');
+      AppLog.w('prueba', 'sin conexión');
+      expect(AppLog.lines.length, before + 1);
+      expect(AppLog.lines.last, endsWith('W [prueba] sin conexión (×3)'));
+      AppLog.w('prueba', 'otro fallo');
+      expect(AppLog.lines.length, before + 2);
+    });
+    test('los avisos largos se recortan', () {
+      AppLog.w('prueba', 'x' * 1000);
+      expect(AppLog.lines.last.length, lessThan(300));
     });
   });
 }

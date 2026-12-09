@@ -4,6 +4,7 @@ import '../screens/prep_screen.dart';
 import '../services/concert_service.dart';
 import '../services/radar_service.dart';
 import '../theme/app_theme.dart';
+import '../services/app_log.dart';
 
 /// El concierto que ya se muestra arriba (para no repetirlo más abajo).
 final ValueNotifier<Concert?> liveForYouShown = ValueNotifier<Concert?>(null);
@@ -46,7 +47,7 @@ class _LiveForYouState extends State<LiveForYou> {
           return;
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('live_for_you', e); }
   }
 
   @override

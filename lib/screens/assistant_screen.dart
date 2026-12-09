@@ -23,6 +23,7 @@ import 'song_list_screen.dart';
 import '../services/prefs.dart';
 import 'offline_screen.dart';
 import '../widgets/voice_input.dart';
+import '../services/app_log.dart';
 
 class _Msg {
   final bool fromUser;
@@ -95,7 +96,7 @@ class _ChatStore {
       final keep = l.length > 20 ? l.sublist(l.length - 20) : l;
       await sp.setString(
           _key, jsonEncode([for (final m in keep) m.toJson()]));
-    } catch (_) {}
+    } catch (e) { AppLog.w('assistant_screen', e); }
   }
 }
 
@@ -265,7 +266,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             );
             if (mounted && (i < 8 || i % 5 == 0)) setState(() {});
           }
-        } catch (_) {}
+        } catch (e) { AppLog.w('assistant_screen', e); }
         await Future<void>.delayed(const Duration(milliseconds: 150));
       }
       if (mounted) setState(() {});

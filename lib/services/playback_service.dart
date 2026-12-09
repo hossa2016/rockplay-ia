@@ -9,6 +9,7 @@ import 'auto_continue.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Fachada de reproducción para la UI. Audio puro (just_audio) dentro de un
 /// servicio en primer plano (audio_service): sigue sonando con la pantalla
@@ -30,7 +31,7 @@ class PlaybackService {
     try {
       // Android 13+: sin este permiso la notificación no se muestra.
       await Permission.notification.request();
-    } catch (_) {}
+    } catch (e) { AppLog.w('playback_service', e); }
     try {
       // La exención de batería ya no se pide al primer arranque: solo si la
       // última vez la música se cortó sola (el sistema cerró la app mientras
@@ -41,7 +42,7 @@ class PlaybackService {
         await sp.setBool('battery_asked', true);
         await Permission.ignoreBatteryOptimizations.request();
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('playback_service', e); }
     _watchCuts();
   }
 
@@ -59,7 +60,7 @@ class PlaybackService {
       try {
         final sp = await Prefs.get();
         await sp.setBool('was_playing', p);
-      } catch (_) {}
+      } catch (e) { AppLog.w('playback_service', e); }
     });
   }
 

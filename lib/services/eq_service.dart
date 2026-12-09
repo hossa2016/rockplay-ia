@@ -18,6 +18,7 @@ import 'embed_bridge.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
 import 'genre_profile.dart';
+import 'app_log.dart';
 
 /// Sugerencia del asistente para una canción.
 class EqSuggestion {
@@ -124,7 +125,7 @@ class EqService extends ChangeNotifier {
       final p = await Prefs.get();
       await p.setString('eq_ai_day', _today());
       await p.setInt('eq_ai_count', aiToday);
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
   }
 
   Future<void> _saveCache() async {
@@ -135,7 +136,7 @@ class EqService extends ChangeNotifier {
       await p.setString('eq_cache', jsonEncode({
         for (final e in keep) e.key: [e.value.preset, e.value.reason, e.value.source]
       }));
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
   }
   Timer? _timer;
   bool _inited = false;
@@ -172,7 +173,7 @@ class EqService extends ChangeNotifier {
         final l = (jsonDecode(g) as List).map((e) => (e as num).toDouble()).toList();
         if (l.length == 10) gains = l;
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
     // Preajuste guardado de rock («Metal») abriendo en modo general.
     syncMode();
     // YouTube puede cambiar el elemento de video al pasar de canción: se
@@ -186,7 +187,7 @@ class EqService extends ChangeNotifier {
     });
     try {
       PlaybackService.instance.currentSong.listen(_onSong);
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
     unawaited(applyAll());
     unawaited(_watchDevices());
   }
@@ -226,9 +227,9 @@ class EqService extends ChangeNotifier {
       session.devicesChangedEventStream.listen((_) async {
         try {
           await check();
-        } catch (_) {}
+        } catch (e) { AppLog.w('eq_service', e); }
       });
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
   }
 
   Future<void> setPerDevice(bool v) async {
@@ -247,7 +248,7 @@ class EqService extends ChangeNotifier {
       await p.setString('eq_dev_presets', jsonEncode(_devPreset));
       await p.setString('eq_preset', preset);
       await p.setString('eq_gains', jsonEncode(gains));
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
   }
 
   // ------------------------------------------------------------ cambios
@@ -332,13 +333,13 @@ class EqService extends ChangeNotifier {
     } finally {
       try {
         await rec.stop();
-      } catch (_) {}
+      } catch (e) { AppLog.w('eq_service', e); }
       try {
         await rec.dispose();
-      } catch (_) {}
+      } catch (e) { AppLog.w('eq_service', e); }
       try {
         await File(path).delete();
-      } catch (_) {}
+      } catch (e) { AppLog.w('eq_service', e); }
     }
     if (samples.isEmpty) return null;
     samples.sort();
@@ -360,7 +361,7 @@ class EqService extends ChangeNotifier {
     try {
       final p = await Prefs.get();
       await p.setBool('eq_auto_noise', v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('eq_service', e); }
     if (v) {
       _startAutoNoise();
       if (onHeadphones) unawaited(measureNoise(ask: false));
@@ -607,7 +608,7 @@ class EqService extends ChangeNotifier {
         if (!visible.contains(p)) continue;
         out = EqSuggestion(p, (j['reason'] ?? '').toString().trim(), entry.key);
         break;
-      } catch (_) {}
+      } catch (e) { AppLog.w('eq_service', e); }
     }
     out ??= _rules(s)!;
     _cache[key] = out;

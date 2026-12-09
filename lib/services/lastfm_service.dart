@@ -10,6 +10,7 @@ import '../models/song.dart';
 import '../widgets/playback_ui.dart';
 import 'song_fix.dart';
 import 'stats_service.dart';
+import 'app_log.dart';
 
 /// Registro (scrobbling) en Last.fm, opcional. Necesita una API key y su
 /// secreto (gratis en last.fm/api) y tu usuario y contraseña de Last.fm
@@ -35,7 +36,7 @@ class LastFmService {
       secret = await _sec.read(key: 'lfm_secret') ?? '';
       session = await _sec.read(key: 'lfm_session') ?? '';
       user = await _sec.read(key: 'lfm_user') ?? '';
-    } catch (_) {}
+    } catch (e) { AppLog.w('lastfm_service', e); }
     connected.value = session.isNotEmpty;
     PlaybackUi.instance.song.addListener(_onSong);
     PlaybackUi.instance.position.addListener(_onPos);
@@ -106,7 +107,7 @@ class LastFmService {
         _artist = StatsService.cleanArtist(f.artist);
         _title = f.title;
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('lastfm_service', e); }
   }
 
   /// Envía y revisa errores: sesión vencida (9) → desconecta y avisa.
@@ -122,7 +123,7 @@ class LastFmService {
       } else if (err != null) {
         lastError.value = 'Last.fm: ${j['message'] ?? err}';
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('lastfm_service', e); }
   }
 
   void _onSong() {

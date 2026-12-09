@@ -5,6 +5,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import '../models/song.dart';
 import 'block_service.dart';
 import 'music_mode.dart';
+import 'app_log.dart';
 
 class ArtistInfo {
   final String id;
@@ -157,7 +158,7 @@ class ArtistInfoService {
             for (final e in (j['data'] as List?) ?? const []) {
               if (e is Map<String, dynamic>) add(e, a.name);
             }
-          } catch (_) {}
+          } catch (e) { AppLog.w('artist_info_service', e); }
         }(),
     ]);
 
@@ -170,7 +171,7 @@ class ArtistInfoService {
           final art = e['artist'];
           add(e, art is Map ? (art['name'] ?? '') as String : '');
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('artist_info_service', e); }
     }
     out.sort((a, b) => (int.tryParse(b.album.id) ?? 0)
         .compareTo(int.tryParse(a.album.id) ?? 0));
@@ -348,7 +349,7 @@ class ArtistInfoService {
               mine.add(info);
               found[nn] = info;
             }
-          } catch (_) {}
+          } catch (e) { AppLog.w('artist_info_service', e); }
         }(),
     ]);
     final list = found.values.toList()..shuffle();
@@ -360,7 +361,7 @@ class ArtistInfoService {
           try {
             final big = await artist(a.name);
             if (big != null && big.id != a.id && big.fans > 250000) return null;
-          } catch (_) {}
+          } catch (e) { AppLog.w('artist_info_service', e); }
           return a;
         }(),
     ]);

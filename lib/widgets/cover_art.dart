@@ -9,6 +9,7 @@ import '../services/music_mode.dart';
 import '../services/track_info_service.dart';
 import '../theme/app_theme.dart';
 import '../services/prefs.dart';
+import '../services/app_log.dart';
 
 /// Portada con esquinas redondeadas y placeholder elegante.
 /// Debe recibir tamaño ([size]) o restricciones ajustadas del padre.
@@ -233,7 +234,7 @@ class SongArtwork {
               if (v is List && v.length == 2) _cache['$k'] = v;
             });
           }
-        } catch (_) {}
+        } catch (e) { AppLog.w('cover_art', e); }
         _loaded = true;
       }();
 
@@ -252,7 +253,7 @@ class SongArtwork {
         }
         final sp = await Prefs.get();
         await sp.setString(_prefKey, jsonEncode(_cache));
-      } catch (_) {}
+      } catch (e) { AppLog.w('cover_art', e); }
     });
   }
 

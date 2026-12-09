@@ -5,6 +5,7 @@ import 'dart:io' show HttpClient;
 import 'ai_client.dart';
 import 'ai_json.dart';
 import 'deezer_service.dart';
+import 'app_log.dart';
 
 class LyricLine {
   final Duration at;
@@ -175,7 +176,7 @@ class LyricsService {
           if (out.length >= 5) break;
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('lyrics_service', e); }
     return out;
   }
 
