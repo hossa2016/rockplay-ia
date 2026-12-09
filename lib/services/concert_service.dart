@@ -10,6 +10,7 @@ import 'music_mode.dart';
 import 'radar_service.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'data_saver.dart';
 
 /// Un concierto encontrado en internet.
 class Concert {
@@ -227,7 +228,20 @@ class ConcertService {
   ConcertService._();
   static final ConcertService instance = ConcertService._();
 
-  static const Duration refreshEvery = Duration(days: 3);
+  /// Cada 3 días; cada 7 si las claves de búsqueda llegaron de un amigo
+  /// (20 teléfonos con la misma clave agotaban el plan gratis).
+  static Duration get refreshEvery =>
+      _sharedKeys ? const Duration(days: 7) : const Duration(days: 3);
+  static bool _sharedKeys = false;
+  static const String _sharedPref = 'concert_shared_keys_v1';
+
+  static Future<void> markSharedSearchKeys() async {
+    _sharedKeys = true;
+    try {
+      final sp = await Prefs.get();
+      await sp.setBool(_sharedPref, true);
+    } catch (e) { AppLog.w('concert_service', e); }
+  }
   static String get _cacheKey => MusicModeService.general
       ? 'concerts_cache_general_v1'
       : 'concerts_cache_v1';
@@ -327,9 +341,16 @@ class ConcertService {
     }
     final s = state.value;
     if (s.loading) return;
+    try {
+      _sharedKeys = (await Prefs.get()).getBool(_sharedPref) ?? false;
+    } catch (_) {}
     final old = s.updatedAt == null ||
         DateTime.now().difference(s.updatedAt!) > refreshEvery;
-    if (old) await refresh();
+    // Automático solo con WiFi (con Apify baja y sube varios MB). Tirar
+    // para actualizar sigue funcionando con datos. La primera vez, siempre.
+    if (old && (s.updatedAt == null || await DataSaver.instance.onWifi())) {
+      await refresh();
+    }
   }
 
   Future<void> refresh() async {

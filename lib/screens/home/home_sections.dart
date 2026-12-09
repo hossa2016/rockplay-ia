@@ -38,7 +38,7 @@ extension _HomeSections on _HomeTabState {
       for (var i = 0; i < groups.length; i++)
         i == 0 || starter
             ? Future.value(const <String>[])
-            : _related(groups[i], seen),
+            : _related(groups[i], seen, seed + i),
     ]);
     return [
       for (var i = 0; i < groups.length; i++)
@@ -57,7 +57,12 @@ extension _HomeSections on _HomeTabState {
   }
 
   /// Hasta 3 artistas parecidos a los de [group] que no están en [mine].
-  Future<List<String>> _related(List<String> group, Set<String> mine) async {
+  Future<List<String>> _related(
+      List<String> group, Set<String> mine, int seed) async {
+    // Mismos parecidos todo el día (antes cambiaban al refrescar).
+    final ck = '$seed|${group.first}';
+    final hit = _HomeTabState._relatedCache[ck];
+    if (hit != null) return hit;
     try {
       final r = await DeezerService()
           .similarOnly(group.first)
@@ -65,12 +70,13 @@ extension _HomeSections on _HomeTabState {
       if (r == null) return const <String>[];
       final bl = BlockService.instance;
       final out = <String>[];
-      for (final a in r.similar.toList()..shuffle()) {
-        if (mine.contains(a.toLowerCase()) || bl.isBlockedAuthor(a)) continue;
+      final mineK = {for (final m in mine) TextNorm.key(m)};
+      for (final a in r.similar.toList()..shuffle(math.Random(seed))) {
+        if (mineK.contains(TextNorm.key(a)) || bl.isBlockedAuthor(a)) continue;
         out.add(a);
         if (out.length == 3) break;
       }
-      return out;
+      return _HomeTabState._relatedCache[ck] = out;
     } catch (_) {
       return const <String>[];
     }

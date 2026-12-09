@@ -16,7 +16,7 @@ extension _HomeHeader on _HomeTabState {
       // para que el título no quede encima de las tarjetas.
       backgroundColor: AppLook.glass && !scrolled
           ? Colors.transparent
-          : AppColors.bg.withValues(alpha: AppLook.glass ? 0.94 : 1),
+          : AppColors.bg,
       surfaceTintColor: Colors.transparent,
       toolbarHeight: 72,
       titleSpacing: 16,

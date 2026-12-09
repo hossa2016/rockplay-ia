@@ -225,6 +225,9 @@ extension _Carga on RockPlayAudioHandler {
     _radio = true;
     _resolving = true;
     _s.playing.add(false);
+    // La radio no tiene avance: barra en cero y sin duración.
+    _s.position.add(Duration.zero);
+    _s.duration.add(null);
     _broadcast();
     final song = _songs[index];
     try {

@@ -834,10 +834,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColors.textDim,
+                  // 13 sp para las 4: «Guardadas» ya no se ve más chica.
                   labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: AppType.bodySm),
+                      fontWeight: FontWeight.w800, fontSize: 13),
                   unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500, fontSize: AppType.bodySm),
+                      fontWeight: FontWeight.w600, fontSize: 13),
                   onTap: (_) => HapticFeedback.selectionClick(),
                   // 4 pestañas que caben en pantalla. «Guardadas» junta Mis
                   // MP3 y Descargadas (con un selector adentro).
@@ -848,8 +849,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     for (final t in const ['Favoritos', 'Listas', 'Guardadas', 'Historial'])
                       Tab(
                           height: 48,
-                          child: FittedBox(
-                              fit: BoxFit.scaleDown, child: Text(t, maxLines: 1))),
+                          child: Dense(
+                            max: 1.0,
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(t, maxLines: 1)),
+                          )),
                   ],
                 )),
               ),

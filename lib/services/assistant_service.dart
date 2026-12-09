@@ -14,6 +14,7 @@ import 'stats_service.dart';
 import 'taste_profile.dart';
 import 'deezer_service.dart';
 import 'library_service.dart';
+import 'text_norm.dart';
 
 class AssistantResult {
   final String reply;
@@ -47,11 +48,12 @@ class AssistantService {
 
   static const String _rules0 = '''
 Reglas:
-- Devuelve SOLO un objeto JSON con esta forma exacta: {"reply":"texto corto (máx. 2 frases)","title":"nombre corto de la lista","songs":[{"artist":"...","title":"...","why":"por qué la elegiste, máx. 8 palabras"}]}
+- Devuelve SOLO un objeto JSON con esta forma exacta: {"reply":"texto corto (máx. 2 frases)","title":"nombre corto de la lista, máx. 24 caracteres","songs":[{"artist":"...","title":"...","why":"por qué la elegiste, máx. 8 palabras"}]}
 - Entre __MIN__ y __MAX__ canciones, todas distintas. Mezcla canciones conocidas con algunas menos conocidas que encajen con sus gustos.
 - No repitas artistas más de 2 veces y no pongas dos canciones seguidas del mismo artista. No inventes canciones: si dudas de una, no la incluyas.
 - Si la persona pide cambiar la lista anterior (más tranquilo, más pesado, solo en español...), ajusta según eso.
 - Usa el contexto de gustos solo para personalizar; no lo recites.
+- Solo versiones de estudio originales (nada en vivo, acústico, demo ni remix) salvo que la persona lo pida. El "why" habla de la canción, no de la versión.
 ''';
 
   Future<String> _context() async {
@@ -127,17 +129,27 @@ Reglas:
       for (final p in plays) {
         songs.add(songKey(p.artist, p.title));
       }
-      artists.addAll(StatsService.topArtists(plays, n: 30).map((e) => e.name));
+      artists.addAll(StatsService.topArtists(plays, n: 60).map((e) => e.name));
     } catch (e) { AppLog.w('assistant_service', e); }
     try {
+      // Antes solo contaban las 30 bandas más tocadas: favoritos, historial
+      // y tus bandas elegidas se colaban en «algo nuevo».
+      artists.addAll(await MixService.personalArtists());
       for (final s in await LibraryService.instance.history()) {
         songs.add(songKey(s.artist, s.title));
+        artists.add(s.artist);
       }
       for (final s in await LibraryService.instance.favorites()) {
         songs.add(songKey(s.artist, s.title));
+        artists.add(s.artist);
       }
     } catch (e) { AppLog.w('assistant_service', e); }
-    return (songs, artists);
+    final seen = <String>{};
+    final unique = [
+      for (final a in artists)
+        if (a.trim().isNotEmpty && seen.add(TextNorm.key(a))) a
+    ];
+    return (songs, unique);
   }
 
   static String songKey(String artist, String title) =>
@@ -324,11 +336,15 @@ Reglas:
       final h = await _heard();
       heardSongs = h.$1;
       heardArtists = h.$2;
-      final known = heardArtists.take(25).join(', ');
-      sys = '$system\nLa persona quiere DESCUBRIR: nada de lo que ya escucha. '
-          'No incluyas canciones famosas que seguramente ya conoce'
-          '${known.isEmpty ? '' : ' y como mucho 3 canciones de estos artistas que ya escucha: $known'}. '
-          'Prefiere artistas menos conocidos que encajen con su gusto.';
+      final known = heardArtists.take(60).join(', ');
+      // Sin la lista de «sus artistas» como gusto (antes la IA la tomaba
+      // como sugerencia) y sin «mezcla canciones conocidas».
+      final b0 = base.replaceAll(
+          'Mezcla canciones conocidas con algunas menos conocidas que encajen con sus gustos.',
+          'Todas de artistas que la persona NO escucha todavía.');
+      sys = '$b0\nLa persona quiere DESCUBRIR música nueva para ella. '
+          '${known.isEmpty ? '' : 'PROHIBIDO incluir a estos artistas que ya escucha (sirven solo para entender su estilo): $known. '}'
+          'Elige artistas parecidos en sonido pero distintos, preferiblemente menos conocidos.';
     }
     final msgs = <AiMessage>[
       ...history.length > 6 ? history.sublist(history.length - 6) : history,
@@ -371,6 +387,14 @@ Reglas:
           final v = await verify(list);
           if (v.$1.length >= 3) {
             list = v.$1;
+            if (discover) {
+              // Con los nombres ya corregidos por Deezer.
+              final n = [
+                for (final s in list)
+                  if (!heardSongs.contains(songKey(s.artist, s.title))) s
+              ];
+              if (n.length >= 3) list = n;
+            }
             if (v.$2 > 0) {
               notes.add('Quité ${v.$2} ${v.$2 == 1 ? 'canción que no existe' : 'canciones que no existen'} en Deezer.');
             }
@@ -409,25 +433,27 @@ Reglas:
       {List<String>? limitKnown}) async {
     final known = <String>{
       // «Algo nuevo»: los artistas que ya escucha, como mucho 3 puestos.
-      for (final a in limitKnown ?? const <String>[]) a.toLowerCase(),
+      for (final a in limitKnown ?? const <String>[]) TextNorm.key(a),
     };
+    // «Algo nuevo»: como mucho 2 canciones de artistas que ya escucha.
+    final cap = limitKnown != null ? 2 : 3;
     if (MusicModeService.general) {
       try {
         final plays = await StatsService.instance.plays(days: 60);
         known.addAll(StatsService.topArtists(plays, n: 8)
-            .map((e) => e.name.toLowerCase()));
+            .map((e) => TextNorm.key(e.name)));
         known.addAll(
-            (await MixService.personalArtists()).map((e) => e.toLowerCase()));
+            (await MixService.personalArtists()).map(TextNorm.key));
       } catch (e) { AppLog.w('assistant_service', e); }
     }
     final per = <String, int>{};
     var fromKnown = 0;
     final byArtist = <String, List<Song>>{};
     for (final s in songs) {
-      final a = s.artist.toLowerCase().trim();
+      final a = TextNorm.key(s.artist);
       if ((per[a] ?? 0) >= 2) continue;
       if (known.contains(a)) {
-        if (fromKnown >= 3) continue;
+        if (fromKnown >= cap) continue;
         fromKnown++;
       }
       per[a] = (per[a] ?? 0) + 1;

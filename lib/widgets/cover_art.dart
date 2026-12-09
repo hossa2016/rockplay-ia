@@ -1,3 +1,4 @@
+import '../services/file_store.dart';
 import '../services/deezer_service.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -22,6 +23,9 @@ class CoverArt extends StatelessWidget {
   /// Texto (artista o título) para dar identidad al placeholder.
   final String? seed;
 
+  /// Ícono del placeholder en vez de la inicial (p. ej. radio).
+  final IconData? icon;
+
   const CoverArt({
     super.key,
     required this.url,
@@ -29,6 +33,7 @@ class CoverArt extends StatelessWidget {
     this.radius = 10,
     this.shadow = false,
     this.seed,
+    this.icon,
   });
 
   static List<List<Color>> get _tones {
@@ -78,10 +83,10 @@ class CoverArt extends StatelessWidget {
           final side = box.maxWidth.isFinite && box.maxHeight.isFinite
               ? (box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight)
               : 48.0;
-          if (s.isEmpty) {
+          if (s.isEmpty || icon != null) {
             return Center(
               child: Icon(
-                Icons.music_note_rounded,
+                icon ?? Icons.music_note_rounded,
                 size: side * 0.42,
                 color: MusicModeService.general
                     ? AppColors.text.withValues(alpha: 0.6)
@@ -230,7 +235,7 @@ class SongArtwork {
         try {
           final sp = await Prefs.get();
           if (sp.containsKey('art_cache_v2')) await sp.remove('art_cache_v2');
-          final raw = sp.getString(_prefKey);
+          final raw = await FileStore.read(_prefKey);
           if (raw != null) {
             (jsonDecode(raw) as Map).forEach((k, v) {
               if (v is List && v.length == 2) _cache['$k'] = v;
@@ -253,8 +258,7 @@ class SongArtwork {
             _cache.remove(k);
           }
         }
-        final sp = await Prefs.get();
-        await sp.setString(_prefKey, jsonEncode(_cache));
+        await FileStore.write(_prefKey, jsonEncode(_cache));
       } catch (e) { AppLog.w('cover_art', e); }
     });
   }
@@ -343,14 +347,38 @@ class SongArtwork {
 /// [CoverArt] para una canción, con la carátula de [SongArtwork].
 class SongCover extends StatelessWidget {
   const SongCover(this.song,
-      {super.key, this.size, this.radius = 10, this.shadow = false});
+      {super.key,
+      this.size,
+      this.radius = 10,
+      this.shadow = false,
+      this.lookup = true});
   final Song song;
+
+  /// false: solo lo ya guardado, sin buscar en internet (filas de listas
+  /// largas de MP3: antes cada fila buscaba en Deezer e iTunes).
+  final bool lookup;
   final double? size;
   final double radius;
   final bool shadow;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<String>(
+  Widget build(BuildContext context) {
+    // Emisora: su logo (favicon) o un ícono de radio; nunca la inicial del
+    // artista que suena («M» de My Chemical Romance).
+    if (song.isRadio) {
+      return CoverArt(
+          key: ValueKey('radio|${song.image}'),
+          url: song.image,
+          size: size,
+          radius: radius,
+          shadow: shadow,
+          seed: song.title,
+          icon: Icons.radio_rounded);
+    }
+    return _cover();
+  }
+
+  Widget _cover() => FutureBuilder<String>(
         key: ValueKey('${song.artist}|${song.title}|${song.image}'),
         future: SongArtwork.of(song),
         initialData: SongArtwork.peek(song),
@@ -361,4 +389,54 @@ class SongCover extends StatelessWidget {
             shadow: shadow,
             seed: song.artist),
       );
+}
+
+
+/// Imagen de internet que pasa por la caché en disco de [DataSaver] (y
+/// respeta «sin imágenes con datos móviles»). Antes la portada grande del
+/// reproductor se volvía a bajar aunque la carátula ya estuviera guardada.
+class SavedImage extends StatefulWidget {
+  const SavedImage(this.url,
+      {super.key, this.fit = BoxFit.cover, this.cacheWidth, this.error});
+  final String url;
+  final BoxFit fit;
+  final int? cacheWidth;
+  final Widget? error;
+
+  @override
+  State<SavedImage> createState() => _SavedImageState();
+}
+
+class _SavedImageState extends State<SavedImage> {
+  late Future<ImageProvider?> _f = DataSaver.instance.image(widget.url);
+
+  @override
+  void didUpdateWidget(covariant SavedImage old) {
+    super.didUpdateWidget(old);
+    if (old.url != widget.url) _f = DataSaver.instance.image(widget.url);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final err = widget.error ?? const SizedBox.shrink();
+    return FutureBuilder<ImageProvider?>(
+      future: _f,
+      builder: (context, snap) {
+        final p = snap.data;
+        if (p == null) {
+          return snap.connectionState == ConnectionState.done
+              ? err
+              : const SizedBox.shrink();
+        }
+        return Image(
+          image: widget.cacheWidth == null
+              ? p
+              : ResizeImage(p, width: widget.cacheWidth),
+          fit: widget.fit,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => err,
+        );
+      },
+    );
+  }
 }

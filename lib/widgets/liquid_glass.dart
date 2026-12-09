@@ -111,10 +111,11 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
       (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
           AppLifecycleState.resumed;
 
+  AppLifecycleListener? _life;
+
   void _start() {
     if (_t != null) return;
     _t = Timer.periodic(const Duration(milliseconds: 1000 ~/ _fps), (_) {
-      if (!_visible) return; // tapado por otra pantalla o app en fondo
       _frame.value = (_frame.value + 1) % (_period * _fps);
     });
   }
@@ -129,6 +130,9 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
     super.initState();
     AppStyleService.reduceGlass.addListener(_sync);
     AppStyleService.batterySaver.addListener(_sync);
+    // Con la app en fondo o la pantalla apagada el temporizador se detiene
+    // de verdad (antes seguía despertando la app 15 veces por segundo).
+    _life = AppLifecycleListener(onStateChange: (_) => _sync());
   }
 
   bool get _still =>
@@ -139,7 +143,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
 
   void _sync() {
     if (!mounted) return;
-    if (_still) {
+    if (_still || !_visible) {
       _stop();
     } else {
       _start();
@@ -150,7 +154,11 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _mode = TickerMode.getValuesNotifier(context);
+    final m = TickerMode.getValuesNotifier(context);
+    if (m != _mode) {
+      _mode?.removeListener(_sync);
+      _mode = m..addListener(_sync);
+    }
     _sync();
   }
 
@@ -158,6 +166,8 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   void dispose() {
     AppStyleService.reduceGlass.removeListener(_sync);
     AppStyleService.batterySaver.removeListener(_sync);
+    _mode?.removeListener(_sync);
+    _life?.dispose();
     _stop();
     _frame.dispose();
     super.dispose();

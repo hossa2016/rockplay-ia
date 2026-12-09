@@ -124,6 +124,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final id = await AlarmService.instance.dueAlarm();
     final a = id == null ? null : await AlarmService.instance.byId(id);
     if (a == null || !mounted || AlarmService.instance.ringingId == id) {
+      // Sin alarma sonando: nada de mostrarse sobre la pantalla de bloqueo.
+      if (AlarmService.instance.ringingId == null) {
+        unawaited(AlarmService.overLock(false));
+      }
       _ringOpen = false;
       return;
     }
@@ -355,10 +359,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           end: Alignment.bottomCenter,
           colors: [
             AppColors.bg.withValues(alpha: 0),
-            AppColors.bg.withValues(alpha: 0.85),
-            AppColors.bg.withValues(alpha: 0.92),
+            AppColors.bg.withValues(alpha: 0.9),
+            AppColors.bg,
           ],
-          stops: const [0, 0.25, 1],
+          // Opaco abajo: los títulos ya no se transparentan bajo la barra.
+          stops: const [0, 0.2, 0.45],
         ),
       ),
       child: bar,
@@ -560,6 +565,9 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   /// «System of a Down, Mudvayne y más».
+  /// Artistas parecidos de los mixes diarios, por día (estables al refrescar).
+  static final Map<String, List<String>> _relatedCache = <String, List<String>>{};
+
   static String _names(List<String> a) => a.length <= 1
       ? (a.isEmpty ? '' : a.first)
       : '${a.take(2).join(', ')}${a.length > 2 ? ' y más' : ''}';
@@ -765,8 +773,7 @@ class _HomeTabState extends State<_HomeTab> {
               builder: (context, scrolled, _) => AnimatedOpacity(
                 opacity: scrolled ? 1 : 0,
                 duration: const Duration(milliseconds: 150),
-                child: ColoredBox(
-                    color: AppColors.bg.withValues(alpha: 0.94)),
+                child: ColoredBox(color: AppColors.bg),
               ),
             ),
           ),

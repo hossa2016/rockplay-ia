@@ -54,27 +54,32 @@ class StationLogo extends StatelessWidget {
           colors: [c1, c2],
         ),
       ),
-      child: Text(ini,
-          maxLines: 1,
-          style: TextStyle(
-              fontSize: size * (ini.length > 1 ? 0.34 : 0.42),
-              fontWeight: FontWeight.w900,
-              color: Colors.white)),
+      child: Icon(Icons.radio_rounded,
+          size: size * 0.46,
+          color: Colors.white.withValues(alpha: 0.9),
+          semanticLabel: ini),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (station.favicon.isEmpty) return _placeholder();
+    // Fondo claro detrás: un logo transparente u oscuro ya no queda como
+    // un hueco negro.
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: Image.network(
+      child: ColoredBox(
+        color: Colors.white.withValues(alpha: 0.10),
+        child: Image.network(
         station.favicon,
         width: size,
         height: size,
-        fit: BoxFit.cover,
+        cacheWidth: px,
+        fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => _placeholder(),
         loadingBuilder: (c, child, p) => p == null ? child : _placeholder(),
+      ),
       ),
     );
   }

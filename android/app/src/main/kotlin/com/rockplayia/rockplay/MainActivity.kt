@@ -81,8 +81,16 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    /** Abierta desde una notificación (la alarma usa pantalla completa). */
-    private fun fromNotification(i: Intent?) = i?.action == "SELECT_NOTIFICATION"
+    /**
+     * Abierta desde el aviso de una ALARMA (su payload es el id numérico).
+     * Los avisos de conciertos o lanzamientos no cuentan: antes dejaban la
+     * app usable sobre la pantalla de bloqueo.
+     */
+    private fun fromNotification(i: Intent?): Boolean {
+        if (i?.action != "SELECT_NOTIFICATION") return false
+        val p = i.getStringExtra("payload") ?: return false
+        return p.isNotEmpty() && p.all { it.isDigit() }
+    }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         if (fromNotification(intent)) overLock(true)
