@@ -1,3 +1,4 @@
+import 'text_norm.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpClient;
@@ -44,8 +45,21 @@ class TrackInfoService {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
-  static String _norm(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü ]'), '').trim();
+  static final RegExp _variant = RegExp(
+      r'\b(remix|mix|live|en vivo|ao vivo|version|versión|demo|acoustic|acústic[oa]|edit|instrumental|karaoke|unplugged|session)\b',
+      caseSensitive: false);
+
+  /// Quita «(Remastered 2004)», «[Live]», « - Single Version»… del título.
+  static String cleanTitle(String t) {
+    final c = t
+        .replaceAll(RegExp(r'\s*[\[\(][^\]\)]*[\]\)]'), '')
+        .replaceAll(RegExp(r'\s+[-–]\s+.*(remaster|version|versión|mono|stereo|edit).*$', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return c.isEmpty ? t : c;
+  }
+
+  static String _norm(String s) => TextNorm.words(s);
 
   Future<TrackInfo?> fetch(String artist, String title,
       {bool throwOnError = false}) async {
@@ -89,29 +103,40 @@ class TrackInfoService {
       final list = data is Map ? data['results'] : null;
       if (list is! List) return null;
       final na = _norm(artist), nt = _norm(track);
+      final wantVariant = _variant.hasMatch(track);
       Map<String, dynamic>? best;
       DateTime? bestDate;
+      var bestTier = 99;
       for (final e in list) {
         if (e is! Map<String, dynamic>) continue;
+        final rawT = (e['trackName'] as String?) ?? '';
         final ra = _norm((e['artistName'] as String?) ?? '');
-        final rt = _norm((e['trackName'] as String?) ?? '');
+        final rt = _norm(rawT);
         if (ra.isEmpty || rt.isEmpty) continue;
         final artistOk = ra.contains(na) || na.contains(ra);
         final trackOk = rt == nt || rt.startsWith(nt) || nt.startsWith(rt);
         if (!artistOk || !trackOk) continue;
+        // Un remix, en vivo o demo no es la canción que suena (salvo que
+        // se haya pedido así): antes «Mr. Brightside (… Remix)» ganaba.
+        if (!wantVariant && _variant.hasMatch(rawT)) continue;
+        final tier = rt == nt ? 0 : 1; // título exacto primero
         final d = DateTime.tryParse((e['releaseDate'] as String?) ?? '');
         // Entre las coincidencias, la más antigua suele ser el disco original.
         if (best == null ||
-            (d != null && (bestDate == null || d.isBefore(bestDate)))) {
+            tier < bestTier ||
+            (tier == bestTier &&
+                d != null &&
+                (bestDate == null || d.isBefore(bestDate)))) {
+          bestDate = d ?? (tier < bestTier ? null : bestDate);
           best = e;
-          bestDate = d ?? bestDate;
+          bestTier = tier;
         }
       }
       if (best == null) return null;
       var art = (best['artworkUrl100'] as String?) ?? '';
       if (art.isNotEmpty) art = art.replaceAll('100x100bb', '600x600bb');
       return TrackInfo(
-        title: (best['trackName'] as String?) ?? track,
+        title: cleanTitle((best['trackName'] as String?) ?? track),
         artist: (best['artistName'] as String?) ?? artist,
         album: ((best['collectionName'] as String?) ?? '')
             .replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ')

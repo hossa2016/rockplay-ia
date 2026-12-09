@@ -676,11 +676,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
                                 size: 13, color: AppColors.amber),
                             const SizedBox(width: 4),
                           ],
-                          Text(ai ? 'Hecha con IA' : 'Hecha sin IA',
-                              style: TextStyle(
-                                  fontSize: AppType.caption,
-                                  fontWeight: FontWeight.w700,
-                                  color: ai ? AppColors.amber : AppColors.textDim)),
+                          Flexible(
+                            child: Text(ai ? 'Hecha con IA' : 'Hecha sin IA',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: AppType.caption,
+                                    fontWeight: FontWeight.w700,
+                                    color: ai
+                                        ? AppColors.amber
+                                        : AppColors.textDim)),
+                          ),
                         ]),
                       ),
                     );
@@ -1063,7 +1069,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                                   color: AppColors.amber),
                               onPressed: () async {
                                 final t = await listenVoice(context,
-                                    hint: 'Ej: rock en español de los 90');
+                                    hint: byMode('Ej: rock en español de los 90', 'Ej: salsa de los 90'));
                                 if (t != null && mounted) _send(t);
                               },
                             )

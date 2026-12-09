@@ -487,14 +487,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
           maxLines: 3,
           minLines: 1,
           decoration: InputDecoration(
-              hintText: 'Ej: rock en español de los 90 para manejar',
+              hintText: byMode('Ej: rock en español de los 90 para manejar', 'Ej: salsa de los 90 para manejar'),
               // También se puede decir en voz alta.
               suffixIcon: IconButton(
                 tooltip: 'Decirlo por voz',
                 icon: Icon(Icons.mic_rounded, color: AppColors.amber),
                 onPressed: () async {
                   final t = await listenVoice(d,
-                      hint: 'Ej: rock en español de los 90');
+                      hint: byMode('Ej: rock en español de los 90', 'Ej: salsa de los 90'));
                   if (t != null) c.text = t;
                 },
               )),
