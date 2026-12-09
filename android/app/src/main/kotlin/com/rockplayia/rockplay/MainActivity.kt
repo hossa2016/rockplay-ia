@@ -17,6 +17,9 @@ class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingPath: String? = null
     private var mcLock: android.net.wifi.WifiManager.MulticastLock? = null
+    /** WebView del video de YouTube (lo registra «keepVisible»). */
+    private var videoView: java.lang.ref.WeakReference<android.webkit.WebView>? = null
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private var sharedText: String? = null
     private var sharedImage: String? = null
 
@@ -64,6 +67,32 @@ class MainActivity : AudioServiceActivity() {
         super.onCreate(savedInstanceState)
         // Recreada (rotación, cambio de tema): el intent ya se usó.
         if (savedInstanceState == null) takeShare(intent)
+    }
+
+    /**
+     * Al salir de la app o apagar la pantalla, Android avisa a la ventana que
+     * dejó de verse y el WebView pausa el video. Se le vuelve a decir que
+     * está visible (varias veces, porque el aviso de Android llega un poco
+     * después de onStop) para que el video siga sonando.
+     */
+    private fun keepVideoShown() {
+        for (ms in longArrayOf(0, 250, 1000, 2500)) {
+            ui.postDelayed({
+                try {
+                    videoView?.get()?.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
+                } catch (e: Exception) {}
+            }, ms)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        keepVideoShown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        keepVideoShown()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -119,6 +148,7 @@ class MainActivity : AudioServiceActivity() {
                             @Suppress("DEPRECATION")
                             val wv = if (id == null) null
                                 else WebViewFlutterAndroidExternalApi.getWebView(flutterEngine, id)
+                            if (wv != null) videoView = java.lang.ref.WeakReference(wv)
                             if (wv != null &&
                                 WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                                 WebViewCompat.addDocumentStartJavaScript(wv, KEEP_VISIBLE_JS, setOf("*"))
@@ -129,6 +159,11 @@ class MainActivity : AudioServiceActivity() {
                         } catch (e: Exception) {
                             result.success(false)
                         }
+                    }
+                    // El video se pausó fuera de la app sin que nadie lo pidiera.
+                    "reshowVideo" -> {
+                        keepVideoShown()
+                        result.success(videoView?.get() != null)
                     }
                     "screenOn" -> {
                         val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
