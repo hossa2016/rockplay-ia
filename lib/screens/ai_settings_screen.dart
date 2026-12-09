@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
 import '../services/lastfm_service.dart';
 import '../services/app_log.dart';
+import 'key_share_screen.dart';
 
 /// Claves gratuitas de Groq y Gemini. Se guardan solo en este teléfono.
 class AiSettingsScreen extends StatefulWidget {
@@ -310,6 +311,84 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     });
   }
 
+  /// Compartir con amigos: mostrar el QR propio o recibir el de otro.
+  Widget _shareCard() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Entre amigos',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+            'Si un amigo ya tiene claves, te las pasa con un QR y no tienes '
+            'que crear cuentas.',
+            style: TextStyle(
+                color: AppColors.textDim,
+                fontSize: AppType.caption,
+                height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: () async {
+                  final got = await Navigator.of(context).push<bool>(
+                      MaterialPageRoute(
+                          builder: (_) => const KeyShareReceiveScreen()));
+                  if (got == true && mounted) _fill();
+                },
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: const Text('Recibir claves'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  // Primero se guarda lo que haya en los campos.
+                  _copyToSettings();
+                  await _s.save();
+                  if (!mounted) return;
+                  await Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const KeyShareSendScreen()));
+                },
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: const Text('Compartir mis claves'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Campos desde AiSettings (después de recibir claves).
+  void _fill() {
+    setState(() {
+      _groq.text = _s.groqKey;
+      _gemini.text = _s.geminiKey;
+      _tavily.text = _s.tavilyKey;
+      _setlist.text = _s.setlistKey;
+      _audd.text = _s.auddKey;
+      _apify.text = _s.apifyKey;
+    });
+  }
+
+  void _copyToSettings() {
+    _s.groqKey = _groq.text;
+    _s.geminiKey = _gemini.text;
+    _s.tavilyKey = _tavily.text;
+    _s.setlistKey = _setlist.text;
+    _s.auddKey = _audd.text;
+    _s.apifyKey = _apify.text;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -345,6 +424,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                 ],
                 const SizedBox(height: 12),
                 const _AiUsage(),
+                const SizedBox(height: 16),
+                _shareCard(),
                 const SizedBox(height: 16),
                 _keyCard(
                   name: 'Gemini (Google)',
