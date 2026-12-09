@@ -28,6 +28,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Solo 64 bits (como libflutter.so en la compilación): sin esto los
+        // plugins metían ~18,7 MB de librerías x86_64 y armeabi-v7a.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     // Firma de release: la clave NO está en el repo. En GitHub Actions el

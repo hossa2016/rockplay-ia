@@ -144,7 +144,13 @@ class CastService {
     _ready = Completer<void>();
     _send(_nsRecv, 'receiver-0',
         {'type': 'LAUNCH', 'appId': _appId, 'requestId': _reqId++});
-    await _ready!.future.timeout(const Duration(seconds: 12));
+    try {
+      await _ready!.future.timeout(const Duration(seconds: 12));
+    } catch (_) {
+      // Sin respuesta: no dejar vivos el socket ni el PING cada 5 s.
+      await stop(silent: true);
+      rethrow;
+    }
   }
 
   void _onClosed() {
@@ -285,8 +291,10 @@ class CastService {
       q.add((songs[i], f));
     }
     if (q.isEmpty) return 0;
-    await _startServer();
+    // Primero la conexión: _connect cierra lo anterior (también el
+    // servidor), y antes dejaba sin servidor el primer intento.
     await _connect(d);
+    await _startServer();
     _queue = q;
     _index = at;
     _loadQueued();

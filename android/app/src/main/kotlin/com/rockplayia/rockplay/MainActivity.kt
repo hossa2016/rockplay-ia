@@ -63,7 +63,28 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /**
+     * Mostrarse sobre la pantalla de bloqueo solo cuando suena una alarma
+     * (antes estaba fijo en el manifiesto: con el teléfono bloqueado se
+     * podía usar toda la app, también «Compartir mis claves»).
+     */
+    private fun overLock(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(on)
+            setTurnScreenOn(on)
+        } else {
+            @Suppress("DEPRECATION")
+            val f = android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            if (on) window.addFlags(f) else window.clearFlags(f)
+        }
+    }
+
+    /** Abierta desde una notificación (la alarma usa pantalla completa). */
+    private fun fromNotification(i: Intent?) = i?.action == "SELECT_NOTIFICATION"
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        if (fromNotification(intent)) overLock(true)
         super.onCreate(savedInstanceState)
         // Recreada (rotación, cambio de tema): el intent ya se usó.
         if (savedInstanceState == null) takeShare(intent)
@@ -118,6 +139,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
+        if (fromNotification(intent)) overLock(true)
         super.onNewIntent(intent)
         setIntent(intent)
         takeShare(intent)
@@ -186,6 +208,19 @@ class MainActivity : AudioServiceActivity() {
                     "reshowVideo" -> {
                         keepVideoShown()
                         result.success(videoView?.get() != null)
+                    }
+                    // Flutter: fin de la alarma (o notificación que no era alarma).
+                    "overLock" -> {
+                        overLock(call.argument<Boolean>("on") ?: false)
+                        result.success(true)
+                    }
+                    // Pantalla con secretos (QR de claves): sin capturas ni
+                    // miniatura en Recientes.
+                    "secure" -> {
+                        val f = android.view.WindowManager.LayoutParams.FLAG_SECURE
+                        if (call.argument<Boolean>("on") == true) window.addFlags(f)
+                        else window.clearFlags(f)
+                        result.success(true)
                     }
                     "screenOn" -> {
                         val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager

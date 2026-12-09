@@ -113,6 +113,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     _clock = Timer.periodic(const Duration(seconds: 10),
         (_) => setState(() => _now = DateTime.now()));
     pb.playing.addListener(_onPlaying);
+    pb.position.addListener(_onPlaying);
     _start();
   }
 
@@ -132,8 +133,21 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     });
   }
 
+  /// Posición al empezar a «sonar»: «cargando» cuenta como sonando para el
+  /// reproductor, así que solo se da por buena la música cuando avanza.
+  Duration? _pos0;
+
   void _onPlaying() {
-    if (pb.playing.value && !_musicOn) {
+    if (_musicOn) return;
+    if (!pb.playing.value) {
+      _pos0 = null;
+      return;
+    }
+    final p = pb.position.value;
+    _pos0 ??= p;
+    // La radio no informa posición: ahí basta con que suene.
+    final radio = pb.song.value?.isRadio ?? false;
+    if (radio || p - _pos0! >= const Duration(seconds: 2)) {
       _musicOn = true;
       AlarmService.instance.musicStarted(widget.alarm.id);
       _stopBackup();
@@ -171,7 +185,9 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
 
   @override
   void dispose() {
+    unawaited(AlarmService.overLock(false));
     pb.playing.removeListener(_onPlaying);
+    pb.position.removeListener(_onPlaying);
     _backupTimer?.cancel();
     _clock?.cancel();
     _stopBackup();

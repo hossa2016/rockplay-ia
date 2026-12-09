@@ -354,6 +354,8 @@ extension _Carga on RockPlayAudioHandler {
             Future<void>.delayed(const Duration(milliseconds: 600), () {
               if (gen == _gen) _startAt(index + 1);
             });
+          } else {
+            _wantPlay = false;
           }
           return;
         }
@@ -366,6 +368,9 @@ extension _Carga on RockPlayAudioHandler {
       _resolving = false;
       _s.status.add(null);
       SkipLog.add('Buscando «${song.title}» en YouTube: $e');
+      // Sin red: no se queda «sonando» sin sonido (el vigilante reintentaba
+      // para siempre y mantenía el servicio en primer plano).
+      _wantPlay = false;
       _emitError('Se cortó la conexión. Toca ▶ para reintentar.');
       _broadcast();
       return;
@@ -387,11 +392,16 @@ extension _Carga on RockPlayAudioHandler {
     }
     _resolving = false;
     _s.status.add(null);
-    final rs = _resumeAt;
+    // La posición guardada es solo de la canción restaurada (antes la
+    // primera que tocabas al abrir la app empezaba a mitad).
+    final rs = index == _resumeIdx ? _resumeAt : null;
     _resumeAt = null;
+    _resumeIdx = -1;
     _applyLoudness(song, file: false);
+    // Pausaste mientras buscaba («Cargando…»): se deja lista, sin sonar.
     EmbedBridge.instance.load(song.videoId,
-        start: rs == null ? 0 : rs.inMilliseconds / 1000.0);
+        start: rs == null ? 0 : rs.inMilliseconds / 1000.0,
+        autoplay: _wantPlay);
     _broadcast();
     _prefetchAhead(gen);
   }
