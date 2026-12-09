@@ -20,6 +20,8 @@ import 'widgets/embed_overlay.dart';
 import 'widgets/liquid_intro.dart';
 import 'services/intro_day.dart';
 import 'services/app_log.dart';
+import 'services/key_share.dart';
+import 'screens/key_share_screen.dart';
 
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
@@ -75,6 +77,12 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
     }
     final t = await FlyerInbox.take();
     if (t == null) return;
+    // Claves del asistente que te mandó un amigo por WhatsApp.
+    final keyCode = KeyShare.find(t);
+    if (keyCode != null && nav != null) {
+      await KeyShareImport.run(nav.context, keyCode);
+      return;
+    }
     // ¿Es la quiniela de un amigo? Se guarda y se abre la previa.
     final friend = ConcertNight.parseCode(t);
     final where = ConcertNight.codeConcert(t);
