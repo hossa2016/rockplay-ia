@@ -69,7 +69,6 @@ Future<void> main() async {
 
   await Future.wait([
     safe(DataSaver.instance.load),
-    safe(BlockService.instance.ensureLoaded),
     safe(() async {
       // La interfaz debe abrir aunque el audio falle al iniciar.
       await PlaybackService.instance.init();
@@ -81,7 +80,9 @@ Future<void> main() async {
     }),
     safe(() async {
       await AlarmService.instance.init();
-      unawaited(AlarmService.instance.scheduleAll());
+      // Reprogramar alarmas carga las zonas horarias: después de abrir.
+      unawaited(Future<void>.delayed(
+          const Duration(seconds: 3), AlarmService.instance.scheduleAll));
       // Avisos de hábito (concierto mañana, setlist publicado).
       unawaited(Future<void>.delayed(
           const Duration(seconds: 20), HabitReminders.schedule));
@@ -91,6 +92,9 @@ Future<void> main() async {
       ConcertService.instance.resetForMode();
     }),
   ]);
+  // Artistas bloqueados: quien los usa llama a ensureLoaded; no hace falta
+  // esperarlos para abrir la pantalla.
+  unawaited(safe(BlockService.instance.ensureLoaded));
   runApp(const RockPlayApp());
   // Permisos con la app ya en pantalla, después de la intro.
   WidgetsBinding.instance.addPostFrameCallback((_) {

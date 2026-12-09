@@ -199,7 +199,7 @@ class AlarmService {
         id,
         title,
         body,
-        tz.TZDateTime.from(when, tz.UTC),
+        _utc(when),
         const NotificationDetails(
           android: AndroidNotificationDetails(
             'rp_info',
@@ -215,12 +215,23 @@ class AlarmService {
     } catch (e) { AppLog.w('alarm_service', e); }
   }
 
+  /// La base de zonas horarias es grande y su carga traba la pantalla unos
+  /// cientos de ms: se carga la primera vez que se programa algo, no al
+  /// abrir la app.
+  static bool _tzReady = false;
+  static tz.TZDateTime _utc(DateTime when) {
+    if (!_tzReady) {
+      _tzReady = true;
+      try {
+        tz_data.initializeTimeZones();
+      } catch (e) { AppLog.w('alarm_service', e); }
+    }
+    return tz.TZDateTime.from(when, tz.UTC);
+  }
+
   Future<void> init() async {
     if (_ready) return;
     _ready = true;
-    try {
-      tz_data.initializeTimeZones();
-    } catch (e) { AppLog.w('alarm_service', e); }
     try {
       await _n.initialize(
         const InitializationSettings(
@@ -360,8 +371,8 @@ class AlarmService {
   }
 
   Future<void> _scheduleAt(Alarm a, DateTime when) async {
-    final main = tz.TZDateTime.from(when, tz.UTC);
-    final back = tz.TZDateTime.from(when.add(backupDelay), tz.UTC);
+    final main = _utc(when);
+    final back = _utc(when.add(backupDelay));
     final title = 'Despertador · ${a.time12} ${a.ampm}';
     try {
       await _n.zonedSchedule(
