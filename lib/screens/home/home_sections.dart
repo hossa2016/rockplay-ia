@@ -27,19 +27,53 @@ extension _HomeSections on _HomeTabState {
     final n = uniq.length >= 12 ? 4 : (uniq.length >= 8 ? 3 : 2);
     // Reparto parejo (sin mínimo de 3: con 6 artistas, 3 y 3).
     final per = (uniq.length / n).ceil().clamp(1, 10).toInt();
-    return [
+    final groups = [
       for (var i = 0; i < n; i++)
-        if (uniq.skip(i * per).isNotEmpty)
-          MixDef(
-            'Mix diario ${i + 1}',
-            starter
-                ? 'Para empezar · se ajusta a lo que escuches'
-                : _HomeTabState._names(uniq.skip(i * per).take(per).toList()),
-            const [Icons.today_rounded, Icons.bolt_rounded, Icons.album_rounded, Icons.graphic_eq_rounded][i % 4],
-            AppPalettes.cards[i % AppPalettes.cards.length],
-            uniq.skip(i * per).take(per).toList(),
-          ),
+        if (uniq.skip(i * per).isNotEmpty) uniq.skip(i * per).take(per).toList()
     ];
+    // Descubrimiento: el Mix diario 1 es «lo de siempre»; los demás suman 3
+    // artistas parecidos (Deezer) que no escuchas. Antes los cuatro salían
+    // de los mismos artistas tuyos.
+    final extra = await Future.wait([
+      for (var i = 0; i < groups.length; i++)
+        i == 0 || starter
+            ? Future.value(const <String>[])
+            : _related(groups[i], seen),
+    ]);
+    return [
+      for (var i = 0; i < groups.length; i++)
+        MixDef(
+          'Mix diario ${i + 1}',
+          starter
+              ? 'Para empezar · se ajusta a lo que escuches'
+              : extra[i].isEmpty
+                  ? _HomeTabState._names(groups[i])
+                  : '${_HomeTabState._names(groups[i].take(2).toList())} y parecidos',
+          const [Icons.today_rounded, Icons.bolt_rounded, Icons.album_rounded, Icons.graphic_eq_rounded][i % 4],
+          AppPalettes.cards[i % AppPalettes.cards.length],
+          [...groups[i], ...extra[i]],
+        ),
+    ];
+  }
+
+  /// Hasta 3 artistas parecidos a los de [group] que no están en [mine].
+  Future<List<String>> _related(List<String> group, Set<String> mine) async {
+    try {
+      final r = await DeezerService()
+          .similarOnly(group.first)
+          .timeout(const Duration(seconds: 6));
+      if (r == null) return const <String>[];
+      final bl = BlockService.instance;
+      final out = <String>[];
+      for (final a in r.similar.toList()..shuffle()) {
+        if (mine.contains(a.toLowerCase()) || bl.isBlockedAuthor(a)) continue;
+        out.add(a);
+        if (out.length == 3) break;
+      }
+      return out;
+    } catch (_) {
+      return const <String>[];
+    }
   }
 
   Widget _dailyRow() {

@@ -11,6 +11,8 @@ import 'concerts_screen.dart';
 import '../models/song.dart';
 import '../services/artist_info_service.dart';
 import '../services/block_service.dart';
+import '../services/deezer_service.dart';
+import '../services/text_norm.dart';
 import '../services/library_service.dart';
 import '../services/mix_service.dart';
 import 'song_list_screen.dart';
@@ -579,11 +581,16 @@ class _HomeTabState extends State<_HomeTab> {
       final shownInCard = concerts
           .where((c) => !c.lineupUnknown && !isTribute(c))
           .firstOrNull;
+      // Palabras completas: «Kiss» no es «Kissin' Dynamite».
+      bool sameBand(String band, String artist) => ' ${TextNorm.words(band)} '
+          .contains(' ${TextNorm.words(artist)} ');
       for (final a in top) {
-        final k = a.name.toLowerCase();
         for (final c in concerts) {
           if (identical(c, shownInCard)) continue;
-          if (!isTribute(c) && c.band.toLowerCase().contains(k)) {
+          // Tampoco el que ya muestra «En vivo para ti».
+          final above = liveForYouShown.value;
+          if (above != null && sameBand(above.band, a.name)) continue;
+          if (!isTribute(c) && sameBand(c.band, a.name)) {
             final city = concertCity(c);
             return _Nudge(
               '${a.name} en ${city.isEmpty ? 'Colombia' : city}',
@@ -609,7 +616,13 @@ class _HomeTabState extends State<_HomeTab> {
       future: _nudgeFuture,
       builder: (context, snap) {
         final n = snap.data;
-        if (n == null || _nudgeClosed) return const SizedBox.shrink();
+        final above = liveForYouShown.value;
+        if (n == null ||
+            _nudgeClosed ||
+            (above != null &&
+                TextNorm.words(above.band) == TextNorm.words(n.band))) {
+          return const SizedBox.shrink();
+        }
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: Material(
