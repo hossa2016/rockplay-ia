@@ -124,7 +124,8 @@ extension _Cola on RockPlayAudioHandler {
         'queue_v1',
         jsonEncode({
           'i': _index,
-          'p': _embedPos.inSeconds,
+          'p': (_useEmbed && !_radio ? _embedPos : _player.position)
+              .inSeconds,
           'd': _s.duration.valueOrNull?.inSeconds,
           's': [for (final s in _songs.take(700)) s.toJson()],
         }),

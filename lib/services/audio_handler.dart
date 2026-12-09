@@ -113,6 +113,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   int _embedFails = 0;
   Duration _embedPos = Duration.zero;
   Duration? _resumeAt; // posición pendiente al restaurar la cola
+  int _resumeIdx = -1; // canción a la que pertenece _resumeAt
   Timer? _saveTimer;
   Timer? _sleepTimer;
   DateTime? _sleepAt;
@@ -187,6 +188,16 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _badIds.addAll(BadVideos.ids);
     final eb = EmbedBridge.instance;
     eb.onPlaying = (p) {
+      // Suena la radio o un archivo: un aviso tardío del video (o el video
+      // arrancando por la insistencia de «play») no debe pisar el estado,
+      // y el video no debe sonar encima.
+      if (!_useEmbed || _radio) {
+        if (p) {
+          eb.stopNudge();
+          unawaited(eb.pause());
+        }
+        return;
+      }
       if (p) _chainSkips = 0;
       // Con «Ver video», una pausa en el propio video es tuya: el vigilante
       // no debe reanudarla. Solo con la app a la vista: fuera de ella la
@@ -233,6 +244,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
       if (_embedPlaying) _saveNow();
     });
     eb.onEnded = () {
+      // Terminó el video anterior mientras se busca el siguiente, o ya
+      // suena otra cosa: no es el final de lo que se escucha.
+      if (_resolving || !_useEmbed || _radio) return;
       if (_sleepEndOfSong) {
         _clearSleep();
         _wantPlay = false;
@@ -315,6 +329,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
     });
     _player.positionStream.listen((p) {
       if (!_resolving && !_radio) _s.position.add(p);
+      // Archivo guardado: el fundido de entrada/salida también (antes se
+      // quedaba al 30 % porque solo lo subía el video).
+      if (!_useEmbed && !_radio && _player.playing) {
+        _edgeFade(p, _player.duration);
+      }
     });
     _player.durationStream.listen((d) {
       _s.duration.add(d);
@@ -325,6 +344,21 @@ class RockPlayAudioHandler extends BaseAudioHandler
     });
     _player.processingStateStream.listen((st) {
       if (st == ProcessingState.completed && !_resolving && !_radio) {
+        // Igual que con YouTube: «dormir al terminar» y «repetir canción».
+        if (_sleepEndOfSong) {
+          _clearSleep();
+          _wantPlay = false;
+          unawaited(StopLog.record(
+              'El temporizador de dormir apagó la música (al terminar la canción).'));
+          unawaited(_player.pause());
+          unawaited(_player.seek(Duration.zero));
+          return;
+        }
+        if (_s.repeat.value == 2 && _index >= 0) {
+          unawaited(_player.seek(Duration.zero));
+          unawaited(_player.play());
+          return;
+        }
         if (hasNextTrack) {
           _startAt(_index + 1);
         } else if (_s.repeat.value == 1 && _songs.isNotEmpty) {
@@ -359,6 +393,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         if (identical(s, chosen) || !bl.isBlockedSong(s)) s
     ];
     final i = _songs.indexOf(chosen).clamp(0, _songs.length - 1);
+    _resumeAt = null; // cola nueva: nada que reanudar a mitad
     _publishQueue();
     await _startAt(i);
   }
@@ -806,6 +841,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       _publishQueue();
       _setIndex(i);
       _resumeAt = p > const Duration(seconds: 3) ? p : null;
+      _resumeIdx = i;
       _s.position.add(p);
       // Duración conocida al reanudar (sin «--:--»).
       final d = (j['d'] as num?)?.toInt();
@@ -818,6 +854,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> onTaskRemoved() async {
     // Si no está sonando, cerrar el servicio al quitar la app de recientes.
-    if (!(_useEmbed ? _embedPlaying : _player.playing)) await stop();
+    // La radio suena con just_audio aunque _useEmbed siga activo.
+    final playing =
+        (_useEmbed && !_radio) ? _embedPlaying : _player.playing;
+    if (!playing) await stop();
   }
 }

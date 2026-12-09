@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -245,8 +246,21 @@ class AlarmService {
     } catch (e) { AppLog.w('alarm_service', e); }
   }
 
+  static const MethodChannel _win = MethodChannel('rockplay/capture');
+
+  /// Sobre la pantalla de bloqueo solo mientras suena una alarma (Android
+  /// lo activa al abrir la app desde una notificación).
+  static Future<void> overLock(bool on) async {
+    try {
+      await _win.invokeMethod<bool>('overLock', {'on': on});
+    } catch (e) {
+      AppLog.w('alarm_service', e);
+    }
+  }
+
   void _onTap(String? payload) {
     if (payload != null && payload.startsWith('go:')) {
+      unawaited(overLock(false)); // no era una alarma
       routeRequest.value = payload;
       return;
     }

@@ -31,22 +31,38 @@ class EmbedBridge {
   Timer? _timer;
   Timer? _nudge;
   bool _endedFired = false;
+  bool _errReported = false;
+
+  /// Deja de insistir con «play» (pausa pedida o se pasó a radio/MP3).
+  void stopNudge() {
+    _nudge?.cancel();
+    _nudge = null;
+  }
 
   /// Carga [videoId] y reproduce.
   void rearm() => _endedFired = false;
 
-  void load(String videoId, {double start = 0}) {
+  void load(String videoId, {double start = 0, bool autoplay = true}) {
     if (videoId.isEmpty) return;
     _videoId = videoId;
     _endedFired = false;
     _left = 999;
     _at = start;
-    _startNudge();
+    _errReported = false;
+    if (autoplay) {
+      _startNudge();
+    } else {
+      stopNudge();
+    }
     final c = controller;
+    // El paquete solo borra el error al llegar a «playing»: sin esto el
+    // error del video anterior se le achacaba al siguiente (y quedaba
+    // marcado como malo para siempre).
+    if (c != null && c.value.hasError) c.update(error: YoutubeError.none);
     if (c == null) {
       final nc = YoutubePlayerController.fromVideoId(
         videoId: videoId,
-        autoPlay: true,
+        autoPlay: autoplay,
         startSeconds: start > 0 ? start : null,
         params: const YoutubePlayerParams(
           showControls: true,
@@ -69,7 +85,11 @@ class EmbedBridge {
       _schedulePoll();
       _created.add(nc);
     } else {
-      c.loadVideoById(videoId: videoId, startSeconds: start);
+      if (autoplay) {
+        c.loadVideoById(videoId: videoId, startSeconds: start);
+      } else {
+        c.cueVideoById(videoId: videoId, startSeconds: start);
+      }
     }
   }
 
@@ -98,7 +118,11 @@ class EmbedBridge {
   }
 
   void _onValue(YoutubePlayerValue v) {
-    if (v.error.name != 'none') {
+    if (v.error == YoutubeError.none) {
+      _errReported = false;
+    } else if (!_errReported) {
+      // Una sola vez por error (cada evento posterior lo repite).
+      _errReported = true;
       onError?.call('YouTube no permite reproducir este video aquí (${v.error.name}).');
     }
     if (v.playerState != _last) {
@@ -210,6 +234,7 @@ class EmbedBridge {
   DateTime? _pausedAt;
   Future<void> pause() async {
     _pausedAt = DateTime.now();
+    stopNudge();
     await controller?.pauseVideo();
   }
 
