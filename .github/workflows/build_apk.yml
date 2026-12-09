@@ -2,6 +2,8 @@ name: Build APK RockPlay IA
 on:
   push:
     branches: [main]
+    # Editar la lista de servidores no necesita una APK nueva.
+    paths-ignore: ['config/**']
   workflow_dispatch:
 permissions:
   contents: write

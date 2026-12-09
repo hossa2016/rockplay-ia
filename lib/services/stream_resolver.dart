@@ -47,7 +47,8 @@ class StreamResolver {
   StreamResolver._();
   static final StreamResolver instance = StreamResolver._();
 
-  /// Instancias de respaldo editables en tiempo de ejecución.
+  /// Instancias de respaldo. Esta es la lista de fábrica: [SourceConfig] la
+  /// reemplaza por la de config/fuentes.json del repo cuando la baja.
   /// Invidious: se usa /api/v1/videos/ID?local=true (el proxy evita que la URL
   /// quede atada a la IP de la instancia).
   static final List<String> invidiousInstances = <String>[
