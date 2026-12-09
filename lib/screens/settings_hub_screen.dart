@@ -31,6 +31,7 @@ import '../widgets/section_header.dart';
 import '../services/dj_voice.dart';
 import '../services/habit_reminders.dart';
 import '../services/pocket_mode.dart';
+import 'taste_screen.dart';
 
 /// Un solo lugar para todos los ajustes (agrupados).
 class SettingsHubScreen extends StatefulWidget {
@@ -1012,6 +1013,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 'Las que eliges para Tu mix',
                 () => SeedBandsScreen.open(context),
                 tip: 'Bandas que cuentan como favoritas desde el primer día.'),
+            _row(Icons.psychology_alt_outlined, 'Mi gusto musical',
+                'Lo que te gusta y lo que no, para el asistente',
+                () => _go(const TasteScreen()),
+                tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
             _row(Icons.tune_rounded, 'Afinador de distorsión',
                 'Perillas para mover Tu mix',
                 () => _go(const AmpTunerScreen()),
