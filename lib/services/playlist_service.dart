@@ -5,6 +5,7 @@ import '../models/song.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
 import 'library_service.dart';
+import 'app_log.dart';
 
 class Playlist {
   final String id;
@@ -88,7 +89,8 @@ class PlaylistService {
         for (final p in list)
           if (p is Map<String, dynamic>) Playlist.fromJson(p),
       ];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('playlist_service', err);
       return <Playlist>[];
     }
   }

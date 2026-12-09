@@ -186,7 +186,8 @@ class PogoService {
         req.response.statusCode = 404;
         await req.response.close();
       }
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('pogo_service', err);
       try {
         req.response.statusCode = 500;
         await req.response.close();

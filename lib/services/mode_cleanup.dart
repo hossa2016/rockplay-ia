@@ -88,7 +88,8 @@ class ModeCleanup {
             if (isGeneral(a, t)) continue;
             if (!seen.add(_k(a, t))) continue; // repetidas
             keep.add(raw);
-          } catch (_) {
+          } catch (err) {
+            AppLog.w('mode_cleanup', err);
             keep.add(raw);
           }
         }
@@ -127,7 +128,8 @@ class ModeCleanup {
         for (final raw in list) {
           try {
             out.add(jsonEncode(await fix(jsonDecode(raw) as Map<String, dynamic>)));
-          } catch (_) {
+          } catch (err) {
+            AppLog.w('mode_cleanup', err);
             out.add(raw);
           }
         }

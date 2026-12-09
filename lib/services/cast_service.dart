@@ -145,7 +145,8 @@ class CastService {
         {'type': 'LAUNCH', 'appId': _appId, 'requestId': _reqId++});
     try {
       await _ready!.future.timeout(const Duration(seconds: 12));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('cast_service', err);
       // Sin respuesta: no dejar vivos el socket ni el PING cada 5 s.
       await stop(silent: true);
       rethrow;
@@ -235,7 +236,8 @@ class CastService {
     Map<String, dynamic> p;
     try {
       p = jsonDecode(json) as Map<String, dynamic>;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('cast_service', err);
       return;
     }
     final type = p['type'];
@@ -435,7 +437,8 @@ class CastService {
         await res.addStream(f.openRead(start, end + 1));
       } catch (e) { AppLog.w('cast_service', e); }
       await res.close();
-     } catch (_) {
+     } catch (err) {
+      AppLog.w('cast_service', err);
       try {
         req.response.statusCode = 500;
         await req.response.close();

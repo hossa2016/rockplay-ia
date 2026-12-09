@@ -63,7 +63,8 @@ class Recognizer {
     final http.StreamedResponse res;
     try {
       res = await req.send().timeout(const Duration(seconds: 25));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('recognizer', err);
       throw const RecognizeError('Sin conexión. Revisa tu internet.');
     }
     final body = await res.stream.bytesToString();
@@ -129,7 +130,8 @@ class Recognizer {
       }
     } on RecognizeError {
       rethrow;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('recognizer', err);
       throw const RecognizeError('No pude escuchar la emisora. Revisa tu internet.');
     } finally {
       client.close();

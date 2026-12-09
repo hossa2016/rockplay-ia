@@ -186,7 +186,8 @@ class AiClient {
       return t;
     } on AiFailure {
       rethrow;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('ai_client', err);
       throw const AiFailure('Groq', 'sin conexión o tardó demasiado');
     }
   }
@@ -261,7 +262,8 @@ class AiClient {
       return t;
     } on AiFailure {
       rethrow;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('ai_client', err);
       throw const AiFailure('Gemini', 'sin conexión o tardó demasiado');
     }
   }

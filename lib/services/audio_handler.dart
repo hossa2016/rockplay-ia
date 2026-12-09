@@ -152,7 +152,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
       await _player.setSpeed(speed);
       await _player.setPitch(pitch);
       return true;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('audio_handler', err);
       return false;
     }
   }
@@ -628,7 +629,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
       [Map<String, dynamic>? extras]) async {
     try {
       _autoSearch = (await MusicApiService().search(query)).take(30).toList();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('audio_handler', err);
       _autoSearch = const [];
     }
     return [

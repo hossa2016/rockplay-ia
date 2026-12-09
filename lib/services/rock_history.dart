@@ -172,7 +172,8 @@ class RockHistory {
     if (l.asset != null) {
       try {
         return _stepsFrom(jsonDecode(await rootBundle.loadString(l.asset!)));
-      } catch (_) {
+      } catch (err) {
+        AppLog.w('rock_history', err);
         return const [];
       }
     }

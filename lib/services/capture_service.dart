@@ -8,7 +8,8 @@ class Capture {
   static Future<bool> supported() async {
     try {
       return await _ch.invokeMethod<bool>('supported') ?? false;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('capture_service', err);
       return false;
     }
   }
@@ -17,7 +18,8 @@ class Capture {
   static Future<bool> start(String path) async {
     try {
       return await _ch.invokeMethod<bool>('start', {'path': path}) ?? false;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('capture_service', err);
       return false;
     }
   }
@@ -26,7 +28,8 @@ class Capture {
   static Future<int> stop({bool keep = true}) async {
     try {
       return await _ch.invokeMethod<int>('stop', {'keep': keep}) ?? -1;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('capture_service', err);
       return -1;
     }
   }
@@ -38,7 +41,8 @@ class Capture {
   static Future<int> rotate(String path, {required bool keep}) async {
     try {
       return await _ch.invokeMethod<int>('rotate', {'path': path, 'keep': keep}) ?? -1;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('capture_service', err);
       return -1;
     }
   }
@@ -53,7 +57,8 @@ class Capture {
   static Future<bool> active() async {
     try {
       return await _ch.invokeMethod<bool>('active') ?? false;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('capture_service', err);
       return false;
     }
   }

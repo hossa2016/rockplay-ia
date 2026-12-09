@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
+import 'app_log.dart';
 
 /// URL de audio lista para reproducir con just_audio.
 class ResolvedStream {
@@ -360,7 +361,8 @@ class StreamResolver {
       // No descargar el cuerpo completo si el servidor ignora Range.
       unawaited(resp.stream.listen((_) {}, onError: (_) {}).cancel());
       return ok;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('stream_resolver', err);
       return false;
     }
   }

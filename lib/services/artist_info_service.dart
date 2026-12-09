@@ -63,7 +63,8 @@ class ArtistInfoService {
         if (out.length >= limit) break;
       }
       return out;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('artist_info_service', err);
       return const [];
     }
   }
@@ -92,7 +93,8 @@ class ArtistInfoService {
             as String),
         (best['nb_fan'] as num?)?.toInt() ?? 0,
       );
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('artist_info_service', err);
       return null; // sin red: no se guarda
     }
   }
@@ -212,7 +214,8 @@ class ArtistInfoService {
         pages++;
         try {
           page = await page.nextPage().timeout(const Duration(seconds: 8));
-        } catch (_) {
+        } catch (err) {
+          AppLog.w('artist_info_service', err);
           break;
         }
       }
@@ -305,7 +308,8 @@ class ArtistInfoService {
         }
       }
       return _bioCache[key] = null;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('artist_info_service', err);
       return null;
     }
   }
@@ -320,7 +324,7 @@ class ArtistInfoService {
       for (final a in await MixService.personalArtists()) {
         known.add(_norm(a));
       }
-    } catch (_) {}
+    } catch (err) { AppLog.w('artist_info_service', err); }
     final found = <String, ArtistInfo>{};
     // Cuántos salen de cada semilla: máximo 2, para que una sola banda (o
     // un solo género) no llene la fila.

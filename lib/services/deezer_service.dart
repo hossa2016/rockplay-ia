@@ -249,7 +249,8 @@ class DeezerService {
           {'q': 'artist:"$artist" track:"$title"', 'limit': '3'},
           ttl: const Duration(days: 30));
       return ((j['data'] as List?) ?? const []).isNotEmpty;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('deezer_service', err);
       return false;
     }
   }
@@ -265,7 +266,8 @@ class DeezerService {
       final t = await _get('/track/${(l.first as Map)['id']}', const {},
           ttl: const Duration(days: 60));
       return ((t['bpm'] as num?) ?? 0).toDouble();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('deezer_service', err);
       return 0;
     }
   }
@@ -369,7 +371,8 @@ class DeezerService {
                 if (a is Map<String, dynamic> && a['name'] != null)
                   a['name'] as String,
             ];
-          } catch (_) {
+          } catch (err) {
+            AppLog.w('deezer_service', err);
             return <String>[];
           }
         }(),
@@ -398,7 +401,8 @@ class DeezerService {
     Future<List<Song>> safeTracks(String path, String limit) async {
       try {
         return _tracks(await _get(path, {'limit': limit}));
-      } catch (_) {
+      } catch (err) {
+        AppLog.w('deezer_service', err);
         return <Song>[];
       }
     }

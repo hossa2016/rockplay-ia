@@ -289,7 +289,8 @@ class RadioService {
         for (final e in jsonDecode(raw) as List)
           if (e is Map<String, dynamic>) RadioStation.fromJson(e)
       ];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('radio_service', err);
       return <RadioStation>[];
     }
   }
@@ -312,7 +313,8 @@ class RadioService {
       final raw = sp.getString(modeKey('radio_last'));
       if (raw == null) return null;
       return RadioStation.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('radio_service', err);
       return null;
     }
   }

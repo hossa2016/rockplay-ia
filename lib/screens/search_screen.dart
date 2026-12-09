@@ -212,7 +212,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final q = _controller.text.trim();
     if (q.isEmpty) return;
     FocusScope.of(context).unfocus();
-    _saveHistory(q);
+    unawaited(_saveHistory(q));
     _debounce?.cancel();
     _lastTyped = q;
     setState(() {
@@ -229,7 +229,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _artist = null;
     _artistLoading = true;
     // ¿La búsqueda es un artista? Entonces se muestra su fila arriba.
-    ArtistInfoService.instance.artist(q).then((a) {
+    unawaited(ArtistInfoService.instance.artist(q).then((a) {
       if (!mounted || id != _searchId) return;
       final match = a != null && _sameName(a.name, q);
       setState(() {
@@ -238,7 +238,7 @@ class _SearchScreenState extends State<SearchScreen> {
       });
     }).catchError((_) {
       if (mounted && id == _searchId) setState(() => _artistLoading = false);
-    });
+    }));
     try {
       var first = true;
       await for (final r
@@ -855,7 +855,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 final q = await showRecognizeSheet(context);
                 if (q == null || !mounted) return;
                 _controller.text = q;
-                _search();
+                unawaited(_search());
               },
             ),
             if (_showSugs) _suggestBox(),

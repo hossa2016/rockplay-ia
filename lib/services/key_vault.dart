@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'app_log.dart';
 
 /// Cifra un texto con una contraseña, para guardar las claves de IA en la
 /// copia de seguridad sin que se puedan leer.
@@ -131,7 +132,8 @@ String? _open(List<Object> args) {
     final want = Hmac(sha256, auth).convert([...iv, ...ct]).bytes;
     if (!_same(want, tag)) return null;
     return utf8.decode(_stream(enc, iv, ct));
-  } catch (_) {
+  } catch (err) {
+    AppLog.w('key_vault', err);
     return null;
   }
 }

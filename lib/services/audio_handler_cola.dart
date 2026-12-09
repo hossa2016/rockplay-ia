@@ -27,7 +27,8 @@ extension _Cola on RockPlayAudioHandler {
       _publishQueue();
       await _startAt(at);
       return true;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('audio_handler_cola', err);
       _s.status.add(null);
       return false;
     } finally {

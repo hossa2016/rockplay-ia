@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/song.dart';
@@ -59,9 +60,9 @@ class _ArtistScreenState extends State<ArtistScreen> {
       _artist = a;
       _loading = false;
     });
-    _svc.bio(a.name).then((b) {
+    unawaited(_svc.bio(a.name).then((b) {
       if (mounted) setState(() => _bio = b);
-    });
+    }));
     // Populares: si Deezer no responde a la primera (pasa cuando se arma
     // un mix al mismo tiempo), se reintenta dos veces.
     for (var k = 0; k < 3 && _top.isEmpty; k++) {

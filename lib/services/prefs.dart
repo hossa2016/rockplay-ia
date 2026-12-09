@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'app_log.dart';
 
 /// Punto único para los ajustes guardados en el teléfono.
 ///
@@ -28,7 +29,7 @@ class Prefs {
         try {
           final base = await getApplicationSupportDirectory();
           dir = Directory('${base.path}/prefs_big');
-        } catch (_) {}
+        } catch (err) { AppLog.w('prefs', err); }
         final h = dir == null ? null : await HybridPrefs.open(sp, dir);
         return _sp = h ?? sp;
       }();
@@ -78,7 +79,7 @@ class HybridPrefs implements SharedPreferences {
           } else if (j is Map && j['v'] is String) {
             h._big[key] = j['v'] as String;
           }
-        } catch (_) {}
+        } catch (err) { AppLog.w('prefs', err); }
       }
       // Migración: lo grande que sigue en SharedPreferences pasa a archivo.
       for (final key in sp.getKeys().where(isBig).toList()) {
@@ -91,7 +92,8 @@ class HybridPrefs implements SharedPreferences {
         await sp.remove(key);
       }
       return h;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('prefs', err);
       return null; // sin archivos: se sigue con SharedPreferences
     }
   }

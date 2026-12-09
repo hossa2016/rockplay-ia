@@ -224,8 +224,8 @@ class EmbedBridge {
         // Si Android recreó la pantalla, Kotlin volvió a «quiero video»:
         // en pausa se le recuerda que no (si no, su bucle gasta batería).
         if (_wanted == false) {
-          _ch.invokeMethod<bool>('videoWanted', {'on': false}).catchError(
-              (Object e) => false);
+          unawaited(_ch.invokeMethod<bool>('videoWanted', {'on': false}).catchError(
+              (Object e) => false));
         }
         // Diagnóstico: ¿avanza el video con la pantalla apagada?
         final sec = t.floor();

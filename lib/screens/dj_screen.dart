@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/mix_service.dart';
 import '../services/data_saver.dart';
@@ -227,7 +228,7 @@ class _DjScreenState extends State<DjScreen> {
         finished = true;
       }
 
-      runAll();
+      unawaited(runAll());
 
       // Muestra la lista en cuanto hay una buena base y sigue llenándola.
       final t0 = DateTime.now();

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:http/http.dart' as http;
+import 'app_log.dart';
 
 /// «Probar clave»: una llamada mínima a cada servicio para saber si la clave
 /// funciona (sin gastar el tope diario de la app).
@@ -59,7 +60,8 @@ class KeyTester {
       return r.statusCode == 200 ? null : _why(r.statusCode);
     } on TimeoutException {
       return 'el servicio no respondió (prueba más tarde)';
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('key_tester', err);
       return 'sin conexión';
     }
   }

@@ -98,7 +98,8 @@ class LibraryService {
         videoId: s.videoId,
         query: s.query,
       );
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('library_service', err);
       return s;
     }
   }

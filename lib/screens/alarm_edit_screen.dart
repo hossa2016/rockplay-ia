@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -180,7 +181,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
   }
 
   Future<void> _save() async {
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     _a.enabled = true;
     await AlarmService.instance.requestPermissions();
     await AlarmService.instance.save(_a);

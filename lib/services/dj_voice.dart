@@ -89,7 +89,8 @@ class DjVoice {
       // Sin motor de voz instalado no se baja la música.
       final engines = await _tts.getEngines;
       _ok = engines is List && engines.isNotEmpty;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('dj_voice', err);
       _ok = false; // sin motor de voz: no se baja la música
     }
   }

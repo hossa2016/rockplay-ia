@@ -8,6 +8,7 @@ import 'data_saver.dart';
 import 'mix_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Una ronda: suena un pedazo (vista previa de Deezer) y hay que
 /// adivinar la canción entre 4 del mismo artista.
@@ -35,7 +36,8 @@ class RiffTrivia {
       final j = jsonDecode(await rootBundle.loadString('assets/trivia/riff_del_dia.json')) as Map;
       final l = j[MusicModeService.general ? 'general' : 'rock'] as List;
       return [for (final a in l) '$a'];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('riff_trivia', err);
       return const [];
     }
   }
@@ -88,7 +90,8 @@ class RiffTrivia {
       final pick = tracks.take(4).toList();
       final ans = rnd.nextInt(4);
       return TriviaRound(artist, pick[ans].$2, [for (final t in pick) t.$1], ans);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('riff_trivia', err);
       return null;
     }
   }
@@ -107,7 +110,8 @@ class RiffTrivia {
     final sp = await Prefs.get();
     try {
       return Map<String, dynamic>.from(jsonDecode(sp.getString(_key) ?? '{}') as Map);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('riff_trivia', err);
       return {};
     }
   }

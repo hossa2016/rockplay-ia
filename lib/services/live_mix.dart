@@ -1,6 +1,7 @@
 import '../models/song.dart';
 import 'mix_service.dart';
 import 'music_api_service.dart';
+import 'app_log.dart';
 
 /// «Solo en vivo»: versiones en concierto de tus artistas.
 class LiveMix {
@@ -25,7 +26,8 @@ class LiveMix {
               for (final s in res)
                 if (isLive(s) && s.artist.toLowerCase().contains(a.toLowerCase().split(' ').first)) s
             ].take(each).toList();
-          } catch (_) {
+          } catch (err) {
+            AppLog.w('live_mix', err);
             return <Song>[];
           }
         }()

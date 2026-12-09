@@ -50,7 +50,8 @@ class OfflineEntry {
           j['p'] as String, (j['b'] as num).toInt(), (j['t'] as num).toInt(),
           (j['m'] as String?) ?? '',
           j['g'] == 1);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('download_service', err);
       return null;
     }
   }
@@ -399,7 +400,8 @@ class DownloadService {
             res = await client
                 .get(uri, headers: headers)
                 .timeout(const Duration(seconds: 25));
-          } catch (_) {
+          } catch (err) {
+            AppLog.w('download_service', err);
             if (++fails > 3) throw 'Se cortó la conexión. Prueba de nuevo.';
             continue;
           }
@@ -515,13 +517,15 @@ class DownloadService {
             }
             out.add(((m.album ?? '').trim(), m.year?.year ?? 0, wrote,
                 (m.title ?? '').trim(), (m.artist ?? '').trim()));
-          } catch (_) {
+          } catch (err) {
+            AppLog.w('download_service', err);
             out.add(('', 0, false, '', ''));
           }
         }
         return out;
       });
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('download_service', err);
       return const [];
     }
   }

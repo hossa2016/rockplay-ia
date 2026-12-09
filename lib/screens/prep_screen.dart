@@ -390,7 +390,7 @@ class _PrepScreenState extends State<PrepScreen> {
                 onTap: () async {
                   await Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const AiSettingsScreen()));
-                  _load();
+                  unawaited(_load());
                 })
           else if (r.error.isNotEmpty)
             _msg('No pude consultar setlist.fm (${r.error}).',

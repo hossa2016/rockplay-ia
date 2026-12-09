@@ -88,10 +88,10 @@ class _TriviaScreenState extends State<TriviaScreen> {
       _hits.add(ok);
       if (ok) _score++;
     });
-    SemanticsService.sendAnnouncement(
+    unawaited(SemanticsService.sendAnnouncement(
         View.of(context),
         ok ? 'Correcto' : 'No. Era ${_rounds[_i].options[_rounds[_i].answer]}',
-        TextDirection.ltr);
+        TextDirection.ltr));
     if (_i == _rounds.length - 1 && _daily) {
       _stats = await RiffTrivia.saveDaily(_score);
       _playedToday = true;

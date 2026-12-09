@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -486,7 +487,7 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
     if (ok != true) return;
     await _svc.saveBars(text.split('\n'));
     if (mounted) setState(() => _city = 'Bares');
-    _svc.refresh();
+    unawaited(_svc.refresh());
   }
 
   static String _group(Concert c) {
