@@ -184,6 +184,11 @@ class GlassPanel extends StatelessWidget {
   final bool shadow;
   final bool grouped;
 
+  /// Desenfoque real (caro: se recalcula en cada cuadro). Solo en el
+  /// reproductor; la barra de Inicio y el mini reproductor, que van encima
+  /// de listas que se desplazan, usan la lámina translúcida sin desenfoque.
+  final bool realBlur;
+
   const GlassPanel({
     super.key,
     required this.child,
@@ -193,6 +198,7 @@ class GlassPanel extends StatelessWidget {
     this.padding,
     this.shadow = true,
     this.grouped = false,
+    this.realBlur = false,
   });
 
   @override
@@ -201,7 +207,7 @@ class GlassPanel extends StatelessWidget {
     // El tinte de la carátula se oscurece: el texto blanco encima debe
     // leerse (antes quedaba en unos 3:1).
     final t = tint == null ? null : Color.lerp(tint, Colors.black, 0.45)!;
-    final real = AppStyleService.realBlur;
+    final real = realBlur && AppStyleService.realBlur;
     final base = Colors.black.withValues(alpha: real ? 0.28 : 0.55);
     final body = Stack(children: [
       Container(
