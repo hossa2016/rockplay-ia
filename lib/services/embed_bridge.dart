@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'app_log.dart';
 
@@ -53,6 +55,7 @@ class EmbedBridge {
         ),
       );
       controller = nc;
+      _keepVisible(nc);
       _sub = nc.listen(_onValue);
       _schedulePoll();
       _created.add(nc);
@@ -65,11 +68,36 @@ class EmbedBridge {
       StreamController<YoutubePlayerController>.broadcast();
   Stream<YoutubePlayerController> get created => _created.stream;
 
+  static const MethodChannel _ch = MethodChannel('rockplay/capture');
+
+  /// YouTube pausa el video en cuanto la página deja de verse (pantalla
+  /// apagada o app en segundo plano). En Android se le hace creer que sigue
+  /// visible: un script que corre al inicio de cada página, también dentro
+  /// del iframe de youtube.com (ver MainActivity.kt, «keepVisible»).
+  Future<void> _keepVisible(YoutubePlayerController c) async {
+    try {
+      final p = c.webViewController.platform;
+      if (p is! AndroidWebViewController) return;
+      final ok = await _ch.invokeMethod<bool>(
+          'keepVisible', {'id': p.webViewIdentifier});
+      AppLog.i('embed', ok == true
+          ? 'Video en segundo plano: activado'
+          : 'Video en segundo plano: este teléfono no lo admite');
+    } catch (e) {
+      AppLog.w('embed_bridge', e);
+    }
+  }
+
   void _onValue(YoutubePlayerValue v) {
     if (v.error.name != 'none') {
       onError?.call('YouTube no permite reproducir este video aquí (${v.error.name}).');
     }
     if (v.playerState != _last) {
+      final life = WidgetsBinding.instance.lifecycleState;
+      if (life != null && life != AppLifecycleState.resumed) {
+        // Diagnóstico: qué hace el video con la pantalla apagada.
+        AppLog.i('embed', 'Fuera de la app (${life.name}): ${_last.name} → ${v.playerState.name}');
+      }
       _last = v.playerState;
       onPlaying?.call(v.playerState == PlayerState.playing ||
           v.playerState == PlayerState.buffering);

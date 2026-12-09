@@ -8,6 +8,9 @@ import android.os.Build
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.webviewflutter.WebViewFlutterAndroidExternalApi
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /** Actividad principal: la de audio_service + canal para «grabar mientras suena». */
 class MainActivity : AudioServiceActivity() {
@@ -106,6 +109,27 @@ class MainActivity : AudioServiceActivity() {
                     }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
+                    // Video de YouTube con la pantalla apagada: YouTube lo pausa
+                    // cuando la página «deja de verse». Este script, que corre
+                    // al inicio de cada página (también en el iframe de
+                    // youtube.com), hace que siempre parezca visible.
+                    "keepVisible" -> {
+                        try {
+                            val id = (call.argument<Number>("id"))?.toLong()
+                            @Suppress("DEPRECATION")
+                            val wv = if (id == null) null
+                                else WebViewFlutterAndroidExternalApi.getWebView(flutterEngine, id)
+                            if (wv != null &&
+                                WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                                WebViewCompat.addDocumentStartJavaScript(wv, KEEP_VISIBLE_JS, setOf("*"))
+                                result.success(true)
+                            } else {
+                                result.success(false)
+                            }
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "screenOn" -> {
                         val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
                         result.success(pm.isInteractive)
@@ -178,7 +202,21 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+
     companion object {
         const val REQ = 4711
+        private const val KEEP_VISIBLE_JS = """
+(function(){try{
+  var d=document;
+  function def(o,k,v){try{Object.defineProperty(o,k,{get:function(){return v},configurable:true});}catch(e){}}
+  def(d,'hidden',false); def(d,'webkitHidden',false);
+  def(d,'visibilityState','visible'); def(d,'webkitVisibilityState','visible');
+  try{d.hasFocus=function(){return true};}catch(e){}
+  var stop=function(e){e.stopImmediatePropagation();};
+  ['visibilitychange','webkitvisibilitychange','pagehide','freeze','blur'].forEach(function(t){
+    window.addEventListener(t,stop,true); d.addEventListener(t,stop,true);
+  });
+}catch(e){}})();
+"""
     }
 }

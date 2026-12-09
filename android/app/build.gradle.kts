@@ -69,4 +69,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Script de inicio en el WebView del video (MainActivity: keepVisible).
+    implementation("androidx.webkit:webkit:1.15.0")
 }
