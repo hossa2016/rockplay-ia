@@ -6,6 +6,7 @@ import '../models/song.dart';
 import 'block_service.dart';
 import 'music_mode.dart';
 import 'app_log.dart';
+import 'mix_service.dart';
 
 class ArtistInfo {
   final String id;
@@ -315,6 +316,12 @@ class ArtistInfoService {
       {Map<String, String> groupOf = const {}}) async {
     await BlockService.instance.ensureLoaded();
     final known = <String>{for (final s in seeds) _norm(s)};
+    // Tampoco las bandas que ya escuchas (antes solo se excluían las semillas).
+    try {
+      for (final a in await MixService.personalArtists()) {
+        known.add(_norm(a));
+      }
+    } catch (_) {}
     final found = <String, ArtistInfo>{};
     // Cuántos salen de cada semilla: máximo 2, para que una sola banda (o
     // un solo género) no llene la fila.

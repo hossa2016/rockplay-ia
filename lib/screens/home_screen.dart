@@ -565,6 +565,9 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   /// «System of a Down, Mudvayne y más».
+  /// Artistas parecidos de los mixes diarios, por día (estables al refrescar).
+  static final Map<String, List<String>> _relatedCache = <String, List<String>>{};
+
   static String _names(List<String> a) => a.length <= 1
       ? (a.isEmpty ? '' : a.first)
       : '${a.take(2).join(', ')}${a.length > 2 ? ' y más' : ''}';

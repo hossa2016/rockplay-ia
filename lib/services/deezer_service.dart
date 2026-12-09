@@ -193,18 +193,38 @@ class DeezerService {
   Future<Song?> matchTrack(String artist, String title) async {
     final clean =
         title.replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ').trim();
+    // Versiones alternativas (en vivo, acústica, demo…) solo si se pidieron:
+    // antes valía la primera que apareciera.
+    final wantAlt = altVersion.hasMatch(title);
     for (final q in [
       'artist:"$artist" track:"$clean"',
       '$artist $clean',
     ]) {
       final j = await _get('/search', {'q': q, 'limit': '10'},
           ttl: const Duration(days: 30));
+      Map? best;
+      var bestScore = -1;
       for (final e in (j['data'] as List?) ?? const []) {
         if (e is! Map) continue;
         final ea = '${(e['artist'] as Map?)?['name'] ?? ''}';
         final et = '${e['title'] ?? ''}';
         if (!sameArtist(ea, artist) || !sameTitle(et, clean)) continue;
         final al = e['album'];
+        final alt = altVersion.hasMatch(et) ||
+            altVersion.hasMatch(al is Map ? '${al['title'] ?? ''}' : '');
+        if (alt && !wantAlt) continue;
+        var score = 0;
+        if (TextNorm.fold(et) == TextNorm.fold(title)) score += 2;
+        if (TextNorm.fold(et) == TextNorm.fold(clean)) score += 1;
+        if (score > bestScore) {
+          best = e;
+          bestScore = score;
+        }
+      }
+      if (best != null) {
+        final ea = '${(best['artist'] as Map?)?['name'] ?? ''}';
+        final et = '${best['title'] ?? ''}';
+        final al = best['album'];
         return Song(
           title: et,
           artist: ea,
@@ -216,6 +236,11 @@ class DeezerService {
     }
     return null;
   }
+
+  /// Versiones que no son la de estudio.
+  static final RegExp altVersion = RegExp(
+      r'\b(live|en vivo|ao vivo|acoustic|acústic[oa]|unplugged|demo|session|sessions|remix|karaoke|instrumental|rehearsal)\b',
+      caseSensitive: false);
 
   /// ¿Existe en Deezer la canción [title] de [artist]?
   Future<bool> trackExists(String artist, String title) async {
