@@ -272,7 +272,8 @@ class _ConcertsCardState extends State<ConcertsCard> {
                       )
                     else
                     ...[
-                      if (_soon != null) _previa(_soon!),
+                      // Si «En vivo para ti» ya lo muestra arriba, no se repite.
+                      if (_soon != null && !shownAbove(_soon!)) _previa(_soon!),
                       for (final c in items) _row(c),
                       if (venueRow != null) _venueRow(venueRow),
                       const SizedBox(height: AppSpace.sm),

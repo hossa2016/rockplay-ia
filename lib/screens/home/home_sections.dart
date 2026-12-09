@@ -391,18 +391,22 @@ extension _HomeSections on _HomeTabState {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             // Franja compacta (antes ocupaba ¼ de pantalla).
-                            Text(
-                                AppLook.uppercaseTitles
-                                    ? 'TU MIX · FAVORITOS Y LO ÚLTIMO'
-                                    : 'Tu mix · favoritos y lo último',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppType.overlineOnAccent),
+                            // Con letra grande se achica en vez de cortarse.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                  AppLook.uppercaseTitles
+                                      ? 'TU MIX · FAVORITOS Y LO ÚLTIMO'
+                                      : 'Tu mix · favoritos y lo último',
+                                  maxLines: 1,
+                                  style: AppType.overlineOnAccent),
+                            ),
                             const SizedBox(height: 4),
                             Text(
                                 AppLook.title(byMode(
                                     'Suena como tú eres', 'Lo que más te suena')),
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppType.oswald(22, height: 1.1)),
                           ],

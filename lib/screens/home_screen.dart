@@ -361,9 +361,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: GlassPanel(
           radius: 34,
           grouped: true,
+          // Sin el margen de arriba: NavigationBar lo sumaba por dentro (el
+          // alto de la barra de estado) y la barra quedaba con un hueco
+          // vacío encima de los íconos.
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,
+            removeTop: true,
             child: Dense(
               child: NavigationBar(
                 selectedIndex: _tab,
@@ -425,6 +429,7 @@ class _HomeTabState extends State<_HomeTab> {
     super.initState();
     PlaybackUi.instance.libraryRevision.addListener(_load);
     homeWantAction.addListener(_wantAction);
+    _homeScroll.addListener(_onHomeScroll);
     StopLog.load();
     RecentSources.instance.load();
     _load();
@@ -433,7 +438,9 @@ class _HomeTabState extends State<_HomeTab> {
   @override
   void dispose() {
     PlaybackUi.instance.libraryRevision.removeListener(_load);
+    _homeScroll.removeListener(_onHomeScroll);
     _homeScroll.dispose();
+    _scrolledN.dispose();
     homeWantAction.removeListener(_wantAction);
     if (_disc == 1) _leaveReleases(); // NUEVO visto al salir de Inicio
     super.dispose();
@@ -649,10 +656,14 @@ class _HomeTabState extends State<_HomeTab> {
           });
           await _load();
         },
-        child: CustomScrollView(
+        child: Stack(children: [
+        CustomScrollView(
           controller: _homeScroll,
           slivers: [
-            _sliverHeader(context),
+            ValueListenableBuilder<bool>(
+                valueListenable: _scrolledN,
+                builder: (context, scrolled, _) =>
+                    _sliverHeader(context, scrolled)),
             SliverPadding(
               padding: const EdgeInsets.only(top: 0, bottom: 24),
               sliver: SliverList(
@@ -693,6 +704,26 @@ class _HomeTabState extends State<_HomeTab> {
                 child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
           ],
         ),
+        // Franja bajo la barra de estado (hora, batería): sin ella, al
+        // bajar, las tarjetas pasaban por detrás de los íconos del sistema.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.paddingOf(context).top,
+          child: IgnorePointer(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _scrolledN,
+              builder: (context, scrolled, _) => AnimatedOpacity(
+                opacity: scrolled ? 1 : 0,
+                duration: const Duration(milliseconds: 150),
+                child: ColoredBox(
+                    color: AppColors.bg.withValues(alpha: 0.94)),
+              ),
+            ),
+          ),
+        ),
+        ]),
       ),
     );
   }
@@ -726,6 +757,14 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   final ScrollController _homeScroll = ScrollController();
+
+  /// true cuando Inicio ya no está arriba del todo (fondo de la cabecera).
+  final ValueNotifier<bool> _scrolledN = ValueNotifier<bool>(false);
+
+  void _onHomeScroll() {
+    final s = _homeScroll.hasClients && _homeScroll.offset > 8;
+    if (s != _scrolledN.value) _scrolledN.value = s;
+  }
 
   Widget _discoverChips() {
     final labels = [

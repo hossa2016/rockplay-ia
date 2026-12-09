@@ -160,7 +160,8 @@ class HomeHubsRow extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 Text(s,
-                    maxLines: 2,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
               ]),
             ),
@@ -172,13 +173,16 @@ class HomeHubsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Row(children: [
-        _card(context, Icons.local_fire_department_rounded, 'En vivo',
-            'Conciertos, quiniela y pasaporte', const LiveHubScreen()),
-        const SizedBox(width: 10),
-        _card(context, Icons.school_rounded, 'Aprender',
-            'Historia, discos y ensayo', const LearnHubScreen()),
-      ]),
+      // Las dos tarjetas con el mismo alto, aunque una tenga más texto.
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _card(context, Icons.local_fire_department_rounded, 'En vivo',
+              'Conciertos y quiniela', const LiveHubScreen()),
+          const SizedBox(width: 10),
+          _card(context, Icons.school_rounded, 'Aprender',
+              'Historia y discos', const LearnHubScreen()),
+        ]),
+      ),
     );
   }
 }

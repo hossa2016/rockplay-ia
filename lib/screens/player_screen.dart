@@ -536,9 +536,11 @@ class _PlayerScreenState extends State<PlayerScreen>
                         color: quiet ? AppColors.textFaint : AppColors.textDim,
                       ),
                     ),
+                    // Dos líneas: «TU COLA · 36 CANCIONES» ya no se corta.
                     Text(
                       upper ? src.toUpperCase() : src,
-                      maxLines: 1,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: AppType.bodySm,
