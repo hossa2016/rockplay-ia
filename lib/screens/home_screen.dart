@@ -285,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             _inset(const AssistantScreen()),
           ],
         ),
-        bottomNavigationBar: Column(
+        bottomNavigationBar: _navShade(Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const MiniPlayer(),
@@ -324,8 +324,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ))),
             ),
           ],
-        ),
+        )),
       )),
+    );
+  }
+
+  /// Cristal: sombra de fondo detrás del mini reproductor y la barra, para
+  /// que el contenido que pasa por detrás (y por el hueco entre ambos) no
+  /// se lea a través del vidrio.
+  Widget _navShade(Widget bar) {
+    if (!AppLook.glass) return bar;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.bg.withValues(alpha: 0),
+            AppColors.bg.withValues(alpha: 0.85),
+            AppColors.bg.withValues(alpha: 0.92),
+          ],
+          stops: const [0, 0.25, 1],
+        ),
+      ),
+      child: bar,
     );
   }
 

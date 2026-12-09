@@ -1,3 +1,4 @@
+import 'text_norm.dart';
 import '../models/song.dart';
 import 'data_saver.dart';
 import 'block_service.dart';
@@ -122,37 +123,57 @@ class DeezerService {
   /// Portada validada: la de la canción [title] de [artist] en Deezer, solo
   /// si el artista coincide (no el primer resultado a ciegas).
   Future<String> coverForTrack(String artist, String title) async {
-    String n(String s) => s
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ')
-        .replaceAll(RegExp(r'^the\s+'), '')
-        .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
-    final na = n(artist), nt = n(title);
+    final na = norm(artist), nt = norm(title);
     if (na.isEmpty || nt.isEmpty) return '';
     final clean = title.replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ').trim();
     final j = await _get('/search',
-        {'q': 'artist:"$artist" track:"$clean"', 'limit': '5'},
+        {'q': 'artist:"$artist" track:"$clean"', 'limit': '15'},
         ttl: const Duration(days: 30));
+    // Deezer suele dar primero recopilatorios («Nu Rock», «Best of 2000s»):
+    // se puntúa cada resultado y gana el disco propio con título exacto.
+    var best = '';
+    var bestScore = -1 << 30;
+    var i = 0;
     for (final e in (j['data'] as List?) ?? <dynamic>[]) {
+      i++;
       if (e is! Map || e['album'] is! Map) continue;
-      final ea = n('${(e['artist'] as Map?)?['name'] ?? ''}');
-      final et = n('${e['title'] ?? ''}');
+      final ea = norm('${(e['artist'] as Map?)?['name'] ?? ''}');
+      final et = norm('${e['title'] ?? ''}');
       if (ea != na && !ea.contains(na) && !na.contains(ea)) continue;
       if (!et.startsWith(nt) && !nt.startsWith(et)) continue;
-      final c = '${e['album']['cover_big'] ?? e['album']['cover_medium'] ?? ''}';
-      if (c.isNotEmpty) return c;
+      final album = e['album'] as Map;
+      final c = '${album['cover_big'] ?? album['cover_medium'] ?? ''}';
+      if (c.isEmpty) continue;
+      final score = (ea == na ? 20 : 0) +
+          (et == nt ? 20 : 0) -
+          (isCompilation('${album['title'] ?? ''}', artist) ? 50 : 0) -
+          i; // a igualdad, el orden de Deezer
+      if (score > bestScore) {
+        bestScore = score;
+        best = c;
+      }
     }
-    return '';
+    return best;
+  }
+
+  static final RegExp _comp = RegExp(
+      r'\b(hits?|best of|greatest|collection|colecci[oó]n|now|vol\.?|volume|anthems?|essentials?|classics|cl[aá]sicos|the very best|compilation|various|mix(es)?|playlist|top \d+|\d+s|años \d+|80s|90s|00s|rock|nu rock|workout|party|fiesta|summer|verano)\b',
+      caseSensitive: false);
+
+  /// ¿El álbum [album] parece un recopilatorio y no un disco de [artist]?
+  static bool isCompilation(String album, String artist) {
+    final a = album.trim();
+    if (a.isEmpty) return false;
+    // Un disco homónimo («Rock» de una banda llamada así) no cuenta.
+    if (norm(a).contains(norm(artist)) && norm(artist).length > 3) {
+      return false;
+    }
+    return _comp.hasMatch(a);
   }
 
   /// Normaliza para comparar nombres: minúsculas, sin «The», sin lo que va
   /// entre paréntesis y sin signos.
-  static String norm(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ')
-      .replaceAll(RegExp(r'\s+-\s+.*$'), '')
-      .replaceAll(RegExp(r'^the\s+'), '')
-      .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
+  static String norm(String s) => TextNorm.key(s);
 
   static bool sameArtist(String a, String b) {
     final x = norm(a), y = norm(b);

@@ -440,6 +440,8 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                             fontSize: AppType.body, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: AppType.label, color: AppColors.textDim)),
                   ],
@@ -868,7 +870,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             _row(Icons.palette_outlined, 'Estilo',
                 AppStyleService.label(AppStyleService.style.value),
                 _pickStyle,
-                tip: 'Cambia el aspecto de toda la app: Clásico, Amplificador o Minimal. Tu música y tus listas no cambian.'),
+                tip: 'Cambia el aspecto de toda la app: Cristal, Clásico, Amplificador o Minimal. Tu música y tus listas no cambian.'),
             _row(Icons.vpn_key_rounded, 'Inteligencia artificial', aiLabel,
                 () => _go(const AiSettingsScreen()),
                 badge: aiOn ? null : '!',
@@ -919,61 +921,27 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   tip: 'Ponle nombre a tu emisora y elige qué tan seguido habla el locutor.'),
             ),
           ]),
+          _group('TU GUSTO'),
+          _box([
+            _row(Icons.favorite_border_rounded, MusicModeService.profile.myArtists,
+                'Las que eliges para Tu mix',
+                () => SeedBandsScreen.open(context),
+                tip: 'Bandas que cuentan como favoritas desde el primer día.'),
+            _row(Icons.psychology_alt_outlined, 'Mi gusto musical',
+                'Lo que te gusta y lo que no, para el asistente',
+                () => _go(const TasteScreen()),
+                tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
+            _row(Icons.tune_rounded, 'Afinador de distorsión',
+                'Perillas para mover Tu mix',
+                () => _go(const AmpTunerScreen()),
+                tip: 'Ganancia, época, descubrimiento e idioma, como en un amplificador.'),
+            _row(Icons.filter_alt_outlined, 'Filtros',
+                blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
+                _showFilters,
+                tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
+          ]),
           _group('REPRODUCCIÓN'),
           _box([
-            ValueListenableBuilder<bool>(
-              valueListenable: HabitReminders.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.notifications_active_outlined,
-                  'Avisos de conciertos',
-                  'La víspera del concierto y el día después (quiniela y flyers)',
-                  on,
-                  (v) => HabitReminders.setEnabled(v)),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: PocketMode.instance.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.phonelink_lock_rounded,
-                  'Modo bolsillo',
-                  'Con la pantalla apagada, sigue con tus descargas o la radio en vez de YouTube (gasta mucho menos)',
-                  on,
-                  (v) => PocketMode.instance.set(v)),
-            ),
-            ListenableBuilder(
-              listenable: Listenable.merge(
-                  [AppStyleService.concertNightOn, AppStyleService.concertNight]),
-              builder: (context, _) => _switchRow(
-                  Icons.nightlife_rounded,
-                  'Modo noche de concierto',
-                  AppStyleService.concertNight.value != null
-                      ? 'Hoy toca ${AppStyleService.concertNight.value}: ahorro desde las 5 p. m.'
-                      : 'El día de un concierto al que vas (con quiniela o flyer guardado), ahorro desde las 5 p. m.',
-                  AppStyleService.concertNightOn.value,
-                  (v) => AppStyleService.setConcertNightOn(v)),
-            ),
-            ListenableBuilder(
-              listenable: Listenable.merge(
-                  [AppStyleService.saverManual, AppStyleService.systemSaver]),
-              builder: (context, _) => _switchRow(
-                  Icons.battery_saver_rounded,
-                  'Ahorro de batería',
-                  AppStyleService.systemSaver.value
-                      ? 'Activo porque el teléfono está en ahorro de batería'
-                      : 'Sin animaciones ni desenfoque y menos consultas en segundo plano',
-                  AppStyleService.batterySaver.value,
-                  (v) {
-                    if (AppStyleService.systemSaver.value) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Se apaga solo al quitar el ahorro de batería del teléfono.')));
-                      return;
-                    }
-                    if (!v && AppStyleService.concertNight.value != null &&
-                        AppStyleService.concertNightOn.value) {
-                      AppStyleService.setConcertNightOn(false);
-                    }
-                    AppStyleService.setSaver(v);
-                  }),
-            ),
             ValueListenableBuilder<bool>(
               valueListenable: AutoContinue.on,
               builder: (context, on, _) => _switchRow(
@@ -988,7 +956,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               builder: (context, on, _) => _switchRow(
                   Icons.download_for_offline_outlined,
                   'Guardar lo que escucho',
-                  'Las canciones que suenen completas quedan sin internet',
+                  'Lo que suena completo queda sin internet',
                   on, (v) async {
                 final m = ScaffoldMessenger.of(context);
                 if (!v) {
@@ -1001,26 +969,66 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 }
               }),
             ),
+            ValueListenableBuilder<bool>(
+              valueListenable: PocketMode.instance.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.phonelink_lock_rounded,
+                  'Modo bolsillo',
+                  'Pantalla apagada: descargas o radio en vez de YouTube',
+                  on,
+                  (v) => PocketMode.instance.set(v)),
+            ),
+          ]),
+          _group('BATERÍA Y AVISOS'),
+          _box([
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [AppStyleService.saverManual, AppStyleService.systemSaver]),
+              builder: (context, _) => _switchRow(
+                  Icons.battery_saver_rounded,
+                  'Ahorro de batería',
+                  AppStyleService.systemSaver.value
+                      ? 'Activo por el ahorro del teléfono'
+                      : 'Sin animaciones ni desenfoque',
+                  AppStyleService.batterySaver.value,
+                  (v) {
+                    if (AppStyleService.systemSaver.value) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Se apaga solo al quitar el ahorro de batería del teléfono.')));
+                      return;
+                    }
+                    if (!v && AppStyleService.concertNight.value != null &&
+                        AppStyleService.concertNightOn.value) {
+                      AppStyleService.setConcertNightOn(false);
+                    }
+                    AppStyleService.setSaver(v);
+                  }),
+            ),
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [AppStyleService.concertNightOn, AppStyleService.concertNight]),
+              builder: (context, _) => _switchRow(
+                  Icons.nightlife_rounded,
+                  'Modo noche de concierto',
+                  AppStyleService.concertNight.value != null
+                      ? 'Hoy toca ${AppStyleService.concertNight.value}: ahorro desde las 5 p. m.'
+                      : 'Ahorro desde las 5 p. m. el día de tu concierto',
+                  AppStyleService.concertNightOn.value,
+                  (v) => AppStyleService.setConcertNightOn(v)),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: HabitReminders.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.notifications_active_outlined,
+                  'Avisos de conciertos',
+                  'La víspera y el día después (quiniela y flyers)',
+                  on,
+                  (v) => HabitReminders.setEnabled(v)),
+            ),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',
                 () => showSleepWakeSheet(context, showTimer: false),
                 tip: 'Alarmas que suenan con tu música a la hora que elijas.'),
-            _row(Icons.filter_alt_outlined, 'Filtros',
-                blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
-                _showFilters,
-                tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
-            _row(Icons.favorite_border_rounded, MusicModeService.profile.myArtists,
-                'Las que eliges para Tu mix',
-                () => SeedBandsScreen.open(context),
-                tip: 'Bandas que cuentan como favoritas desde el primer día.'),
-            _row(Icons.psychology_alt_outlined, 'Mi gusto musical',
-                'Lo que te gusta y lo que no, para el asistente',
-                () => _go(const TasteScreen()),
-                tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
-            _row(Icons.tune_rounded, 'Afinador de distorsión',
-                'Perillas para mover Tu mix',
-                () => _go(const AmpTunerScreen()),
-                tip: 'Ganancia, época, descubrimiento e idioma, como en un amplificador.'),
           ]),
           _group('DATOS'),
           _box([

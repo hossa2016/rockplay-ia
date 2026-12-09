@@ -208,7 +208,9 @@ class GlassPanel extends StatelessWidget {
     // leerse (antes quedaba en unos 3:1).
     final t = tint == null ? null : Color.lerp(tint, Colors.black, 0.45)!;
     final real = realBlur && AppStyleService.realBlur;
-    final base = Colors.black.withValues(alpha: real ? 0.28 : 0.55);
+    // Sin desenfoque real la lámina debe tapar casi todo: con 0.55 el
+    // contenido de detrás se leía a través de la barra y el mini reproductor.
+    final base = Colors.black.withValues(alpha: real ? 0.28 : 0.86);
     final body = Stack(children: [
       Container(
         padding: padding,

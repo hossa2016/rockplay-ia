@@ -138,16 +138,19 @@ extension _HomeSections on _HomeTabState {
                   : r.title == 'Descargadas'
                       ? _TileArt.download
                       : _TileArt.none,
-              // Mix de un artista: mosaico con su foto.
+              // Mix de un artista: mosaico con su foto. Si ninguna canción
+              // trae imagen (p. ej. la lista del Asistente), mosaico con
+              // sus primeros artistas en vez de un cuadro vacío.
               artists: r.title.startsWith('Mix de ')
                   ? [r.title.substring(7)]
-                  : const [],
+                  : _firstWithImage(r.songs) == null
+                      ? _firstArtists(r.songs)
+                      : const [],
               song: r.title == 'Mis MP3' ||
                       r.title == 'Descargadas' ||
-                      r.title.startsWith('Mix de ') ||
-                      r.songs.first.image.isEmpty
+                      r.title.startsWith('Mix de ')
                   ? null
-                  : r.songs.first,
+                  : _firstWithImage(r.songs),
               onTap: () {
                 final dl = DownloadService.instance;
                 // Se arman de nuevo (no la lista vieja guardada).
@@ -558,4 +561,25 @@ extension _HomeSections on _HomeTabState {
       builder: (context, _, __) => _backupNoticeInner(),
     );
   }
+}
+
+/// Primera canción con carátula (o null).
+Song? _firstWithImage(List<Song> songs) {
+  for (final s in songs) {
+    if (s.image.isNotEmpty) return s;
+  }
+  return null;
+}
+
+/// Hasta 4 artistas distintos, para el mosaico de una lista sin carátulas.
+List<String> _firstArtists(List<Song> songs) {
+  final out = <String>[];
+  final seen = <String>{};
+  for (final s in songs) {
+    final a = s.artist.trim();
+    if (a.isEmpty || !seen.add(a.toLowerCase())) continue;
+    out.add(a);
+    if (out.length == 4) break;
+  }
+  return out;
 }

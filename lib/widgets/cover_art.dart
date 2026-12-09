@@ -207,7 +207,8 @@ class SongArtwork {
   static Timer? _saveT;
   static int _running = 0;
   static final List<Completer<void>> _wait = [];
-  static const String _prefKey = 'art_cache_v2';
+  // v3: la v2 guardó carátulas de recopilatorios para siempre; se descarta.
+  static const String _prefKey = 'art_cache_v3';
 
   /// Miniatura de YouTube o de un canal de letras: no es la carátula real.
   static bool _weak(String url) =>
@@ -228,6 +229,7 @@ class SongArtwork {
   static Future<void> _load() => _loading ??= () async {
         try {
           final sp = await Prefs.get();
+          if (sp.containsKey('art_cache_v2')) await sp.remove('art_cache_v2');
           final raw = sp.getString(_prefKey);
           if (raw != null) {
             (jsonDecode(raw) as Map).forEach((k, v) {

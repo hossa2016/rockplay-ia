@@ -281,7 +281,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
                       // Emisora personal: el locutor cuenta la agenda.
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 44)),
+                            minimumSize: const Size(0, 48)),
                         onPressed: _narrating ? null : _listenAgenda,
                         icon: _narrating
                             ? const SizedBox(
@@ -290,7 +290,8 @@ class _ConcertsCardState extends State<ConcertsCard> {
                                 child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.record_voice_over_rounded,
                                 size: 18),
-                        label: const Text('Escuchar la agenda del finde'),
+                        label: const Text('Oír la agenda del finde',
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ],
                     const SizedBox(height: AppSpace.md),
