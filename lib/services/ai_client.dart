@@ -49,17 +49,33 @@ class AiBudget {
     return {for (final f in AiFeature.values) f: n[f.name] ?? 0};
   }
 
+  /// Tope de hoy. Con la clave de un amigo el locutor gasta menos: esa
+  /// cuota gratis la comparten varios teléfonos.
+  static int limitOf(AiFeature f) {
+    if (f == AiFeature.locutor && AiSettings.instance.fromFriend) return 30;
+    return limits[f] ?? 40;
+  }
+
   /// ¿Queda cupo hoy para este uso? (no gasta nada)
   static Future<bool> has(AiFeature f) async {
     final n = await _read();
-    return (n[f.name] ?? 0) < (limits[f] ?? 40);
+    return (n[f.name] ?? 0) < limitOf(f);
   }
 
+  // Una cuenta a la vez: dos usos simultáneos ya no pisan el conteo.
+  static Future<void> _lock = Future<void>.value();
+
   /// Gasta una llamada; false si ese uso ya llegó a su tope de hoy.
-  static Future<bool> take(AiFeature f) async {
+  static Future<bool> take(AiFeature f) {
+    final done = _lock.then((_) => _take(f));
+    _lock = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  static Future<bool> _take(AiFeature f) async {
     final n = await _read();
     final used = n[f.name] ?? 0;
-    if (used >= (limits[f] ?? 40)) return false;
+    if (used >= limitOf(f)) return false;
     n[f.name] = used + 1;
     try {
       final sp = await Prefs.get();

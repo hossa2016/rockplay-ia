@@ -221,6 +221,12 @@ class EmbedBridge {
       if (d > 5 && t >= d - 0.6) _fireEnded();
       final life = WidgetsBinding.instance.lifecycleState;
       if (life != null && life != AppLifecycleState.resumed) {
+        // Si Android recreó la pantalla, Kotlin volvió a «quiero video»:
+        // en pausa se le recuerda que no (si no, su bucle gasta batería).
+        if (_wanted == false) {
+          _ch.invokeMethod<bool>('videoWanted', {'on': false}).catchError(
+              (Object e) => false);
+        }
         // Diagnóstico: ¿avanza el video con la pantalla apagada?
         final sec = t.floor();
         if ((sec - _lastLogged).abs() >= 30) {

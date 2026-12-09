@@ -370,6 +370,9 @@ class KeyShareImport {
       if (ok != true) return false;
     }
     await AiSettings.instance.restoreKeys(keys);
+    if (keys.containsKey('ai_gemini_key') || keys.containsKey('ai_groq_key')) {
+      await AiSettings.instance.markFromFriend(true);
+    }
     // Claves de búsqueda (Tavily/Apify) compartidas: la agenda de
     // conciertos se actualiza con menos frecuencia para no gastar la cuota
     // de quien las compartió.

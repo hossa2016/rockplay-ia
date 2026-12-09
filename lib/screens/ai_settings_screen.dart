@@ -70,6 +70,11 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   }
 
   Future<void> _save() async {
+    // Escribiste una clave propia: ya no es la compartida de un amigo.
+    if ((_gemini.text.isNotEmpty && _gemini.text != _s.geminiKey) ||
+        (_groq.text.isNotEmpty && _groq.text != _s.groqKey)) {
+      await _s.markFromFriend(false);
+    }
     _s.groqKey = _groq.text;
     _s.geminiKey = _gemini.text;
     _s.tavilyKey = _tavily.text;
@@ -625,7 +630,7 @@ class _AiUsage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(children: [
                     Expanded(child: Text(_names[f] ?? f.name)),
-                    Text('${u[f] ?? 0} de ${AiBudget.limits[f]}',
+                    Text('${u[f] ?? 0} de ${AiBudget.limitOf(f)}',
                         style: TextStyle(color: AppColors.textDim)),
                   ]),
                 ),
