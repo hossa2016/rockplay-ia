@@ -186,8 +186,10 @@ class EmbedBridge {
   /// - sonando con la pantalla apagada: 2 s;
   /// - en pausa: 3 s.
   Duration _nextDelay() {
-    if (!isActive) return const Duration(seconds: 3);
     final bg = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+    // En pausa fuera de la app: los cambios de estado igual llegan por
+    // eventos; consultar cada 3 s solo gastaba batería.
+    if (!isActive) return Duration(seconds: bg ? 20 : 3);
     final fading = _left <= fadeOutSecs + 3 || _at <= fadeInSecs + 3;
     if (bg && !fading && !keepFast) return const Duration(seconds: 2);
     return const Duration(milliseconds: 500);
@@ -227,6 +229,19 @@ class EmbedBridge {
         }
       }
     } catch (e) { AppLog.w('embed_bridge', e); }
+  }
+
+  bool? _wanted;
+
+  /// Le dice a Android si hay un video que debe sonar: el aviso de
+  /// «sigo visible» cada segundo fuera de la app solo corre entonces.
+  void setWanted(bool on) {
+    if (_wanted == on) return;
+    _wanted = on;
+    _ch.invokeMethod<bool>('videoWanted', {'on': on}).catchError((Object e) {
+      AppLog.w('embed_bridge', e);
+      return false;
+    });
   }
 
   Future<void> play() async => controller?.playVideo();
