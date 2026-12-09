@@ -97,6 +97,12 @@ class EmbedBridge {
       if (life != null && life != AppLifecycleState.resumed) {
         // Diagnóstico: qué hace el video con la pantalla apagada.
         AppLog.i('embed', 'Fuera de la app (${life.name}): ${_last.name} → ${v.playerState.name}');
+        final ours = _pausedAt != null &&
+            DateTime.now().difference(_pausedAt!) < const Duration(seconds: 3);
+        if (v.playerState == PlayerState.paused && !ours) {
+          // Lo pausó Android al ocultar la ventana: se muestra y sigue.
+          unawaited(_resume());
+        }
       }
       _last = v.playerState;
       onPlaying?.call(v.playerState == PlayerState.playing ||
@@ -181,7 +187,22 @@ class EmbedBridge {
   }
 
   Future<void> play() async => controller?.playVideo();
-  Future<void> pause() async => controller?.pauseVideo();
+  /// Cuándo se pidió la última pausa (para distinguirla de la de Android).
+  DateTime? _pausedAt;
+  Future<void> pause() async {
+    _pausedAt = DateTime.now();
+    await controller?.pauseVideo();
+  }
+
+  Future<void> _resume() async {
+    try {
+      await _ch.invokeMethod<bool>('reshowVideo');
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await controller?.playVideo();
+    } catch (e) {
+      AppLog.w('embed_bridge', e);
+    }
+  }
   /// 0–100. Lo usa el fundido entre canciones y el temporizador.
   Future<void> setVolume(int v) async {
     try {
