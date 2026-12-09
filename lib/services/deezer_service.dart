@@ -145,6 +145,57 @@ class DeezerService {
     return '';
   }
 
+  /// Normaliza para comparar nombres: minúsculas, sin «The», sin lo que va
+  /// entre paréntesis y sin signos.
+  static String norm(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ')
+      .replaceAll(RegExp(r'\s+-\s+.*$'), '')
+      .replaceAll(RegExp(r'^the\s+'), '')
+      .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
+
+  static bool sameArtist(String a, String b) {
+    final x = norm(a), y = norm(b);
+    if (x.isEmpty || y.isEmpty) return false;
+    return x == y || x.contains(y) || y.contains(x);
+  }
+
+  static bool sameTitle(String a, String b) {
+    final x = norm(a), y = norm(b);
+    if (x.isEmpty || y.isEmpty) return false;
+    return x == y || x.startsWith(y) || y.startsWith(x);
+  }
+
+  /// La canción tal como está en Deezer (nombres bien escritos y portada),
+  /// o null si Deezer respondió y no existe. Si Deezer no responde, lanza
+  /// la excepción: así quien llama no descarta canciones a ciegas.
+  Future<Song?> matchTrack(String artist, String title) async {
+    final clean =
+        title.replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ').trim();
+    for (final q in [
+      'artist:"$artist" track:"$clean"',
+      '$artist $clean',
+    ]) {
+      final j = await _get('/search', {'q': q, 'limit': '10'},
+          ttl: const Duration(days: 30));
+      for (final e in (j['data'] as List?) ?? const []) {
+        if (e is! Map) continue;
+        final ea = '${(e['artist'] as Map?)?['name'] ?? ''}';
+        final et = '${e['title'] ?? ''}';
+        if (!sameArtist(ea, artist) || !sameTitle(et, clean)) continue;
+        final al = e['album'];
+        return Song(
+          title: et,
+          artist: ea,
+          album: al is Map ? '${al['title'] ?? ''}' : '',
+          image: al is Map ? '${al['cover_medium'] ?? ''}' : '',
+          query: '$ea $et',
+        );
+      }
+    }
+    return null;
+  }
+
   /// ¿Existe en Deezer la canción [title] de [artist]?
   Future<bool> trackExists(String artist, String title) async {
     try {

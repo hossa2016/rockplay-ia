@@ -11,6 +11,8 @@ import 'general_catalog.dart';
 import 'music_mode.dart';
 import 'mix_service.dart';
 import 'stats_service.dart';
+import 'deezer_service.dart';
+import 'library_service.dart';
 
 class AssistantResult {
   final String reply;
@@ -107,6 +109,74 @@ Reglas:
         t.contains('reciente') ||
         t.contains('$y') ||
         t.contains('${y - 1}');
+  }
+
+  /// ¿Pide descubrir («algo nuevo», «que no conozca»)? No es lo mismo que
+  /// lanzamientos: es música nueva PARA la persona.
+  static bool wantsDiscovery(String text) {
+    final t = _plain(text);
+    return RegExp(
+            r'algo nuevo|cosas nuevas|musica nueva|bandas nuevas|artistas nuevos|'
+            r'descubr|no conozc|no haya (oido|escuchado)|nunca he (oido|escuchado)|'
+            r'diferente|sorprend|novedad|fuera de lo (comun|mismo)')
+        .hasMatch(t);
+  }
+
+  /// Lo que ya escuchó: canciones («artista|título» normalizado) y
+  /// artistas más oídos.
+  Future<(Set<String>, List<String>)> _heard() async {
+    final songs = <String>{};
+    final artists = <String>[];
+    try {
+      final plays = await StatsService.instance.plays();
+      for (final p in plays) {
+        songs.add(songKey(p.artist, p.title));
+      }
+      artists.addAll(StatsService.topArtists(plays, n: 30).map((e) => e.name));
+    } catch (e) { AppLog.w('assistant_service', e); }
+    try {
+      for (final s in await LibraryService.instance.history()) {
+        songs.add(songKey(s.artist, s.title));
+      }
+      for (final s in await LibraryService.instance.favorites()) {
+        songs.add(songKey(s.artist, s.title));
+      }
+    } catch (e) { AppLog.w('assistant_service', e); }
+    return (songs, artists);
+  }
+
+  static String songKey(String artist, String title) =>
+      '${DeezerService.norm(artist)}|${DeezerService.norm(title)}';
+
+  /// Comprueba en Deezer que cada canción exista y deja los nombres bien
+  /// escritos. Quita solo las que Deezer dice que no existen; si Deezer no
+  /// responde, la canción se queda como la dio la IA.
+  Future<(List<Song>, int)> verify(List<Song> songs,
+      {Future<Song?> Function(String artist, String title)? match}) async {
+    final find = match ?? DeezerService().matchTrack;
+    final out = List<Song?>.filled(songs.length, null);
+    var removed = 0;
+    for (var i = 0; i < songs.length; i += 6) {
+      final idx = [for (var k = i; k < songs.length && k < i + 6; k++) k];
+      await Future.wait([
+        for (final k in idx)
+          () async {
+            final s = songs[k];
+            try {
+              final m = await find(s.artist, s.title);
+              if (m == null) {
+                removed++;
+                AppLog.i('asistente', 'No existe en Deezer: ${s.artist} - ${s.title}');
+              } else {
+                out[k] = m;
+              }
+            } catch (_) {
+              out[k] = s; // sin respuesta: se queda
+            }
+          }(),
+      ]);
+    }
+    return ([for (final s in out) if (s != null) s], removed);
   }
 
   Future<AssistantResult?> _releases(String text) async {
@@ -249,6 +319,20 @@ Reglas:
         : MusicModeService.general
             ? '$base\nContexto (solo una pista menor: como máximo 3 canciones de estos artistas en toda la lista; el resto, de otros artistas y géneros):\n$ctx'
             : '$base\nContexto:\n$ctx';
+    final discover = wantsDiscovery(text);
+    var heardSongs = <String>{};
+    var heardArtists = <String>[];
+    var sys = system;
+    if (discover) {
+      final h = await _heard();
+      heardSongs = h.$1;
+      heardArtists = h.$2;
+      final known = heardArtists.take(25).join(', ');
+      sys = '$system\nLa persona quiere DESCUBRIR: nada de lo que ya escucha. '
+          'No incluyas canciones famosas que seguramente ya conoce'
+          '${known.isEmpty ? '' : ' y como mucho 3 canciones de estos artistas que ya escucha: $known'}. '
+          'Prefiere artistas menos conocidos que encajen con su gusto.';
+    }
     final msgs = <AiMessage>[
       ...history.length > 6 ? history.sublist(history.length - 6) : history,
       AiMessage(true, text),
@@ -259,9 +343,9 @@ Reglas:
         'No pude consultar lanzamientos reales; esta lista es de la IA y puede no ser tan reciente. Vuelve a pedirla en un momento.',
     ];
     final tries = <MapEntry<String, Future<String> Function()>>[
-      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs,
+      MapEntry('Gemini', () => AiClient.instance.gemini(sys, msgs,
           feature: AiFeature.asistente, budget: const Duration(seconds: 28))),
-      MapEntry('Groq', () => AiClient.instance.groq(system, msgs,
+      MapEntry('Groq', () => AiClient.instance.groq(sys, msgs,
           feature: AiFeature.asistente, budget: const Duration(seconds: 30))),
     ];
     for (final t in tries) {
@@ -269,9 +353,40 @@ Reglas:
         final raw = await t.value();
         final r = _parse(raw, t.key);
         if (r != null) {
-          final songs = await _balance(r.songs);
+          // Por qué de cada una, por canción normalizada (los nombres
+          // pueden cambiar al corregirlos con Deezer).
+          final whyN = <String, String>{
+            for (final s in r.songs)
+              if (r.why[AssistantResult.whyKey(s)] != null)
+                songKey(s.artist, s.title): r.why[AssistantResult.whyKey(s)]!,
+          };
+          var list = r.songs;
+          if (discover) {
+            final before = list.length;
+            list = [
+              for (final s in list)
+                if (!heardSongs.contains(songKey(s.artist, s.title))) s
+            ];
+            if (list.length < before) {
+              AppLog.i('asistente', 'Algo nuevo: quité ${before - list.length} que ya escuchaste');
+            }
+          }
+          final v = await verify(list);
+          if (v.$1.length >= 3) {
+            list = v.$1;
+            if (v.$2 > 0) {
+              notes.add('Quité ${v.$2} ${v.$2 == 1 ? 'canción que no existe' : 'canciones que no existen'} en Deezer.');
+            }
+          }
+          final songs = await _balance(list,
+              limitKnown: discover ? heardArtists : null);
+          final why = <String, String>{};
+          for (final s in songs) {
+            final w = whyN[songKey(s.artist, s.title)];
+            if (w != null) why[AssistantResult.whyKey(s)] = w;
+          }
           return AssistantResult(r.reply, r.title, songs, t.key,
-              notes.isEmpty ? null : notes.join(' · '), r.why);
+              notes.isEmpty ? null : notes.join(' · '), why);
         }
         notes.add('${t.key}: respuesta no válida');
         AppLog.i('asistente', '${t.key}: respuesta no válida');
@@ -293,8 +408,12 @@ Reglas:
   /// Máximo 2 canciones por artista y artistas intercalados (que no salgan
   /// tres seguidas del mismo). En «Todos los géneros», los artistas de tu
   /// historial ocupan como mucho 3 puestos, para no volver a lo mismo.
-  Future<List<Song>> _balance(List<Song> songs) async {
-    final known = <String>{};
+  Future<List<Song>> _balance(List<Song> songs,
+      {List<String>? limitKnown}) async {
+    final known = <String>{
+      // «Algo nuevo»: los artistas que ya escucha, como mucho 3 puestos.
+      for (final a in limitKnown ?? const <String>[]) a.toLowerCase(),
+    };
     if (MusicModeService.general) {
       try {
         final plays = await StatsService.instance.plays(days: 60);
