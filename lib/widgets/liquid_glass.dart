@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../services/app_style.dart';
@@ -92,23 +94,39 @@ class LiquidBackdrop extends StatefulWidget {
   State<LiquidBackdrop> createState() => _LiquidBackdropState();
 }
 
-class _LiquidBackdropState extends State<LiquidBackdrop>
-    with SingleTickerProviderStateMixin {
+class _LiquidBackdropState extends State<LiquidBackdrop> {
   static const _period = 24; // segundos por vuelta
   static const _fps = 15;
 
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(seconds: _period));
-  // Cuadro actual (cambia 15 veces por segundo): solo entonces se repinta.
+  // Un temporizador a 15 cuadros por segundo, no un AnimationController:
+  // el controlador pedía un cuadro en cada vsync (60–120 Hz) aunque solo se
+  // repintara 15 veces.
+  Timer? _t;
+  ValueListenable<TickerModeData>? _mode;
+  // Cuadro actual: solo entonces se repinta.
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
+
+  bool get _visible =>
+      (_mode?.value.enabled ?? true) &&
+      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+          AppLifecycleState.resumed;
+
+  void _start() {
+    if (_t != null) return;
+    _t = Timer.periodic(const Duration(milliseconds: 1000 ~/ _fps), (_) {
+      if (!_visible) return; // tapado por otra pantalla o app en fondo
+      _frame.value = (_frame.value + 1) % (_period * _fps);
+    });
+  }
+
+  void _stop() {
+    _t?.cancel();
+    _t = null;
+  }
 
   @override
   void initState() {
     super.initState();
-    _c.addListener(() {
-      final f = (_c.value * _period * _fps).floor();
-      if (f != _frame.value) _frame.value = f;
-    });
     AppStyleService.reduceGlass.addListener(_sync);
     AppStyleService.batterySaver.addListener(_sync);
   }
@@ -122,9 +140,9 @@ class _LiquidBackdropState extends State<LiquidBackdrop>
   void _sync() {
     if (!mounted) return;
     if (_still) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat();
+      _stop();
+    } else {
+      _start();
     }
     setState(() {});
   }
@@ -132,6 +150,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _mode = TickerMode.getValuesNotifier(context);
     _sync();
   }
 
@@ -139,7 +158,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop>
   void dispose() {
     AppStyleService.reduceGlass.removeListener(_sync);
     AppStyleService.batterySaver.removeListener(_sync);
-    _c.dispose();
+    _stop();
     _frame.dispose();
     super.dispose();
   }

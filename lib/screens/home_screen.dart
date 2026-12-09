@@ -279,10 +279,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         body: IndexedStack(
           index: _tab,
           children: [
-            _HomeTab(onNavigate: _go),
-            _inset(const SearchHub()),
-            _inset(const LibraryScreen()),
-            _inset(const AssistantScreen()),
+            // Las pestañas ocultas no animan (IndexedStack no apaga sus
+            // tickers: las barras de «sonando» obligaban a dibujar 60–120
+            // cuadros por segundo aunque no se vieran) y se construyen la
+            // primera vez que se abren.
+            _tabBox(0, () => _HomeTab(onNavigate: _go)),
+            _tabBox(1, () => _inset(const SearchHub())),
+            _tabBox(2, () => _inset(const LibraryScreen())),
+            _tabBox(3, () => _inset(const AssistantScreen())),
           ],
         ),
         bottomNavigationBar: _navShade(Column(
@@ -327,6 +331,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         )),
       )),
     );
+  }
+
+  final Set<int> _built = <int>{};
+
+  Widget _tabBox(int i, Widget Function() make) {
+    if (i == _tab) _built.add(i);
+    if (!_built.contains(i)) return const SizedBox.shrink();
+    return TickerMode(enabled: i == _tab, child: make());
   }
 
   /// Cristal: sombra de fondo detrás del mini reproductor y la barra, para

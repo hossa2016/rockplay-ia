@@ -4,7 +4,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../services/data_saver.dart';
 import '../services/embed_bridge.dart';
+import 'playback_ui.dart';
 
 /// Aloja el WebView del reproductor de YouTube sobre toda la app. Cuando la
 /// pantalla del reproductor está abierta, se coloca en su hueco; si no, se
@@ -30,9 +32,24 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
   late final OverlayEntry _entry =
       OverlayEntry(builder: _content, maintainState: true);
 
+  void _recheckSize() => DataSaver.instance.checkVideoSize();
+
+  void _resize() => _entry.markNeedsBuild();
+
+  @override
+  void dispose() {
+    PlaybackUi.instance.song.removeListener(_recheckSize);
+    DataSaver.instance.smallVideo.removeListener(_resize);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    // Ahorro con datos móviles: se revisa la red en cada canción.
+    PlaybackUi.instance.song.addListener(_recheckSize);
+    DataSaver.instance.smallVideo.addListener(_resize);
+    DataSaver.instance.load().then((_) => _recheckSize());
     _c = eb.controller;
     eb.created.listen((c) {
       if (!mounted) return;
@@ -91,7 +108,11 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
                     // calidad según el tamaño; con 320×180 bajaba a la
                     // mínima a los pocos segundos y el audio perdía volumen
                     // y nitidez.
-                    : (r ?? const Rect.fromLTWH(-700, 0, 640, 360));
+                    : (r ??
+                        (DataSaver.instance.smallVideo.value
+                            // Ahorro con datos móviles (opción en Datos).
+                            ? const Rect.fromLTWH(-700, 0, 256, 144)
+                            : const Rect.fromLTWH(-700, 0, 640, 360)));
                 return Positioned(
                   left: rect.left,
                   top: rect.top,

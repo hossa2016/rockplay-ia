@@ -139,6 +139,21 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
               _apply();
             },
           ),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: const Text('Con datos móviles, YouTube en calidad mínima',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+                'Gasta unas 3 veces menos datos. El sonido puede perder un '
+                'poco de nitidez. Con WiFi suena normal.',
+                style: TextStyle(color: AppColors.textDim)),
+            value: _ds.lowVideoMobile,
+            onChanged: (v) {
+              setState(() => _ds.lowVideoMobile = v);
+              _apply();
+              _ds.checkVideoSize();
+            },
+          ),
           const SizedBox(height: 10),
           ListTile(
             contentPadding: EdgeInsets.zero,
