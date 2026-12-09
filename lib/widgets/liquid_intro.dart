@@ -7,6 +7,7 @@ import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import 'liquid_glass.dart';
 import 'rock_decor.dart';
+import '../services/app_log.dart';
 
 /// Animación de arranque «cristal líquido»: cae una gota, se abre en ondas,
 /// florece el color, la gota se vuelve una lente de vidrio con el logo,
@@ -68,7 +69,7 @@ class LiquidIntro extends StatelessWidget {
           if (box is RenderBox && box.hasSize && box.attached) {
             target = box.localToGlobal(box.size.center(Offset.zero));
           }
-        } catch (_) {}
+        } catch (e) { AppLog.w('liquid_intro', e); }
         final flyOffset = target == null
             ? Offset.zero
             : Offset((target.dx - cx) * fly, (target.dy - cy) * fly);

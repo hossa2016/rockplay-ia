@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'library_service.dart';
 import 'stats_service.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Cómo se guarda el caché (portadas y datos de artistas; nunca música).
 enum CacheMode { off, unlimited, limit, favorites }
@@ -48,7 +49,7 @@ class DataSaver {
       mixSongs = sp.getInt('ds_mixsongs') ?? 500;
       mixArtists = sp.getInt('ds_mixartists') ?? 100;
       audioOnly = false; // función retirada (YouTube bloquea la extracción)
-    } catch (_) {}
+    } catch (e) { AppLog.w('data_saver', e); }
     Directory? base;
     try {
       base = await getTemporaryDirectory();
@@ -81,7 +82,7 @@ class DataSaver {
       await sp.setBool('ds_nomobile', noMobileImages);
       await sp.setInt('ds_mixsongs', mixSongs);
       await sp.setInt('ds_mixartists', mixArtists);
-    } catch (_) {}
+    } catch (e) { AppLog.w('data_saver', e); }
   }
 
   bool get cacheOn => mode != CacheMode.off && _dir != null;
@@ -120,7 +121,7 @@ class DataSaver {
           if (t.sample != null && t.sample!.image.isNotEmpty) t.sample!.image,
       };
       _keepLoaded = true;
-    } catch (_) {}
+    } catch (e) { AppLog.w('data_saver', e); }
   }
 
   final Map<String, Future<ImageProvider?>> _inflight = {};
@@ -147,10 +148,10 @@ class DataSaver {
       if (file.existsSync() && file.lengthSync() > 0) {
         try {
           file.setLastModifiedSync(DateTime.now());
-        } catch (_) {}
+        } catch (e) { AppLog.w('data_saver', e); }
         return FileImage(file);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('data_saver', e); }
     if (noMobileImages && !await onWifi()) return null;
     try {
       final r = await http
@@ -184,7 +185,7 @@ class DataSaver {
         // Una respuesta de error guardada antes no sirve: se pide de nuevo.
         if (!(c is Map && c['error'] != null)) return c;
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('data_saver', e); }
     final r = await http
         .get(Uri.parse(url), headers: headers)
         .timeout(const Duration(seconds: 8));
@@ -199,7 +200,7 @@ class DataSaver {
     if (f != null) {
       try {
         f.writeAsStringSync(text);
-      } catch (_) {}
+      } catch (e) { AppLog.w('data_saver', e); }
     }
     return data;
   }
@@ -232,7 +233,7 @@ class DataSaver {
     for (final f in _files()) {
       try {
         t += f.lengthSync();
-      } catch (_) {}
+      } catch (e) { AppLog.w('data_saver', e); }
     }
     return t;
   }
@@ -241,7 +242,7 @@ class DataSaver {
     for (final f in _files()) {
       try {
         f.deleteSync();
-      } catch (_) {}
+      } catch (e) { AppLog.w('data_saver', e); }
     }
   }
 
@@ -289,6 +290,6 @@ class DataSaver {
           }
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('data_saver', e); }
   }
 }

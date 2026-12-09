@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import 'stats_service.dart';
 import 'prefs.dart';
 import 'download_service.dart';
+import 'app_log.dart';
 import 'package:http/http.dart' as http;
 
 class MixDef {
@@ -277,7 +278,7 @@ class MixService {
       final p = await Prefs.get();
       await p.setStringList(modeKey('mix_tune_v1'), add);
       await p.setStringList(modeKey('mix_tune_out_v1'), out);
-    } catch (_) {}
+    } catch (e) { AppLog.w('mix_service', e); }
   }
 
   /// Tus artistas, más los de los géneros elegidos al afinar.
@@ -326,7 +327,7 @@ class MixService {
     try {
       final sp = await Prefs.get();
       await sp.setStringList(modeKey('seed_artists'), names);
-    } catch (_) {}
+    } catch (e) { AppLog.w('mix_service', e); }
     _paCache = null;
   }
 
@@ -355,7 +356,7 @@ class MixService {
     try {
       add(await LibraryService.instance.favorites(), 2);
       add(await LibraryService.instance.history(), 1);
-    } catch (_) {}
+    } catch (e) { AppLog.w('mix_service', e); }
     // Las escuchas también cuentan: el historial guarda cada canción una
     // sola vez, así que 6 escuchas de un artista valían 1.
     try {
@@ -367,7 +368,7 @@ class MixService {
         display.putIfAbsent(k, () => a);
         score[k] = (score[k] ?? 0) + 1;
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('mix_service', e); }
     // Bandas elegidas en el primer uso («Elige 3 bandas»): cuentan como
     // favoritas fuertes, así Tu mix funciona desde el primer día.
     for (final a in await seedArtists()) {
@@ -405,7 +406,7 @@ class MixService {
         out.add(BlockService.songKeyOf(p.title, p.artist));
       }
       _heard = out;
-    } catch (_) {}
+    } catch (e) { AppLog.w('mix_service', e); }
   }
 
   static bool _wasHeard(Song s) =>
@@ -455,7 +456,7 @@ class MixService {
       cancelled = true;
       try {
         api.dispose();
-      } catch (_) {}
+      } catch (e) { AppLog.w('mix_service', e); }
     };
 
     if (chosen.isEmpty) {
@@ -485,7 +486,7 @@ class MixService {
         if (pending == 0 && !cancelled && !ctrl.isClosed) {
           try {
             api.dispose();
-          } catch (_) {}
+          } catch (e) { AppLog.w('mix_service', e); }
           ctrl.close();
         }
       }

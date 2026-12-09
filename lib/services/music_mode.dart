@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Cómo opera la app: solo rock (RockPlay) o todos los géneros (Pulso).
 enum MusicMode { rock, general }
@@ -49,7 +50,7 @@ class MusicModeService {
         if (c) await sp.setBool(_chosenKey, true);
       }
       chosenN.value = c;
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_mode', e); }
   }
 
   static Future<void> set(MusicMode m) async {
@@ -60,7 +61,7 @@ class MusicModeService {
       final sp = await Prefs.get();
       await sp.setString(_key, m == MusicMode.general ? 'general' : 'rock');
       await sp.setBool(_chosenKey, true);
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_mode', e); }
   }
 }
 
@@ -112,7 +113,7 @@ class PulsoPrefs {
       if (g != null && g.isNotEmpty) favGenres.value = g;
       brand.value = sp.getString('pulso_brand') ?? 'Pulso';
       userName.value = sp.getString('user_name') ?? '';
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_mode', e); }
   }
 
   static Future<void> setGenres(List<String> g) async {
@@ -120,7 +121,7 @@ class PulsoPrefs {
     try {
       final sp = await Prefs.get();
       await sp.setStringList('pulso_fav_genres', g);
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_mode', e); }
   }
 
   static Future<void> setBrand(String b) async {
@@ -128,7 +129,7 @@ class PulsoPrefs {
     try {
       final sp = await Prefs.get();
       await sp.setString('pulso_brand', brand.value);
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_mode', e); }
   }
 
   static Future<void> setUserName(String n) async {
@@ -136,6 +137,6 @@ class PulsoPrefs {
     try {
       final sp = await Prefs.get();
       await sp.setString('user_name', userName.value);
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_mode', e); }
   }
 }

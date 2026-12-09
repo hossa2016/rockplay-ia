@@ -1,5 +1,6 @@
 import '../models/song.dart';
 import 'deezer_service.dart';
+import 'app_log.dart';
 
 /// Confirma con Deezer el título y el artista de las canciones dudosas antes
 /// de guardarlas en el historial y en Tus números:
@@ -66,7 +67,7 @@ class SongFix {
         final a = await d.artistForTitle(s.title);
         if (a != null) out = s.withMeta(artist: a);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('song_fix', e); }
     _cache[key] = out;
     return out;
   }

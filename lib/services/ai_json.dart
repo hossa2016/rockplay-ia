@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'ai_client.dart';
 import 'ai_settings.dart';
+import 'app_log.dart';
 
 /// Pide un JSON a la IA (Gemini y, si falla, Groq). Null si no hay clave o
 /// ninguna respondió bien.
@@ -28,7 +29,7 @@ class AiJson {
         final raw = await t();
         final j = _decode(raw);
         if (j != null) return j;
-      } catch (_) {}
+      } catch (e) { AppLog.w('ai_json', e); }
     }
     return null;
   }
@@ -38,13 +39,13 @@ class AiJson {
     t = t.replaceAll(RegExp(r'^```(json)?', multiLine: true), '').replaceAll('```', '').trim();
     try {
       return jsonDecode(t);
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_json', e); }
     final a = t.indexOf(RegExp(r'[\[{]'));
     final b = t.lastIndexOf(RegExp(r'[\]}]'));
     if (a >= 0 && b > a) {
       try {
         return jsonDecode(t.substring(a, b + 1));
-      } catch (_) {}
+      } catch (e) { AppLog.w('ai_json', e); }
     }
     return null;
   }

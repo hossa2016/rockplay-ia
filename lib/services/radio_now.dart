@@ -7,6 +7,7 @@ import 'deezer_service.dart';
 import 'library_service.dart';
 import 'music_api_service.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// «¿Qué está sonando?» en la radio: el título que envía la emisora (ICY),
 /// el registro «Sonó en…» (últimas 20 por emisora) y guardar la canción.
@@ -82,7 +83,7 @@ class RadioNow {
       if (l.length > 200) l.removeRange(200, l.length);
       m[station] = l;
       await sp.setString(_prefKey, jsonEncode(m));
-    } catch (_) {}
+    } catch (e) { AppLog.w('radio_now', e); }
   }
 
   static void reset() {

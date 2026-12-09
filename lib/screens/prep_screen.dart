@@ -14,6 +14,7 @@ import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import 'ai_settings_screen.dart';
 import 'passport_screen.dart';
+import '../services/app_log.dart';
 
 /// «Prepárate»: el setlist probable de la banda (setlist.fm) para llegar al
 /// concierto sabiéndote las canciones, con la cuenta regresiva.
@@ -264,7 +265,7 @@ class _PrepScreenState extends State<PrepScreen> {
     try {
       final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
       if (clip.contains('RP1.')) c.text = clip;
-    } catch (_) {}
+    } catch (e) { AppLog.w('prep_screen', e); }
     if (!mounted) return;
     final code = await showDialog<String>(
       context: context,

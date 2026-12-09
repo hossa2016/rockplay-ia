@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Apariencia de la app. Se combina con el modo de música (rock o Pulso):
 /// cada estilo tiene su versión para cada modo.
@@ -61,7 +62,7 @@ class AppStyleService {
     try {
       final sp = await Prefs.get();
       await sp.setBool(_nightKey, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
   }
 
   static void setConcertTonight(String? band) {
@@ -81,7 +82,7 @@ class AppStyleService {
     try {
       final sp = await Prefs.get();
       await sp.setBool(_saverKey, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
   }
 
   /// Lee el ahorro de batería del sistema (al abrir y al volver a la app).
@@ -90,7 +91,7 @@ class AppStyleService {
       systemSaver.value = await const MethodChannel('rockplay/capture')
               .invokeMethod<bool>('powerSave') ??
           false;
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
     _syncSaver();
   }
 
@@ -107,13 +108,13 @@ class AppStyleService {
       reduceGlass.value = sp.getBool(_reduceKey) ?? false;
       saverManual.value = sp.getBool(_saverKey) ?? false;
       concertNightOn.value = sp.getBool(_nightKey) ?? false;
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
     await refreshSystemSaver();
     try {
       lowEnd = await const MethodChannel('rockplay/capture')
               .invokeMethod<bool>('lowEnd') ??
           false;
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
   }
 
   static Future<void> setReduceGlass(bool v) async {
@@ -121,7 +122,7 @@ class AppStyleService {
     try {
       final sp = await Prefs.get();
       await sp.setBool(_reduceKey, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
   }
 
   static Future<void> set(AppStyle s) async {
@@ -129,6 +130,6 @@ class AppStyleService {
     try {
       final sp = await Prefs.get();
       await sp.setString(_key, s.name);
-    } catch (_) {}
+    } catch (e) { AppLog.w('app_style', e); }
   }
 }

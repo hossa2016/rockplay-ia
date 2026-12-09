@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'prefs.dart';
 import 'genre_profile.dart';
+import 'app_log.dart';
 
 /// Qué suena en una alarma.
 enum AlarmSource { mix, radio, list, song }
@@ -179,14 +180,14 @@ class AlarmService {
         ),
         payload: route,
       );
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   /// Aviso programado (hábitos: concierto mañana, setlist publicado).
   Future<void> cancel(int id) async {
     try {
       await _n.cancel(id);
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   Future<void> notifyAt(int id, String title, String body, DateTime when,
@@ -211,7 +212,7 @@ class AlarmService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: route,
       );
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   Future<void> init() async {
@@ -219,7 +220,7 @@ class AlarmService {
     _ready = true;
     try {
       tz_data.initializeTimeZones();
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
     try {
       await _n.initialize(
         const InitializationSettings(
@@ -230,7 +231,7 @@ class AlarmService {
       if (launch?.didNotificationLaunchApp ?? false) {
         _onTap(launch?.notificationResponse?.payload);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   void _onTap(String? payload) {
@@ -252,13 +253,13 @@ class AlarmService {
     if (a == null) return;
     try {
       await a.requestNotificationsPermission();
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
     try {
       await a.requestExactAlarmsPermission();
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
     try {
       await a.requestFullScreenIntentPermission();
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   Future<List<Alarm>> all() async {
@@ -272,7 +273,7 @@ class AlarmService {
           if (e is Map<String, dynamic>) out.add(Alarm.fromJson(e));
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
     out.sort((a, b) =>
         (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
     _cache = out;
@@ -291,7 +292,7 @@ class AlarmService {
       final p = await Prefs.get();
       await p.setString(
           _key, jsonEncode([for (final a in _cache!) a.toJson()]));
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
     revision.value++;
   }
 
@@ -331,7 +332,7 @@ class AlarmService {
     try {
       await _n.cancel(_mainId(id));
       await _n.cancel(_backupId(id));
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   /// Programa la próxima vez de todas las alarmas (al abrir la app).
@@ -341,7 +342,7 @@ class AlarmService {
     await init();
     try {
       await _n.cancelAll();
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   Future<void> scheduleAll() async {
@@ -438,7 +439,7 @@ class AlarmService {
         final id = n.id ?? 0;
         if (id % 10 == 1 || id % 10 == 2) return id ~/ 10;
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
     return null;
   }
 
@@ -448,14 +449,14 @@ class AlarmService {
     _ringing = id;
     try {
       await _n.cancel(_mainId(id));
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   /// Ya suena la música (o el respaldo dentro de la app): fuera el riff.
   Future<void> musicStarted(int id) async {
     try {
       await _n.cancel(_backupId(id));
-    } catch (_) {}
+    } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   Future<void> snooze(int id) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// La animación de entrada se ve la primera vez de cada día (no en cada
 /// arranque) y se puede apagar.
@@ -20,7 +21,7 @@ class IntroDay {
     try {
       final sp = await Prefs.get();
       await sp.setBool(_onKey, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('intro_day', e); }
   }
   static String get _today {
     final d = DateTime.now();
@@ -32,13 +33,13 @@ class IntroDay {
       final sp = await Prefs.get();
       seenToday = sp.getString(_key) == _today;
       enabled = sp.getBool(_onKey) ?? true;
-    } catch (_) {}
+    } catch (e) { AppLog.w('intro_day', e); }
   }
 
   static Future<void> mark() async {
     try {
       final sp = await Prefs.get();
       await sp.setString(_key, _today);
-    } catch (_) {}
+    } catch (e) { AppLog.w('intro_day', e); }
   }
 }

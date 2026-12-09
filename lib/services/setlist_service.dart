@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/song.dart';
 import 'ai_settings.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 class SetlistSong {
   final String title;
@@ -47,7 +48,7 @@ class SetlistService {
           ], (j['n'] as num).toInt());
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('setlist_service', e); }
     try {
       final r = await http.get(
         Uri.https('api.setlist.fm', '/rest/1.0/search/setlists',

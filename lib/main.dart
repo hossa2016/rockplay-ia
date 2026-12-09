@@ -64,7 +64,7 @@ Future<void> main() async {
   Future<void> safe(Future<void> Function() f) async {
     try {
       await f();
-    } catch (_) {}
+    } catch (e) { AppLog.w('main', e); }
   }
 
   await Future.wait([

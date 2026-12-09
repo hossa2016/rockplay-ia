@@ -81,7 +81,7 @@ Reglas:
         b.write('Artistas de sus favoritos e historial: ');
         b.writeln(fav.take(12).join(', '));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('assistant_service', e); }
     final h = DateTime.now().hour;
     final part = h < 6
         ? 'madrugada'
@@ -135,7 +135,7 @@ Reglas:
       final names = <String>{};
       try {
         names.addAll(await MixService.personalArtists());
-      } catch (_) {}
+      } catch (e) { AppLog.w('assistant_service', e); }
       final pool = <String>{
         if (MusicModeService.general)
           for (final e in GeneralCatalog.pools.values) ...e
@@ -302,7 +302,7 @@ Reglas:
             .map((e) => e.name.toLowerCase()));
         known.addAll(
             (await MixService.personalArtists()).map((e) => e.toLowerCase()));
-      } catch (_) {}
+      } catch (e) { AppLog.w('assistant_service', e); }
     }
     final per = <String, int>{};
     var fromKnown = 0;

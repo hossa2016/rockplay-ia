@@ -8,6 +8,7 @@ import '../services/key_tester.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
 import '../services/lastfm_service.dart';
+import '../services/app_log.dart';
 
 /// Claves gratuitas de Groq y Gemini. Se guardan solo en este teléfono.
 class AiSettingsScreen extends StatefulWidget {
@@ -86,7 +87,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   Future<void> _open(String url) async {
     try {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_settings_screen', e); }
   }
 
   /// Tarjetas abiertas con «Cambiar».
@@ -98,7 +99,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       final t = (d?.text ?? '').trim();
       if (t.isEmpty) return;
       setState(() => c.text = t);
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_settings_screen', e); }
   }
 
   /// Tarjeta de una clave: estado, pasos, abrir página, pegar y campo.

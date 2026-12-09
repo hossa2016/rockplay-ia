@@ -6,6 +6,7 @@ import 'ai_settings.dart';
 import 'prefs.dart';
 import 'setlist_service.dart';
 import 'stats_service.dart';
+import 'app_log.dart';
 
 /// Lo que el usuario apostó antes del concierto (la quiniela del setlist).
 class SetlistBet {
@@ -112,7 +113,7 @@ class ConcertNight {
         }
       }
       out.addAll(count.entries.where((e) => e.value >= 2).map((e) => e.key));
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_night', e); }
     return out;
   }
 

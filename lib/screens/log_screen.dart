@@ -1,10 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/app_log.dart';
+import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 
 /// Ajustes › Registro de errores: lo que falló, para revisarlo o enviarlo.
+///
+/// «E» son errores; «W», avisos (algo falló pero la app siguió, por ejemplo
+/// sin conexión). «Enviar» abre el menú de compartir (WhatsApp, correo...)
+/// con la versión de la app y del teléfono arriba, para poder ayudarte.
 class LogScreen extends StatefulWidget {
   const LogScreen({super.key});
 
@@ -13,24 +21,45 @@ class LogScreen extends StatefulWidget {
 }
 
 class _LogScreenState extends State<LogScreen> {
+  bool _onlyErrors = false;
+
+  static bool _isError(String l) => l.contains(' E [');
+  static bool _isWarn(String l) => l.contains(' W [');
+
+  /// Encabezado del reporte: versión, compilación, Android y modo.
+  static Future<String> _header() async {
+    var app = 'RockPlay IA';
+    try {
+      final p = await PackageInfo.fromPlatform();
+      app = '${p.appName} ${p.version} (compilación ${p.buildNumber})';
+    } catch (e) { AppLog.w('log_screen', e); }
+    final mode = MusicModeService.general ? 'Pulso' : 'Rock';
+    return 'Reporte de $app\n'
+        'Teléfono: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}\n'
+        'Modo: $mode\n'
+        'Fecha: ${DateTime.now().toString().substring(0, 16)}\n'
+        '----';
+  }
+
+  Future<void> _send(List<String> lines) async {
+    final text = '${await _header()}\n${lines.join('\n')}';
+    await Share.share(text, subject: 'Registro de RockPlay IA');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final lines = AppLog.lines.reversed.toList();
+    final all = AppLog.lines;
+    final errors = all.where(_isError).length;
+    final warns = all.where(_isWarn).length;
+    final shown = (_onlyErrors ? all.where(_isError) : all).toList().reversed.toList();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Registro de errores'),
         actions: [
           IconButton(
-            tooltip: 'Compartir',
-            icon: const Icon(Icons.share_rounded),
-            onPressed: lines.isEmpty
-                ? null
-                : () => Share.share(AppLog.lines.join('\n')),
-          ),
-          IconButton(
             tooltip: 'Borrar',
             icon: const Icon(Icons.delete_outline_rounded),
-            onPressed: lines.isEmpty
+            onPressed: all.isEmpty
                 ? null
                 : () async {
                     await AppLog.clear();
@@ -39,7 +68,14 @@ class _LogScreenState extends State<LogScreen> {
           ),
         ],
       ),
-      body: lines.isEmpty
+      floatingActionButton: all.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _send(all),
+              icon: const Icon(Icons.send_rounded),
+              label: const Text('Enviar'),
+            ),
+      body: all.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -47,23 +83,42 @@ class _LogScreenState extends State<LogScreen> {
                     style: TextStyle(color: AppColors.textDim)),
               ),
             )
-          : ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: lines.length,
-              itemBuilder: (_, i) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: SelectableText(
-                  lines[i],
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    color: lines[i].contains(' E [')
-                        ? AppColors.amber
-                        : AppColors.textDim,
+          : Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('$errors errores · $warns avisos',
+                        style: TextStyle(color: AppColors.textDim)),
+                  ),
+                  FilterChip(
+                    label: const Text('Solo errores'),
+                    selected: _onlyErrors,
+                    onSelected: (v) => setState(() => _onlyErrors = v),
+                  ),
+                ]),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  // Espacio abajo para que el botón Enviar no tape la última línea.
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                  itemCount: shown.length,
+                  itemBuilder: (_, i) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: SelectableText(
+                      shown[i],
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 12,
+                        color: _isError(shown[i])
+                            ? AppColors.amber
+                            : AppColors.textDim,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ]),
     );
   }
 }

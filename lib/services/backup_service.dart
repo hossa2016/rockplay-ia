@@ -12,6 +12,7 @@ import 'stats_service.dart';
 import 'alarm_service.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Copia de seguridad de todo lo tuyo (favoritas, listas, historial,
 /// escuchas, emisoras, alarmas, ajustes y, si quieres, las claves de IA) en
@@ -166,7 +167,7 @@ class BackupService {
       {bool merge = true, Map<String, dynamic>? keys}) async {
     try {
       await PlaybackService.instance.pause();
-    } catch (_) {}
+    } catch (e) { AppLog.w('backup_service', e); }
     await StatsService.instance.flush();
     StatsService.instance.discardPending();
     await AlarmService.instance.cancelAllScheduled();

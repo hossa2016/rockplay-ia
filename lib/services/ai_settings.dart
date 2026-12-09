@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Claves y opciones del asistente. Se guardan solo en este teléfono; las
 /// claves, cifradas (almacenamiento seguro de Android).
@@ -124,7 +125,7 @@ class AiSettings {
       geminiModel = sp.getString('ai_gemini_model') ?? defaultGeminiModel;
       learn = sp.getBool('ai_learn') ?? true;
       maxSongs = (sp.getInt('ai_max') ?? 100).clamp(20, 100);
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_settings', e); }
     _loaded = true;
   }
 
@@ -143,6 +144,6 @@ class AiSettings {
           geminiModel.trim().isEmpty ? defaultGeminiModel : geminiModel.trim());
       await sp.setBool('ai_learn', learn);
       await sp.setInt('ai_max', maxSongs);
-    } catch (_) {}
+    } catch (e) { AppLog.w('ai_settings', e); }
   }
 }

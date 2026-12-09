@@ -13,6 +13,7 @@ import '../services/embed_bridge.dart';
 import '../services/playback_service.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../services/app_log.dart';
 
 /// «Modo ensayo» (pestaña Tocar del reproductor): tonalidad, BPM,
 /// afinación y acordes por sección (aproximados por IA), metrónomo y
@@ -190,7 +191,7 @@ class _RehearsalState extends State<_Rehearsal> {
           j = m['j'];
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('rehearsal_sheet', e); }
     if (j == null) try {
       j = await AiJson.ask(
         feature: AiFeature.ensayo,
@@ -207,7 +208,7 @@ class _RehearsalState extends State<_Rehearsal> {
         await sp.setString(_ck,
             jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'j': j}));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('rehearsal_sheet', e); }
     if (!mounted) return;
     setState(() {
       _info = j is Map ? j : null;
@@ -303,7 +304,7 @@ class _RehearsalState extends State<_Rehearsal> {
     final q = Uri.encodeQueryComponent('${widget.song.artist} ${widget.song.title}');
     try {
       await launchUrl(Uri.parse('$base$q'), mode: LaunchMode.externalApplication);
-    } catch (_) {}
+    } catch (e) { AppLog.w('rehearsal_sheet', e); }
   }
 
   @override

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'app_log.dart';
 
 
 /// Puente con el reproductor oficial de YouTube (IFrame). El WebView vive
@@ -130,7 +131,7 @@ class EmbedBridge {
       // Si el reproductor no responde, no se detienen las consultas.
       try {
         await _poll().timeout(const Duration(seconds: 4));
-      } catch (_) {}
+      } catch (e) { AppLog.w('embed_bridge', e); }
       if (controller != null) _schedulePoll();
     });
   }
@@ -148,7 +149,7 @@ class EmbedBridge {
       // Respaldo: si el evento "terminó" no llega (pantalla apagada),
       // se detecta por la posición.
       if (d > 5 && t >= d - 0.6) _fireEnded();
-    } catch (_) {}
+    } catch (e) { AppLog.w('embed_bridge', e); }
   }
 
   Future<void> play() async => controller?.playVideo();
@@ -157,7 +158,7 @@ class EmbedBridge {
   Future<void> setVolume(int v) async {
     try {
       await controller?.setVolume(v.clamp(0, 100));
-    } catch (_) {}
+    } catch (e) { AppLog.w('embed_bridge', e); }
   }
   Future<void> seek(Duration p) async =>
       controller?.seekTo(seconds: p.inMilliseconds / 1000.0, allowSeekAhead: true);

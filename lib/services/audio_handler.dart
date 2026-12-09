@@ -103,7 +103,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
           try {
             await _boost.setTargetGain(gain);
             await _boost.setEnabled(gain > 0.1);
-          } catch (_) {}
+          } catch (e) { AppLog.w('audio_handler', e); }
         }());
       } else {
         _normVol = LoudnessService.embedFactor(db);
@@ -228,7 +228,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _appliedVol = v;
     try {
       unawaited(_player.setVolume(v));
-    } catch (_) {}
+    } catch (e) { AppLog.w('audio_handler', e); }
     unawaited(EmbedBridge.instance.setVolume((v * 100).round()));
   }
 
@@ -378,7 +378,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       session.becomingNoisyEventStream.listen((_) {
         if (_wantPlay) unawaited(pause());
       });
-    } catch (_) {}
+    } catch (e) { AppLog.w('audio_handler', e); }
 
     _player.playbackEventStream.listen(
       (_) => _broadcast(),
@@ -549,7 +549,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         // Venía sonando un archivo guardado: se detiene antes del video.
         try {
           await _player.stop();
-        } catch (_) {}
+        } catch (e) { AppLog.w('audio_handler', e); }
       }
       _useEmbed = true;
       return _startEmbed(index);
@@ -559,7 +559,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       _embedPlaying = false;
       try {
         unawaited(EmbedBridge.instance.pause());
-      } catch (_) {}
+      } catch (e) { AppLog.w('audio_handler', e); }
     }
     final gen = ++_gen;
     var i = index;
@@ -631,7 +631,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         _useEmbed = true;
         try {
           await _player.stop();
-        } catch (_) {}
+        } catch (e) { AppLog.w('audio_handler', e); }
         return _startEmbed(i);
       }
       fails++;
@@ -657,7 +657,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       _s.status.add(null);
       try {
         await _player.stop();
-      } catch (_) {}
+      } catch (e) { AppLog.w('audio_handler', e); }
       if (fails >= _maxConsecutiveFailures) {
         _emitError('Varias canciones seguidas no se pudieron reproducir. '
             'Toca ▶ para reintentar.');
@@ -716,7 +716,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       } finally {
         try {
           api.dispose();
-        } catch (_) {}
+        } catch (e) { AppLog.w('audio_handler', e); }
       }
       if (gen != _gen || idx != _index) return;
       if (id != null) {
@@ -820,7 +820,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       _icySub = null;
       try {
         await _player.stop();
-      } catch (_) {}
+      } catch (e) { AppLog.w('audio_handler', e); }
     }
     final gen = ++_gen;
     _setIndex(index);
@@ -874,7 +874,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
           } finally {
             try {
               api.dispose();
-            } catch (_) {}
+            } catch (e) { AppLog.w('audio_handler', e); }
           }
           if (gen != _gen) return;
           if (id != null) break;
@@ -957,7 +957,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     } finally {
       try {
         api.dispose();
-      } catch (_) {}
+      } catch (e) { AppLog.w('audio_handler', e); }
     }
   }
 
@@ -1477,7 +1477,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
           if (artists.isEmpty) return await LibraryService.instance.favorites();
           return await MixService.buildMix(artists, pick: 30, perArtist: 3).last;
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('audio_handler', e); }
     return <Song>[];
   }
 
@@ -1752,7 +1752,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
           's': [for (final s in _songs.take(700)) s.toJson()],
         }),
       );
-    } catch (_) {}
+    } catch (e) { AppLog.w('audio_handler', e); }
   }
 
   /// Recupera la cola de la sesión anterior (en pausa, lista para ▶).
@@ -1780,7 +1780,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       if (d != null && d > 0) _s.duration.add(Duration(seconds: d));
       _broadcast();
       unawaited(_fixQueueTitles());
-    } catch (_) {}
+    } catch (e) { AppLog.w('audio_handler', e); }
   }
 
   /// Corrige en segundo plano los títulos dudosos de la cola restaurada

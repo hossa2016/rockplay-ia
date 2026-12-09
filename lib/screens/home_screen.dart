@@ -61,6 +61,7 @@ import 'dart:async';
 import 'package:home_widget/home_widget.dart';
 import '../widgets/recognize_sheet.dart';
 import 'dj_screen.dart';
+import '../services/app_log.dart';
 
 part 'home/home_widgets.dart';
 part 'home/home_sections.dart';
@@ -108,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             break;
           }
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('home_screen', e); }
       if (!mounted) return;
       await nav.push(MaterialPageRoute<void>(
           builder: (_) => PrepScreen(band: band, concert: c)));
@@ -175,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ShortcutItem(type: 'radio', localizedTitle: 'Radio en vivo'),
         ShortcutItem(type: 'asistente', localizedTitle: 'Asistente'),
       ]);
-    } catch (_) {}
+    } catch (e) { AppLog.w('home_screen', e); }
   }
 
   StreamSubscription<Uri?>? _widgetSub;
@@ -219,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
       }
       _widgetSub = HomeWidget.widgetClicked.listen(_onWidget);
-    } catch (_) {}
+    } catch (e) { AppLog.w('home_screen', e); }
     WidgetsBinding.instance.addObserver(this);
     AlarmService.instance.ringRequest.addListener(_checkAlarm);
     AlarmService.instance.routeRequest.addListener(_onRoute);
@@ -453,7 +454,7 @@ class _HomeTabState extends State<_HomeTab> {
     try {
       h = await LibraryService.instance.history();
       fav = (await LibraryService.instance.favorites()).length;
-    } catch (_) {}
+    } catch (e) { AppLog.w('home_screen', e); }
     if (!mounted) return;
     setState(() {
       _recent = h.take(12).toList();
@@ -886,7 +887,7 @@ class _HomeTabState extends State<_HomeTab> {
                 onPressed: () async {
                   try {
                     await BackupService.export();
-                  } catch (_) {}
+                  } catch (e) { AppLog.w('home_screen', e); }
                 },
                 child: const Text('Hacer copia'),
               ),

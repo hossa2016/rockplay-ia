@@ -5,7 +5,7 @@ extension _HomeSections on _HomeTabState {
     var arts = <String>[];
     try {
       arts = await MixService.personalArtists();
-    } catch (_) {}
+    } catch (e) { AppLog.w('home_sections', e); }
     final uniq = <String>[];
     final seen = <String>{};
     for (final a in arts) {

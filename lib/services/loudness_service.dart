@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// «Volumen parejo»: YouTube guarda cuánto suena cada video (loudnessDb,
 /// 0 = nivel normal; positivo = más fuerte; negativo = más suave). Con ese
@@ -33,7 +34,7 @@ class LoudnessService {
           if (v is num) _cache[k as String] = v.toDouble();
         });
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('loudness_service', e); }
   }
 
   Future<void> set(bool v) async {
@@ -41,7 +42,7 @@ class LoudnessService {
     try {
       final sp = await Prefs.get();
       await sp.setBool(_prefKey, v);
-    } catch (_) {}
+    } catch (e) { AppLog.w('loudness_service', e); }
   }
 
   Future<void> _saveCache() async {
@@ -52,7 +53,7 @@ class LoudnessService {
       }
       final sp = await Prefs.get();
       await sp.setString(_cacheKey, jsonEncode(_cache));
-    } catch (_) {}
+    } catch (e) { AppLog.w('loudness_service', e); }
   }
 
   double? cached(String videoId) => _cache[videoId];
@@ -117,7 +118,7 @@ class LoudnessService {
           unawaited(_saveCache());
           return db;
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('loudness_service', e); }
     }
     return null;
   }

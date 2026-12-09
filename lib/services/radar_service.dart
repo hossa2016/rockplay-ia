@@ -8,6 +8,7 @@ import 'library_service.dart';
 import 'music_mode.dart';
 import 'stats_service.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Radar: conciertos de TUS bandas (las más escuchadas en 90 días, tus
 /// favoritas y las que sigues), con aviso cuando aparece uno nuevo.
@@ -67,12 +68,12 @@ class RadarService {
       for (final a in StatsService.topArtists(plays, n: 20)) {
         add(StatsService.cleanArtist(a.name));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('radar_service', e); }
     try {
       for (final s in (await LibraryService.instance.favorites()).take(60)) {
         add(StatsService.cleanArtist(s.artist));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('radar_service', e); }
     return out;
   }
 
@@ -141,7 +142,7 @@ class RadarService {
         );
       }
       await sp.setString(_seenKey, jsonEncode(seen.toList()));
-    } catch (_) {}
+    } catch (e) { AppLog.w('radar_service', e); }
   }
 
   static const List<String> _months = [

@@ -19,6 +19,7 @@ import 'theme/app_theme.dart';
 import 'widgets/embed_overlay.dart';
 import 'widgets/liquid_intro.dart';
 import 'services/intro_day.dart';
+import 'services/app_log.dart';
 
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
@@ -90,7 +91,7 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
             break;
           }
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('app', e); }
       c ??= Concert(band: where.$1, city: '', venue: '', date: where.$2);
       await nav?.push(MaterialPageRoute<void>(
           builder: (_) => PrepScreen(band: where.$1, concert: c)));

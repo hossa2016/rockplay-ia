@@ -6,6 +6,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'ai_client.dart';
 import 'ai_json.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Un concierto guardado desde un texto compartido (flyer, post, chat).
 class Flyer {
@@ -133,7 +134,7 @@ class FlyerInbox {
           raw: text,
         );
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('flyer_inbox', e); }
     final first = text.split('\n').map((l) => l.trim()).firstWhere(
         (l) => l.isNotEmpty && !l.startsWith('http'),
         orElse: () => '');

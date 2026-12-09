@@ -6,6 +6,7 @@ import '../models/song.dart';
 import 'song_fix.dart';
 import 'general_catalog.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Arreglo de una sola vez: en la versión anterior, si cambiabas de modo con
 /// música sonando, canciones de «Todos los géneros» quedaban en el historial
@@ -51,7 +52,7 @@ class ModeCleanup {
         try {
           final j = jsonDecode(raw) as Map<String, dynamic>;
           gSongs.add(_k('${j['artist'] ?? ''}', '${j['title'] ?? ''}'));
-        } catch (_) {}
+        } catch (e) { AppLog.w('mode_cleanup', e); }
       }
 
       bool isGeneral(String artist, String title) =>
@@ -93,7 +94,7 @@ class ModeCleanup {
         }
         await sp.setStringList('history', keep);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('mode_cleanup', e); }
   }
 
   /// Corrige canciones guardadas con título o artista dudoso («1993 /
@@ -169,6 +170,6 @@ class ModeCleanup {
       final tries = (sp.getInt('fix_titles_tries4') ?? 0) + 1;
       await sp.setInt('fix_titles_tries4', tries);
       if (pending == 0 || tries >= 5) await sp.setBool('fix_titles_v4', true);
-    } catch (_) {}
+    } catch (e) { AppLog.w('mode_cleanup', e); }
   }
 }

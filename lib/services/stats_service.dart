@@ -6,6 +6,7 @@ import '../models/song.dart';
 import 'music_mode.dart';
 import 'song_fix.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 class PlayEntry {
   final int ts; // segundos desde epoch
@@ -56,7 +57,7 @@ class StatsService {
               l[3] as String, l[4] as String));
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('stats_service', e); }
     return out;
   }
 
@@ -82,7 +83,7 @@ class StatsService {
               l[3] as String, l[4] as String));
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('stats_service', e); }
     return _cache = out;
   }
 
@@ -111,7 +112,7 @@ class StatsService {
         _flushT?.cancel();
         _flushT = Timer(const Duration(seconds: 30), flush);
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('stats_service', e); }
   }
 
   /// Descarta lo pendiente sin guardarlo (antes de restaurar una copia).
@@ -139,7 +140,7 @@ class StatsService {
           ]),
         );
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('stats_service', e); }
   }
 
   Future<void> clear() async {
@@ -148,7 +149,7 @@ class StatsService {
     try {
       final sp = await Prefs.get();
       await sp.remove(_key);
-    } catch (_) {}
+    } catch (e) { AppLog.w('stats_service', e); }
   }
 
   /// Solo cuentan las canciones que sonaron al menos 30 s (si la siguiente

@@ -1,6 +1,7 @@
 import 'package:share_plus/share_plus.dart';
 
 import '../models/song.dart';
+import 'app_log.dart';
 
 /// Comparte una canción o una lista con el enlace de YouTube (WhatsApp y
 /// demás apps muestran la portada sola a partir del enlace).
@@ -15,7 +16,7 @@ class ShareService {
     final text = '🎸 ${s.title} — ${s.artist}\n${_link(s)}';
     try {
       await Share.share(text);
-    } catch (_) {}
+    } catch (e) { AppLog.w('share_service', e); }
   }
 
   static Future<void> list(String title, List<Song> songs) async {
@@ -26,13 +27,13 @@ class ShareService {
     ];
     try {
       await Share.share(lines.join('\n'));
-    } catch (_) {}
+    } catch (e) { AppLog.w('share_service', e); }
   }
 
   /// Comparte un texto cualquiera (por ejemplo, el puntaje de la quiniela).
   static Future<void> text(String t) async {
     try {
       await Share.share(t);
-    } catch (_) {}
+    } catch (e) { AppLog.w('share_service', e); }
   }
 }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'ai_client.dart';
 import 'ai_json.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Traducción al español y explicación de una letra, con la IA. Se guarda
 /// por canción (las últimas 80) para no gastar cuota otra vez.
@@ -57,7 +58,7 @@ class LyricsTranslate {
     try {
       final sp = await Prefs.get();
       await sp.setString(_prefKey, jsonEncode(m));
-    } catch (_) {}
+    } catch (e) { AppLog.w('lyrics_translate', e); }
   }
 
   static LyricsTranslation? cached(String key) {

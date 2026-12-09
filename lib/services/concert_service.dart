@@ -10,6 +10,7 @@ import 'music_mode.dart';
 import 'radar_service.dart';
 import 'prefs.dart';
 import 'genre_profile.dart';
+import 'app_log.dart';
 
 /// Un concierto encontrado en internet.
 class Concert {
@@ -245,7 +246,7 @@ class ConcertService {
     try {
       final sp = await Prefs.get();
       await sp.setStringList(_barsKey, bars);
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_service', e); }
   }
 
   /// Cada línea es "Nombre del bar @usuario" (el @usuario es opcional).
@@ -360,7 +361,7 @@ class ConcertService {
           if (Concert.fromJson(e) != null) Concert.fromJson(e)!,
       ];
       state.value = ConcertState(items: _upcoming(items), updatedAt: at);
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_service', e); }
   }
 
   Future<void> _writeCache(List<Concert> list, DateTime at) async {
@@ -372,7 +373,7 @@ class ConcertService {
             'at': at.toIso8601String(),
             'items': [for (final c in list) c.toJson()],
           }));
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_service', e); }
   }
 
   /// Une lo nuevo con lo que ya se había encontrado: una búsqueda nueva
@@ -533,7 +534,7 @@ class ConcertService {
           .where((e) => e.trim().isNotEmpty)
           .take(10)
           .toList();
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_service', e); }
 
     Map<String, dynamic> q(String text, [int n = 6]) =>
         {'query': text, 'max_results': n};
@@ -789,7 +790,7 @@ class ConcertService {
           run = (jsonDecode(utf8.decode(st.bodyBytes)) as Map)['data'] as Map;
           status = (run['status'] ?? '').toString();
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('concert_service', e); }
     }
     final msg = (run['statusMessage'] ?? '').toString();
     if (status == 'RUNNING' || status == 'READY') {
@@ -876,7 +877,7 @@ class ConcertService {
             }
           });
         }
-      } catch (_) {}
+      } catch (e) { AppLog.w('concert_service', e); }
     }
     final users = <String>{
       for (final it in items)
@@ -1070,7 +1071,7 @@ class ConcertService {
           .map((p) => (p as Map)['text'] ?? '')
           .join('\n');
       if (t.trim().isNotEmpty) return t;
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_service', e); }
     throw reason.isEmpty || reason == 'STOP'
         ? 'respuesta vacía'
         : 'respuesta cortada ($reason)';
@@ -1110,7 +1111,7 @@ class ConcertService {
       final j = jsonDecode(utf8.decode(r.bodyBytes));
       final t = j['choices'][0]['message']['content'];
       if (t is String && t.trim().isNotEmpty) return t;
-    } catch (_) {}
+    } catch (e) { AppLog.w('concert_service', e); }
     throw 'respuesta vacía';
   }
 

@@ -18,6 +18,7 @@ import 'prefs.dart';
 import 'music_mode.dart';
 import 'library_service.dart';
 import 'playlist_service.dart';
+import 'app_log.dart';
 
 /// Canción guardada en el teléfono: descargada de YouTube (solo para
 /// escucharla dentro de la app) o un MP3 propio importado.
@@ -113,7 +114,7 @@ class DownloadService {
           if (o != null) _items.add(o);
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('download_service', e); }
     await _tagOld();
     // MP3 con el año y la pista al principio del nombre: se arreglan una vez.
     var fixed = false;
@@ -130,7 +131,7 @@ class DownloadService {
       try {
         final f = await _indexFile();
         await f.writeAsString(jsonEncode([for (final o in _items) o.toJson()]));
-      } catch (_) {}
+      } catch (e) { AppLog.w('download_service', e); }
     }
     _reindex();
     revision.value++;
@@ -173,7 +174,7 @@ class DownloadService {
         final f = await _indexFile();
         await f.writeAsString(jsonEncode([for (final o in _items) o.toJson()]));
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('download_service', e); }
   }
 
   Timer? _saveTimer;
@@ -188,7 +189,7 @@ class DownloadService {
       try {
         final f = await _indexFile();
         await f.writeAsString(jsonEncode([for (final o in _items) o.toJson()]));
-      } catch (_) {}
+      } catch (e) { AppLog.w('download_service', e); }
     });
   }
 
@@ -356,7 +357,7 @@ class DownloadService {
         } finally {
           try {
             api.dispose();
-          } catch (_) {}
+          } catch (e) { AppLog.w('download_service', e); }
         }
       }
       _checkCancel(k);
@@ -446,7 +447,7 @@ class DownloadService {
     } catch (e) {
       try {
         if (tmp != null && tmp.existsSync()) tmp.deleteSync();
-      } catch (_) {}
+      } catch (e) { AppLog.w('download_service', e); }
       if (e is String) rethrow;
       throw 'No se pudo descargar. Revisa tu internet y prueba de nuevo.';
     } finally {
@@ -583,7 +584,7 @@ class DownloadService {
           final f = await _indexFile();
           await f.writeAsString(
               jsonEncode([for (final o in _items) o.toJson()]));
-        } catch (_) {}
+        } catch (e) { AppLog.w('download_service', e); }
         await Future<void>.delayed(const Duration(milliseconds: 300));
       }
     } finally {
@@ -629,7 +630,7 @@ class DownloadService {
     _items.remove(o);
     try {
       File(o.path).deleteSync();
-    } catch (_) {}
+    } catch (e) { AppLog.w('download_service', e); }
     _deleteCover(o);
     await _save();
     _forgetLocal({o.song.query});
@@ -649,7 +650,7 @@ class DownloadService {
     if (!img.contains('/portadas/')) return;
     try {
       File(img).deleteSync();
-    } catch (_) {}
+    } catch (e) { AppLog.w('download_service', e); }
   }
 
   Future<void> clear({bool? mp3}) async {
@@ -658,7 +659,7 @@ class DownloadService {
     for (final o in gone) {
       try {
         File(o.path).deleteSync();
-      } catch (_) {}
+      } catch (e) { AppLog.w('download_service', e); }
       _deleteCover(o);
       _items.remove(o);
     }

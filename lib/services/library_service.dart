@@ -4,6 +4,7 @@ import 'deezer_service.dart';
 import 'music_mode.dart';
 import 'song_fix.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 class LibraryService {
   LibraryService._();
@@ -20,7 +21,7 @@ class LibraryService {
     for (final s in raw) {
       try {
         out.add(Song.fromJson(jsonDecode(s) as Map<String, dynamic>));
-      } catch (_) {}
+      } catch (e) { AppLog.w('library_service', e); }
     }
     return out;
   }

@@ -31,6 +31,7 @@ import '../services/assistant_service.dart';
 import '../widgets/nav_signals.dart';
 import '../services/mix_service.dart';
 import '../widgets/voice_input.dart';
+import '../services/app_log.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -161,7 +162,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _unfavorite(Song s) async {
     try {
       await LibraryService.instance.toggleFavorite(s);
-    } catch (_) {}
+    } catch (e) { AppLog.w('library_screen', e); }
     PlaybackUi.instance.bumpLibrary();
     if (!mounted) return;
     final m = ScaffoldMessenger.of(context);
@@ -175,7 +176,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         onPressed: () async {
           try {
             await LibraryService.instance.toggleFavorite(s);
-          } catch (_) {}
+          } catch (e) { AppLog.w('library_screen', e); }
           PlaybackUi.instance.bumpLibrary();
         },
       ),
@@ -203,7 +204,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (ok != true) return;
     try {
       await LibraryService.instance.clearHistory();
-    } catch (_) {}
+    } catch (e) { AppLog.w('library_screen', e); }
     PlaybackUi.instance.bumpLibrary();
     if (mounted) _load();
   }
@@ -546,7 +547,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     try {
       final mine = (await MixService.personalArtists()).take(8).toList();
       if (mine.isNotEmpty) taste = ' Para guiarte, escucho mucho: ${mine.join(', ')}.';
-    } catch (_) {}
+    } catch (e) { AppLog.w('library_screen', e); }
     try {
       final r = await AssistantService.instance
           .ask('Arma una lista: $t.$taste', const []);
@@ -893,7 +894,7 @@ class _TabJumpState extends State<_TabJump> {
     libraryWantTab.value = -1;
     try {
       DefaultTabController.of(context).animateTo(i);
-    } catch (_) {}
+    } catch (e) { AppLog.w('library_screen', e); }
   }
 
   @override

@@ -4,6 +4,7 @@ import 'dart:io' show HttpClient;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import '../models/song.dart';
 import 'block_service.dart';
+import 'app_log.dart';
 
 class MusicApiService {
   final YoutubeExplode _yt = YoutubeExplode();
@@ -134,7 +135,7 @@ class MusicApiService {
     _gate = done.future;
     try {
       await prev;
-    } catch (_) {}
+    } catch (e) { AppLog.w('music_api_service', e); }
     try {
       return await f();
     } finally {

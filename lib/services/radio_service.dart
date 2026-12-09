@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/song.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 class RadioStation {
   final String id;
@@ -247,7 +248,7 @@ class RadioService {
           if (e is Map<String, dynamic>) out.add(RadioStation.fromJson(e));
         }
       }
-    } catch (_) {}
+    } catch (e) { AppLog.w('radio_service', e); }
     _saved = out;
     return List<RadioStation>.of(out);
   }
@@ -258,7 +259,7 @@ class RadioService {
       final sp = await Prefs.get();
       await sp.setString(
           _key, jsonEncode([for (final s in _saved!) s.toJson()]));
-    } catch (_) {}
+    } catch (e) { AppLog.w('radio_service', e); }
   }
 
   /// Última emisora escuchada en este modo («Seguir con…» en Inicio).
@@ -275,7 +276,7 @@ class RadioService {
       await sp.setString(modeKey('radio_recent'),
           jsonEncode([for (final r in rec.take(10)) r.toJson()]));
       lastChanged.value++;
-    } catch (_) {}
+    } catch (e) { AppLog.w('radio_service', e); }
   }
 
   /// Emisoras escuchadas hace poco (la más reciente primero).

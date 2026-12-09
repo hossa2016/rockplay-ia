@@ -5,6 +5,7 @@ import 'artist_info_service.dart';
 import 'mix_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// Novedades de tus artistas: marca los discos nuevos que no has visto y
 /// avisa una vez por semana. Revisa como máximo una vez al día.
@@ -77,6 +78,6 @@ class ReleaseWatch {
             ? first.album.title
             : news.take(3).map((r) => r.artist).toSet().join(', '),
       );
-    } catch (_) {}
+    } catch (e) { AppLog.w('release_watch', e); }
   }
 }
