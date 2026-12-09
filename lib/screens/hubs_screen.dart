@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_log.dart';
+import '../services/concert_service.dart';
 import '../services/live_mix.dart';
+import '../services/radar_service.dart';
 import '../services/playback_service.dart';
 import '../services/station_voice.dart';
 import '../theme/app_theme.dart';
@@ -12,6 +15,7 @@ import 'flyers_screen.dart';
 import 'lessons_screen.dart';
 import 'passport_screen.dart';
 import 'pogo_screen.dart';
+import 'prep_screen.dart';
 import 'record_log_screen.dart';
 import 'rehearsal_sheet.dart';
 import 'riff_tree_screen.dart';
@@ -27,6 +31,9 @@ class LiveHubScreen extends StatelessWidget {
     return _Hub(title: 'En vivo', intro: 'Conciertos de tu ciudad, tu previa, tu quiniela y tu pasaporte.', items: [
       _HubItem(Icons.event_rounded, 'Conciertos', 'Agenda de bares y salas cerca de ti',
           () => const ConcertsScreen()),
+      _HubItem(Icons.emoji_events_rounded, 'Quiniela',
+          'Adivina el setlist del próximo concierto de tus bandas', null,
+          action: _openQuiniela),
       _HubItem(Icons.inbox_rounded, 'Buzón de flyers',
           'Conciertos que compartiste desde otras apps', () => const FlyersScreen()),
       _HubItem(Icons.groups_rounded, 'Pogo: escuchar en grupo',
@@ -43,6 +50,34 @@ class LiveHubScreen extends StatelessWidget {
           action: _playLive),
     ]);
   }
+}
+
+/// La quiniela vivía escondida en Conciertos › Previa: se abre la del
+/// próximo concierto de tus bandas.
+Future<void> _openQuiniela(BuildContext context) async {
+  final nav = Navigator.of(context);
+  final m = ScaffoldMessenger.of(context);
+  Concert? next;
+  try {
+    final now = DateTime.now().subtract(const Duration(hours: 12));
+    for (final x in await RadarService.instance.matches()) {
+      final d = x.$1.date;
+      if (d == null || d.isBefore(now)) continue;
+      if (next == null || d.isBefore(next.date!)) next = x.$1;
+    }
+  } catch (e) {
+    AppLog.w('hubs', e);
+  }
+  if (next == null) {
+    m.showSnackBar(const SnackBar(
+        content: Text('No hay conciertos próximos de tus bandas. '
+            'Busca uno en Conciertos y ábrelo para hacer tu quiniela.')));
+    await nav.push(MaterialPageRoute<void>(builder: (_) => const ConcertsScreen()));
+    return;
+  }
+  final c = next;
+  await nav.push(MaterialPageRoute<void>(
+      builder: (_) => PrepScreen(band: c.band, concert: c)));
 }
 
 void _needSong(BuildContext c) =>

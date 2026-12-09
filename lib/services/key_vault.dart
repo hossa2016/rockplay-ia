@@ -118,7 +118,8 @@ String? _open(List<Object> args) {
     final List<int> enc, auth;
     if ('${box['v']}' == '2') {
       final it = int.tryParse('${box['it']}') ?? KeyVault._iterations;
-      if (it < 10000 || it > 2000000) return null;
+      // Tope: un código malicioso no puede congelar el teléfono.
+      if (it < 10000 || it > 600000) return null;
       final k = _keysV2(pass, salt, it);
       enc = k.$1;
       auth = k.$2;

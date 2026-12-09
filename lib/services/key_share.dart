@@ -35,6 +35,13 @@ class KeyShare {
     return m;
   }
 
+  /// De pago o con saldo limitado: no van marcadas por defecto.
+  static const Set<String> paid = {
+    'ai_audd_key',
+    'ai_apify_key',
+    'ai_tavily_key',
+  };
+
   /// Nombre legible de cada clave.
   static const Map<String, String> names = {
     'ai_groq_key': 'Groq',

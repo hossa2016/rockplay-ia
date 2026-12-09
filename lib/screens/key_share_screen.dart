@@ -20,26 +20,68 @@ class KeyShareSendScreen extends StatefulWidget {
 }
 
 class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
+  static const MethodChannel _win = MethodChannel('rockplay/capture');
   final String _pin = KeyShare.newPin();
-  Map<String, String> _keys = const {};
+  Map<String, String> _all = const {};
+  final Set<String> _sel = {};
   String? _code;
   bool _empty = false;
+  int _gen = 0;
+
+  Map<String, String> get _keys =>
+      {for (final e in _all.entries) if (_sel.contains(e.key)) e.key: e.value};
 
   @override
   void initState() {
     super.initState();
-    _make();
+    // Sin capturas ni miniatura en Recientes mientras se ve el QR y la clave.
+    _secure(true);
+    _load();
   }
 
-  Future<void> _make() async {
+  @override
+  void dispose() {
+    _secure(false);
+    super.dispose();
+  }
+
+  Future<void> _secure(bool on) async {
+    try {
+      await _win.invokeMethod<bool>('secure', {'on': on});
+    } catch (e) {
+      AppLog.w('key_share', e);
+    }
+  }
+
+  Future<void> _load() async {
     await AiSettings.instance.load();
-    _keys = KeyShare.currentKeys();
-    if (_keys.isEmpty) {
+    _all = KeyShare.currentKeys();
+    if (_all.isEmpty) {
       if (mounted) setState(() => _empty = true);
       return;
     }
+    // Las de pago (AudD, Apify, Tavily) quedan desmarcadas.
+    _sel.addAll(_all.keys.where((k) => !KeyShare.paid.contains(k)));
+    if (_sel.isEmpty) _sel.addAll(_all.keys);
+    await _make();
+  }
+
+  Future<void> _make() async {
+    final g = ++_gen;
+    if (!mounted) return;
+    setState(() => _code = null);
+    if (_sel.isEmpty) return;
     final c = await KeyShare.pack(_keys, _pin);
-    if (mounted) setState(() => _code = c);
+    if (mounted && g == _gen) setState(() => _code = c);
+  }
+
+  void _toggle(String k, bool on) {
+    if (on) {
+      _sel.add(k);
+    } else {
+      _sel.remove(k);
+    }
+    _make();
   }
 
   Future<void> _sendText() async {
@@ -47,7 +89,8 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
     if (c == null) return;
     await ShareService.text(
         'Claves de RockPlay IA. En la app: Ajustes › Claves del asistente › '
-        'Recibir claves › Pegar código. Te digo la clave aparte.\n\n$c');
+        'Recibir claves › Pegar código. La clave te la digo en persona o '
+        'por otro medio (no por este chat).\n\n$c');
   }
 
   @override
@@ -63,11 +106,34 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                   'Groq o Gemini y vuelve aquí.',
                   style: TextStyle(color: AppColors.textDim, height: 1.45)),
             )
-          : _code == null
+          : _all.isEmpty
               ? const Center(child: CircularProgressIndicator())
               : ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
+                    Text('Qué claves compartir',
+                        style: TextStyle(color: AppColors.textDim)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 8, runSpacing: 4, children: [
+                      for (final k in _all.keys)
+                        FilterChip(
+                          label: Text(
+                              '${KeyShare.names[k] ?? k}${KeyShare.paid.contains(k) ? ' (de pago)' : ''}'),
+                          selected: _sel.contains(k),
+                          onSelected: (v) => _toggle(k, v),
+                        ),
+                    ]),
+                    const SizedBox(height: 12),
+                    if (_code == null)
+                      Padding(
+                        padding: const EdgeInsets.all(40),
+                        child: Center(
+                            child: _sel.isEmpty
+                                ? Text('Marca al menos una.',
+                                    style: TextStyle(color: AppColors.textDim))
+                                : const CircularProgressIndicator()),
+                      )
+                    else ...[
                     Text(
                       'Tu amigo abre RockPlay IA › Ajustes › Claves del '
                       'asistente › «Recibir claves», escanea este código y '
@@ -102,9 +168,10 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Díselo en voz alta o por otro chat: sin esta clave el '
-                      'código no sirve. Cada vez que abres esta pantalla sale '
-                      'un código y una clave nuevos.',
+                      'Díselo en voz alta o por SMS, NUNCA en el mismo chat '
+                      'del código: sin esta clave el código no sirve. Cada vez '
+                      'que abres esta pantalla sale un código y una clave '
+                      'nuevos.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: AppColors.textDim,
@@ -124,6 +191,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                       label: const Text('Enviar el código por WhatsApp'),
                     ),
                     const SizedBox(height: 16),
+                    ],
                     Text(
                       'Ojo: tus amigos gastan del mismo cupo gratis diario de '
                       'Gemini y Groq. Si se agota, el asistente usa reglas '
