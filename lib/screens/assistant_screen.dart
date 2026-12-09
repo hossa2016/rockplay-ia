@@ -932,7 +932,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         child: Text(AppLook.title('Asistente'),
                             style: AppType.oswald(20)),
                       ),
-                      Text(byMode('Tu guía de rock', 'Tu guía musical'),
+                      Text(MusicModeService.profile.guideName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

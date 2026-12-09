@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'mode_profile.dart';
+
+export 'mode_profile.dart';
 
 /// Cómo opera la app: solo rock (RockPlay) o todos los géneros (Pulso).
 enum MusicMode { rock, general }
@@ -32,7 +35,10 @@ class MusicModeService {
   static bool get rock => mode.value == MusicMode.rock;
 
   /// Nombre visible de la app según el modo.
-  static String get appName => general ? PulsoPrefs.brand.value : 'RockPlay IA';
+  static String get appName => ModeProfile.current.appName;
+
+  /// Perfil del modo actual (palabras, nombres, asistente). Ver ModeProfile.
+  static ModeProfile get profile => ModeProfile.current;
 
   static Future<void> load() async {
     await PulsoPrefs.load();
@@ -72,11 +78,11 @@ String byMode(String rock, String general) =>
 /// Clave de guardado propia de cada modo: el historial, las escuchas, las
 /// favoritas y las búsquedas de «Todos los géneros» no se mezclan con las
 /// de rock. En rock se usan las claves de siempre.
-String modeKey(String key) => MusicModeService.general ? 'g_$key' : key;
+String modeKey(String key) => '${ModeProfile.current.keyPrefix}$key';
 
 /// Igual que [modeKey], pero para el modo de la cola que está sonando.
 String playKey(String key) =>
-    MusicModeService.playMode == MusicMode.general ? 'g_$key' : key;
+    '${ModeProfile.of(MusicModeService.playMode).keyPrefix}$key';
 
 /// Ajustes propios del modo «Todos los géneros» y del saludo.
 class PulsoPrefs {

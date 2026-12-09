@@ -476,7 +476,7 @@ class _HomeTabState extends State<_HomeTab> {
 
   String _greeting() {
     final base = switch (dayPart()) {
-      DayPart.madrugada => byMode('Todavía despierto', 'Todavía despierto'),
+      DayPart.madrugada => 'Todavía despierto',
       DayPart.manana => 'Buenos días',
       DayPart.tarde => 'Buenas tardes',
       DayPart.noche => 'Buenas noches',
@@ -769,7 +769,7 @@ class _HomeTabState extends State<_HomeTab> {
 
   Widget _discoverChips() {
     final labels = [
-      byMode('Bandas nuevas', 'Artistas nuevos'),
+      MusicModeService.profile.newArtists,
       'Lanzamientos',
       'Hecho en Colombia',
     ];
@@ -1095,7 +1095,7 @@ class _HomeTabState extends State<_HomeTab> {
               child: StateMessage(
                 compact: true,
                 icon: Icons.cloud_off_rounded,
-                title: byMode('No pude cargar bandas', 'No pude cargar artistas'),
+                title: 'No pude cargar ${MusicModeService.profile.artists}',
                 message: 'Revisa tu conexión.',
                 actionLabel: 'Reintentar',
                 isError: true,
