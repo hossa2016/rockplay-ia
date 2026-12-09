@@ -151,6 +151,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void initState() {
     super.initState();
     assistantWantPrompt.addListener(_wantPrompt);
+    // La pestaña se construye al abrirla: atiende lo que se pidió antes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wantPrompt();
+    });
     _ChatStore.load().then((l) {
       if (!mounted || l.isEmpty || _msgs.isNotEmpty) return;
       setState(() => _msgs.addAll(l));

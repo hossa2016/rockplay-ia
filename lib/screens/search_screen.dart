@@ -146,6 +146,10 @@ class _SearchScreenState extends State<SearchScreen> {
     super.initState();
     _loadHistory();
     searchWantQuery.addListener(_wantQuery);
+    // La pestaña se construye al abrirla: atiende lo que se pidió antes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wantQuery();
+    });
     _controller.addListener(_onTyping);
   }
 

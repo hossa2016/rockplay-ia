@@ -24,6 +24,10 @@ class _SearchHubState extends State<SearchHub> {
   void initState() {
     super.initState();
     searchHubWantMode.addListener(_wantMode);
+    // La pestaña se construye al abrirla: atiende lo que se pidió antes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wantMode();
+    });
   }
 
   void _wantMode() {

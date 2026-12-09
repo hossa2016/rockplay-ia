@@ -889,6 +889,10 @@ class _TabJumpState extends State<_TabJump> {
   void initState() {
     super.initState();
     libraryWantTab.addListener(_jump);
+    // La pestaña se construye al abrirla: atiende lo que se pidió antes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _jump();
+    });
   }
 
   void _jump() {

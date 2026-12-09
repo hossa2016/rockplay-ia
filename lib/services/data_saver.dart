@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -23,6 +24,16 @@ class DataSaver {
   CacheMode mode = CacheMode.limit;
   int limitMb = 250;
   bool noMobileImages = false;
+  /// Con datos móviles, el video escondido de YouTube va pequeño (YouTube
+  /// baja la calidad y gasta ~3 veces menos). Puede sonar un poco peor.
+  bool lowVideoMobile = false;
+  /// true mientras toca el video pequeño (lo lee EmbedOverlay).
+  final ValueNotifier<bool> smallVideo = ValueNotifier<bool>(false);
+
+  /// Recalcula [smallVideo] (al cambiar de canción o de ajuste).
+  Future<void> checkVideoSize() async {
+    smallVideo.value = lowVideoMobile && !await onWifi();
+  }
   bool audioOnly = false;
   static const List<int> mixSongOptions = [50, 100, 200, 300, 500];
   static const List<int> mixArtistOptions = [10, 20, 40, 70, 100];
@@ -46,6 +57,7 @@ class DataSaver {
           .firstWhere((e) => e.name == m, orElse: () => CacheMode.limit);
       limitMb = sp.getInt('ds_limit') ?? 250;
       noMobileImages = sp.getBool('ds_nomobile') ?? false;
+      lowVideoMobile = sp.getBool('ds_lowvideo') ?? false;
       mixSongs = sp.getInt('ds_mixsongs') ?? 500;
       mixArtists = sp.getInt('ds_mixartists') ?? 100;
       audioOnly = false; // función retirada (YouTube bloquea la extracción)
@@ -80,6 +92,7 @@ class DataSaver {
       await sp.setString('ds_mode', mode.name);
       await sp.setInt('ds_limit', limitMb);
       await sp.setBool('ds_nomobile', noMobileImages);
+      await sp.setBool('ds_lowvideo', lowVideoMobile);
       await sp.setInt('ds_mixsongs', mixSongs);
       await sp.setInt('ds_mixartists', mixArtists);
     } catch (e) { AppLog.w('data_saver', e); }
