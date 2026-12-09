@@ -38,7 +38,8 @@ class MainActivity : AudioServiceActivity() {
             try {
                 @Suppress("DEPRECATION")
                 val uri = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
-                if (uri != null) {
+                // Solo contenido de otra app (no rutas file:// sueltas).
+                if (uri != null && uri.scheme == "content") {
                     // Nombre nuevo cada vez: así no se muestra el flyer anterior.
                     cacheDir.listFiles { f -> f.name.startsWith("flyer_") }?.forEach { it.delete() }
                     val out = java.io.File(cacheDir, "flyer_${System.currentTimeMillis()}.jpg")

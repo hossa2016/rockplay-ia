@@ -28,7 +28,13 @@ class AppLog {
         '${two(d.hour)}:${two(d.minute)}:${two(d.second)}';
   }
 
+  /// Las URL van sin «?…»: las de googlevideo traen la IP del teléfono y
+  /// el registro se envía por chat.
+  static String clean(String msg) => msg.replaceAllMapped(
+      RegExp(r'(https?://[^\s?#]+)\?[^\s]*'), (m) => '${m.group(1)}?…');
+
   static void _add(String level, String tag, String msg) {
+    msg = clean(msg);
     final key = '$level|$tag|$msg';
     if (key == _lastKey &&
         _lines.isNotEmpty &&

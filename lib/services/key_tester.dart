@@ -23,8 +23,11 @@ class KeyTester {
       http.Response r;
       switch (service) {
         case 'gemini':
-          r = await http.get(Uri.parse(
-              'https://generativelanguage.googleapis.com/v1beta/models?key=$k')).timeout(_limit);
+          // La clave en la cabecera, no en la URL (igual que el resto).
+          r = await http.get(
+              Uri.parse(
+                  'https://generativelanguage.googleapis.com/v1beta/models'),
+              headers: {'x-goog-api-key': k}).timeout(_limit);
         case 'groq':
           r = await http.get(Uri.parse('https://api.groq.com/openai/v1/models'),
               headers: {'Authorization': 'Bearer $k'}).timeout(_limit);
