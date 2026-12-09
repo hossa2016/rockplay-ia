@@ -38,6 +38,40 @@ class GenreProfile {
   final String alarmDescription;
   final String alarmSound;
 
+  /// «banda»/«bandas» o «artista»/«artistas» (en minúscula).
+  final String artist;
+  final String artists;
+
+  /// Lema de la intro, nombre del asistente y nombre del tono incluido.
+  final String tagline;
+  final String guideName;
+  final String alarmTone;
+
+  /// Ejemplos para los campos de texto.
+  final String exampleArtist;
+  final String exampleBar;
+
+  /// Primer párrafo de las instrucciones del asistente.
+  final String assistantIntro;
+
+  bool get isGeneral => identical(this, general);
+
+  /// «Tus bandas», «Mis artistas», «Elige tus bandas»…
+  String get yourArtists => 'Tus $artists';
+  String get myArtists => 'Mis $artists';
+  String get chooseArtists => 'Elige tus $artists';
+  String get newArtists =>
+      '${artists[0].toUpperCase()}${artists.substring(1)} ${isGeneral ? 'nuevos' : 'nuevas'}';
+  String get otherArtist => isGeneral ? 'Otro artista' : 'Otra banda';
+  String get oneOfYours => isGeneral ? 'Uno de tus artistas' : 'Una de tus bandas';
+
+  /// Nombre de la app en pantalla (en Pulso lo elige la persona).
+  String get appName => isGeneral ? PulsoPrefs.brand.value : 'RockPlay IA';
+
+  /// Marca en mayúsculas para títulos e intro.
+  String get brandCaps =>
+      isGeneral ? PulsoPrefs.brand.value.toUpperCase() : 'ROCKPLAY';
+
   const GenreProfile({
     required this.ofMusic,
     required this.stationKind,
@@ -51,6 +85,14 @@ class GenreProfile {
     required this.alarmName,
     required this.alarmDescription,
     required this.alarmSound,
+    required this.artist,
+    required this.artists,
+    required this.tagline,
+    required this.guideName,
+    required this.alarmTone,
+    required this.exampleArtist,
+    required this.exampleBar,
+    required this.assistantIntro,
   });
 
   static const rock = GenreProfile(
@@ -69,6 +111,17 @@ class GenreProfile {
     alarmName: 'Despertador (respaldo)',
     alarmDescription: 'Riff guardado en el celular si la música no arranca',
     alarmSound: 'rock_riff',
+    artist: 'banda',
+    artists: 'bandas',
+    tagline: 'TU ROCK, CON IA',
+    guideName: 'Tu guía de rock',
+    alarmTone: 'Riff de rock',
+    exampleArtist: 'Linkin Park',
+    exampleBar: 'Kings Rock @kingsrockbar',
+    assistantIntro: '''
+Eres el asistente musical de una app de rock llamada RockPlay IA. Hablas en español, con tono cercano y breve.
+Armas listas de canciones REALES de rock (cualquier época y subgénero, incluido rock en español) según lo que pida la persona: estado de ánimo, momento del día, actividad, artistas parecidos o descubrimiento.
+''',
   );
 
   static const general = GenreProfile(
@@ -88,6 +141,17 @@ class GenreProfile {
     alarmDescription:
         'Tono suave guardado en el celular si la música no arranca',
     alarmSound: 'soft_chime',
+    artist: 'artista',
+    artists: 'artistas',
+    tagline: 'TU MÚSICA, CON IA',
+    guideName: 'Tu guía musical',
+    alarmTone: 'Tono suave',
+    exampleArtist: 'Karol G',
+    exampleBar: 'Café Teatro @cafeteatro',
+    assistantIntro: '''
+Eres «Tu guía musical», el asistente de una app de música llamada Pulso. Hablas en español, con tono cercano y breve.
+Armas listas de canciones REALES de cualquier género (pop, pop latino, salsa, reguetón y urbano, vallenato, rock, electrónica, jazz, clásica, baladas, merengue, bachata y más) según lo que pida la persona: estado de ánimo, momento del día, actividad, artistas parecidos o descubrimiento. Si pide un género, respétalo. Si no pide uno, VARÍA los géneros (al menos tres distintos en la lista) y no armes una lista solo de rock ni de metal salvo que lo pida.
+''',
   );
 
   /// El perfil del modo elegido ahora.
