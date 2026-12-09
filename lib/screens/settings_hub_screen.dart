@@ -1009,7 +1009,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
                 _showFilters,
                 tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
-            _row(Icons.favorite_border_rounded, byMode('Mis bandas', 'Mis artistas'),
+            _row(Icons.favorite_border_rounded, MusicModeService.profile.myArtists,
                 'Las que eliges para Tu mix',
                 () => SeedBandsScreen.open(context),
                 tip: 'Bandas que cuentan como favoritas desde el primer día.'),

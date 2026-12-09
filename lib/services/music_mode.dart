@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'genre_profile.dart';
+
+export 'genre_profile.dart';
 
 /// Cómo opera la app: solo rock (RockPlay) o todos los géneros (Pulso).
 enum MusicMode { rock, general }
@@ -32,7 +35,10 @@ class MusicModeService {
   static bool get rock => mode.value == MusicMode.rock;
 
   /// Nombre visible de la app según el modo.
-  static String get appName => general ? PulsoPrefs.brand.value : 'RockPlay IA';
+  static String get appName => GenreProfile.current.appName;
+
+  /// Perfil del modo actual (palabras, nombres, asistente). Ver GenreProfile.
+  static GenreProfile get profile => GenreProfile.current;
 
   static Future<void> load() async {
     await PulsoPrefs.load();

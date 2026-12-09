@@ -905,6 +905,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
       child: GlassPanel(
+        realBlur: true,
         radius: 28,
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: col,

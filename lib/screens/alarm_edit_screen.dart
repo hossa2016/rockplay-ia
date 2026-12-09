@@ -485,7 +485,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                   leading: Icon(Icons.graphic_eq_rounded,
                       color: AppColors.amber),
                   title: Text(_a.backupPath.isEmpty
-                      ? byMode('Riff de rock (incluido)', 'Tono suave (incluido)')
+                      ? '${MusicModeService.profile.alarmTone} (incluido)'
                       : _a.backupLabel),
                   subtitle: Text(
                       _a.backupPath.isEmpty

@@ -29,8 +29,8 @@ class LiquidIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final brand = byMode('ROCKPLAY', PulsoPrefs.brand.value.toUpperCase());
-    final tagline = byMode('TU ROCK, CON IA', 'TU MÚSICA, CON IA');
+    final brand = MusicModeService.profile.brandCaps;
+    final tagline = MusicModeService.profile.tagline;
     return AnimatedBuilder(
       animation: anim,
       builder: (context, _) {
