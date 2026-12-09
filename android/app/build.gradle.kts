@@ -28,10 +28,15 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Solo 64 bits (como libflutter.so en la compilación): sin esto los
-        // plugins metían ~18,7 MB de librerías x86_64 y armeabi-v7a.
-        ndk {
-            abiFilters += listOf("arm64-v8a")
+    }
+
+    // Solo 64 bits (como libflutter.so en la compilación): los plugins (el
+    // lector de texto de ML Kit) metían ~18,7 MB de librerías x86_64 y
+    // armeabi-v7a que ningún teléfono usaba. (ndk.abiFilters no sirvió:
+    // el plugin de Flutter lo ignora.)
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/x86_64/**", "lib/armeabi-v7a/**", "lib/x86/**")
         }
     }
 
