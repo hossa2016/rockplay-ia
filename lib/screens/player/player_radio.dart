@@ -215,7 +215,7 @@ extension _PlayerRadio on _PlayerScreenState {
                         final q = await showRecognizeSheet(context,
                             streamUrl: pb.song.value?.url ?? '');
                         // «Buscar y escuchar»: lleva la canción a Buscar.
-                        if (q == null || !mounted) return;
+                        if (q == null || !context.mounted) return;
                         Navigator.of(context).popUntil((r) => r.isFirst);
                         mainTabWant.value = 1;
                         searchHubWantMode.value = 0;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
+import 'dart:typed_data';
 
 import '../models/song.dart';
 
@@ -31,18 +32,29 @@ class ListShare {
       var b = code.trim();
       if (!b.startsWith(prefix)) return null;
       b = b.substring(prefix.length);
+      // 300 canciones caben en mucho menos: un código más largo no es
+      // nuestro (y se descomprime por partes, con tope, sin inflar todo).
+      if (b.length > 40000) return null;
       while (b.length % 4 != 0) {
         b += '=';
       }
-      final raw = gzip.decode(base64Url.decode(b));
-      if (raw.length > 200000) return null;
+      final out0 = BytesBuilder(copy: false);
+      var bomb = false;
+      final sink = ByteConversionSink.withCallback((_) {});
+      final dec = gzip.decoder.startChunkedConversion(
+        _CapSink(out0, 200000, () => bomb = true, sink),
+      );
+      dec.add(base64Url.decode(b));
+      dec.close();
+      if (bomb) return null;
+      final raw = out0.takeBytes();
       final j = jsonDecode(utf8.decode(raw));
       if (j is! Map) return null;
-      final title = '${j['t'] ?? 'Lista compartida'}'.trim();
+      final title = _cut('${j['t'] ?? 'Lista compartida'}'.trim(), 80);
       final out = <Song>[];
       for (final e in (j['s'] as List?) ?? const []) {
         if (e is! List || e.length < 2) continue;
-        final a = '${e[0]}'.trim(), t = '${e[1]}'.trim();
+        final a = _cut('${e[0]}'.trim(), 150), t = _cut('${e[1]}'.trim(), 150);
         if (a.isEmpty && t.isEmpty) continue;
         final v = e.length > 2 ? '${e[2]}'.trim() : '';
         out.add(Song(
@@ -73,4 +85,31 @@ class ListShare {
         .firstMatch(text);
     return m?.group(1);
   }
+}
+
+
+String _cut(String s, int n) => s.length <= n ? s : s.substring(0, n);
+
+/// Corta la descompresión al pasar [max] bytes (protege de un «zip bomb»).
+class _CapSink implements Sink<List<int>> {
+  _CapSink(this.out, this.max, this.onOver, this.done);
+  final BytesBuilder out;
+  final int max;
+  final void Function() onOver;
+  final Sink<List<int>> done;
+  bool _over = false;
+
+  @override
+  void add(List<int> data) {
+    if (_over) return;
+    if (out.length + data.length > max) {
+      _over = true;
+      onOver();
+      return;
+    }
+    out.add(data);
+  }
+
+  @override
+  void close() => done.close();
 }

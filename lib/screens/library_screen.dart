@@ -707,7 +707,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       content: Text('Lista ordenada: sube la energía y luego baja.')));
                 } else if (v == 'both') {
                   await PlaylistService.instance.setBoth(p.id, !p.inBoth);
-                  if (context.mounted) {
+                  if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                         content: Text(p.inBoth
                             ? 'Ahora «${p.name}» solo se ve en este modo'

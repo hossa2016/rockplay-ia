@@ -483,8 +483,7 @@ class MixService {
         final heard = last.where(_wasHeard).toList()..shuffle();
         got[i] = [...fresh, ...heard].take(perArtist).toList();
         emit();
-      } catch (_) {
-      } finally {
+      } catch (e) { AppLog.w('mix_service', e); } finally {
         pending--;
         if (pending == 0 && !cancelled && !ctrl.isClosed) {
           try {

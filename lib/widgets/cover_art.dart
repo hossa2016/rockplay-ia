@@ -375,6 +375,14 @@ class SongCover extends StatelessWidget {
           seed: song.title,
           icon: Icons.radio_rounded);
     }
+    if (!lookup) {
+      return CoverArt(
+          url: SongArtwork.peek(song),
+          size: size,
+          radius: radius,
+          shadow: shadow,
+          seed: song.artist);
+    }
     return _cover();
   }
 

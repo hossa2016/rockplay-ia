@@ -168,8 +168,7 @@ extension _Carga on RockPlayAudioHandler {
         id = await api.findEmbeddable(
             '$base ${suffixes[(tries - 1) % suffixes.length]}', _badIds);
         if (id != null) _embedOk.add(id);
-      } catch (_) {
-      } finally {
+      } catch (e) { AppLog.w('audio_handler', e); } finally {
         try {
           api.dispose();
         } catch (e) { AppLog.w('audio_handler', e); }
@@ -494,8 +493,7 @@ extension _Carga on RockPlayAudioHandler {
           done++;
           n++;
         }
-      } catch (_) {
-      } finally {
+      } catch (e) { AppLog.w('audio_handler', e); } finally {
         _prefBusy = false;
       }
     }();

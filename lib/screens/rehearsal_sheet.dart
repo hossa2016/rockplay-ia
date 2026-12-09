@@ -39,6 +39,8 @@ class RehearsalSession {
   int bpm = 100;
   Duration pos = Duration.zero;
   StreamSubscription<Duration>? _posSub;
+  // Vive lo que vive la app (servicio único): no se cancela.
+  // ignore: cancel_subscriptions
   StreamSubscription<Song?>? _songSub;
 
   /// Avisa al reproductor para mostrar o quitar el indicador de ensayo.

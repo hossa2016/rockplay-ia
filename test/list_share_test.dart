@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/models/song.dart';
 import 'package:rockplay/services/list_share.dart';
@@ -29,5 +31,11 @@ void main() {
     expect(ListShare.videoIdOf('mira esto https://youtu.be/dQw4w9WgXcQ?si=x'), 'dQw4w9WgXcQ');
     expect(ListShare.videoIdOf('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3'), 'dQw4w9WgXcQ');
     expect(ListShare.videoIdOf('hola'), isNull);
+  });
+  test('código que infla demasiado se rechaza', () {
+    final big = utf8.encode('{"t":"x","s":[["a","${'b' * 400000}"]]}');
+    final z = gzip.encode(big);
+    final code = ListShare.prefix + base64Url.encode(z).replaceAll('=', '');
+    expect(ListShare.unpack(code), isNull);
   });
 }

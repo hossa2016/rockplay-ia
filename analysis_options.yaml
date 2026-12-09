@@ -4,3 +4,11 @@ analyzer:
   exclude:
     - build/**
     - android/**
+
+# Avisos (no bloquean el build: el workflow usa --no-fatal-infos) para los
+# errores que la IA suele introducir sin darse cuenta.
+linter:
+  rules:
+    - use_build_context_synchronously
+    - cancel_subscriptions
+    - empty_catches

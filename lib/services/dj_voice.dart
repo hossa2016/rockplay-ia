@@ -154,8 +154,7 @@ class DjVoice {
       await _tts.setPitch(GenreProfile.current.voicePitch);
       if (duck) await PlaybackService.instance.duck(true);
       await _tts.speak(text).timeout(const Duration(seconds: 60));
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('dj_voice', e); } finally {
       if (duck) await PlaybackService.instance.duck(false);
       _speaking = false;
     }
@@ -176,8 +175,7 @@ class DjVoice {
       await PlaybackService.instance.duck(true);
       // Tiempo límite: si el motor de voz no responde, la música vuelve.
       await _tts.speak(text).timeout(const Duration(seconds: 25));
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('dj_voice', e); } finally {
       await PlaybackService.instance.duck(false);
       _speaking = false;
     }
