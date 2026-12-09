@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -48,6 +49,12 @@ class AiBudget {
     return {for (final f in AiFeature.values) f: n[f.name] ?? 0};
   }
 
+  /// ¿Queda cupo hoy para este uso? (no gasta nada)
+  static Future<bool> has(AiFeature f) async {
+    final n = await _read();
+    return (n[f.name] ?? 0) < (limits[f] ?? 40);
+  }
+
   /// Gasta una llamada; false si ese uso ya llegó a su tope de hoy.
   static Future<bool> take(AiFeature f) async {
     final n = await _read();
@@ -95,7 +102,9 @@ class AiClient {
       Duration budget = const Duration(seconds: 40)}) async {
     final s = AiSettings.instance;
     if (s.groqKey.trim().isEmpty) throw const AiFailure('Groq', 'sin clave');
-    if (!await AiBudget.take(feature)) {
+    // Solo se descuenta si hay respuesta: un fallo de Gemini más el
+    // reintento en Groq contaba doble.
+    if (!await AiBudget.has(feature)) {
       throw const AiFailure('Groq', 'tope diario de este uso alcanzado');
     }
     final deadline = DateTime.now().add(budget);
@@ -109,11 +118,17 @@ class AiClient {
       final left = deadline.difference(DateTime.now());
       if (left < const Duration(seconds: 3)) break;
       try {
-        return await _groqOnce(model, system, msgs, left);
+        final r = await _groqOnce(model, system, msgs, left);
+        unawaited(AiBudget.take(feature));
+        return r;
       } on AiFailure catch (e) {
         last = e;
-        // Solo prueba otro modelo si este no existe o fue retirado.
-        if (e.reason != 'modelo no encontrado') rethrow;
+        // Prueba otro modelo si este no existe, fue retirado o agotó su
+        // cupo (en Groq los límites son por modelo).
+        if (e.reason != 'modelo no encontrado' &&
+            e.reason != _why(429)) {
+          rethrow;
+        }
       }
     }
     throw last ?? const AiFailure('Groq', 'sin conexión o tardó demasiado');
@@ -167,19 +182,22 @@ class AiClient {
     if (s.geminiKey.trim().isEmpty) {
       throw const AiFailure('Gemini', 'sin clave');
     }
-    if (!await AiBudget.take(feature)) {
+    if (!await AiBudget.has(feature)) {
       throw const AiFailure('Gemini', 'tope diario de este uso alcanzado');
     }
     final deadline = DateTime.now().add(budget);
+    String r;
     try {
-      return await _geminiOnce(system, msgs, budget);
+      r = await _geminiOnce(system, msgs, budget);
     } on AiFailure catch (e) {
       // 503 = servidor saturado: un reintento suele bastar (si queda tiempo).
       final left = deadline.difference(DateTime.now());
       if (e.reason != 'error 503' || left < const Duration(seconds: 6)) rethrow;
       await Future<void>.delayed(const Duration(seconds: 2));
-      return _geminiOnce(system, msgs, left - const Duration(seconds: 2));
+      r = await _geminiOnce(system, msgs, left - const Duration(seconds: 2));
     }
+    unawaited(AiBudget.take(feature));
+    return r;
   }
 
   Future<String> _geminiOnce(

@@ -151,26 +151,28 @@ Reglas:
     final find = match ?? DeezerService().matchTrack;
     final out = List<Song?>.filled(songs.length, null);
     var removed = 0;
-    for (var i = 0; i < songs.length; i += 6) {
-      final idx = [for (var k = i; k < songs.length && k < i + 6; k++) k];
-      await Future.wait([
-        for (final k in idx)
-          () async {
-            final s = songs[k];
-            try {
-              final m = await find(s.artist, s.title);
-              if (m == null) {
-                removed++;
-                AppLog.i('asistente', 'No existe en Deezer: ${s.artist} - ${s.title}');
-              } else {
-                out[k] = m;
-              }
-            } catch (_) {
-              out[k] = s; // sin respuesta: se queda
-            }
-          }(),
-      ]);
+    // 10 consultas a la vez, siempre ocupadas (antes tandas de 6 que
+    // esperaban a la más lenta). Deezer admite ~50 por cada 5 s.
+    var next = 0;
+    Future<void> worker() async {
+      while (next < songs.length) {
+        final k = next++;
+        final s = songs[k];
+        try {
+          final m = await find(s.artist, s.title);
+          if (m == null) {
+            removed++;
+            AppLog.i('asistente', 'No existe en Deezer: ${s.artist} - ${s.title}');
+          } else {
+            out[k] = m;
+          }
+        } catch (_) {
+          out[k] = s; // sin respuesta: se queda
+        }
+      }
     }
+
+    await Future.wait([for (var w = 0; w < 10; w++) worker()]);
     return ([for (final s in out) if (s != null) s], removed);
   }
 
@@ -712,7 +714,22 @@ Reglas:
       reply = 'Armé «$title» con artistas parecidos (modo reglas simples).';
     }
     if (t.contains('nuev') || t.contains('descubr') || t.contains('algo diferente')) {
-      artists.addAll(await MixService.personalArtists());
+      // Descubrir = artistas que NO escuchas (antes agregaba los de siempre).
+      final mine = {
+        for (final a in await MixService.personalArtists()) a.toLowerCase()
+      };
+      final pools = MusicModeService.general
+          ? GeneralCatalog.pools.values
+          : kMixArtistPools.values;
+      final fresh = <String>{
+        for (final l in pools)
+          for (final a in l)
+            if (!mine.contains(a.toLowerCase())) a
+      }.toList()
+        ..shuffle();
+      artists
+        ..removeWhere((a) => mine.contains(a.toLowerCase()))
+        ..addAll(fresh.take(25));
       title = 'Para descubrir';
     }
     if (artists.isEmpty) {

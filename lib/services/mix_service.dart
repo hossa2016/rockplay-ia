@@ -477,8 +477,11 @@ class MixService {
           got[i] = l.take(perArtist).toList();
           emit();
         }
-        final pool = List<Song>.of(last)..shuffle();
-        got[i] = pool.take(perArtist).toList();
+        // Lo no escuchado en los últimos 3 días primero, ANTES de recortar
+        // (antes se recortaba al azar y lo reciente seguía entrando).
+        final fresh = last.where((s) => !_wasHeard(s)).toList()..shuffle();
+        final heard = last.where(_wasHeard).toList()..shuffle();
+        got[i] = [...fresh, ...heard].take(perArtist).toList();
         emit();
       } catch (_) {
       } finally {
@@ -492,7 +495,7 @@ class MixService {
       }
     }
 
-    // Máximo 8 búsquedas a la vez.
+    // Máximo 14 búsquedas a la vez.
     var nextJob = 0;
     Future<void> worker() async {
       while (!cancelled) {
