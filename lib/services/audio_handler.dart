@@ -217,6 +217,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
     };
     eb.onTick = (pos, dur) {
       _embedPos = pos;
+      // Con radio o MP3 el video oculto sigue informando su posición:
+      // no debe pisar la barra ni la duración de lo que suena.
+      if (!_useEmbed || _radio) return;
       eb.fadeInSecs = FadePrefs.inMs / 1000;
       eb.fadeOutSecs = FadePrefs.outMs / 1000;
       if (_embedPlaying) _edgeFade(pos, dur ?? _s.duration.valueOrNull);
@@ -241,7 +244,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
     // Cada 45 s (antes 20): menos escrituras a disco; al pausar o salir
     // también se guarda.
     _embedSaveTimer = Timer.periodic(const Duration(seconds: 45), (_) {
-      if (_embedPlaying) _savePos();
+      if (_embedPlaying || (_wantPlay && !_radio && _player.playing)) {
+        _savePos();
+      }
     });
     eb.onEnded = () {
       // Terminó el video anterior mientras se busca el siguiente, o ya
@@ -336,6 +341,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       }
     });
     _player.durationStream.listen((d) {
+      if (_radio) return; // la radio no tiene duración
       _s.duration.add(d);
       final item = mediaItem.value;
       if (d != null && item != null && item.duration != d) {
@@ -444,6 +450,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
     // cae y HyperOS no congela la app entre canciones.
     final keep = playing ||
         (_useEmbed && !_radio && _wantPlay) ||
+        // Entre MP3 o mientras conecta la radio tampoco se suelta.
+        (_wantPlay && _resolving) ||
         // En llamada: la notificación sigue para poder reanudar al colgar.
         (_interrupted && _wantPlay);
     final ps = _useEmbed && !_radio
@@ -541,6 +549,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       return EmbedBridge.instance.pause();
     }
     await _player.pause();
+    unawaited(_savePos()); // MP3: también recuerda el segundo
   }
 
   @override
@@ -711,6 +720,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   // ------------------------------------------------------- Cola editable
 
   void qRemove(int i) {
+    _resumeAt = null; // la cola cambió: el segundo guardado ya no aplica
     if (i < 0 || i >= _songs.length || i == _index) return;
     _songs.removeAt(i);
     if (i < _index) _index--;
@@ -720,6 +730,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   /// [to] como lo entrega ReorderableListView (antes de quitar el elemento).
   void qMove(int from, int to) {
+    _resumeAt = null; // la cola cambió: el segundo guardado ya no aplica
     if (from < 0 || from >= _songs.length) return;
     if (to > from) to--;
     to = to.clamp(0, _songs.length - 1);
@@ -738,6 +749,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   }
 
   void qPlayNext(Song s) {
+    _resumeAt = null; // la cola cambió: el segundo guardado ya no aplica
     if (_songs.isEmpty) {
       playQueue([s], 0);
       return;

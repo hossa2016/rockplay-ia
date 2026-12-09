@@ -124,6 +124,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final id = await AlarmService.instance.dueAlarm();
     final a = id == null ? null : await AlarmService.instance.byId(id);
     if (a == null || !mounted || AlarmService.instance.ringingId == id) {
+      // Sin alarma sonando: nada de mostrarse sobre la pantalla de bloqueo.
+      if (AlarmService.instance.ringingId == null) {
+        unawaited(AlarmService.overLock(false));
+      }
       _ringOpen = false;
       return;
     }

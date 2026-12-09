@@ -262,11 +262,16 @@ class _MiniBody extends StatelessWidget {
                 ),
               ),
               ListenableBuilder(
-                listenable: Listenable.merge([pb.position, pb.duration]),
+                listenable:
+                    Listenable.merge([pb.position, pb.duration, pb.song]),
                 builder: (context, _) {
+                  final radio = pb.song.value?.isRadio ?? false;
                   final total = pb.duration.value?.inMilliseconds ?? 0;
                   final pos = pb.position.value.inMilliseconds;
-                  final v = total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0);
+                  // La radio no tiene avance: la barra queda vacía.
+                  final v = radio || total <= 0
+                      ? 0.0
+                      : (pos / total).clamp(0.0, 1.0);
                   return LinearProgressIndicator(
                     value: v,
                     minHeight: 2.5,
