@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -227,11 +228,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _toBottom();
     // Doble toque suave: la lista está lista.
     if (r.songs.isNotEmpty) {
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
       Future<void>.delayed(
           const Duration(milliseconds: 120), HapticFeedback.lightImpact);
     }
-    _loadCovers(r);
+    unawaited(_loadCovers(r));
     // Si la IA trajo bastante menos del máximo, pide un lote más.
     final mx = AiSettings.instance.maxSongs;
     if ((r.source == 'Gemini' || r.source == 'Groq') &&
@@ -370,7 +371,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           content: Text(added > 0
               ? 'Se agregaron $added canciones (${thousands(cur.songs.length)} en total).'
               : 'No encontré más canciones nuevas.')));
-      _loadCovers(cur);
+      unawaited(_loadCovers(cur));
     } catch (_) {
       if (mounted) setState(() => _busy = false);
     }
@@ -1084,7 +1085,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                               onPressed: () async {
                                 final t = await listenVoice(context,
                                     hint: byMode('Ej: rock en español de los 90', 'Ej: salsa de los 90'));
-                                if (t != null && mounted) _send(t);
+                                if (t != null && mounted) unawaited(_send(t));
                               },
                             )
                           : null,

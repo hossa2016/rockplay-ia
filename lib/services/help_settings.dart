@@ -30,7 +30,8 @@ class HelpSettings {
     try {
       final p = await Prefs.get();
       return p.getBool('help_onboarding') ?? false;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('help_settings', err);
       return true;
     }
   }
@@ -46,7 +47,8 @@ class HelpSettings {
     try {
       final p = await Prefs.get();
       return p.getBool('help_tip_$id') ?? false;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('help_settings', err);
       return true;
     }
   }

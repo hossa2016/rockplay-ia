@@ -258,7 +258,8 @@ extension _Carga on RockPlayAudioHandler {
       });
       unawaited(_player.play());
       _broadcast();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('audio_handler_carga', err);
       if (gen != _gen) return;
       _resolving = false;
       _s.status.add(null);
@@ -286,7 +287,7 @@ extension _Carga on RockPlayAudioHandler {
     // empezar a sonar, no solo al guardar en el historial.
     final cur = _songs[index];
     if (SongFix.doubtful(cur)) {
-      SongFix.verify(cur).then((f) {
+      unawaited(SongFix.verify(cur).then((f) {
         if (index >= _songs.length) return;
         final now = _songs[index];
         // Misma canción (aunque ya tenga su video): solo cambia el texto.
@@ -295,7 +296,7 @@ extension _Carga on RockPlayAudioHandler {
             (f.title != cur.title || f.artist != cur.artist)) {
           _replaceSong(index, now.withMeta(title: f.title, artist: f.artist));
         }
-      });
+      }));
     }
     _s.error.add(null);
     _s.status.add(null);
@@ -388,7 +389,7 @@ extension _Carga on RockPlayAudioHandler {
         _resolving = false;
         _s.status.add(null);
         _broadcast();
-        _onEmbedError('no incrustable');
+        unawaited(_onEmbedError('no incrustable'));
         return;
       }
     }
@@ -417,7 +418,8 @@ extension _Carga on RockPlayAudioHandler {
       return await api
           .findEmbeddable(q, _badIds)
           .timeout(const Duration(seconds: 25));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('audio_handler_carga', err);
       return null;
     } finally {
       try {
@@ -646,7 +648,8 @@ extension _Carga on RockPlayAudioHandler {
           _replaceSong(n, s);
         }
         await _resolver.resolve(s.videoId);
-      } catch (_) {
+      } catch (err) {
+        AppLog.w('audio_handler_carga', err);
         _prefetchedFor = -2; // permitir reintento en la carga real
       }
     }();

@@ -98,7 +98,8 @@ class RadioNow {
         for (final e in (m[station] as List?) ?? const [])
           ('${e['t']}', DateTime.fromMillisecondsSinceEpoch((e['at'] as num).toInt()))
       ];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('radio_now', err);
       return const [];
     }
   }

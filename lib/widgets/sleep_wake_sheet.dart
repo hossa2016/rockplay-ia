@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -218,7 +219,7 @@ class _AlarmList extends StatelessWidget {
             value: on,
             activeTrackColor: AppColors.redBtn,
             onChanged: (v) async {
-              HapticFeedback.selectionClick();
+              unawaited(HapticFeedback.selectionClick());
               if (v) await AlarmService.instance.requestPermissions();
               await AlarmService.instance.setEnabled(a.id, v);
             },

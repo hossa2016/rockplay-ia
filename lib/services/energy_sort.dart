@@ -1,5 +1,6 @@
 import '../models/song.dart';
 import 'deezer_service.dart';
+import 'app_log.dart';
 
 /// «Ordenar por energía»: con el BPM de Deezer arma una curva que sube y
 /// luego baja. Las canciones sin BPM conservan su lugar.
@@ -58,7 +59,8 @@ class EnergySort {
           return x.compareTo(y);
         });
       return [for (final i in idx) head[i], ...songs.skip(head.length)];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('energy_sort', err);
       return songs;
     }
   }

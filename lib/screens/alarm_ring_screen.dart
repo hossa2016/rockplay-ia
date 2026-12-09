@@ -120,7 +120,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
   Future<void> _start() async {
     final a = widget.alarm;
     await AlarmService.instance.startRinging(a.id);
-    HapticFeedback.heavyImpact();
+    unawaited(HapticFeedback.heavyImpact());
     // Volumen del celular al nivel de la alarma (se restaura al apagar).
     try {
       _prevVolume = await FlutterVolumeController.getVolume();
@@ -196,7 +196,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
   }
 
   Future<void> _snooze() async {
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     _stopBackup();
     await PlaybackService.instance.pause();
     await _restoreVolume();
@@ -208,7 +208,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
   }
 
   Future<void> _dismiss({bool keepPlaying = false}) async {
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     _stopBackup();
     if (!keepPlaying) {
       await PlaybackService.instance.pause();

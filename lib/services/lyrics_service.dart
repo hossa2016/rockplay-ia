@@ -63,7 +63,8 @@ class LyricsService {
       res ??= await _search(
           'https://lrclib.net/api/search?q=${Uri.encodeQueryComponent('$a $t')}',
           seconds);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('lyrics_service', err);
       return null; // error de red: no se guarda en caché para reintentar
     }
     _cache[key] = res;

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'data_saver.dart';
+import 'app_log.dart';
 
 /// Color dominante (oscurecido) de una portada, calculado una vez y guardado.
 class CoverColor {
@@ -69,7 +70,8 @@ class CoverColor {
           .withSaturation(hsl.saturation.clamp(0.0, 0.85))
           .withLightness(0.22)
           .toColor();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('cover_color', err);
       return null;
     }
   }

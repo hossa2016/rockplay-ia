@@ -43,7 +43,8 @@ class LyricsTranslate {
       final sp = await Prefs.get();
       final raw = sp.getString(_prefKey);
       _mem = raw == null ? {} : (jsonDecode(raw) as Map).cast<String, dynamic>();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('lyrics_translate', err);
       _mem = {};
     }
     return _mem!;

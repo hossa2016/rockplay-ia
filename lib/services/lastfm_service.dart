@@ -86,7 +86,8 @@ class LastFmService {
       await _sec.write(key: 'lfm_user', value: user);
       connected.value = true;
       return null;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('lastfm_service', err);
       return 'Sin conexión';
     }
   }

@@ -55,7 +55,8 @@ class PocketMode with WidgetsBindingObserver {
   Future<bool> _screenOff() async {
     try {
       return !(await _ch.invokeMethod<bool>('screenOn') ?? true);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('pocket_mode', err);
       return false;
     }
   }

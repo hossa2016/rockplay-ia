@@ -26,7 +26,8 @@ extension _Vigilante on RockPlayAudioHandler {
       // quitarle el sonido al propio video.
       if (ok && !_radio) await session.setActive(false);
       return ok;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('audio_handler_vigilante', err);
       return true;
     }
   }

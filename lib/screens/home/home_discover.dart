@@ -86,7 +86,7 @@ extension _HomeDiscover on _HomeTabState {
             ? () async {
                 if (await _tuneMix() && mounted) {
                   Navigator.of(context).pop();
-                  _playMix();
+                  unawaited(_playMix());
                 }
               }
             : null,

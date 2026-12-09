@@ -343,7 +343,7 @@ class ConcertService {
     if (s.loading) return;
     try {
       _sharedKeys = (await Prefs.get()).getBool(_sharedPref) ?? false;
-    } catch (_) {}
+    } catch (err) { AppLog.w('concert_service', err); }
     final old = s.updatedAt == null ||
         DateTime.now().difference(s.updatedAt!) > refreshEvery;
     // Automático solo con WiFi (con Apify baja y sube varios MB). Tirar
@@ -376,7 +376,7 @@ class ConcertService {
           found.isEmpty ? _upcoming(prev.items) : _merge(found, prev.items);
       final now = DateTime.now();
       state.value = ConcertState(items: list, updatedAt: now);
-      _writeCache(list, now);
+      unawaited(_writeCache(list, now));
       // Radar: avisa si apareció un concierto de tus bandas.
       unawaited(RadarService.instance.notifyNew());
     } catch (e) {
@@ -743,7 +743,8 @@ class ConcertService {
           }
         } on String {
           rethrow;
-        } catch (_) {
+        } catch (err) {
+          AppLog.w('concert_service', err);
           searchErr = 'sin conexión';
         }
       }
@@ -792,7 +793,8 @@ class ConcertService {
           if (it is Map)
             '- Agenda ${it['url']}\n  URL: ${it['url']}\n  ${_cut((it['raw_content'] ?? '').toString(), 6000)}',
       ];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_service', err);
       return const [];
     }
   }
@@ -817,7 +819,8 @@ class ConcertService {
             body: jsonEncode(input),
           )
           .timeout(const Duration(seconds: 30));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_service', err);
       throw 'Apify no respondió';
     }
     if (r.statusCode == 401 || r.statusCode == 403) throw 'token de Apify rechazado';
@@ -855,7 +858,8 @@ class ConcertService {
                   '?clean=true&format=json'),
               headers: {'Authorization': 'Bearer $token'})
           .timeout(const Duration(seconds: 30));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_service', err);
       throw 'no se pudieron descargar las publicaciones';
     }
     if (status != 'SUCCEEDED' && r.bodyBytes.length < 5) {
@@ -1107,7 +1111,8 @@ class ConcertService {
             }),
           )
           .timeout(const Duration(seconds: 90));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_service', err);
       throw 'sin conexión o tardó demasiado';
     }
     if (r.statusCode != 200) throw _why(r.statusCode);
@@ -1154,7 +1159,8 @@ class ConcertService {
             }),
           )
           .timeout(const Duration(seconds: 90));
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_service', err);
       throw 'sin conexión o tardó demasiado';
     }
     if (r.statusCode != 200) throw _why(r.statusCode);
@@ -1197,7 +1203,8 @@ class ConcertService {
       ];
       _lastRaw = all.length;
       return _upcoming(all);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_service', err);
       throw 'respuesta incompleta';
     }
   }

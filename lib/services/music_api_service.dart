@@ -98,7 +98,8 @@ class MusicApiService {
       if (songs.length >= max) break;
       try {
         page = await page.nextPage().timeout(const Duration(seconds: 8));
-      } catch (_) {
+      } catch (err) {
+        AppLog.w('music_api_service', err);
         break;
       }
     }
@@ -160,7 +161,8 @@ class MusicApiService {
       final res = await req.close().timeout(Duration(seconds: seconds));
       await res.drain<void>();
       return !(res.statusCode == 401 || res.statusCode == 404);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('music_api_service', err);
       return true; // sin respuesta: que lo intente el reproductor
     } finally {
       c.close(force: true);

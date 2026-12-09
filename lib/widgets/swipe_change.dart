@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,7 +29,7 @@ Future<bool> swipeStep(BuildContext context, int dir) async {
     i = i < 0 ? 0 : (i + dir) % l.length;
     if (i < 0) i += l.length;
     if (!context.mounted) return false;
-    HapticFeedback.selectionClick();
+    unawaited(HapticFeedback.selectionClick());
     playStation(context, l[i]);
     return true;
   }
@@ -40,8 +41,8 @@ Future<bool> swipeStep(BuildContext context, int dir) async {
     say('Es la primera canción de la cola.');
     return false;
   }
-  HapticFeedback.selectionClick();
-  dir > 0 ? svc.next() : svc.previous();
+  unawaited(HapticFeedback.selectionClick());
+  unawaited(dir > 0 ? svc.next() : svc.previous());
   return true;
 }
 
@@ -80,7 +81,7 @@ class _SwipeToChangeState extends State<SwipeToChange> {
       _anim = true;
       _dx = 0;
     });
-    if (!ok) HapticFeedback.heavyImpact();
+    if (!ok) unawaited(HapticFeedback.heavyImpact());
   }
 
   @override

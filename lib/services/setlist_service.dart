@@ -103,7 +103,8 @@ class SetlistService {
             's': [for (final s in out) [s.title, s.times]],
           }));
       return SetlistResult(out, shows);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('setlist_service', err);
       return const SetlistResult([], 0, 'sin conexión');
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../services/auto_save.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
@@ -141,7 +142,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                             content: Text('No se pudo crear la copia.')));
                       }
                     }
-                    _load();
+                    unawaited(_load());
                   },
                 ),
                 const SizedBox(height: 10),
@@ -205,7 +206,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     }
     // Aviso antes de restaurar: después se cierra al instante, sin que nada
     // alcance a escribir datos viejos encima.
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (c) => const AlertDialog(
@@ -215,7 +216,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           Expanded(child: Text('Restaurando… la app se cerrará al terminar.')),
         ]),
       ),
-    );
+    ));
     try {
       await BackupService.restore(j, merge: merge, keys: sealed);
     } catch (_) {
@@ -300,7 +301,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
   Future<void> _go(Widget page) async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
-    _load();
+    unawaited(_load());
   }
 
   String _size(int b) {

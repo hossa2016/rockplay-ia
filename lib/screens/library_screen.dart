@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'offline_screen.dart';
 import '../services/download_service.dart';
 import 'package:flutter/material.dart';
@@ -206,7 +207,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       await LibraryService.instance.clearHistory();
     } catch (e) { AppLog.w('library_screen', e); }
     PlaybackUi.instance.bumpLibrary();
-    if (mounted) _load();
+    if (mounted) unawaited(_load());
   }
 
   Widget _list(List<Song> songs, {required bool favorites}) {
@@ -517,7 +518,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // Se puede cancelar (la espera ya no es a ciegas).
     var cancelled = false;
     final nav = Navigator.of(context);
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (d) => AlertDialog(
@@ -538,7 +539,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: const Text('Cancelar')),
         ],
       ),
-    );
+    ));
     void close() {
       if (!cancelled) nav.pop();
     }

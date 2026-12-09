@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -83,7 +84,7 @@ class DataSaver {
     } catch (e) {
       _dirError = '$_dirError | crear: $e';
     }
-    prune();
+    unawaited(prune());
   }
 
   Future<void> save() async {
@@ -116,7 +117,8 @@ class DataSaver {
       final l = await NetworkInterface.list();
       return l.any((i) =>
           i.name.toLowerCase().startsWith('wlan') && i.addresses.isNotEmpty);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('data_saver', err);
       return true;
     }
   }
@@ -177,7 +179,8 @@ class DataSaver {
       }
       await file.writeAsBytes(r.bodyBytes);
       return FileImage(file);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('data_saver', err);
       return null;
     }
   }
@@ -223,7 +226,8 @@ class DataSaver {
     if (d == null) return <File>[];
     try {
       return d.listSync().whereType<File>().toList();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('data_saver', err);
       return <File>[];
     }
   }

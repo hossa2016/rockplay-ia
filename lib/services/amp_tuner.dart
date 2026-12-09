@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'mix_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
+import 'app_log.dart';
 
 /// «Afinador de distorsión»: cuatro perillas de amplificador que mueven
 /// Tu mix y las recomendaciones.
@@ -78,7 +79,8 @@ class AmpTuner {
         discovery: d('d', 0.3),
         language: d('l', 0.3),
       );
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('amp_tuner', err);
       return const AmpTuner();
     }
   }

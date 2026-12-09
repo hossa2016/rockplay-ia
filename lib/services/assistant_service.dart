@@ -178,7 +178,8 @@ Reglas:
           } else {
             out[k] = m;
           }
-        } catch (_) {
+        } catch (err) {
+          AppLog.w('assistant_service', err);
           out[k] = s; // sin respuesta: se queda
         }
       }
@@ -289,7 +290,8 @@ Reglas:
         songs,
         'Deezer',
       );
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('assistant_service', err);
       return null;
     }
   }
@@ -509,7 +511,8 @@ Reglas:
         null,
         why,
       );
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('assistant_service', err);
       return null;
     }
   }
@@ -547,7 +550,8 @@ Reglas:
       if (songs.length < 3) return null;
       return AssistantResult('Listo: lo mejor de ${info.name}.',
           'Lo mejor de ${info.name}', songs, 'En el teléfono');
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('assistant_service', err);
       return null;
     }
   }

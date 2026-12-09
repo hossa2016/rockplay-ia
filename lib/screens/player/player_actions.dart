@@ -91,7 +91,7 @@ extension _PlayerActions on _PlayerScreenState {
         await BlockService.instance.rest(s);
         pb.bumpLibrary();
         if (!mounted) return;
-        HapticFeedback.mediumImpact();
+        unawaited(HapticFeedback.mediumImpact());
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
@@ -105,7 +105,7 @@ extension _PlayerActions on _PlayerScreenState {
               },
             ),
           ));
-        PlaybackService.instance.next();
+        unawaited(PlaybackService.instance.next());
       case 'nosong':
         await _blockSong();
       case 'block':
@@ -121,7 +121,7 @@ extension _PlayerActions on _PlayerScreenState {
     final label = BlockService.songLabel(s);
     pb.bumpLibrary();
     if (!mounted) return;
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -135,7 +135,7 @@ extension _PlayerActions on _PlayerScreenState {
           },
         ),
       ));
-    PlaybackService.instance.next();
+    unawaited(PlaybackService.instance.next());
   }
 
   Future<void> _block() async {
@@ -163,7 +163,7 @@ extension _PlayerActions on _PlayerScreenState {
           },
         ),
       ));
-    if (PlaybackService.instance.hasNext) PlaybackService.instance.next();
+    if (PlaybackService.instance.hasNext) unawaited(PlaybackService.instance.next());
   }
 
   void _openArtist() {

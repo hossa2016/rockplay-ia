@@ -169,7 +169,8 @@ class RadarService {
         },
       ).launch();
       return true;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('radar_service', err);
       return false;
     }
   }

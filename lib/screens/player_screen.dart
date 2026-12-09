@@ -731,7 +731,7 @@ class _PlayerScreenState extends State<PlayerScreen>
             }
           case 'share':
             final s = pb.song.value;
-            if (s != null) ShareService.song(s);
+            if (s != null) unawaited(ShareService.song(s));
           case 'eq':
             Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const EqScreen()));
@@ -1258,7 +1258,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (!radio && (toNext ? !svc.hasNext : !svc.hasPrevious)) {
       await swipeStep(context, toNext ? 1 : -1);
       if (!mounted) return;
-      HapticFeedback.heavyImpact();
+      unawaited(HapticFeedback.heavyImpact());
       setState(() {
         _swipeAnim = true;
         _swipe = 0;

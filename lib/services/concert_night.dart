@@ -128,7 +128,8 @@ class ConcertNight {
       final raw = sp.getString(_betKey(band, date));
       if (raw == null) return null;
       return SetlistBet.fromJson(jsonDecode(raw) as Map);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_night', err);
       return null;
     }
   }
@@ -167,7 +168,8 @@ class ConcertNight {
       if (band.isEmpty || d == null) return null;
       if (band.length > 60) band = band.substring(0, 60);
       return (band, d);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_night', err);
       return null;
     }
   }
@@ -188,7 +190,8 @@ class ConcertNight {
       var n = '${j['n'] ?? ''}'.replaceAll(RegExp(r'[\x00-\x1F<>]'), '').trim();
       if (n.length > 20) n = n.substring(0, 20);
       return (n.isEmpty ? 'Un amigo' : n, bet);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_night', err);
       return null;
     }
   }
@@ -205,7 +208,8 @@ class ConcertNight {
         for (final e in l)
           ('${(e as Map)['n']}', SetlistBet.fromJson(e['b'] as Map))
       ];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_night', err);
       return const [];
     }
   }
@@ -274,7 +278,8 @@ class ConcertNight {
         if (songs.isNotEmpty) return songs;
       }
       return const [];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_night', err);
       return null;
     }
   }
@@ -290,7 +295,8 @@ class ConcertNight {
       final out = [for (final e in l) Stamp.fromJson(e as Map)]
         ..sort((a, b) => b.date.compareTo(a.date));
       return out;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('concert_night', err);
       return const [];
     }
   }

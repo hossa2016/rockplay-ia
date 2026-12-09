@@ -3,6 +3,7 @@ import 'dart:io' show gzip;
 import 'dart:typed_data';
 
 import '../models/song.dart';
+import 'app_log.dart';
 
 /// Compartir una lista completa con un amigo: un código «rpl1.…» (JSON
 /// comprimido) que va al final del mensaje de WhatsApp. Al compartirlo con
@@ -67,7 +68,8 @@ class ListShare {
       }
       if (out.isEmpty) return null;
       return (title.isEmpty ? 'Lista compartida' : title, out);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('list_share', err);
       return null;
     }
   }

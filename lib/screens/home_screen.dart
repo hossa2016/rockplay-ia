@@ -1212,7 +1212,7 @@ class _HomeTabState extends State<_HomeTab> {
     // Se ve cargando desde el primer toque (también mientras revisa el
     // internet) y no se puede tocar dos veces.
     setState(() => _mixStarting = true);
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     final artists = await MixService.tunedArtists();
     if (!mounted) return;
     // Sin internet: Tu mix sale de tus MP3 y descargadas.
@@ -1225,7 +1225,7 @@ class _HomeTabState extends State<_HomeTab> {
     if (!mounted) return;
     if (artists.isEmpty) {
       setState(() => _mixStarting = false);
-      _playMix();
+      unawaited(_playMix());
       return;
     }
     try {

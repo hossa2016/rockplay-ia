@@ -52,7 +52,8 @@ class FlyerInbox {
     try {
       final t = await _ch.invokeMethod<String>('sharedText');
       return (t == null || t.trim().isEmpty) ? null : t.trim();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('flyer_inbox', err);
       return null;
     }
   }
@@ -61,7 +62,8 @@ class FlyerInbox {
   static Future<String?> takeImage() async {
     try {
       return await _ch.invokeMethod<String>('sharedImage');
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('flyer_inbox', err);
       return null;
     }
   }
@@ -72,7 +74,8 @@ class FlyerInbox {
     try {
       final r = await rec.processImage(InputImage.fromFilePath(path));
       return r.text.trim();
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('flyer_inbox', err);
       return '';
     } finally {
       await rec.close();
@@ -149,7 +152,8 @@ class FlyerInbox {
     try {
       final l = jsonDecode(sp.getString(_key) ?? '[]') as List;
       return [for (final e in l) if (e is Map) Flyer.fromJson(e)];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('flyer_inbox', err);
       return [];
     }
   }

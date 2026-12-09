@@ -12,3 +12,4 @@ linter:
     - use_build_context_synchronously
     - cancel_subscriptions
     - empty_catches
+    - unawaited_futures

@@ -57,7 +57,8 @@ class AiSettings {
         await sp.remove(k);
         return old;
       }
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('ai_settings', err);
       // Una clave vieja en texto plano se usa en esta sesión, pero no se
       // vuelve a escribir así.
       final plain = sp.getString(k);
@@ -79,7 +80,8 @@ class AiSettings {
     try {
       await _sec.write(key: k, value: v);
       await sp.remove(k);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('ai_settings', err);
       // Antes se guardaba en texto plano: ya no. Queda solo en memoria.
       secureFailed = true;
     }

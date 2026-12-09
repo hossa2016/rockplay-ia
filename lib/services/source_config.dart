@@ -92,7 +92,8 @@ class SourceConfig {
       final piped = _urls(j['piped']);
       if (inv.isEmpty && piped.isEmpty) return null;
       return SourceList(inv, piped);
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('source_config', err);
       return null;
     }
   }

@@ -61,7 +61,8 @@ class BackupService {
     }
     try {
       return (await StatsService.instance.plays()).length >= 20;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('backup_service', err);
       return false;
     }
   }
@@ -252,7 +253,8 @@ class BackupService {
         if (x is Map && (x['artist'] != null || x['title'] != null)) {
           keys.add('s:${'${x['artist'] ?? ''}'.toLowerCase()}|${'${x['title'] ?? ''}'.toLowerCase()}');
         }
-      } catch (_) {
+      } catch (err) {
+        AppLog.w('backup_service', err);
         keys.add('r:$raw');
       }
       if (keys.any(seen.contains)) continue;
@@ -295,7 +297,8 @@ class BackupService {
         return jsonEncode(byKey.values.toList());
       }
       return cur;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('backup_service', err);
       return cur.isEmpty ? inc : cur;
     }
   }

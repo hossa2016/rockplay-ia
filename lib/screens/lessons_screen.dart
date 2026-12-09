@@ -157,7 +157,7 @@ class _LessonScreenState extends State<LessonScreen> {
                           onPressed: () async {
                             await RockHistory.forgetLesson(widget.lesson);
                             setState(() => _steps = null);
-                            _load();
+                            unawaited(_load());
                           },
                           icon: const Icon(Icons.refresh_rounded, size: 18),
                           label: const Text('Regenerar'),

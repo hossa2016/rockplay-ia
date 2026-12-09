@@ -327,7 +327,8 @@ class EqService extends ChangeNotifier {
         final a = await rec.getAmplitude();
         if (a.current.isFinite && a.current > -160) samples.add(a.current);
       }
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('eq_service', err);
       return null;
     } finally {
       try {
@@ -395,7 +396,8 @@ class EqService extends ChangeNotifier {
   bool _playingNow() {
     try {
       return PlaybackService.instance.isPlaying;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('eq_service', err);
       return false;
     }
   }
@@ -505,7 +507,8 @@ class EqService extends ChangeNotifier {
         final db = _gainAt(band.centerFrequency).clamp(params.minDecibels, params.maxDecibels);
         await band.setGain(db.toDouble());
       }
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('eq_service', err);
       // Sin fuente cargada todavía: se aplica al cargar la siguiente.
     }
   }

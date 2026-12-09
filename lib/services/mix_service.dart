@@ -226,7 +226,8 @@ class MixService {
           .get(Uri.parse('https://www.gstatic.com/generate_204'))
           .timeout(const Duration(seconds: 4));
       return r.statusCode == 204;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('mix_service', err);
       return false;
     }
   }
@@ -257,7 +258,8 @@ class MixService {
     try {
       return (await Prefs.get()).getStringList(modeKey('mix_tune_v1')) ??
           const <String>[];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('mix_service', err);
       return const <String>[];
     }
   }
@@ -267,7 +269,8 @@ class MixService {
     try {
       return (await Prefs.get()).getStringList(modeKey('mix_tune_out_v1')) ??
           const <String>[];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('mix_service', err);
       return const <String>[];
     }
   }
@@ -318,7 +321,8 @@ class MixService {
     try {
       final sp = await Prefs.get();
       return sp.getStringList(modeKey('seed_artists')) ?? const [];
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('mix_service', err);
       return const [];
     }
   }
@@ -489,7 +493,7 @@ class MixService {
           try {
             api.dispose();
           } catch (e) { AppLog.w('mix_service', e); }
-          ctrl.close();
+          unawaited(ctrl.close());
         }
       }
     }

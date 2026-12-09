@@ -132,8 +132,8 @@ class MusicCard extends StatelessWidget {
           key: ValueKey<String>('mc-${song.videoId}-${song.title}-${song.artist}'),
           direction: DismissDirection.startToEnd,
           confirmDismiss: (_) async {
-            HapticFeedback.mediumImpact();
-            PlaybackService.instance.queuePlayNext(song);
+            unawaited(HapticFeedback.mediumImpact());
+            unawaited(PlaybackService.instance.queuePlayNext(song));
             ScaffoldMessenger.maybeOf(context)
               ?..clearSnackBars()
               ..showSnackBar(const SnackBar(

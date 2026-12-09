@@ -55,7 +55,7 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
     // Si en 25 s no empezó a bajar, YouTube lo está bloqueando: se pasa
     // directo a «grabar mientras suena» en vez de quedarse esperando.
     final job = dl.download(song);
-    job.catchError((_) {});
+    unawaited(job.catchError((_) {}));
     final watch = Completer<void>();
     final t0 = DateTime.now();
     final timer = Timer.periodic(const Duration(seconds: 2), (t) {

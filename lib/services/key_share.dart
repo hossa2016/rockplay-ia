@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'ai_settings.dart';
 import 'key_vault.dart';
+import 'app_log.dart';
 
 /// Compartir las claves del asistente con un amigo: un código «rpk1.…»
 /// (va en un QR o por WhatsApp) cifrado con una clave corta que se dice
@@ -83,7 +84,8 @@ class KeyShare {
         }
       }
       return out;
-    } catch (_) {
+    } catch (err) {
+      AppLog.w('key_share', err);
       return null;
     }
   }
