@@ -121,9 +121,8 @@ extension _Cola on RockPlayAudioHandler {
   Future<void> _savePos() async {
     try {
       if (_songs.isEmpty || _index < 0 || _index >= _songs.length) return;
-      final sp = await Prefs.get();
       final s = _songs[_index];
-      await sp.setString(
+      await FileStore.write(
         'queue_pos_v1',
         jsonEncode({
           'i': _index,
