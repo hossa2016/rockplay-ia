@@ -166,6 +166,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   bool _probing = false;
   Duration _wdLastPos = Duration.zero;
   int _wdStuck = 0;
+  bool _wdAwayLogged = false;
   // ignore: unused_field
   Timer? _watchdog; // mantiene vivo el vigilante de atascos
   bool _radio = false; // sonando una emisora en vivo con just_audio
@@ -1282,8 +1283,24 @@ class RockPlayAudioHandler extends BaseAudioHandler
       _wdStuck = 0;
       return;
     }
-    _wdStuck++;
     final eb = EmbedBridge.instance;
+    final life = WidgetsBinding.instance.lifecycleState;
+    final away = life != null && life != AppLifecycleState.resumed;
+    if (away && eb.isActive) {
+      // Fuera de la app el video dice «sonando» pero la posición no se
+      // actualiza (las consultas van más lentas). No se toca: pedir el
+      // sonido para descartar una llamada le quitaba el audio al video y
+      // lo pausaba cada ~12 s. Las pausas de Android las reanuda
+      // EmbedBridge.
+      _wdStuck = 0;
+      if (!_wdAwayLogged) {
+        _wdAwayLogged = true;
+        AppLog.i('audio', 'Fuera de la app: ${eb.state.name}, posición ${pos.inSeconds} s');
+      }
+      return;
+    }
+    _wdAwayLogged = false;
+    _wdStuck++;
     final vid = _songs[_index].videoId;
     if (_wdStuck == 2) {
       // ~8 s quieta. Si Android no da el sonido, hay una llamada: esperar
