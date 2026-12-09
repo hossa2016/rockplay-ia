@@ -22,6 +22,8 @@ class MainActivity : AudioServiceActivity() {
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private var sharedText: String? = null
     private var sharedImage: String? = null
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var imageJob: java.util.concurrent.Future<String?>? = null
 
     private fun takeShare(i: Intent?) {
         if (i == null) return
@@ -40,23 +42,32 @@ class MainActivity : AudioServiceActivity() {
                 val uri = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
                 // Solo contenido de otra app (no rutas file:// sueltas).
                 if (uri != null && uri.scheme == "content") {
-                    // Nombre nuevo cada vez: así no se muestra el flyer anterior.
-                    cacheDir.listFiles { f -> f.name.startsWith("flyer_") }?.forEach { it.delete() }
-                    val out = java.io.File(cacheDir, "flyer_${System.currentTimeMillis()}.jpg")
-                    contentResolver.openInputStream(uri)?.use { inp ->
-                        out.outputStream().use { o ->
-                            val buf = ByteArray(16384)
-                            var total = 0L
-                            while (true) {
-                                val n = inp.read(buf)
-                                if (n < 0) break
-                                total += n
-                                if (total > 15L * 1024 * 1024) break // máx. 15 MB
-                                o.write(buf, 0, n)
+                    // La copia (hasta 15 MB) va en otro hilo: con un proveedor
+                    // lento colgaba la app al abrirse.
+                    sharedImage = null
+                    imageJob = io.submit<String?> {
+                        try {
+                            // Nombre nuevo cada vez: así no se muestra el flyer anterior.
+                            cacheDir.listFiles { f -> f.name.startsWith("flyer_") }?.forEach { it.delete() }
+                            val out = java.io.File(cacheDir, "flyer_${System.currentTimeMillis()}.jpg")
+                            var cut = false
+                            contentResolver.openInputStream(uri)?.use { inp ->
+                                out.outputStream().use { o ->
+                                    val buf = ByteArray(16384)
+                                    var total = 0L
+                                    while (true) {
+                                        val n = inp.read(buf)
+                                        if (n < 0) break
+                                        total += n
+                                        if (total > 15L * 1024 * 1024) { cut = true; break } // máx. 15 MB
+                                        o.write(buf, 0, n)
+                                    }
+                                }
                             }
-                        }
+                            // Cortada a la mitad no sirve: se descarta.
+                            if (cut) { out.delete(); null } else out.absolutePath
+                        } catch (e: Exception) { null }
                     }
-                    sharedImage = out.absolutePath
                 }
             } catch (e: Exception) {}
             i.action = Intent.ACTION_MAIN
@@ -183,13 +194,44 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
+                    // ¿La conexión activa es WiFi (o cable)? Más fiable que
+                    // adivinar por el nombre de la interfaz (con el hotspot
+                    // encendido «wlan» existe aunque uses datos).
+                    "onWifi" -> {
+                        try {
+                            val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+                                as android.net.ConnectivityManager
+                            if (Build.VERSION.SDK_INT < 23) {
+                                result.success(null)
+                                return@setMethodCallHandler
+                            }
+                            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+                            val wifi = caps != null && (
+                                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) &&
+                                !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+                            result.success(wifi)
+                        } catch (e: Exception) {
+                            result.success(null)
+                        }
+                    }
                     // Buzón de flyers: texto compartido desde otra app.
                     "sharedText" -> {
                         result.success(sharedText)
                         sharedText = null
                     }
                     "sharedImage" -> {
-                        result.success(sharedImage)
+                        val job = imageJob
+                        imageJob = null
+                        if (job == null) {
+                            result.success(sharedImage)
+                        } else {
+                            // Espera la copia sin trabar la pantalla.
+                            Thread {
+                                val path = try { job.get() } catch (e: Exception) { null }
+                                runOnUiThread { result.success(path) }
+                            }.start()
+                        }
                         sharedImage = null
                     }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el

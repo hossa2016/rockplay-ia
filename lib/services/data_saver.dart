@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -110,8 +111,14 @@ class DataSaver {
     return '${a.toRadixString(16)}${b.toRadixString(16)}';
   }
 
-  /// ¿Hay WiFi? (aproximado: busca una interfaz wlan con dirección).
+  /// ¿Hay WiFi? Pregunta a Android por la conexión activa; si no puede,
+  /// busca una interfaz wlan con dirección (aproximado).
   Future<bool> onWifi() async {
+    try {
+      final w = await const MethodChannel('rockplay/capture')
+          .invokeMethod<bool>('onWifi');
+      if (w != null) return w;
+    } catch (_) {}
     try {
       final l = await NetworkInterface.list();
       return l.any((i) =>

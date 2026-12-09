@@ -71,9 +71,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-            <!-- Lector de QR: los servicios de Google bajan el modelo al instalar. -->
+            <!-- Lector de QR y de texto (flyers): los servicios de Google bajan
+                 los modelos al instalar. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode"/>
+            android:value="barcode,ocr"/>
         <meta-data android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc"/>
             <service android:name=".CaptureService"
