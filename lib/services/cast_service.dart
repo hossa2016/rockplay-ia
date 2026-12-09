@@ -117,8 +117,7 @@ class CastService {
           found[host] = CastDevice(name, host, srv.port);
         } catch (e) { AppLog.w('cast_service', e); }
       }
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('cast_service', e); } finally {
       client.stop();
       try {
         await _channel.invokeMethod('multicast', {'on': false});

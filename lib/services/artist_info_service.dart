@@ -215,8 +215,7 @@ class ArtistInfoService {
           break;
         }
       }
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('artist_info_service', e); } finally {
       yt.close();
     }
     return out;

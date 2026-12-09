@@ -3,4 +3,5 @@
      otro teléfono no se pueden descifrar. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="file" path="rockplay_log.txt" />
 </full-backup-content>

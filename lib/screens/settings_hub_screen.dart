@@ -266,7 +266,8 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
   Future<Map<String, dynamic>?> _askBackupPassword(Map<String, dynamic> j) async {
     String? error;
     final c = TextEditingController();
-    while (mounted) {
+    while (true) {
+      if (!mounted) break;
       final pw = await showDialog<String>(
         context: context,
         builder: (d) => AlertDialog(
@@ -1086,7 +1087,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             _row(Icons.slideshow_rounded, 'Ver la guía de bienvenida',
                 'Repasa para qué sirve cada parte', () async {
               await HelpSettings.resetTips();
-              if (!mounted) return;
+              if (!context.mounted) return;
               await Navigator.of(context).push(MaterialPageRoute<void>(
                   fullscreenDialog: true,
                   builder: (_) => const OnboardingScreen()));

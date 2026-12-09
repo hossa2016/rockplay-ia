@@ -329,13 +329,12 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
               PopupMenuButton<String>(
                 tooltip: 'Más opciones',
                 icon: Icon(Icons.more_vert_rounded, color: AppColors.textDim),
-                onSelected: (v) {
+                onSelected: (v) async {
                   if (v == 'cal') {
-                    RadarService.addToCalendar(c).then((ok) {
-                      if (!ok && context.mounted) {
-                        openConcertLink(context, RadarService.calendarUri(c).toString());
-                      }
-                    });
+                    final ok = await RadarService.addToCalendar(c);
+                    if (ok || !mounted) return;
+                    await openConcertLink(
+                        context, RadarService.calendarUri(c).toString());
                   } else {
                     Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => PrepScreen(band: _bandQuery(c.band), concert: c)));
@@ -379,10 +378,10 @@ class _ConcertsScreenState extends State<ConcertsScreen> {
                   onPressed: c.date == null
                       ? null
                       : () async {
-                          if (!await RadarService.addToCalendar(c) && context.mounted) {
-                            await openConcertLink(
-                                context, RadarService.calendarUri(c).toString());
-                          }
+                          final ok = await RadarService.addToCalendar(c);
+                          if (ok || !mounted) return;
+                          await openConcertLink(
+                              context, RadarService.calendarUri(c).toString());
                         },
                 ),
               ),

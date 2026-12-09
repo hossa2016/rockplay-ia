@@ -489,8 +489,7 @@ class EqService extends ChangeNotifier {
         embedStatus = s;
         notifyListeners();
       }
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('eq_service', e); } finally {
       _busy = false;
     }
   }

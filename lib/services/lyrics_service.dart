@@ -151,8 +151,7 @@ class LyricsService {
         out.add((a, t, best));
         if (out.length >= 5) break;
       }
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('lyrics_service', e); } finally {
       c.close(force: true);
     }
     if (out.isNotEmpty) return out;

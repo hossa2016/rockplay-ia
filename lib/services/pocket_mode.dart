@@ -1,3 +1,4 @@
+import 'app_log.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -22,6 +23,8 @@ class PocketMode with WidgetsBindingObserver {
   final ValueNotifier<bool> on = ValueNotifier<bool>(false);
   bool _away = false;
   bool _switching = false;
+  // Vive lo que vive la app (servicio único): no se cancela.
+  // ignore: cancel_subscriptions
   StreamSubscription<Song?>? _sub;
 
   Future<void> init() async {
@@ -85,8 +88,7 @@ class PocketMode with WidgetsBindingObserver {
         await PlaybackService.instance.playQueue([st.toSong()], 0);
         unawaited(_tell('Seguí con ${st.name} para cuidar la batería.'));
       }
-    } catch (_) {
-    } finally {
+    } catch (e) { AppLog.w('pocket_mode', e); } finally {
       // Una sola vez por salida de la app.
       Future<void>.delayed(const Duration(seconds: 5), () => _switching = false);
       _away = false;

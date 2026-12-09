@@ -244,7 +244,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             on: _following,
                             onTap: () async {
                               final v = await RadarService.instance.toggleFollow(widget.name);
-                              if (!mounted) return;
+                              if (!mounted || !context.mounted) return;
                               setState(() => _following = v);
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                                   content: Text(v

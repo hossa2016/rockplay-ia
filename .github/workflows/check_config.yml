@@ -8,7 +8,7 @@ jobs:
   revisar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Si el archivo quedó mal escrito, esta revisión sale en rojo. La app
       # igual lo ignora y sigue con la última lista buena.
       - name: config/fuentes.json es válido

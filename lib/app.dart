@@ -80,13 +80,13 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
     if (t == null) return;
     // Claves del asistente que te mandó un amigo por WhatsApp.
     final keyCode = KeyShare.find(t);
-    if (keyCode != null && nav != null) {
+    if (keyCode != null && nav != null && nav.mounted) {
       await KeyShareImport.run(nav.context, keyCode);
       return;
     }
     // Una lista o un video de YouTube de un amigo: se ofrece reproducir o
     // guardar (antes caía en «Confirmar flyer»).
-    if (nav != null && nav.context.mounted &&
+    if (nav != null && nav.mounted &&
         await SharedImport.handle(nav.context, t)) {
       return;
     }
