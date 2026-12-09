@@ -417,7 +417,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
         Expanded(
           child: Text(
             quota
-                ? 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.'
+                ? (AiSettings.instance.fromFriend
+                    ? 'Se acabó la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
+                    : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.')
                 : 'La IA no respondió esta vez, así que usé reglas simples. Prueba de nuevo en un rato.',
             style: TextStyle(
                 fontSize: AppType.label,

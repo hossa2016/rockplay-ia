@@ -837,7 +837,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                                       Colors.white,
                                       Colors.transparent
                                     ],
-                                    stops: [0, 0.88, 1],
+                                    stops: [0, 0.75, 1],
                                   ).createShader(r),
                                   blendMode: BlendMode.dstIn,
                                   child: SizedBox(width: c.maxWidth, child: line),
@@ -1122,7 +1122,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 DjVoice.instance.on.value
                     ? Icons.record_voice_over_rounded
                     : Icons.voice_over_off_rounded,
-                'Locutor',
+                'Voz',
                 () => DjVoice.instance.set(!DjVoice.instance.on.value),
                 on: DjVoice.instance.on.value),
             btn(Icons.bedtime_outlined,

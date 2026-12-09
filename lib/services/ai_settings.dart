@@ -108,10 +108,23 @@ class AiSettings {
     await save();
   }
 
+  /// Las claves de IA llegaron de un amigo (QR): la cuota gratis la
+  /// comparten varios teléfonos.
+  bool fromFriend = false;
+
+  Future<void> markFromFriend(bool v) async {
+    fromFriend = v;
+    try {
+      final sp = await Prefs.get();
+      await sp.setBool('ai_keys_from_friend_v1', v);
+    } catch (e) { AppLog.w('ai_settings', e); }
+  }
+
   Future<void> load() async {
     if (_loaded) return;
     try {
       final sp = await Prefs.get();
+      fromFriend = sp.getBool('ai_keys_from_friend_v1') ?? false;
       groqKey = await _readKey(sp, 'ai_groq_key');
       geminiKey = await _readKey(sp, 'ai_gemini_key');
       tavilyKey = await _readKey(sp, 'ai_tavily_key');

@@ -16,6 +16,15 @@ class SharedImport {
   SharedImport._();
 
   /// true si [text] era algo de esto y ya se atendió.
+  /// ¿El texto es solo un enlace (con, como mucho, un título corto)?
+  static bool _justLink(String text) {
+    final rest = text
+        .replaceAll(RegExp(r'https?://\S+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return rest.length <= 120 && '\n'.allMatches(text.trim()).length <= 3;
+  }
+
   static Future<bool> handle(BuildContext context, String text) async {
     final code = ListShare.find(text);
     if (code != null) {
@@ -28,7 +37,9 @@ class SharedImport {
       await _offer(context, r.$1, r.$2);
       return true;
     }
-    if (ImportService.isYoutube(text)) {
+    // Solo si lo compartido es básicamente el enlace: un flyer o un texto
+    // largo que de paso trae un enlace de YouTube sigue siendo un flyer.
+    if (ImportService.isYoutube(text) && _justLink(text)) {
       final m = ScaffoldMessenger.of(context);
       final (_, close) = showProgress(context, 'Leyendo la lista de YouTube…');
       try {
