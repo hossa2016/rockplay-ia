@@ -109,9 +109,12 @@ class MainActivity : AudioServiceActivity() {
     /** Mientras la app no está a la vista, Android vuelve a ocultar la
      *  ventana cada tanto: se repite el aviso cada segundo. */
     private var stopped = false
+    /** Flutter avisa si hay un video que debe sonar (en pausa, radio o MP3
+     *  no hace falta despertar cada segundo). Por defecto, sí. */
+    private var videoWanted = true
     private val reshowLoop = object : Runnable {
         override fun run() {
-            if (!stopped) return
+            if (!stopped || !videoWanted) return
             try {
                 videoView?.get()?.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
             } catch (e: Exception) {}
@@ -205,6 +208,18 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     // El video se pausó fuera de la app sin que nadie lo pidiera.
+                    "videoWanted" -> {
+                        val on = call.argument<Boolean>("on") ?: true
+                        val was = videoWanted
+                        videoWanted = on
+                        if (on && !was && stopped) {
+                            // Volvió a sonar desde la notificación: de nuevo.
+                            keepVideoShown()
+                            ui.removeCallbacks(reshowLoop)
+                            ui.postDelayed(reshowLoop, 1000)
+                        }
+                        result.success(true)
+                    }
                     "reshowVideo" -> {
                         keepVideoShown()
                         result.success(videoView?.get() != null)

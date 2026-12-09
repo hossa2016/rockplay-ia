@@ -116,9 +116,29 @@ extension _Cola on RockPlayAudioHandler {
     _saveTimer = Timer(const Duration(seconds: 2), _saveNow);
   }
 
+  /// Solo la canción y el segundo: una clave pequeña. Antes se reescribía
+  /// la cola entera (hasta 700 canciones) cada 45 s mientras sonaba.
+  Future<void> _savePos() async {
+    try {
+      if (_songs.isEmpty || _index < 0 || _index >= _songs.length) return;
+      final sp = await Prefs.get();
+      final s = _songs[_index];
+      await sp.setString(
+        'queue_pos_v1',
+        jsonEncode({
+          'i': _index,
+          'k': '${s.videoId}|${s.title}',
+          'p': (_useEmbed && !_radio ? _embedPos : _player.position).inSeconds,
+          'd': _s.duration.valueOrNull?.inSeconds,
+        }),
+      );
+    } catch (e) { AppLog.w('audio_handler', e); }
+  }
+
   Future<void> _saveNow() async {
     try {
       if (_songs.isEmpty || _index < 0) return;
+      unawaited(_savePos());
       final sp = await Prefs.get();
       await sp.setString(
         'queue_v1',

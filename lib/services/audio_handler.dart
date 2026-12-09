@@ -241,7 +241,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     // Cada 45 s (antes 20): menos escrituras a disco; al pausar o salir
     // también se guarda.
     _embedSaveTimer = Timer.periodic(const Duration(seconds: 45), (_) {
-      if (_embedPlaying) _saveNow();
+      if (_embedPlaying) _savePos();
     });
     eb.onEnded = () {
       // Terminó el video anterior mientras se busca el siguiente, o ya
@@ -436,6 +436,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
   void _broadcast() {
     final playing =
         _useEmbed && !_radio ? _embedPlaying : _player.playing;
+    // El truco de «sigo visible» (MainActivity) solo mientras un video
+    // debe sonar: en pausa, radio o MP3 no despierta al teléfono.
+    EmbedBridge.instance.setWanted(_useEmbed && !_radio && _wantPlay);
     // Para Android, mientras quieras música (cambio de canción, búsqueda o
     // carga), la app sigue «sonando»: así el servicio en primer plano no se
     // cae y HyperOS no congela la app entre canciones.
@@ -504,6 +507,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
       return;
     }
     if (_useEmbed) {
+      // Antes de dar play: que Android vuelva a mostrar el video oculto.
+      EmbedBridge.instance.setWanted(true);
       if (_index >= 0 &&
           !_resolving &&
           (_songs[_index].videoId.isEmpty ||
@@ -836,15 +841,31 @@ class RockPlayAudioHandler extends BaseAudioHandler
       ];
       if (list.isEmpty) return;
       _songs = list;
-      final i = ((j['i'] as num?)?.toInt() ?? 0).clamp(0, list.length - 1);
-      final p = Duration(seconds: (j['p'] as num?)?.toInt() ?? 0);
+      var i = ((j['i'] as num?)?.toInt() ?? 0).clamp(0, list.length - 1);
+      var p = Duration(seconds: (j['p'] as num?)?.toInt() ?? 0);
+      var dd = (j['d'] as num?)?.toInt();
+      // La posición más reciente va aparte (se guarda sin la cola).
+      try {
+        final pr = sp.getString('queue_pos_v1');
+        if (pr != null) {
+          final q = jsonDecode(pr) as Map<String, dynamic>;
+          final qi = (q['i'] as num?)?.toInt() ?? -1;
+          if (qi >= 0 &&
+              qi < list.length &&
+              q['k'] == '${list[qi].videoId}|${list[qi].title}') {
+            i = qi;
+            p = Duration(seconds: (q['p'] as num?)?.toInt() ?? 0);
+            dd = (q['d'] as num?)?.toInt() ?? dd;
+          }
+        }
+      } catch (e) { AppLog.w('audio_handler', e); }
       _publishQueue();
       _setIndex(i);
       _resumeAt = p > const Duration(seconds: 3) ? p : null;
       _resumeIdx = i;
       _s.position.add(p);
       // Duración conocida al reanudar (sin «--:--»).
-      final d = (j['d'] as num?)?.toInt();
+      final d = dd;
       if (d != null && d > 0) _s.duration.add(Duration(seconds: d));
       _broadcast();
       unawaited(_fixQueueTitles());
