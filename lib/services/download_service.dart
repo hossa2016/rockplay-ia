@@ -136,7 +136,8 @@ class DownloadService {
     _reindex();
     revision.value++;
     // Álbum, año y portada de los MP3 que ya tenías (en segundo plano).
-    unawaited(Future<void>.delayed(const Duration(seconds: 8), tagOld));
+    unawaited(Future<void>.delayed(const Duration(seconds: 8), tagOld)
+        .then((_) => nameOld()));
   }
 
   /// Las canciones (de internet y MP3) guardadas antes de separar se
@@ -492,14 +493,15 @@ class DownloadService {
 
   /// Lee las etiquetas en segundo plano (no traba la pantalla). Devuelve
   /// por archivo: álbum, año y si guardó la portada.
-  static Future<List<(String, int, bool)>> _readTags(
-      List<(String, String)> files) async {
+  static Future<List<(String, int, bool, String, String)>> _readTags(
+      List<(String, String)> files,
+      {bool images = true}) async {
     try {
       return await Isolate.run(() {
-        final out = <(String, int, bool)>[];
+        final out = <(String, int, bool, String, String)>[];
         for (final (path, cover) in files) {
           try {
-            final m = readMetadata(File(path), getImage: true);
+            final m = readMetadata(File(path), getImage: images);
             var wrote = false;
             if (m.pictures.isNotEmpty) {
               final pics = m.pictures;
@@ -511,9 +513,10 @@ class DownloadService {
                 wrote = true;
               }
             }
-            out.add(((m.album ?? '').trim(), m.year?.year ?? 0, wrote));
+            out.add(((m.album ?? '').trim(), m.year?.year ?? 0, wrote,
+                (m.title ?? '').trim(), (m.artist ?? '').trim()));
           } catch (_) {
-            out.add(('', 0, false));
+            out.add(('', 0, false, '', ''));
           }
         }
         return out;
@@ -525,8 +528,41 @@ class DownloadService {
 
   static final RegExp _hasYear = RegExp(r'\((19|20)\d{2}\)\s*$');
 
-  Song _withTags(Song s, (String, int, bool) t) {
-    final (album, year, cover) = t;
+  /// Nombre interno que sirve (no «Track 01», «Unknown», vacío…).
+  static bool _goodTag(String v) =>
+      v.length >= 2 &&
+      v.length <= 120 &&
+      !RegExp(r'^(track|pista)\s*\d+$|^unknown|^desconocido|^artista desconocido|^various|^varios|^\d+$',
+              caseSensitive: false)
+          .hasMatch(v);
+
+  /// Título y artista de las etiquetas del MP3, si son buenos (suelen estar
+  /// mejor escritos que el nombre del archivo).
+  static Song _withNames(Song s, String title, String artist) {
+    if (!_goodTag(title) || !_goodTag(artist)) return s;
+    final (t, a) = cleanName(title, artist);
+    if (t.isEmpty || a.isEmpty) return s;
+    final y = _hasYear.firstMatch(s.title)?.group(0)?.trim();
+    final nt = y != null && !_hasYear.hasMatch(t) ? '$t $y' : t;
+    if (nt == s.title && a == s.artist) return s;
+    return Song(
+        title: nt,
+        artist: a,
+        album: s.album,
+        image: s.image,
+        url: s.url,
+        videoId: s.videoId,
+        query: s.query,
+        durationMs: s.durationMs);
+  }
+
+  @visibleForTesting
+  static Song namesFromTags(Song s, String title, String artist) =>
+      _withNames(s, title, artist);
+
+  Song _withTags(Song s, (String, int, bool, String, String) t) {
+    final (album, year, cover, tTitle, tArtist) = t;
+    s = _withNames(s, tTitle, tArtist);
     var title = s.title;
     if (year > 1900 && !_hasYear.hasMatch(title)) title = '$title ($year)';
     return Song(
@@ -589,6 +625,52 @@ class DownloadService {
       }
     } finally {
       _tagging = false;
+      if (changed) {
+        _reindex();
+        revision.value++;
+      }
+    }
+  }
+
+  bool _naming = false;
+
+  /// Una vez: los MP3 que ya tenías toman título y artista de sus
+  /// etiquetas internas (antes salían del nombre del archivo). Sin
+  /// portadas: solo lee los nombres.
+  Future<void> nameOld() async {
+    if (_naming) return;
+    _naming = true;
+    var changed = false;
+    try {
+      final sp = await Prefs.get();
+      if (sp.getBool('mp3_names_v1') ?? false) return;
+      final all = [for (final o in _items) if (isMp3(o)) o];
+      for (var k = 0; k < all.length; k += 40) {
+        final batch = all.skip(k).take(40).toList();
+        final tags = await _readTags(
+            [for (final o in batch) (o.path, '')], images: false);
+        if (tags.length != batch.length) return; // se reintenta otro día
+        for (var j = 0; j < batch.length; j++) {
+          final i = _items.indexWhere((x) => x.path == batch[j].path);
+          if (i < 0) continue;
+          final o = _items[i];
+          final song = _withNames(o.song, tags[j].$4, tags[j].$5);
+          if (identical(song, o.song)) continue;
+          _items[i] = OfflineEntry(song, o.path, o.bytes, o.at, o.mode, o.tagged);
+          changed = true;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      if (changed) {
+        final f = await _indexFile();
+        await f.writeAsString(
+            jsonEncode([for (final o in _items) o.toJson()]));
+      }
+      await sp.setBool('mp3_names_v1', true);
+    } catch (e) {
+      AppLog.w('download_service', e);
+    } finally {
+      _naming = false;
       if (changed) {
         _reindex();
         revision.value++;
