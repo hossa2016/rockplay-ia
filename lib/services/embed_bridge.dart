@@ -137,6 +137,7 @@ class EmbedBridge {
 
   double _left = 999; // segundos que faltan (última lectura)
   double _at = 0; // segundo actual (última lectura)
+  int _lastLogged = -999;
   /// Ventanas de fundido (s): ahí se consulta rápido aunque esté apagada.
   double fadeInSecs = 0, fadeOutSecs = 3;
   /// Lo activa el bucle del ensayo: consulta cada medio segundo siempre.
@@ -183,6 +184,15 @@ class EmbedBridge {
       // Respaldo: si el evento "terminó" no llega (pantalla apagada),
       // se detecta por la posición.
       if (d > 5 && t >= d - 0.6) _fireEnded();
+      final life = WidgetsBinding.instance.lifecycleState;
+      if (life != null && life != AppLifecycleState.resumed) {
+        // Diagnóstico: ¿avanza el video con la pantalla apagada?
+        final sec = t.floor();
+        if ((sec - _lastLogged).abs() >= 30) {
+          _lastLogged = sec;
+          AppLog.i('embed', 'Fuera de la app: ${_last.name} en ${sec} s de ${d.floor()} s');
+        }
+      }
     } catch (e) { AppLog.w('embed_bridge', e); }
   }
 
