@@ -29,7 +29,7 @@ class MainActivity : AudioServiceActivity() {
         if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (i.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) {
             val t = i.getStringExtra(Intent.EXTRA_TEXT)
-            if (!t.isNullOrBlank()) sharedText = t.take(4000)
+            if (!t.isNullOrBlank()) sharedText = t.take(60000) // listas «rpl1.» largas
             // Se consume: al girar la pantalla no se vuelve a ofrecer.
             i.action = Intent.ACTION_MAIN
             i.removeExtra(Intent.EXTRA_TEXT)

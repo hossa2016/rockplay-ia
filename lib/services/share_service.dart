@@ -2,6 +2,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/song.dart';
 import 'app_log.dart';
+import 'list_share.dart';
 
 /// Comparte una canción o una lista con el enlace de YouTube (WhatsApp y
 /// demás apps muestran la portada sola a partir del enlace).
@@ -22,8 +23,12 @@ class ShareService {
   static Future<void> list(String title, List<Song> songs) async {
     final lines = [
       '🎸 $title (${songs.length} canciones)',
-      for (final s in songs.take(15)) '• ${s.artist} - ${s.title}  ${_link(s)}',
-      if (songs.length > 15) '…y ${songs.length - 15} más',
+      for (final s in songs.take(10)) '• ${s.artist} - ${s.title}',
+      if (songs.length > 10) '…y ${songs.length - 10} más',
+      '',
+      // La lista entera: con RockPlay se abre con un toque.
+      'Ábrela completa en RockPlay (Compartir → RockPlay):',
+      ListShare.pack(title, songs),
     ];
     try {
       await Share.share(lines.join('\n'));

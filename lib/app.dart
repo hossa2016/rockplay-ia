@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'screens/shared_import.dart';
 import 'screens/home_screen.dart';
 import 'screens/mode_pick_screen.dart';
 import 'services/flyer_inbox.dart';
@@ -81,6 +82,12 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
     final keyCode = KeyShare.find(t);
     if (keyCode != null && nav != null) {
       await KeyShareImport.run(nav.context, keyCode);
+      return;
+    }
+    // Una lista o un video de YouTube de un amigo: se ofrece reproducir o
+    // guardar (antes caía en «Confirmar flyer»).
+    if (nav != null && nav.context.mounted &&
+        await SharedImport.handle(nav.context, t)) {
       return;
     }
     // ¿Es la quiniela de un amigo? Se guarda y se abre la previa.
