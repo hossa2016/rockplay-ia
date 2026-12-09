@@ -27,6 +27,8 @@ class Concert {
   final String genre;
   /// "bar", "escenario" o "festival".
   final String kind;
+  /// Búsquedas seguidas en las que ya no apareció (a la 2.ª se descarta).
+  final int misses;
 
   /// El bar publicó la fecha pero no quién toca: la «banda» es el lugar
   /// («La Cúpula» en La Cúpula Rock Bar).
@@ -53,7 +55,22 @@ class Concert {
     this.source = '',
     this.genre = '',
     this.kind = '',
+    this.misses = 0,
   });
+
+  Concert missedOnce() => Concert(
+        band: band,
+        city: city,
+        venue: venue,
+        date: date,
+        when: when,
+        time: time,
+        tickets: tickets,
+        source: source,
+        genre: genre,
+        kind: kind,
+        misses: misses + 1,
+      );
 
   Map<String, dynamic> toJson() => {
         'banda': band,
@@ -66,6 +83,7 @@ class Concert {
         'fuente': source,
         'genero': genre,
         'tipo': kind,
+        if (misses > 0) 'faltas': misses,
       };
 
   /// «Teatro universidad de medellín» → «Teatro Universidad de Medellín».
@@ -102,6 +120,7 @@ class Concert {
       source: _url(s('fuente')),
       genre: s('genero'),
       kind: s('tipo').toLowerCase(),
+      misses: int.tryParse(s('faltas')) ?? 0,
     );
   }
 
@@ -330,7 +349,10 @@ class ConcertService {
       final found = await _search();
       // Cambió el modo mientras buscaba: este resultado es del otro modo.
       if (gen != MusicModeService.generation) return;
-      final list = _merge(found, prev.items);
+      // Búsqueda vacía (probablemente falló a medias): no cuenta como
+      // «ya no aparece» para lo que estaba.
+      final list =
+          found.isEmpty ? _upcoming(prev.items) : _merge(found, prev.items);
       final now = DateTime.now();
       state.value = ConcertState(items: list, updatedAt: now);
       _writeCache(list, now);
@@ -377,24 +399,33 @@ class ConcertService {
 
   /// Une lo nuevo con lo que ya se había encontrado: una búsqueda nueva
   /// puede dejar por fuera un concierto que sigue vigente (p. ej. Slipknot).
-  /// Los viejos se quedan hasta que pase su fecha.
+  /// Los viejos se quedan hasta que pase su fecha, salvo que falten en dos
+  /// búsquedas seguidas (uno inventado una vez ya no queda para siempre) o
+  /// que la misma banda en el mismo lugar aparezca con otra fecha
+  /// (cambio de fecha: antes salía dos veces).
+  static List<Concert> mergeResults(List<Concert> fresh, List<Concert> old) =>
+      _merge(fresh, old);
+
   static List<Concert> _merge(List<Concert> fresh, List<Concert> old) {
-    String key(Concert c) {
-      final b = c.band.toLowerCase().split('(').first.trim();
-      return c.date == null ? b : '$b|${_ymd(c.date!)}';
-    }
+    String b(Concert c) => c.band.toLowerCase().split('(').first.trim();
+    String key(Concert c) => c.date == null ? b(c) : '${b(c)}|${_ymd(c.date!)}';
     final have = {for (final c in fresh) key(c)};
-    final bands = {
-      for (final c in fresh) c.band.toLowerCase().split('(').first.trim()
+    final bands = {for (final c in fresh) b(c)};
+    final placed = {
+      for (final c in fresh)
+        if (c.date != null && c.venue.isNotEmpty) '${b(c)}@${_fuzzy(c.venue)}'
     };
     return _upcoming([
       ...fresh,
       for (final c in old)
         if (!have.contains(key(c)) &&
+            c.misses < 1 &&
             // Si ahora tiene fecha exacta, descarta el viejo "por confirmar".
-            !(c.date == null &&
-                bands.contains(c.band.toLowerCase().split('(').first.trim())))
-          c,
+            !(c.date == null && bands.contains(b(c))) &&
+            !(c.date != null &&
+                c.venue.isNotEmpty &&
+                placed.contains('${b(c)}@${_fuzzy(c.venue)}')))
+          c.missedOnce(),
     ]);
   }
 

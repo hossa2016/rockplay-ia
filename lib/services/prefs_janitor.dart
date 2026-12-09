@@ -35,7 +35,12 @@ class PrefsJanitor {
   static bool shouldRemove(String key, Object? value, DateTime now) {
     // Cachés con fecha de creación («at»): vencen a los 30 días.
     if (value is String &&
-        (key.contains('rehearsal_') || key.contains('riff_') || key.contains('lesson_')) &&
+        (key.contains('rehearsal_') ||
+            key.contains('riff_') ||
+            key.contains('lesson_') ||
+            // Setlists y canciones de discos: se volvían a guardar sin fin.
+            key.startsWith('setlist_') ||
+            key.contains('rl_tracks_')) &&
         value.startsWith('{')) {
       try {
         final at = (jsonDecode(value) as Map)['at'];
