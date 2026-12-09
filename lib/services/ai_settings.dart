@@ -26,7 +26,9 @@ class AiSettings {
   String geminiModel = defaultGeminiModel;
   bool learn = true;
   static const List<int> maxOptions = [20, 40, 60, 80, 100];
-  int maxSongs = 100;
+  // 40 por defecto (antes 100): más rápido, menos canciones inventadas y
+  // menos consultas a Deezer al verificarlas.
+  int maxSongs = 40;
   bool _loaded = false;
 
   static const FlutterSecureStorage _sec = FlutterSecureStorage(
@@ -124,7 +126,7 @@ class AiSettings {
       }
       geminiModel = sp.getString('ai_gemini_model') ?? defaultGeminiModel;
       learn = sp.getBool('ai_learn') ?? true;
-      maxSongs = (sp.getInt('ai_max') ?? 100).clamp(20, 100);
+      maxSongs = (sp.getInt('ai_max') ?? 40).clamp(20, 100);
     } catch (e) { AppLog.w('ai_settings', e); }
     _loaded = true;
   }
