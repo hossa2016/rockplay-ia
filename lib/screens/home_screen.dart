@@ -1125,7 +1125,11 @@ class _HomeTabState extends State<_HomeTab> {
                           height: 88,
                           child: a.picture.isEmpty
                               ? ColoredBox(color: AppColors.surfaceWarm)
-                              : Image.network(a.picture, fit: BoxFit.cover),
+                              // Decodificada al tamaño del círculo, no a la
+                              // resolución original de la foto.
+                              : Image.network(a.picture,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: (88 * MediaQuery.devicePixelRatioOf(context)).round()),
                         ),
                       ),
                       const SizedBox(height: 8),
