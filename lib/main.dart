@@ -24,6 +24,7 @@ import 'widgets/cover_art.dart';
 import 'services/release_watch.dart';
 import 'services/dj_voice.dart';
 import 'services/lastfm_service.dart';
+import 'services/source_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +36,9 @@ Future<void> main() async {
   await AppStyleService.load();
   await IntroDay.load();
   unawaited(SongArtwork.warm());
+  // Servidores de respaldo de YouTube: la lista se edita en GitHub
+  // (config/fuentes.json) y llega sin instalar otra versión.
+  unawaited(SourceConfig.init());
   unawaited(Future<void>.delayed(const Duration(seconds: 20), ReleaseWatch.check));
   await ModeCleanup.run();
   unawaited(ModeCleanup.fixTitles());

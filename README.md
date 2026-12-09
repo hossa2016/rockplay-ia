@@ -23,6 +23,15 @@ Para actualizar una librería: cambia su versión en `pubspec.yaml`, corre
 
 Las claves de Groq y Gemini se pegan dentro de la app (pestaña Asistente → engranaje «Ajustes de la IA»). No se guardan en el código.
 
+## Servidores de respaldo de YouTube
+
+Si la vía directa de YouTube falla, la app prueba servidores Invidious y Piped.
+Su lista está en `config/fuentes.json` y se edita desde GitHub (el lápiz ✏️ del
+archivo): los teléfonos la bajan en unas 6 horas, sin instalar otra versión.
+Solo direcciones `https://`. Si el archivo queda mal escrito, la revisión
+«Revisar lista de servidores» sale en rojo y la app sigue usando la última
+lista buena. Editar este archivo no genera una APK nueva.
+
 ## Firma
 
 Las APK se firman con una clave que **no** está en el repositorio: vive en los

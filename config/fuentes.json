@@ -1,0 +1,19 @@
+{
+  "_ayuda": "Servidores de respaldo para sacar el audio de YouTube cuando falla la vía directa. Edita las listas desde GitHub (solo direcciones https://, sin barra al final) y los teléfonos las toman en unas horas, sin instalar otra versión. Si este archivo queda mal escrito, la app sigue usando la última lista buena.",
+  "invidious": [
+    "https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de",
+    "https://yewtu.be",
+    "https://invidious.privacyredirect.com",
+    "https://iv.ggtyler.dev",
+    "https://invidious.jing.rocks",
+    "https://yt.chocolatemoo53.com",
+    "https://invidious.tiekoetter.com"
+  ],
+  "piped": [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.adminforge.de",
+    "https://api.piped.private.coffee",
+    "https://pipedapi.leptons.xyz"
+  ]
+}

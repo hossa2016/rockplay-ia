@@ -19,6 +19,8 @@ import 'package:rockplay/services/live_mix.dart';
 import 'package:rockplay/services/prefs_janitor.dart';
 import 'package:rockplay/services/riff_trivia.dart';
 import 'package:rockplay/services/eq_service.dart';
+import 'package:rockplay/services/source_config.dart';
+import 'dart:io';
 
 void main() {
   group('Normalizar nombres', () {
@@ -230,6 +232,27 @@ void main() {
       expect(EqService.looksLikeEarphones('Galaxy Buds2 Pro'), isTrue);
       expect(EqService.looksLikeEarphones('WH-1000XM5'), isTrue);
       expect(EqService.looksLikeEarphones('JBL Flip 6'), isFalse);
+    });
+  });
+
+  group('Servidores de respaldo (config/fuentes.json)', () {
+    test('el archivo del repo es válido', () {
+      final cfg = SourceConfig.parse(File('config/fuentes.json').readAsStringSync());
+      expect(cfg, isNotNull);
+      expect(cfg!.invidious.length + cfg.piped.length, greaterThan(0));
+    });
+    test('limpia, quita repetidos y descarta lo que no es https', () {
+      final cfg = SourceConfig.parse('{"invidious": ["https://a.example/", '
+          '"https://a.example", "http://b.example", "nada", 5, '
+          '"https://c.example?x=1"], "piped": ["https://p.example"]}');
+      expect(cfg!.invidious, ['https://a.example']);
+      expect(cfg.piped, ['https://p.example']);
+    });
+    test('mal escrito o vacío: se ignora', () {
+      expect(SourceConfig.parse('{"invidious": ['), isNull);
+      expect(SourceConfig.parse('{"invidious": [], "piped": []}'), isNull);
+      expect(SourceConfig.parse('[]'), isNull);
+      expect(SourceConfig.parse(''), isNull);
     });
   });
 }
