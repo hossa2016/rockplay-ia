@@ -11,6 +11,7 @@ import 'general_catalog.dart';
 import 'music_mode.dart';
 import 'mix_service.dart';
 import 'stats_service.dart';
+import 'taste_profile.dart';
 import 'deezer_service.dart';
 import 'library_service.dart';
 
@@ -55,8 +56,12 @@ Reglas:
 
   Future<String> _context() async {
     await AiSettings.instance.load();
-    if (!AiSettings.instance.learn) return '';
-    final b = StringBuffer();
+    // Tu gusto guardado: lo que escribiste va siempre; lo aprendido, solo
+    // con «Aprender de lo que escucho».
+    final taste = await TasteProfile.instance
+        .forAssistant(learn: AiSettings.instance.learn);
+    if (!AiSettings.instance.learn) return taste;
+    final b = StringBuffer(taste);
     if (MusicModeService.general && PulsoPrefs.favGenres.value.isNotEmpty) {
       b.write('Géneros que más le gustan (úsalos como base cuando no pida uno): ');
       b.writeln(PulsoPrefs.favGenres.value.join(', '));
