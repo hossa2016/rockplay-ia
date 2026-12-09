@@ -7,6 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# Una compilación a la vez: si se unen varios PR seguidos, las siguientes
+# esperan su turno (la que espera se reemplaza por la más nueva). Así la
+# APK publicada siempre es la del último commit. No se cancela la que está
+# corriendo para no cortarla a mitad de la publicación.
+concurrency:
+  group: build-apk-main
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
