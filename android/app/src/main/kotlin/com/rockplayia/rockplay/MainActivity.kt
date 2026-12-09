@@ -85,6 +85,19 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /** Mientras la app no está a la vista, Android vuelve a ocultar la
+     *  ventana cada tanto: se repite el aviso cada segundo. */
+    private var stopped = false
+    private val reshowLoop = object : Runnable {
+        override fun run() {
+            if (!stopped) return
+            try {
+                videoView?.get()?.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
+            } catch (e: Exception) {}
+            ui.postDelayed(this, 1000)
+        }
+    }
+
     override fun onPause() {
         super.onPause()
         keepVideoShown()
@@ -93,6 +106,15 @@ class MainActivity : AudioServiceActivity() {
     override fun onStop() {
         super.onStop()
         keepVideoShown()
+        stopped = true
+        ui.removeCallbacks(reshowLoop)
+        ui.postDelayed(reshowLoop, 1000)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        stopped = false
+        ui.removeCallbacks(reshowLoop)
     }
 
     override fun onNewIntent(intent: Intent) {
