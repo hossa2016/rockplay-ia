@@ -128,8 +128,10 @@ extension _Cola on RockPlayAudioHandler {
         jsonEncode({
           'i': _index,
           'k': '${s.videoId}|${s.title}',
-          'p': (_useEmbed && !_radio ? _embedPos : _player.position).inSeconds,
-          'd': _s.duration.valueOrNull?.inSeconds,
+          'p': _radio
+              ? 0
+              : (_useEmbed ? _embedPos : _player.position).inSeconds,
+          'd': _radio ? null : _s.duration.valueOrNull?.inSeconds,
         }),
       );
     } catch (e) { AppLog.w('audio_handler', e); }

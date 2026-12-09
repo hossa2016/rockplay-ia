@@ -66,7 +66,10 @@ class _CastSheetState extends State<_CastSheet> {
         await _cast.castRadio(d, s.url, s.title);
       } else {
         final q = pb.queue.value;
-        final i = q.indexWhere((x) => x.title == s.title && x.artist == s.artist);
+        final at = pb.index.value ?? -1;
+        final i = at >= 0 && at < q.length && q[at].title == s.title
+            ? at
+            : q.indexWhere((x) => x.title == s.title && x.artist == s.artist);
         final n = await _cast.castSongs(
             d, q.isEmpty ? [s] : q, i < 0 ? 0 : i);
         if (n == 0) throw Exception('nada');

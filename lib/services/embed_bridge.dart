@@ -132,7 +132,7 @@ class EmbedBridge {
         AppLog.i('embed', 'Fuera de la app (${life.name}): ${_last.name} → ${v.playerState.name}');
         final ours = _pausedAt != null &&
             DateTime.now().difference(_pausedAt!) < const Duration(seconds: 3);
-        if (v.playerState == PlayerState.paused && !ours) {
+        if (v.playerState == PlayerState.paused && !ours && _wanted != false) {
           // Lo pausó Android al ocultar la ventana: se muestra y sigue.
           unawaited(_resume());
         }

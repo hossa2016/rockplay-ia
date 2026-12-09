@@ -265,7 +265,11 @@ class AlarmService {
       return;
     }
     final id = int.tryParse(payload ?? '');
-    if (id != null) ringRequest.value = id;
+    if (id != null) {
+      ringRequest.value = id;
+    } else {
+      unawaited(overLock(false)); // aviso informativo, no una alarma
+    }
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
