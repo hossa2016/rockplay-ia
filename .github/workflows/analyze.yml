@@ -16,7 +16,7 @@ jobs:
       # Versiones exactas de pubspec.lock: si alguna no calza, falla aquí.
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos lib
-      - run: flutter test test/logic_test.dart
+      - run: flutter test
   # Comprueba que la APK compila (firmada con la clave de debug: no se
   # publica, solo sirve para saber que nada se rompió).
   compilar:

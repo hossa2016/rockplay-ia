@@ -46,13 +46,28 @@ class TrackInfoService {
       .trim();
 
   static final RegExp _variant = RegExp(
-      r'\b(remix|mix|live|en vivo|ao vivo|version|versión|demo|acoustic|acústic[oa]|edit|instrumental|karaoke|unplugged|session)\b',
+      r'\b(remix|mix|live|en vivo|ao vivo|version|versión|demo|acoustic|acústic[oa]|edit|instrumental|karaoke|unplugged|session|commentary|interview|track by track)\b',
       caseSensitive: false);
 
-  /// Quita «(Remastered 2004)», «[Live]», « - Single Version»… del título.
+  /// Paréntesis que son ruido y no parte del nombre.
+  static final RegExp _noise = RegExp(
+      r'\b(remaster(ed)?|official|oficial|video|vídeo|audio|lyrics?|letra|hd|hq|4k|mono|stereo|edit|single|radio|bonus|deluxe|explicit|clean|feat\.?|ft\.?|with)\b|^\s*\d{4}\s*$',
+      caseSensitive: false);
+
+  /// Géneros de catálogo que no describen la canción (pistas de comentario,
+  /// entrevistas…): mejor no mostrar nada.
+  static final RegExp _badGenre = RegExp(
+      r'spoken|comedy|audiobook|podcast|karaoke|fitness|children|holiday',
+      caseSensitive: false);
+
+  /// Quita «(Remastered 2004)», «[Official Video]», « - Single Version»…
+  /// pero conserva lo que es parte del nombre: «S.O.S. (Sawed off Shotgun)».
   static String cleanTitle(String t) {
     final c = t
-        .replaceAll(RegExp(r'\s*[\[\(][^\]\)]*[\]\)]'), '')
+        .replaceAllMapped(RegExp(r'\s*[\[\(]([^\]\)]*)[\]\)]'),
+            (m) => _noise.hasMatch(m[1] ?? '') || _variant.hasMatch(m[1] ?? '')
+                ? ''
+                : m[0]!)
         .replaceAll(RegExp(r'\s+[-–]\s+.*(remaster|version|versión|mono|stereo|edit).*$', caseSensitive: false), '')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
@@ -119,6 +134,10 @@ class TrackInfoService {
         // Un remix, en vivo o demo no es la canción que suena (salvo que
         // se haya pedido así): antes «Mr. Brightside (… Remix)» ganaba.
         if (!wantVariant && _variant.hasMatch(rawT)) continue;
+        // Pistas de comentario o entrevista (género «Spoken Word»).
+        if (_badGenre.hasMatch((e['primaryGenreName'] as String?) ?? '')) {
+          continue;
+        }
         final tier = rt == nt ? 0 : 1; // título exacto primero
         final d = DateTime.tryParse((e['releaseDate'] as String?) ?? '');
         // Entre las coincidencias, la más antigua suele ser el disco original.

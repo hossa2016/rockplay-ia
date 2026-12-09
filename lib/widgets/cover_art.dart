@@ -22,6 +22,9 @@ class CoverArt extends StatelessWidget {
   /// Texto (artista o título) para dar identidad al placeholder.
   final String? seed;
 
+  /// Ícono del placeholder en vez de la inicial (p. ej. radio).
+  final IconData? icon;
+
   const CoverArt({
     super.key,
     required this.url,
@@ -29,6 +32,7 @@ class CoverArt extends StatelessWidget {
     this.radius = 10,
     this.shadow = false,
     this.seed,
+    this.icon,
   });
 
   static List<List<Color>> get _tones {
@@ -78,10 +82,10 @@ class CoverArt extends StatelessWidget {
           final side = box.maxWidth.isFinite && box.maxHeight.isFinite
               ? (box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight)
               : 48.0;
-          if (s.isEmpty) {
+          if (s.isEmpty || icon != null) {
             return Center(
               child: Icon(
-                Icons.music_note_rounded,
+                icon ?? Icons.music_note_rounded,
                 size: side * 0.42,
                 color: MusicModeService.general
                     ? AppColors.text.withValues(alpha: 0.6)
@@ -350,7 +354,23 @@ class SongCover extends StatelessWidget {
   final bool shadow;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<String>(
+  Widget build(BuildContext context) {
+    // Emisora: su logo (favicon) o un ícono de radio; nunca la inicial del
+    // artista que suena («M» de My Chemical Romance).
+    if (song.isRadio) {
+      return CoverArt(
+          key: ValueKey('radio|${song.image}'),
+          url: song.image,
+          size: size,
+          radius: radius,
+          shadow: shadow,
+          seed: song.title,
+          icon: Icons.radio_rounded);
+    }
+    return _cover();
+  }
+
+  Widget _cover() => FutureBuilder<String>(
         key: ValueKey('${song.artist}|${song.title}|${song.image}'),
         future: SongArtwork.of(song),
         initialData: SongArtwork.peek(song),
