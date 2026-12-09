@@ -197,7 +197,10 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             height: 150,
                             child: a.picture.isEmpty
                                 ? ColoredBox(color: AppColors.surfaceWarm)
-                                : Image.network(a.picture, fit: BoxFit.cover),
+                                // Decodificada al tamaño en pantalla.
+                                : Image.network(a.picture,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: (150 * MediaQuery.devicePixelRatioOf(context)).round()),
                           ),
                         ),
                       ),

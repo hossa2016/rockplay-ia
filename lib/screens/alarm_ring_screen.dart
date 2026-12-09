@@ -149,8 +149,8 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
         await p.setFilePath(custom);
       } else {
         await p.setAsset(MusicModeService.general
-            ? 'assets/sounds/soft_chime.wav'
-            : 'assets/sounds/rock_riff.wav');
+            ? 'assets/sounds/soft_chime.ogg'
+            : 'assets/sounds/rock_riff.ogg');
       }
       await p.setLoopMode(LoopMode.all);
       await p.setVolume(1.0);
