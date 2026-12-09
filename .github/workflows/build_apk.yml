@@ -41,7 +41,7 @@ jobs:
       # está en la carpeta android/ del repo: no se regenera en cada build.
       - run: flutter pub get --enforce-lockfile
       - name: Pruebas de lógica
-        run: flutter test test/logic_test.dart
+        run: flutter test
       - name: Clave de firma (desde los Secrets del repo, no del código)
         env:
           KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}

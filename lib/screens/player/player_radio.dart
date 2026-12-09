@@ -155,16 +155,21 @@ extension _PlayerRadio on _PlayerScreenState {
                   Text('AHORA SUENA',
                       style: AppType.overline.copyWith(color: AppColors.amber)),
                   const SizedBox(height: 4),
-                  // Nombre y, a su lado, 2 íconos (antes 2 botones grandes).
+                  // Canción arriba, artista abajo y los 2 íconos en su propia
+                  // fila: antes los íconos le quitaban espacio y se cortaba.
+                  Text(p.$2,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text(p.$1,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: AppType.body, color: AppColors.textDim)),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Flexible(
-                      child: Text('${p.$1} — ${p.$2}',
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w700)),
-                    ),
                     IconButton(
                       tooltip: 'Guardar en favoritas',
                       icon: Icon(Icons.favorite_border_rounded,

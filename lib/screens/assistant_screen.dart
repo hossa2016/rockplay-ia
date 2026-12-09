@@ -626,6 +626,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Widget _playlistCard(AssistantResult r, VoidCallback onClose) {
+    // Letra a máx. 1,2×: con la escala 2× del chat el título se partía a
+    // mitad de palabra («Descubrimie/nto»).
+    return Dense(child: _playlistCardBody(r, onClose));
+  }
+
+  Widget _playlistCardBody(AssistantResult r, VoidCallback onClose) {
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
@@ -638,17 +644,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            _mosaic(68, r.songs),
-            const SizedBox(width: 12),
+            _mosaic(56, r.songs),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(r.title,
                       maxLines: 2,
+                      softWrap: true,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w900)),
+                          fontSize: 15, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 3),
                   Text('${thousands(r.songs.length)} canciones',
                       style: TextStyle(
@@ -700,6 +707,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
             IconButton(
               tooltip: 'Cerrar lista',
+              visualDensity: VisualDensity.compact,
               onPressed: onClose,
               icon: Icon(Icons.close_rounded,
                   color: AppColors.textDim, size: 22),

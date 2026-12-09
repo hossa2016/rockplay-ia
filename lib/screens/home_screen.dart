@@ -359,10 +359,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           end: Alignment.bottomCenter,
           colors: [
             AppColors.bg.withValues(alpha: 0),
-            AppColors.bg.withValues(alpha: 0.85),
-            AppColors.bg.withValues(alpha: 0.92),
+            AppColors.bg.withValues(alpha: 0.9),
+            AppColors.bg,
           ],
-          stops: const [0, 0.25, 1],
+          // Opaco abajo: los títulos ya no se transparentan bajo la barra.
+          stops: const [0, 0.2, 0.45],
         ),
       ),
       child: bar,
@@ -769,8 +770,7 @@ class _HomeTabState extends State<_HomeTab> {
               builder: (context, scrolled, _) => AnimatedOpacity(
                 opacity: scrolled ? 1 : 0,
                 duration: const Duration(milliseconds: 150),
-                child: ColoredBox(
-                    color: AppColors.bg.withValues(alpha: 0.94)),
+                child: ColoredBox(color: AppColors.bg),
               ),
             ),
           ),

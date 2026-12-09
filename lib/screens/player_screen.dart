@@ -1181,11 +1181,15 @@ class _PlayerScreenState extends State<PlayerScreen>
               ? fallback
               : 'https://i.ytimg.com/vi/${song.videoId}/hqdefault.jpg');
       if (_showVideo) {
-        final vh = math.max(200.0, w * 9 / 16);
+        // 16:9 exacto y a todo el ancho: antes el alto mínimo de 200 dp
+        // dejaba franjas negras arriba y abajo.
+        final vw = math.max(
+            200.0, math.min(box.maxWidth - 16, (box.maxHeight - 12) * 16 / 9));
+        final vh = vw * 9 / 16;
         return Center(
           child: SizedBox(
             key: _slotKey,
-            width: math.max(w, 200),
+            width: vw,
             height: vh,
             child: const ColoredBox(color: Colors.black),
           ),

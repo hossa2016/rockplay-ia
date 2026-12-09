@@ -440,8 +440,6 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                             fontSize: AppType.body, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: AppType.label, color: AppColors.textDim)),
                   ],
@@ -911,12 +909,12 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             ),
             ListenableBuilder(
               listenable: Listenable.merge(
-                  [DjVoice.instance.every, DjVoice.instance.station]),
+                  [DjVoice.instance.every, DjVoice.instance.station, DjVoice.instance.on]),
               builder: (context, _) => _row(
                   Icons.radio_rounded,
                   'Tu emisora',
                   '${DjVoice.instance.station.value.isEmpty ? 'Sin nombre' : DjVoice.instance.station.value}'
-                      ' · habla cada ${DjVoice.instance.every.value} canciones',
+                      '${DjVoice.instance.on.value ? ' · habla cada ${DjVoice.instance.every.value} canciones' : ' · el Locutor IA está apagado'}',
                   _pickStation,
                   tip: 'Ponle nombre a tu emisora y elige qué tan seguido habla el locutor.'),
             ),
