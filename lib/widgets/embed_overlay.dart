@@ -19,17 +19,38 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
   final EmbedBridge eb = EmbedBridge.instance;
   YoutubePlayerController? _c;
 
+  /// Todo el contenido va dentro de un [Overlay] propio. YoutubePlayer
+  /// (youtube_player_iframe 6) dibuja el WebView con un OverlayPortal, que
+  /// necesita un Overlay arriba; este widget está por encima del Navigator
+  /// (en MaterialApp.builder), donde no había ninguno. Sin él, el
+  /// reproductor fallaba con «No Overlay widget found» y el video de
+  /// YouTube nunca cargaba.
+  late final OverlayEntry _entry =
+      OverlayEntry(builder: _content, maintainState: true);
+
   @override
   void initState() {
     super.initState();
     _c = eb.controller;
     eb.created.listen((c) {
-      if (mounted) setState(() => _c = c);
+      if (!mounted) return;
+      _c = c;
+      _entry.markNeedsBuild();
     });
   }
 
   @override
-  Widget build(BuildContext context) {
+  void didUpdateWidget(EmbedOverlay old) {
+    super.didUpdateWidget(old);
+    // El contenido vive en la entrada del Overlay: hay que avisarle que
+    // cambió (por ejemplo, el Navigator de otro modo de música).
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  Widget build(BuildContext context) => Overlay(initialEntries: [_entry]);
+
+  Widget _content(BuildContext context) {
     return Stack(
       textDirection: TextDirection.ltr,
       children: [
