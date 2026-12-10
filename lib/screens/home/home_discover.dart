@@ -12,64 +12,6 @@ extension _HomeDiscover on _HomeTabState {
     }
   }
 
-  Future<List<ReleaseItem>> _loadReleases() async {
-    var names = <String>[];
-    try {
-      names = await MixService.personalArtists();
-    } catch (e) { AppLog.w('home_discover', e); }
-    names = names.toSet().take(12).toList();
-    await ReleaseWatch.ensureLoaded();
-    final l = await ArtistInfoService.instance.recentReleases(names);
-    // Lo nuevo primero; se marca como visto al salir de Lanzamientos.
-    l.sort((a, b) => (ReleaseWatch.isNew(b.album.id) ? 1 : 0) -
-        (ReleaseWatch.isNew(a.album.id) ? 1 : 0));
-    _relIds = [for (final r in l) r.album.id];
-    return l;
-  }
-
-  void _leaveReleases() {
-    if (_relIds.isNotEmpty) ReleaseWatch.markSeen(_relIds);
-  }
-
-  Future<List<ArtistInfo>> _loadEmerging() async {
-    var seeds = <String>[];
-    try {
-      seeds = await MixService.personalArtists();
-    } catch (e) { AppLog.w('home_discover', e); }
-    if (MusicModeService.general) {
-      // Cuota de variedad: como máximo la mitad de las semillas son tuyas;
-      // el resto sale de tus géneros favoritos o de las semillas del modo.
-      final own = (seeds.toSet().toList()..shuffle()).take(3).toList();
-      final other = <String>[
-        // El rock no cuenta como «otro género» en Pulso: ya lo tienes.
-        for (final g in PulsoPrefs.favGenres.value)
-          if (g != 'Rock') ...(_HomeTabState._genreSeeds[g] ?? const <String>[]),
-        ...MixService.modeSeeds,
-      ]..shuffle();
-      final keys = own.map(SongMeta.artistKey).toSet();
-      seeds = [...own];
-      for (final o in other) {
-        if (seeds.length >= 6) break;
-        if (keys.add(SongMeta.artistKey(o))) seeds.add(o);
-      }
-    } else {
-      if (seeds.length < 3) {
-        seeds = [
-          ...seeds,
-          'Nirvana', 'Foo Fighters', 'Soda Stereo', 'Pearl Jam', 'Green Day', 'Metallica',
-        ];
-      }
-      seeds = (seeds.toSet().toList()..shuffle()).take(6).toList();
-    }
-    // Tope de 2 artistas nuevos por género: las semillas del mismo género
-    // comparten cupo.
-    final groupOf = <String, String>{
-      for (final e in _HomeTabState._genreSeeds.entries)
-        for (final a in e.value) a: e.key,
-    };
-    return ArtistInfoService.instance.emerging(seeds, groupOf: groupOf);
-  }
-
   /// «Escuchar banda» desde Conciertos: la busca en la pestaña Buscar.
   void _listenBand(String band) {
     widget.onNavigate(1);

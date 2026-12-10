@@ -23,8 +23,7 @@ extension _HomeRows on _HomeTabState {
             child: GestureDetector(
             onTap: () {
               if (!on) HapticFeedback.selectionClick();
-              if (_disc == 1 && i != 1) _leaveReleases();
-              _rebuild(() => _disc = i);
+              _vm.setDisc(i);
             },
             child: AnimatedContainer(
               duration: AppMotion.of(context, AppMotion.fast),
@@ -80,7 +79,7 @@ extension _HomeRows on _HomeTabState {
           child: PopupMenuButton<String>(
             tooltip: 'Filtrar',
             initialValue: _sceneFilter,
-            onSelected: (f) => _rebuild(() => _sceneFilter = f),
+            onSelected: _vm.setScene,
             itemBuilder: (_) => [
               for (final f in LocalScene.filters)
                 CheckedPopupMenuItem(
@@ -126,14 +125,11 @@ extension _HomeRows on _HomeTabState {
   }
 
   Widget _backupNoticeInner() {
-    if (_backupSeen != BackupService.done.value) {
-      _backupSeen = BackupService.done.value;
-      _backupDue = BackupService.shouldRemind();
-    }
-    return FutureBuilder<bool>(
-      future: _backupDue,
-      builder: (context, snap) {
-        if (snap.data != true) return const SizedBox.shrink();
+    final due = ref.watch(backupDueProvider).value == true &&
+        !_ui.backupHidden;
+    return Builder(
+      builder: (context) {
+        if (!due) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Container(
@@ -162,10 +158,7 @@ extension _HomeRows on _HomeTabState {
               IconButton(
                 tooltip: 'Más tarde',
                 icon: const Icon(Icons.close_rounded),
-                onPressed: () {
-                  BackupService.snooze();
-                  _rebuild(() => _backupDue = Future.value(false));
-                },
+                onPressed: _vm.snoozeBackup,
               ),
             ]),
           ),
@@ -185,16 +178,13 @@ extension _HomeRows on _HomeTabState {
   }
 
   Widget _releasesRow() {
-    _releasesFuture ??= _loadReleases();
+    final rel = ref.watch(releasesProvider);
     return SizedBox(
       height: rowHeight(context, 214),
-      child: FutureBuilder<List<ReleaseItem>>(
-        future: _releasesFuture,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const SkeletonRow();
-          }
-          final list = snap.data ?? const <ReleaseItem>[];
+      child: Builder(
+        builder: (context) {
+          if (rel.isLoading && !rel.hasValue) return const SkeletonRow();
+          final list = rel.value ?? const <ReleaseItem>[];
           if (list.isEmpty) {
             return Align(
               alignment: Alignment.topCenter,
@@ -204,7 +194,7 @@ extension _HomeRows on _HomeTabState {
                 title: 'Sin lanzamientos recientes',
                 message: 'No encontré discos nuevos de tus artistas.',
                 actionLabel: 'Reintentar',
-                onAction: () => _rebuild(() => _releasesFuture = null),
+                onAction: _vm.retryReleases,
               ),
             );
           }
@@ -283,17 +273,16 @@ extension _HomeRows on _HomeTabState {
   }
 
   Widget _emergingRow() {
-    _emergingFuture ??= _loadEmerging();
+    final em = ref.watch(emergingProvider);
     return SizedBox(
       height: rowHeight(context, 150),
-      child: FutureBuilder<List<ArtistInfo>>(
-        future: _emergingFuture,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+      child: Builder(
+        builder: (context) {
+          if (em.isLoading && !em.hasValue) {
             return const SkeletonRow(
                 itemWidth: 96, coverHeight: 88, circle: true);
           }
-          final list = snap.data ?? const <ArtistInfo>[];
+          final list = em.value ?? const <ArtistInfo>[];
           if (list.isEmpty) {
             return Align(
               alignment: Alignment.topCenter,
@@ -304,7 +293,7 @@ extension _HomeRows on _HomeTabState {
                 message: 'Revisa tu conexión.',
                 actionLabel: 'Reintentar',
                 isError: true,
-                onAction: () => _rebuild(() => _emergingFuture = null),
+                onAction: _vm.retryEmerging,
               ),
             );
           }
@@ -357,23 +346,23 @@ extension _HomeRows on _HomeTabState {
 
   /// El ▶ redondo: arma Tu mix y suena directo (la tarjeta abre la lista).
   Future<void> _playMixNow() async {
-    if (_mixStarting) return;
     // Se ve cargando desde el primer toque (también mientras revisa el
     // internet) y no se puede tocar dos veces.
-    _rebuild(() => _mixStarting = true);
+    final vm = _vm;
+    if (!vm.startMix()) return;
     unawaited(HapticFeedback.mediumImpact());
     final artists = await MixService.tunedArtists();
     if (!mounted) return;
     // Sin internet: Tu mix sale de tus MP3 y descargadas.
     if (!await MixService.online()) {
       if (!mounted) return;
-      _rebuild(() => _mixStarting = false);
+      vm.endMix();
       _offlineMix(artists);
       return;
     }
     if (!mounted) return;
     if (artists.isEmpty) {
-      _rebuild(() => _mixStarting = false);
+      vm.endMix();
       unawaited(_playMix());
       return;
     }
@@ -387,7 +376,7 @@ extension _HomeRows on _HomeTabState {
       // Internet muy lento: se arma con lo que hay en el teléfono.
       if (mounted) _offlineMix(artists, slow: true);
     } finally {
-      if (mounted) _rebuild(() => _mixStarting = false);
+      vm.endMix();
     }
   }
 

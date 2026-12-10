@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:math' as math;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:quick_actions/quick_actions.dart';
 
@@ -11,9 +11,7 @@ import 'concerts_screen.dart';
 import '../models/song.dart';
 import '../services/artist_info_service.dart';
 import '../services/block_service.dart';
-import '../services/deezer_service.dart';
 import '../services/text_norm.dart';
-import '../services/library_service.dart';
 import '../services/mix_service.dart';
 import 'song_list_screen.dart';
 import '../services/day_part.dart';
@@ -64,6 +62,7 @@ import 'package:home_widget/home_widget.dart';
 import '../widgets/recognize_sheet.dart';
 import 'dj_screen.dart';
 import '../services/app_log.dart';
+import 'home/home_viewmodel.dart';
 
 part 'home/home_widgets.dart';
 part 'home/home_sections.dart';
@@ -453,66 +452,51 @@ const _destinations = [
 /// Acción pedida desde un atajo del ícono (ej. 'mix').
 final ValueNotifier<String?> homeWantAction = ValueNotifier<String?>(null);
 
-class _HomeTab extends StatefulWidget {
+class _HomeTab extends ConsumerStatefulWidget {
   final ValueChanged<int> onNavigate;
   const _HomeTab({required this.onNavigate});
 
   @override
-  State<_HomeTab> createState() => _HomeTabState();
+  ConsumerState<_HomeTab> createState() => _HomeTabState();
 }
 
-class _HomeTabState extends State<_HomeTab> {
-  /// Artistas de referencia por género favorito (Pulso).
-  static const Map<String, List<String>> _genreSeeds = {
-    'Pop': ['Dua Lipa', 'Taylor Swift'],
-    'Pop latino': ['Morat', 'Sebastián Yatra'],
-    'Baladas': ['Ricardo Arjona', 'Laura Pausini'],
-    'Salsa': ['Grupo Niche', 'Marc Anthony'],
-    'Reguetón': ['Feid', 'Karol G'],
-    'Vallenato': ['Silvestre Dangond', 'Carlos Vives'],
-    'Rock': ['Soda Stereo', 'Foo Fighters'],
-    'Electrónica': ['Bomba Estéreo', 'Calvin Harris'],
-    'Jazz': ['Norah Jones', 'Michael Bublé'],
-    'Clásica': ['Ludovico Einaudi', 'Yo-Yo Ma'],
-  };
+/// Inicio solo dibuja: los datos y lo que elige el usuario viven en
+/// [homeViewModelProvider] y los proveedores de home_viewmodel.dart.
+class _HomeTabState extends ConsumerState<_HomeTab> {
+  HomeViewModel get _vm => ref.read(homeViewModelProvider.notifier);
+  HomeUi get _ui => ref.watch(homeViewModelProvider);
+  int get _disc => _ui.disc;
+  String get _sceneFilter => _ui.sceneFilter;
+  bool get _mixStarting => _ui.mixStarting;
+  bool get _nudgeClosed => _ui.nudgeClosed;
 
-  String _sceneFilter = 'Todo';
-  Future<bool>? _backupDue;
-  int _backupSeen = -1;
-  Future<RadioStation?>? _lastRadio;
-  int _lastRadioSeen = -1;
-  Future<List<ReleaseItem>>? _releasesFuture;
-  List<String> _relIds = const [];
-  Future<List<ArtistInfo>>? _emergingFuture;
-  bool _mixStarting = false;
+  HomeRecent? get _home => ref.watch(homeRecentProvider).value;
+  bool get _loading => _home == null;
+  List<Song> get _recent => _home?.recent ?? const [];
+  int get _favCount => _home?.favCount ?? 0;
 
-  /// setState para los métodos que viven en las extensiones (part).
-  void _rebuild(VoidCallback fn) => setState(fn);
-
-  List<Song> _recent = [];
-  bool _loading = true;
-  int _favCount = 0;
-  /// Mixes diarios ya armados (la cuadrícula usa el primero).
+  /// Títulos de los mixes diarios (para no repetirlos en los accesos).
+  Set<String> get _dailyTitles => {
+        for (final m
+            in ref.watch(dailyMixesProvider(homeMixDay())).value ?? const <MixDef>[])
+          m.title
+      };
 
   @override
   void initState() {
     super.initState();
-    PlaybackUi.instance.libraryRevision.addListener(_load);
     homeWantAction.addListener(_wantAction);
     _homeScroll.addListener(_onHomeScroll);
     StopLog.load();
     RecentSources.instance.load();
-    _load();
   }
 
   @override
   void dispose() {
-    PlaybackUi.instance.libraryRevision.removeListener(_load);
     _homeScroll.removeListener(_onHomeScroll);
     _homeScroll.dispose();
     _scrolledN.dispose();
     homeWantAction.removeListener(_wantAction);
-    if (_disc == 1) _leaveReleases(); // NUEVO visto al salir de Inicio
     super.dispose();
   }
 
@@ -524,134 +508,18 @@ class _HomeTabState extends State<_HomeTab> {
     if (a == 'mixnow') _playMixNow();
   }
 
-  Future<void> _load() async {
-    List<Song> h = [];
-    var fav = 0;
-    try {
-      h = await LibraryService.instance.history();
-      fav = (await LibraryService.instance.favorites()).length;
-    } catch (e) { AppLog.w('home_screen', e); }
-    if (!mounted) return;
-    setState(() {
-      _recent = h.take(12).toList();
-      _favCount = fav;
-      _loading = false;
-    });
-  }
-
   // Portada nítida: la carátula de Deezer (500 px) en lugar de la miniatura
   // de YouTube ampliada; mientras llega, la miniatura.
 
 
-  String _greeting() {
-    final base = switch (dayPart()) {
-      DayPart.madrugada => 'Todavía despierto',
-      DayPart.manana => 'Buenos días',
-      DayPart.tarde => 'Buenas tardes',
-      DayPart.noche => 'Buenas noches',
-    };
-    final n = PulsoPrefs.userName.value;
-    return n.isEmpty ? base : '$base, $n';
-  }
+  String _greeting() => HomeData.greeting(dayPart(), PulsoPrefs.userName.value);
 
-
-  /// Mixes de ánimo ordenados para esta hora: tranquilo de noche, con
-  /// energía de mañana, de carretera el fin de semana.
-  List<MixDef> _hourMixes() {
-    final now = DateTime.now();
-    final weekend = now.weekday >= DateTime.saturday;
-    final p = dayPart(now);
-    final String first;
-    if (p == DayPart.madrugada || now.hour >= 22) {
-      first = 'Tranquilo';
-    } else if (weekend && p != DayPart.noche && now.hour >= 8) {
-      first = 'Para manejar';
-    } else if (p == DayPart.manana) {
-      first = 'Energía';
-    } else if (p == DayPart.noche || now.hour >= 17) {
-      first = 'Para entrenar';
-    } else {
-      first = 'Nostalgia';
-    }
-    final l = List<MixDef>.of(MixService.mood);
-    l.sort((x, y) => (x.title == first ? 0 : 1) - (y.title == first ? 0 : 1));
-    return l;
-  }
-
-
-  Future<List<MixDef>>? _dailyFuture;
-
-  /// 3 o 4 mixes diarios que se renuevan solos cada mañana (5 a. m.).
-
-  /// Títulos de los mixes diarios (para no repetirlos en los accesos).
-  Set<String> _dailyTitles = const {};
-
-  Future<List<MixDef>> _loadDaily() async {
-    final l = await _buildDaily();
-    if (mounted) setState(() => _dailyTitles = {for (final m in l) m.title});
-    return l;
-  }
-
-  /// «System of a Down, Mudvayne y más».
-  /// Artistas parecidos de los mixes diarios, por día (estables al refrescar).
-  static final Map<String, List<String>> _relatedCache = <String, List<String>>{};
-
-  static String _names(List<String> a) => a.length <= 1
-      ? (a.isEmpty ? '' : a.first)
-      : '${a.take(2).join(', ')}${a.length > 2 ? ' y más' : ''}';
-
-  int _dailyDay = -1;
-
-  Future<_Nudge?>? _nudgeFuture;
-
-  /// Tarjeta del asistente que toma la iniciativa: concierto de una banda
-  /// que escuchas, o algo parecido a lo que más suena esta semana.
-  Future<_Nudge?> _loadNudge() async {
-    try {
-      final plays = await StatsService.instance.plays(days: 7);
-      final top = StatsService.topArtists(plays, n: 5);
-      if (top.isEmpty) return null;
-      await ConcertService.instance.ensureLoaded();
-      final concerts = ConcertService.instance.state.value.items;
-      // El que ya muestra la tarjeta de Conciertos no se repite aquí.
-      final shownInCard = concerts
-          .where((c) => !c.lineupUnknown && !isTribute(c))
-          .firstOrNull;
-      // Palabras completas: «Kiss» no es «Kissin' Dynamite».
-      bool sameBand(String band, String artist) => ' ${TextNorm.words(band)} '
-          .contains(' ${TextNorm.words(artist)} ');
-      for (final a in top) {
-        for (final c in concerts) {
-          if (identical(c, shownInCard)) continue;
-          // Tampoco el que ya muestra «En vivo para ti».
-          final above = liveForYouShown.value;
-          if (above != null && sameBand(above.band, a.name)) continue;
-          if (!isTribute(c) && sameBand(c.band, a.name)) {
-            final city = concertCity(c);
-            return _Nudge(
-              '${a.name} en ${city.isEmpty ? 'Colombia' : city}',
-              '${c.date != null ? '${c.date!.day} ${kMonthsShort[c.date!.month - 1].toLowerCase()}' : (c.when.isEmpty ? 'Fecha por confirmar' : c.when)}${c.venue.isEmpty ? ' · lugar por confirmar' : ' · ${c.venue}'}',
-              Icons.confirmation_number_outlined,
-              concert: true,
-              band: a.name,
-            );
-          }
-        }
-      }
-      // Solo avisos de conciertos (la sugerencia «X veces esta semana» se
-      // quitó: Inicio quedaba muy cargado).
-      return null;
-    } catch (_) {
-      return null;
-    }
-  }
+  List<MixDef> _hourMixes() => HomeData.hourMixes();
 
   Widget _nudgeCard() {
-    _nudgeFuture ??= _loadNudge();
-    return FutureBuilder<_Nudge?>(
-      future: _nudgeFuture,
-      builder: (context, snap) {
-        final n = snap.data;
+    return Builder(
+      builder: (context) {
+        final n = ref.watch(nudgeProvider).value;
         final above = liveForYouShown.value;
         if (n == null ||
             _nudgeClosed ||
@@ -711,7 +579,7 @@ class _HomeTabState extends State<_HomeTab> {
                     tooltip: 'Ocultar sugerencia',
                     icon: Icon(Icons.close_rounded,
                         color: AppColors.textDim, size: 20),
-                    onPressed: () => setState(() => _nudgeClosed = true),
+                    onPressed: _vm.closeNudge,
                   ),
                 ]),
               ),
@@ -722,24 +590,21 @@ class _HomeTabState extends State<_HomeTab> {
     );
   }
 
-  bool _nudgeClosed = false;
-
   @override
   Widget build(BuildContext context) {
+    // Se escuchan aquí y no solo dentro de los builders anidados, para que
+    // los datos no se suelten (ni se vuelvan a pedir) al redibujar.
+    ref.watch(homeViewModelProvider);
+    ref.watch(homeRecentProvider);
+    ref.watch(dailyMixesProvider(homeMixDay()));
+    ref.watch(lastRadioProvider);
+    ref.watch(backupDueProvider);
+    ref.watch(nudgeProvider);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: RefreshIndicator(
         color: AppColors.red,
-        onRefresh: () async {
-          setState(() {
-            _dailyFuture = null;
-            _nudgeFuture = null;
-            _nudgeClosed = false;
-            _releasesFuture = null;
-            _emergingFuture = null;
-          });
-          await _load();
-        },
+        onRefresh: _vm.refresh,
         child: Stack(children: [
         CustomScrollView(
           controller: _homeScroll,
@@ -811,13 +676,12 @@ class _HomeTabState extends State<_HomeTab> {
     );
   }
 
-  int _disc = 0;
   final GlobalKey _discKey = GlobalKey();
 
   /// Acceso rápido «Lanzamientos»: baja hasta Descubrir con esa pestaña.
   void _openReleases() {
     HapticFeedback.selectionClick();
-    setState(() => _disc = 1);
+    _vm.setDisc(1);
     // Descubrir puede no estar construido todavía (lista perezosa): se
     // baja de a poco hasta que aparece y luego se centra.
     var tries = 0;
