@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
@@ -95,7 +96,8 @@ Future<void> main() async {
   // Artistas bloqueados: quien los usa llama a ensureLoaded; no hace falta
   // esperarlos para abrir la pantalla.
   unawaited(safe(BlockService.instance.ensureLoaded));
-  runApp(const RockPlayApp());
+  // ProviderScope: raíz de Riverpod (ver lib/core/providers.dart).
+  runApp(const ProviderScope(child: RockPlayApp()));
   // Permisos con la app ya en pantalla, después de la intro.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     Future<void>.delayed(const Duration(milliseconds: 2500),
