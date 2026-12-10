@@ -39,7 +39,8 @@ Future<String?> askPlaylistName(BuildContext context) {
 /// Hoja inferior para guardar [song] en una lista (o crear una nueva).
 Future<void> showAddToPlaylist(BuildContext context, Song song) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (song.videoId.isEmpty) {
+  // Tus MP3 no tienen video: se guardan por su archivo («local:…»).
+  if (song.videoId.isEmpty && !song.query.startsWith('local:')) {
     messenger?.showSnackBar(const SnackBar(
         content: Text('Espera a que cargue la canción para guardarla.')));
     return;
@@ -117,5 +118,109 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
         );
       });
     },
+  );
+}
+
+/// Dónde guardar MP3 recién cargados.
+class ImportTarget {
+  /// null = solo en «Mis MP3».
+  final Playlist? list;
+  const ImportTarget(this.list);
+}
+
+/// Al cargar [count] MP3: «Solo en Mis MP3», una lista nueva (con el nombre
+/// que escribas) o una de tus listas. Siempre quedan también en «Mis MP3».
+/// Devuelve null si se cancela (no se carga nada).
+Future<ImportTarget?> pickImportTarget(BuildContext context, int count) async {
+  final lists = await PlaylistService.instance.all();
+  if (!context.mounted) return null;
+  final what = count == 1 ? 'la canción' : 'las ${thousands(count)} canciones';
+  return showModalBottomSheet<ImportTarget>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    isScrollControlled: true,
+    builder: (sheetCtx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.75),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outline,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('¿Dónde guardo $what?',
+                      style: Theme.of(sheetCtx).textTheme.titleLarge),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Siempre quedan también en «Mis MP3».',
+                      style: TextStyle(color: AppColors.textDim)),
+                ),
+              ),
+              ListTile(
+                leading: Icon(Icons.add_rounded, color: AppColors.amber),
+                title: const Text('En una lista nueva'),
+                subtitle: const Text('Tú le pones el nombre'),
+                onTap: () async {
+                  final name = await askPlaylistName(sheetCtx);
+                  if (name == null) return;
+                  final p = await PlaylistService.instance.create(name);
+                  if (sheetCtx.mounted) {
+                    Navigator.of(sheetCtx).pop(ImportTarget(p));
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.library_music_rounded),
+                title: const Text('Solo en «Mis MP3»'),
+                onTap: () =>
+                    Navigator.of(sheetCtx).pop(const ImportTarget(null)),
+              ),
+              if (lists.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('O en una de tus listas',
+                        style: TextStyle(color: AppColors.textDim)),
+                  ),
+                ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final p in lists)
+                      ListTile(
+                        leading: const Icon(Icons.queue_music_rounded),
+                        title: Text(p.name),
+                        subtitle:
+                            Text('${thousands(p.songs.length)} canciones'),
+                        onTap: () =>
+                            Navigator.of(sheetCtx).pop(ImportTarget(p)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }

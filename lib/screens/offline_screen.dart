@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 
 import '../models/song.dart';
 import '../services/block_service.dart';
+import '../services/app_log.dart';
 import '../services/download_service.dart';
 import '../services/music_mode.dart';
+import '../services/playlist_service.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/playback_ui.dart';
 import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
@@ -142,26 +146,53 @@ class OfflineScreenState extends State<OfflineScreen>
   }
 
   Future<void> _import() async {
-    setState(() => _importing = true);
+    if (_importing) return;
     try {
       final r = await FilePicker.platform
           .pickFiles(type: FileType.audio, allowMultiple: true);
-      if (r != null) {
-        var n = 0;
-        for (final f in r.files) {
-          if (f.path == null) continue;
-          await _dl.importFile(f.path!, f.name);
-          n++;
-        }
-        if (mounted && n > 0) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              persist: false,
-              content: Text(n == 1
-                  ? 'Se agregó 1 canción.'
-                  : 'Se agregaron ${thousands(n)} canciones.')));
+      final files = [
+        for (final f in r?.files ?? const <PlatformFile>[])
+          if (f.path != null) f
+      ];
+      if (files.isEmpty || !mounted) return;
+      // Se pregunta antes de copiar: cancelar no carga nada.
+      final target = await pickImportTarget(context, files.length);
+      if (target == null || !mounted) return;
+      setState(() => _importing = true);
+      final songs = <Song>[];
+      var failed = 0;
+      for (final f in files) {
+        // Un archivo dañado no frena a los demás.
+        try {
+          songs.add(await _dl.importFile(f.path!, f.name));
+        } catch (e) {
+          failed++;
+          AppLog.w('offline_screen', e);
         }
       }
-    } catch (_) {
+      final list = target.list;
+      if (list != null && songs.isNotEmpty) {
+        await PlaylistService.instance.addMany(list.id, songs);
+        PlaybackUi.instance.bumpLibrary();
+      }
+      if (mounted) {
+        final n = songs.length;
+        final what = n == 1
+            ? 'Se agregó 1 canción'
+            : 'Se agregaron ${thousands(n)} canciones';
+        final bad = failed == 0
+            ? ''
+            : (failed == 1
+                ? ' 1 archivo no se pudo abrir.'
+                : ' ${thousands(failed)} archivos no se pudieron abrir.');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            persist: false,
+            content: Text(n == 0
+                ? 'No pude abrir esos archivos.'
+                : (list == null ? '$what.' : '$what a «${list.name}».') + bad)));
+      }
+    } catch (e) {
+      AppLog.w('offline_screen', e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             persist: false, content: Text('No pude abrir esos archivos.')));
