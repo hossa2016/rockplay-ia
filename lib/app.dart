@@ -27,6 +27,12 @@ import 'screens/key_share_screen.dart';
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
 
+  /// Un contexto debajo del navegador de la app, para mostrar una hoja o un
+  /// diálogo cuando la pantalla que lo pidió ya no está (p. ej. Android la
+  /// recargó mientras elegías archivos).
+  static BuildContext? get navContext => _RockPlayAppState
+      ._navKeys[MusicModeService.mode.value.name]?.currentState?.overlay?.context;
+
   @override
   State<RockPlayApp> createState() => _RockPlayAppState();
 }

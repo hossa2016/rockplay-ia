@@ -59,9 +59,8 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
           messenger
             ?..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(
-              content: Text(ok
-                  ? 'Añadida a «${p.name}»'
-                  : 'Ya estaba en «${p.name}»'),
+              content: Text(
+                  ok ? 'Añadida a «${p.name}»' : 'Ya estaba en «${p.name}»'),
             ));
         }
 
@@ -106,7 +105,8 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
                         ListTile(
                           leading: const Icon(Icons.queue_music_rounded),
                           title: Text(p.name),
-                          subtitle: Text('${thousands(p.songs.length)} canciones'),
+                          subtitle:
+                              Text('${thousands(p.songs.length)} canciones'),
                           onTap: () => addTo(p),
                         ),
                     ],
@@ -131,7 +131,10 @@ class ImportTarget {
 /// Al cargar [count] MP3: «Solo en Mis MP3», una lista nueva (con el nombre
 /// que escribas) o una de tus listas. Siempre quedan también en «Mis MP3».
 /// Devuelve null si se cancela (no se carga nada).
-Future<ImportTarget?> pickImportTarget(BuildContext context, int count) async {
+///
+/// [existing]: canciones que ya están en «Mis MP3» (solo se elige la lista).
+Future<ImportTarget?> pickImportTarget(BuildContext context, int count,
+    {bool existing = false}) async {
   final lists = await PlaylistService.instance.all();
   if (!context.mounted) return null;
   final what = count == 1 ? 'la canción' : 'las ${thousands(count)} canciones';
@@ -161,7 +164,10 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count) async {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('¿Dónde guardo $what?',
+                  child: Text(
+                      existing
+                          ? '¿En qué lista guardo $what?'
+                          : '¿Dónde guardo $what?',
                       style: Theme.of(sheetCtx).textTheme.titleLarge),
                 ),
               ),
@@ -169,7 +175,10 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count) async {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Siempre quedan también en «Mis MP3».',
+                  child: Text(
+                      existing
+                          ? 'Siguen también en «Mis MP3»; no se copia nada.'
+                          : 'Siempre quedan también en «Mis MP3».',
                       style: TextStyle(color: AppColors.textDim)),
                 ),
               ),
@@ -186,12 +195,13 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count) async {
                   }
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.library_music_rounded),
-                title: const Text('Solo en «Mis MP3»'),
-                onTap: () =>
-                    Navigator.of(sheetCtx).pop(const ImportTarget(null)),
-              ),
+              if (!existing)
+                ListTile(
+                  leading: const Icon(Icons.library_music_rounded),
+                  title: const Text('Solo en «Mis MP3»'),
+                  onTap: () =>
+                      Navigator.of(sheetCtx).pop(const ImportTarget(null)),
+                ),
               if (lists.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
