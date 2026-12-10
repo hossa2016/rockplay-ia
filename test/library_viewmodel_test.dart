@@ -7,14 +7,15 @@ import 'package:rockplay/core/providers.dart';
 import 'package:rockplay/models/song.dart';
 import 'package:rockplay/screens/library/library_viewmodel.dart';
 import 'package:rockplay/services/assistant_service.dart';
-import 'package:rockplay/services/library_service.dart';
+import 'package:rockplay/data/repositories/catalog_repository.dart';
+import 'package:rockplay/data/repositories/library_repository.dart';
 import 'package:rockplay/services/music_mode.dart';
 import 'package:rockplay/services/playlist_service.dart';
 
 Song _s(String t, String a) => Song(title: t, artist: a, videoId: t);
 
 /// Biblioteca en memoria: solo lo que usa Mi música.
-class _FakeLib implements LibraryService {
+class _FakeLib implements LibraryRepository {
   List<Song> favs = [_s('Lithium', 'Nirvana'), _s('Creep', 'Radiohead')];
   List<Song> hist = [_s('Zombie', 'The Cranberries')];
   int toggles = 0;
@@ -32,12 +33,10 @@ class _FakeLib implements LibraryService {
 
   @override
   Future<void> clearHistory() async => hist = [];
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 /// Listas en memoria.
-class _FakePl implements PlaylistService {
+class _FakePl implements PlaylistRepository {
   final lists = <Playlist>[
     Playlist(id: 'a', name: 'Para correr'),
     Playlist(id: 'b', name: 'Domingo'),
@@ -81,6 +80,27 @@ class _FakePl implements PlaylistService {
   Future<void> rename(String id, String name) async =>
       lists.firstWhere((p) => p.id == id).name = name;
   @override
+  Future<void> setOrder(String id, List<Song> songs) async {
+    final p = lists.firstWhere((p) => p.id == id);
+    p.songs
+      ..clear()
+      ..addAll(songs);
+  }
+
+  @override
+  Future<void> removeSong(String id, Song song) async => lists
+      .firstWhere((p) => p.id == id)
+      .songs
+      .removeWhere((x) => x.videoId == song.videoId);
+}
+
+/// Catálogo sin internet: solo tus artistas.
+class _FakeCat implements CatalogRepository {
+  @override
+  Future<List<String>> personalArtists() async => const ['Nirvana'];
+  @override
+  List<String> get modeSeeds => const [];
+  @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
@@ -102,8 +122,8 @@ class _Env {
   _Env({AskAssistant? ask, Future<(String, List<Song>)> Function(String)? parse}) {
     c = ProviderContainer(overrides: [
       musicModeProvider.overrideWithValue(MusicMode.rock),
-      libraryServiceProvider.overrideWithValue(lib),
-      playlistServiceProvider.overrideWithValue(pl),
+      libraryRepositoryProvider.overrideWithValue(lib),
+      playlistRepositoryProvider.overrideWithValue(pl),
       pinStoreProvider.overrideWithValue(pins),
       // Como bumpLibrary: sube la revisión y todo se vuelve a leer.
       libraryRevisionProvider.overrideWith((ref) => bumps),
@@ -111,7 +131,7 @@ class _Env {
         bumps++;
         c.invalidate(libraryRevisionProvider);
       }),
-      personalArtistsProvider.overrideWithValue(() async => const ['Nirvana']),
+      catalogRepositoryProvider.overrideWithValue(_FakeCat()),
       if (ask != null) askAssistantProvider.overrideWithValue(ask),
       if (parse != null) importParserProvider.overrideWithValue(parse),
     ]);
@@ -244,8 +264,8 @@ void main() {
     await t.pumpWidget(ProviderScope(
       overrides: [
         musicModeProvider.overrideWithValue(MusicMode.rock),
-        libraryServiceProvider.overrideWithValue(lib),
-        playlistServiceProvider.overrideWithValue(_FakePl()),
+        libraryRepositoryProvider.overrideWithValue(lib),
+        playlistRepositoryProvider.overrideWithValue(_FakePl()),
         pinStoreProvider.overrideWithValue(_MemPins()),
         libraryRevisionProvider.overrideWith((ref) => rev),
         libraryBumpProvider.overrideWithValue(() {

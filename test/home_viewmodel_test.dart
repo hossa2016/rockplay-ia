@@ -57,7 +57,10 @@ void main() {
 
     test('semillas de emergentes en rock: 6, sin repetir', () {
       final s = HomeData.emergingSeeds(const ['Tool'],
-          general: false, favGenres: const [], random: math.Random(1));
+          general: false,
+          favGenres: const [],
+          modeSeeds: const [],
+          random: math.Random(1));
       expect(s.length, 6);
       expect(s.toSet().length, 6);
       expect(s, contains('Tool'));
@@ -66,7 +69,10 @@ void main() {
     test('semillas en Pulso: máximo 3 tuyas y el resto de tus géneros', () {
       final mine = ['A', 'B', 'C', 'D', 'E'];
       final s = HomeData.emergingSeeds(mine,
-          general: true, favGenres: const ['Salsa'], random: math.Random(2));
+          general: true,
+          favGenres: const ['Salsa'],
+          modeSeeds: const ['Morat', 'Feid'],
+          random: math.Random(2));
       expect(s.where(mine.contains).length, 3);
       expect(s.length, lessThanOrEqualTo(6));
       expect(HomeData.genreOfSeed['Grupo Niche'], 'Salsa');

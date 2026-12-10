@@ -1,37 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/repositories/concert_repository.dart';
 import '../services/concert_service.dart';
-import '../services/download_service.dart';
-import '../services/library_service.dart';
 import '../services/music_mode.dart';
-import '../services/playback_service.dart';
-import '../services/playlist_service.dart';
-import '../services/radar_service.dart';
 import '../widgets/playback_ui.dart';
 
 /// Providers de la app (Riverpod).
 ///
-/// Etapa 1 de la migración: los servicios siguen siendo los mismos
-/// singletons de siempre; aquí solo se envuelven. Así las pantallas nuevas
-/// (o migradas) los reciben por `ref` y en las pruebas se pueden cambiar
-/// por uno falso con `overrideWithValue`, sin tocar los servicios reales.
-/// Las pantallas viejas siguen usando `XService.instance` sin cambios.
-
-// ---------------------------------------------------------------- Servicios
-
-final playbackServiceProvider =
-    Provider<PlaybackService>((ref) => PlaybackService.instance);
-final libraryServiceProvider =
-    Provider<LibraryService>((ref) => LibraryService.instance);
-final playlistServiceProvider =
-    Provider<PlaylistService>((ref) => PlaylistService.instance);
-final downloadServiceProvider =
-    Provider<DownloadService>((ref) => DownloadService.instance);
-final concertServiceProvider =
-    Provider<ConcertService>((ref) => ConcertService.instance);
-final radarServiceProvider =
-    Provider<RadarService>((ref) => RadarService.instance);
+/// Estado compartido por varias pantallas. Los datos guardados o de
+/// internet llegan por los repositorios de lib/data/repositories; aquí
+/// quedan el modo, los ajustes y los puentes con los ValueNotifier.
 
 // ------------------------------------------- Puente con los ValueNotifier
 
@@ -57,19 +36,19 @@ final favGenresProvider = Provider<List<String>>(
 
 /// Estado de la búsqueda de conciertos (lista, cargando, error…).
 final concertStateProvider = Provider<ConcertState>(
-    (ref) => watchListenable(ref, ref.watch(concertServiceProvider).state));
+    (ref) => watchListenable(ref, ref.watch(concertRepositoryProvider).state));
 
 /// Detalle técnico de la última búsqueda de conciertos.
 final concertLogProvider = Provider<String>(
-    (ref) => watchListenable(ref, ref.watch(concertServiceProvider).lastLog));
+    (ref) => watchListenable(ref, ref.watch(concertRepositoryProvider).log));
 
 /// ¿El concierto es en un bar? (depende de los bares que sigue el usuario).
 final isBarProvider = Provider<bool Function(Concert)>(
-    (ref) => ref.watch(concertServiceProvider).isBar);
+    (ref) => ref.watch(concertRepositoryProvider).isBar);
 
 /// Tus bandas (seguidas, más escuchadas y de favoritas).
 final myBandsProvider = FutureProvider.autoDispose<List<String>>(
-    (ref) => ref.watch(radarServiceProvider).bands());
+    (ref) => ref.watch(concertRepositoryProvider).myBands());
 
 // ----------------------------------------------------------------- Biblioteca
 

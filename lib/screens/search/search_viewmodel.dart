@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../data/repositories/offline_repository.dart';
 import '../../models/song.dart';
 import '../../services/app_log.dart';
 import '../../services/artist_info_service.dart';
@@ -54,7 +55,7 @@ final searchHistoryStoreProvider =
 /// guardar o borrar una canción).
 final localHitsProvider =
     Provider.autoDispose.family<List<Song>, String>((ref, query) {
-  final dl = ref.watch(downloadServiceProvider);
+  final dl = ref.watch(offlineRepositoryProvider);
   watchListenable(ref, dl.revision);
   if (query.length < 2) return const [];
   return dl.search(SearchLogic.words(query));

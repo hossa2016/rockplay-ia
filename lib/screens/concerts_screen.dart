@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/providers.dart';
+import '../data/repositories/concert_repository.dart';
 import '../services/concert_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
@@ -316,7 +316,7 @@ class ConcertsScreen extends ConsumerWidget {
   static Future<void> _editBars(
       BuildContext context, WidgetRef ref, ConcertsViewModel vm) async {
     final ctrl =
-        TextEditingController(text: ref.read(concertServiceProvider).bars.join('\n'));
+        TextEditingController(text: ref.read(concertRepositoryProvider).bars.join('\n'));
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
