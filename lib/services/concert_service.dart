@@ -13,6 +13,7 @@ import 'app_log.dart';
 import 'data_saver.dart';
 
 part 'concert/concert_search.dart';
+part 'concert/concert_tuboleta.dart';
 
 /// Un concierto encontrado en internet.
 class Concert {
@@ -360,24 +361,41 @@ class ConcertService {
     final prev = state.value;
     state.value = ConcertState(
         items: prev.items, updatedAt: prev.updatedAt, loading: true);
-    await AiSettings.instance.load();
-    if (AiSettings.instance.geminiKey.trim().isEmpty &&
-        AiSettings.instance.groqKey.trim().isEmpty) {
-      state.value = ConcertState(
-          items: prev.items, updatedAt: prev.updatedAt, noKey: true);
-      return;
-    }
     final gen = MusicModeService.generation;
+    // TuBoleta se lee en paralelo con la búsqueda: fechas y lugares exactos
+    // sin gastar IA (y funciona aunque no haya claves).
+    final tbF = TuBoleta.fetch().catchError((Object e) => <Concert>[]);
+    await AiSettings.instance.load();
+    final noKey = AiSettings.instance.geminiKey.trim().isEmpty &&
+        AiSettings.instance.groqKey.trim().isEmpty;
     try {
-      final found = await _search();
+      var ai = const <Concert>[];
+      Object? aiErr;
+      if (!noKey) {
+        try {
+          ai = await _search();
+        } catch (e) {
+          aiErr = e;
+        }
+      }
+      final tb = await _keepGenre(_upcoming(await tbF));
       // Cambió el modo mientras buscaba: este resultado es del otro modo.
       if (gen != MusicModeService.generation) return;
+      lastLog.value = [
+        TuBoleta.lastInfo,
+        if (tb.isNotEmpty) 'TuBoleta ($_modeName): ${tb.length}',
+        if (!noKey && lastLog.value.isNotEmpty) lastLog.value,
+      ].join('\n');
+      // TuBoleta primero: si el mismo concierto sale dos veces, queda el
+      // de la boletería (fecha y enlace exactos).
+      final found = _upcoming([...tb, ...ai]);
+      if (found.isEmpty && aiErr != null) throw aiErr;
       // Búsqueda vacía (probablemente falló a medias): no cuenta como
       // «ya no aparece» para lo que estaba.
       final list =
           found.isEmpty ? _upcoming(prev.items) : _merge(found, prev.items);
       final now = DateTime.now();
-      state.value = ConcertState(items: list, updatedAt: now);
+      state.value = ConcertState(items: list, updatedAt: now, noKey: noKey);
       unawaited(_writeCache(list, now));
       // Radar: avisa si apareció un concierto de tus bandas.
       unawaited(RadarService.instance.notifyNew());
@@ -387,9 +405,12 @@ class ConcertService {
         items: _upcoming(prev.items),
         updatedAt: prev.updatedAt,
         error: e is String ? e : 'No se pudo buscar conciertos.',
+        noKey: noKey,
       );
     }
   }
+
+  static String get _modeName => MusicModeService.general ? 'todos los géneros' : 'rock';
 
   Future<void> _readCache() async {
     try {
