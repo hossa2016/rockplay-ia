@@ -10,7 +10,7 @@ import '../theme/app_theme.dart';
 import '../widgets/playback_ui.dart';
 import '../widgets/player_route.dart';
 import 'amp_tuner_screen.dart';
-import 'concerts_screen.dart';
+import '../features/concerts/concerts_screen.dart';
 import 'flyers_screen.dart';
 import 'lessons_screen.dart';
 import 'passport_screen.dart';

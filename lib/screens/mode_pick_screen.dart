@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/rock_decor.dart';
-import 'concerts_screen.dart';
+import '../features/concerts/concerts_screen.dart';
 import '../widgets/section_header.dart';
 
 /// Primera vez: «¿Qué vas a escuchar?». Decide cómo opera la app.

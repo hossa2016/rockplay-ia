@@ -1,28 +1,28 @@
-import 'radio_screen.dart';
-import 'lessons_screen.dart';
+import '../../screens/radio_screen.dart';
+import '../../screens/lessons_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../widgets/recognize_sheet.dart';
-import '../widgets/tip_card.dart';
+import '../../widgets/recognize_sheet.dart';
+import '../../widgets/tip_card.dart';
 
-import '../models/song.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/music_card.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import '../widgets/undo.dart';
-import '../widgets/state_views.dart';
-import '../services/lyrics_service.dart';
-import 'song_list_screen.dart';
-import 'dj_screen.dart';
-import 'artist_screen.dart';
-import '../services/mix_service.dart';
-import 'offline_screen.dart';
-import '../core/providers.dart';
-import 'search/search_viewmodel.dart';
+import '../../models/song.dart';
+import '../../services/music_mode.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/undo.dart';
+import '../../widgets/state_views.dart';
+import '../../services/lyrics_service.dart';
+import '../../screens/song_list_screen.dart';
+import '../../screens/dj_screen.dart';
+import '../../screens/artist_screen.dart';
+import '../../services/mix_service.dart';
+import '../../screens/offline_screen.dart';
+import '../../core/providers.dart';
+import 'search_viewmodel.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);

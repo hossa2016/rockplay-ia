@@ -1,38 +1,38 @@
 import 'dart:async';
-import 'offline_screen.dart';
-import '../services/download_service.dart';
+import '../../screens/offline_screen.dart';
+import '../../services/download_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'artist_screen.dart';
-import '../services/radar_service.dart';
-import '../services/artist_info_service.dart';
+import '../../screens/artist_screen.dart';
+import '../../services/radar_service.dart';
+import '../../services/artist_info_service.dart';
 import 'package:flutter/services.dart';
 
-import '../models/song.dart';
-import '../services/playlist_service.dart';
-import '../widgets/add_to_playlist.dart';
-import '../widgets/cover_art.dart';
-import 'stats_screen.dart';
-import '../widgets/undo.dart';
-import 'song_list_screen.dart';
-import '../theme/app_theme.dart';
-import '../widgets/music_card.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import '../widgets/state_views.dart';
-import '../services/music_mode.dart';
-import '../widgets/app_button.dart';
-import 'search_hub.dart';
-import '../services/import_service.dart';
-import '../widgets/progress_dialog.dart';
-import '../widgets/nav_signals.dart';
-import '../widgets/voice_input.dart';
-import '../services/app_log.dart';
+import '../../models/song.dart';
+import '../../services/playlist_service.dart';
+import '../../widgets/add_to_playlist.dart';
+import '../../widgets/cover_art.dart';
+import '../../screens/stats_screen.dart';
+import '../../widgets/undo.dart';
+import '../../screens/song_list_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
+import '../../services/music_mode.dart';
+import '../../widgets/app_button.dart';
+import '../../screens/search_hub.dart';
+import '../../services/import_service.dart';
+import '../../widgets/progress_dialog.dart';
+import '../../widgets/nav_signals.dart';
+import '../../widgets/voice_input.dart';
+import '../../services/app_log.dart';
 
-import '../core/providers.dart';
-import 'library/library_viewmodel.dart';
+import '../../core/providers.dart';
+import 'library_viewmodel.dart';
 
-part 'library/library_lists.dart';
+part 'widgets/library_lists.dart';
 
 /// Mi música. Solo dibuja: los datos vienen de [libraryDataProvider] y
 /// las acciones y filtros de [LibraryViewModel].

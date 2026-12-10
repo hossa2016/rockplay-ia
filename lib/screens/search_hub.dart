@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import 'radio_screen.dart';
-import 'search_screen.dart';
+import '../features/search/search_screen.dart';
 
 /// Pide abrir un modo de Buscar desde fuera (0 canciones, 1 mix de artista,
 /// 2 radio en vivo).

@@ -1,0 +1,19 @@
+# Funciones de RockPlay IA
+
+Cada carpeta es una función de la app con todo lo suyo:
+
+- `<función>_screen.dart`: la pantalla. Solo dibuja; los diálogos, la navegación y los controladores de texto o scroll viven aquí.
+- `<función>_viewmodel.dart`: el estado de la pantalla (Riverpod `Notifier`), los proveedores de datos y las reglas puras (`XLogic` / `XData`), con pruebas en `test/`.
+- `widgets/`: las piezas de la pantalla que son partes (`part of`) de ella.
+
+Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo de `lib/services`. Así, en las pruebas se cambian por versiones en memoria.
+
+| Carpeta | Pantalla |
+| --- | --- |
+| `home` | Inicio |
+| `search` | Buscar |
+| `library` | Mi música |
+| `player` | Reproductor (el motor de audio y video sigue en `lib/services`) |
+| `concerts` | Conciertos |
+
+Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

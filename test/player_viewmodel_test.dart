@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/core/providers.dart';
 import 'package:rockplay/models/song.dart';
-import 'package:rockplay/screens/player/player_viewmodel.dart';
+import 'package:rockplay/features/player/player_viewmodel.dart';
 import 'package:rockplay/services/music_mode.dart';
 import 'package:rockplay/services/track_info_service.dart';
 import 'package:rockplay/theme/app_theme.dart';

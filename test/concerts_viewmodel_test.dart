@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/core/providers.dart';
-import 'package:rockplay/screens/concerts/concerts_viewmodel.dart';
+import 'package:rockplay/features/concerts/concerts_viewmodel.dart';
 import 'package:rockplay/services/concert_service.dart';
 import 'package:rockplay/services/music_mode.dart';
 

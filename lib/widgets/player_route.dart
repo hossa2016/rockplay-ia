@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
-import '../screens/player_screen.dart';
+import '../features/player/player_screen.dart';
 import '../services/playback_service.dart';
 import 'playback_ui.dart';
 import '../services/recent_sources.dart';
