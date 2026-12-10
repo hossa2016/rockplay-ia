@@ -373,7 +373,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
     var every = dj.every.value;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => StatefulBuilder(
+      builder: (c) => DisposeWith([ctrl], child: StatefulBuilder(
         builder: (c, set) => AlertDialog(
           title: const Text('Tu emisora'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -402,13 +402,12 @@ extension _SettingsPickers on _SettingsHubScreenState {
             FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
           ],
         ),
-      ),
+      )),
     );
     if (ok == true) {
       await dj.setStation(ctrl.text);
       await dj.setEvery(every);
     }
-    ctrl.dispose();
   }
 
   Future<void> _pickFade() async {

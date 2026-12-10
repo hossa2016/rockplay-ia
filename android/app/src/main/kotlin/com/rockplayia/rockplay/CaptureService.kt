@@ -220,6 +220,9 @@ class CaptureService : Service() {
             .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
             .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
             .addMatchingUsage(AudioAttributes.USAGE_GAME)
+            // Solo el audio de RockPlay (el video de YouTube suena dentro de
+            // la app): ni notificaciones ni música de otras apps.
+            .addMatchingUid(android.os.Process.myUid())
             .build()
         val fmt = AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)

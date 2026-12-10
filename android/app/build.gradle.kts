@@ -48,6 +48,18 @@ android {
     val releaseKeystore = file("release.keystore")
     val releasePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: ""
     val hasReleaseKey = releaseKeystore.exists() && releasePassword.isNotEmpty()
+    // Una APK de release firmada con la clave de debug no actualiza la
+    // instalada y es fácil repartirla por error: sin la clave real el
+    // release falla, salvo que se pida a propósito con ALLOW_DEBUG_SIGNING=1
+    // (lo usa la comprobación de compilación de los PR).
+    val allowDebugSigning = System.getenv("ALLOW_DEBUG_SIGNING") == "1"
+    val wantsRelease = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+    if (wantsRelease && !hasReleaseKey && !allowDebugSigning) {
+        throw GradleException(
+            "Falta la clave de firma (android/app/release.keystore y RELEASE_KEYSTORE_PASSWORD). " +
+                "Para una prueba local firmada con debug: ALLOW_DEBUG_SIGNING=1."
+        )
+    }
 
     signingConfigs {
         if (hasReleaseKey) {

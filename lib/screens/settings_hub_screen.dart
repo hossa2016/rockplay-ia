@@ -33,6 +33,7 @@ import '../services/dj_voice.dart';
 import '../services/habit_reminders.dart';
 import '../services/pocket_mode.dart';
 import 'taste_screen.dart';
+import '../widgets/dispose_with.dart';
 
 part 'settings/settings_backup.dart';
 part 'settings/settings_pickers.dart';

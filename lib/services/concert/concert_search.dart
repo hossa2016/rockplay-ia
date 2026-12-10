@@ -508,7 +508,9 @@ extension _ConcertSearch on ConcertService {
   Future<String> _gemini(String model, String key, String prompt,
       {bool search = true,
       List<Map<String, dynamic>> extraParts = const []}) async {
-    if (!await AiBudget.take(AiFeature.conciertos)) {
+    // Como AiClient: se revisa el cupo antes y solo se descuenta si hubo
+    // respuesta. Antes cada reintento fallido gastaba un uso.
+    if (!await AiBudget.has(AiFeature.conciertos)) {
       throw 'tope diario de IA para conciertos alcanzado';
     }
     http.Response r;
@@ -559,7 +561,10 @@ extension _ConcertSearch on ConcertService {
           .where((p) => p is Map && p['thought'] != true)
           .map((p) => (p as Map)['text'] ?? '')
           .join('\n');
-      if (t.trim().isNotEmpty) return t;
+      if (t.trim().isNotEmpty) {
+        unawaited(AiBudget.take(AiFeature.conciertos));
+        return t;
+      }
     } catch (e) { AppLog.w('concert_service', e); }
     throw reason.isEmpty || reason == 'STOP'
         ? 'respuesta vacía'
@@ -569,7 +574,9 @@ extension _ConcertSearch on ConcertService {
   /// Groq Compound busca en la web por su cuenta.
   Future<String> _groq(String model, String key, String prompt,
       {bool json = false}) async {
-    if (!await AiBudget.take(AiFeature.conciertos)) {
+    // Como AiClient: se revisa el cupo antes y solo se descuenta si hubo
+    // respuesta. Antes cada reintento fallido gastaba un uso.
+    if (!await AiBudget.has(AiFeature.conciertos)) {
       throw 'tope diario de IA para conciertos alcanzado';
     }
     http.Response r;
@@ -600,7 +607,10 @@ extension _ConcertSearch on ConcertService {
     try {
       final j = jsonDecode(utf8.decode(r.bodyBytes));
       final t = j['choices'][0]['message']['content'];
-      if (t is String && t.trim().isNotEmpty) return t;
+      if (t is String && t.trim().isNotEmpty) {
+        unawaited(AiBudget.take(AiFeature.conciertos));
+        return t;
+      }
     } catch (e) { AppLog.w('concert_service', e); }
     throw 'respuesta vacía';
   }

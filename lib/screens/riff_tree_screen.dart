@@ -124,6 +124,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
                       child: TextButton.icon(
                         onPressed: () async {
                           await RockHistory.forgetTree(widget.artist);
+                          if (!mounted) return;
                           setState(() => _loading = true);
                           final t = await RockHistory.tree(widget.artist);
                           if (mounted) {

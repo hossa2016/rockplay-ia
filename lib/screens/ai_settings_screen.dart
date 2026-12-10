@@ -10,6 +10,7 @@ import '../widgets/section_header.dart';
 import '../services/lastfm_service.dart';
 import '../services/app_log.dart';
 import 'key_share_screen.dart';
+import '../widgets/dispose_with.dart';
 
 /// Claves gratuitas de Groq y Gemini. Se guardan solo en este teléfono.
 class AiSettingsScreen extends StatefulWidget {
@@ -270,7 +271,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
         user = TextEditingController(), pass = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => DisposeWith([key, sec, user, pass], child: AlertDialog(
         title: const Text('Conectar Last.fm'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -299,7 +300,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               onPressed: () => Navigator.pop(c, true),
               child: const Text('Conectar')),
         ],
-      ),
+      )),
     );
     if (ok == true) {
       final err = await LastFmService.instance
@@ -309,11 +310,6 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
             content: Text(err == null ? 'Last.fm conectado.' : 'Last.fm: $err')));
       }
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final c in [key, sec, user, pass]) {
-        c.dispose();
-      }
-    });
   }
 
   /// Compartir con amigos: mostrar el QR propio o recibir el de otro.

@@ -191,7 +191,7 @@ extension _LibraryLists on _LibraryScreenState {
     final ctrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => DisposeWith([ctrl], child: AlertDialog(
         title: const Text('Importar lista'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -219,11 +219,9 @@ extension _LibraryLists on _LibraryScreenState {
               onPressed: () => Navigator.pop(c, true),
               child: const Text('Importar')),
         ],
-      ),
+      )),
     );
     final text = ctrl.text;
-    // Se libera después de la animación de cierre del diálogo.
-    WidgetsBinding.instance.addPostFrameCallback((_) => ctrl.dispose());
     if (ok != true || text.trim().isEmpty || !mounted) return;
     final vm = _vm;
     final (_, close) = showProgress(context,
@@ -237,7 +235,7 @@ extension _LibraryLists on _LibraryScreenState {
     final c = TextEditingController();
     final t = await showDialog<String>(
       context: context,
-      builder: (d) => AlertDialog(
+      builder: (d) => DisposeWith([c], child: AlertDialog(
         title: const Text('¿Qué lista quieres?'),
         content: TextField(
           controller: c,
@@ -265,9 +263,8 @@ extension _LibraryLists on _LibraryScreenState {
               onPressed: () => Navigator.pop(d, c.text.trim()),
               child: const Text('Crear')),
         ],
-      ),
+      )),
     );
-    c.dispose();
     if (t == null || t.isEmpty || !mounted) return;
     // Se arma y se guarda sola. Sin clave de IA usa las reglas simples
     // (género, década, ánimo y artistas que nombres). Se puede cancelar.

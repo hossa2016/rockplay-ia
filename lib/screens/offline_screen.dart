@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -107,6 +109,10 @@ class OfflineScreenState extends State<OfflineScreen>
   /// Letra del índice mientras se arrastra (solo se redibuja la burbuja).
   final ValueNotifier<String?> _bubble = ValueNotifier<String?>(null);
 
+  /// Esconde la burbuja un momento después de soltar; se cancela al salir
+  /// (antes un Future.delayed tocaba _bubble ya liberado).
+  Timer? _bubbleHide;
+
   /// Filas borradas que esperan el «Deshacer».
   final Set<String> _pendingDel = <String>{};
   bool _searchOpen = false;
@@ -132,6 +138,7 @@ class OfflineScreenState extends State<OfflineScreen>
   void dispose() {
     _qc.dispose();
     _sc.dispose();
+    _bubbleHide?.cancel();
     _bubble.dispose();
     super.dispose();
   }
@@ -419,14 +426,18 @@ class OfflineScreenState extends State<OfflineScreen>
         final i =
             (y / box.maxHeight * ls.length).floor().clamp(0, ls.length - 1);
         final c = ls[i];
+        _bubbleHide?.cancel();
         if (c == _bubble.value) return;
         _bubble.value = c;
         final r = letters.indexWhere((x) => x == c);
         if (r >= 0) jump(r);
       }
 
-      void end() => Future.delayed(const Duration(milliseconds: 400),
-          () => _bubble.value = null);
+      void end() {
+        _bubbleHide?.cancel();
+        _bubbleHide = Timer(
+            const Duration(milliseconds: 400), () => _bubble.value = null);
+      }
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragStart: (d) => at(d.localPosition.dy),

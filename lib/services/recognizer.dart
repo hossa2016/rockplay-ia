@@ -53,7 +53,14 @@ class Recognizer {
     if (!f.existsSync() || f.lengthSync() < 2000) {
       throw const RecognizeError('No se pudo grabar. Prueba de nuevo.');
     }
-    return _ask(path, key);
+    try {
+      return await _ask(path, key);
+    } finally {
+      // La grabación del micrófono no se queda en el teléfono.
+      try {
+        if (f.existsSync()) f.deleteSync();
+      } catch (e) { AppLog.w('recognizer', e); }
+    }
   }
 
   Future<Recognized?> _ask(String path, String key) async {

@@ -31,6 +31,7 @@ import '../../services/app_log.dart';
 
 import '../../core/providers.dart';
 import 'library_viewmodel.dart';
+import '../../widgets/dispose_with.dart';
 
 part 'widgets/library_lists.dart';
 

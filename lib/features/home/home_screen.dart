@@ -206,7 +206,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           searchHubWantMode.value = 2;
         }
       case 'reconocer':
-        final q = await showRecognizeSheet(context);
+        // La abre el widget u otra app: espera el toque antes de grabar.
+        final q = await showRecognizeSheet(context, autoStart: false);
         if (q == null || !mounted) return;
         _go(1);
         searchHubWantMode.value = 0;
