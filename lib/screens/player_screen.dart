@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter/scheduler.dart';
 
@@ -30,7 +31,6 @@ import '../services/dj_voice.dart';
 import 'rehearsal_sheet.dart';
 import 'pogo_screen.dart';
 import '../services/playback_service.dart';
-import '../services/music_mode.dart';
 import '../widgets/rock_decor.dart';
 import '../theme/app_theme.dart';
 import '../widgets/favorite_button.dart';
@@ -57,6 +57,7 @@ import 'offline_screen.dart';
 import '../services/cast_service.dart';
 import '../widgets/cast_sheet.dart';
 import '../services/app_log.dart';
+import 'player/player_viewmodel.dart';
 
 part 'player/player_painters.dart';
 part 'player/player_radio.dart';
@@ -68,14 +69,16 @@ part 'player/player_controls.dart';
 part 'player/player_cover.dart';
 
 /// Pantalla de reproducción inmersiva. Lee todo de [PlaybackUi].
-class PlayerScreen extends StatefulWidget {
+class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key});
 
   @override
-  State<PlayerScreen> createState() => _PlayerScreenState();
+  ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-class _PlayerScreenState extends State<PlayerScreen>
+/// Los gestos, el video y las animaciones viven aquí; la carátula, los
+/// datos de la canción y el color salen de player_viewmodel.dart.
+class _PlayerScreenState extends ConsumerState<PlayerScreen>
     with TickerProviderStateMixin {
   /// Deslizar la portada (o el disco) a los lados cambia de canción.
   /// true mientras la portada se anima sola (salir, entrar o volver).
@@ -131,73 +134,24 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool _disc = AppLook.amp;
   bool _lyrics = false;
   TrackInfo? _info;
-  String _infoKey = '';
 
   /// Color de la carátula, aclarado para que se lea sobre fondo oscuro.
   /// Tiñe el botón de play, la barra de progreso y las ondas.
   Color _accent = AppColors.red;
-  String _accentUrl = '';
-
-  void _ensureAccent(Song song) {
-    // El color sale de la carátula que se ve (la de Deezer si ya llegó).
-    final art = _art;
-    final url = !song.isRadio && art.isNotEmpty ? art : song.image;
-    if (url == _accentUrl) return;
-    _accentUrl = url;
-    final peek = CoverColor.peek(url);
-    if (peek != null) _accent = _readable(peek);
-    CoverColor.of(url).then((c) {
-      if (!mounted || _accentUrl != url) return;
-      setState(() => _accent = c == null ? AppColors.red : _readable(c));
-    });
-  }
-
-  static Color _readable(Color c) {
-    final h = HSLColor.fromColor(c);
-    // Croma real (no la saturación HSL, que se dispara en los casi negros).
-    final r = (c.r * 255), g = (c.g * 255), b = (c.b * 255);
-    final chroma = ([r, g, b].reduce(math.max) - [r, g, b].reduce(math.min)) / 255;
-    if (chroma < 0.10 || h.saturation < 0.18) return AppColors.red; // gris
-    // En rock solo tonos cálidos (rojos, naranjas, ámbar); si no, el rojo.
-    if (!MusicModeService.general && h.hue > 50 && h.hue < 330) {
-      return AppColors.red;
-    }
-    final c2 = h
-        .withSaturation(h.saturation.clamp(0.55, 0.9))
-        .withLightness(h.lightness.clamp(0.52, 0.62))
-        .toColor();
-    // En Pulso se mezcla con el violeta de la marca para no salirse de la
-    // paleta (nada de naranjas ni ámbar).
-    return MusicModeService.general
-        ? Color.lerp(c2, const Color(0xFF6A4CF0), 0.5)!
-        : c2;
-  }
 
   /// Carátula validada (vacía = se muestra el recorte del video).
   String _art = '';
 
   void _ensureInfo(Song song) {
-    if (song.isRadio) {
-      _infoKey = '';
-      _info = null;
-      _art = '';
-      return;
-    }
-    final key = '${song.artist}|${song.title}';
-    if (_infoKey == key) return;
-    _infoKey = key;
-    _info = null;
-    // Una sola fuente de carátula, la misma del mini reproductor y las listas.
-    final p0 = SongArtwork.peek(song);
-    _art = SongArtwork.isReal(p0) ? p0 : '';
-    SongArtwork.of(song).then((u) {
-      if (mounted && _infoKey == key) {
-        setState(() => _art = SongArtwork.isReal(u) ? u : '');
-      }
-    });
-    TrackInfoService.instance.fetch(song.artist, song.title).then((i) {
-      if (mounted && _infoKey == key) setState(() => _info = i);
-    });
+    final t = ref.watch(playerTrackProvider(song));
+    _art = t.art;
+    _info = t.info;
+  }
+
+  void _ensureAccent(Song song) {
+    // El color sale de la carátula que se ve (la de Deezer si ya llegó).
+    final c = ref.watch(playerAccentProvider(PlayerLogic.accentUrl(song, _art)));
+    if (c != null) _accent = c;
   }
 
 
@@ -393,6 +347,13 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Los datos de la canción se escuchan también aquí (no solo dentro del
+    // ValueListenableBuilder) para no soltarlos al redibujar.
+    final cur = pb.song.value;
+    if (cur != null) {
+      _ensureInfo(cur);
+      _ensureAccent(cur);
+    }
     // «Atrás» con la letra abierta vuelve a la portada (no cierra todo).
     return PopScope(
       canPop: !_lyrics,
