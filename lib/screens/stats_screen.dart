@@ -71,6 +71,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Future<void> _load() async {
     await AiSettings.instance.load();
+    if (!mounted) return;
     setState(() => _loading = true);
     final days = _range == 0 ? 7 : (_range == 1 ? 30 : null);
     final p = await StatsService.instance.plays(days: days);

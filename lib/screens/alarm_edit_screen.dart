@@ -152,7 +152,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
         ]),
       ),
     );
-    if (r == null) return;
+    if (r == null || !mounted) return;
     setState(() {
       _a.source = r.$1;
       _a.payload = r.$2;
@@ -169,6 +169,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
       final name = res!.files.single.name;
       final dest = File('${dir.path}/alarma_${_a.id}_$name');
       await File(path).copy(dest.path);
+      if (!mounted) return;
       setState(() {
         _a.backupPath = dest.path;
         _a.backupLabel = name;

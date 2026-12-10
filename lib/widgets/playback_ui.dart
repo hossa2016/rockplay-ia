@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show FileImage;
+import 'package:flutter/painting.dart' show FileImage, MemoryImage, NetworkImage;
 import '../services/data_saver.dart';
 import 'dart:io';
 
@@ -119,16 +119,26 @@ class PlaybackUi {
       if (url.startsWith('/')) {
         path = url;
       } else if (url.startsWith('http')) {
-        // La copia en disco de la carátula, si ya está (sin bajarla otra vez).
-        final p = await DataSaver.instance.image(url);
-        if (p is FileImage) path = p.file.path;
-      }
-      if (path.isEmpty && url.startsWith('http')) {
-        final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
-        if (r.statusCode == 200 && r.bodyBytes.length > 500) {
+        // La carátula pasa por el ahorro de datos: se usa lo que ya bajó
+        // (sin pedirla dos veces) y con datos móviles se respeta «sin
+        // imágenes».
+        final ds = DataSaver.instance;
+        final p = await ds.image(url);
+        List<int>? bytes;
+        if (p is FileImage) {
+          path = p.file.path;
+        } else if (p is MemoryImage) {
+          bytes = p.bytes;
+        } else if (p is NetworkImage &&
+            (!ds.noMobileImages || await ds.onWifi())) {
+          final r =
+              await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+          if (r.statusCode == 200) bytes = r.bodyBytes;
+        }
+        if (bytes != null && bytes.length > 500) {
           final dir = await getApplicationDocumentsDirectory();
           final f = File('${dir.path}/widget_cover.jpg');
-          await f.writeAsBytes(r.bodyBytes, flush: true);
+          await f.writeAsBytes(bytes, flush: true);
           path = f.path;
         }
       }

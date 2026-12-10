@@ -118,9 +118,11 @@ class Concert {
       date: date == null ? null : DateTime(date.year, date.month, date.day),
       when: date == null ? (s('cuando').isEmpty ? 'Por confirmar' : s('cuando')) : '',
       time: s('hora'),
-      tickets: _url(s('boletas')).isNotEmpty
-          ? _url(s('boletas'))
-          : (isTicketSite(s('fuente')) ? _url(s('fuente')) : ''),
+      // Solo boleterías conocidas y por https: la IA arma estos enlaces
+      // desde webs e Instagram, y un botón «Boletas» lleva a pagar.
+      tickets: safeTicket(s('boletas')).isNotEmpty
+          ? safeTicket(s('boletas'))
+          : safeTicket(s('fuente')),
       source: _url(s('fuente')),
       genre: s('genero'),
       kind: s('tipo').toLowerCase(),
@@ -141,6 +143,13 @@ class Concert {
     'livepass.com',
     'ticketshop.com.co',
   ];
+
+  /// [url] si es https y de una boletería conocida; si no, ''.
+  static String safeTicket(String url) {
+    final u = Uri.tryParse(url.trim());
+    if (u == null || u.scheme != 'https') return '';
+    return isTicketSite(url.trim()) ? url.trim() : '';
+  }
 
   static bool isTicketSite(String url) {
     final h = Uri.tryParse(url)?.host.toLowerCase() ?? '';

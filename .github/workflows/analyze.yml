@@ -33,4 +33,8 @@ jobs:
           flutter-version: '3.47.9'
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --release --target-platform android-arm64
+      # Igual que la publicación (ofuscada), pero firmada con debug: los PR
+      # no tienen acceso a la clave real.
+      - run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols
+        env:
+          ALLOW_DEBUG_SIGNING: '1'

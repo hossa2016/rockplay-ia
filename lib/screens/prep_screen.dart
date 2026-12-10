@@ -15,6 +15,7 @@ import '../widgets/section_header.dart';
 import 'ai_settings_screen.dart';
 import 'passport_screen.dart';
 import '../services/app_log.dart';
+import '../widgets/dispose_with.dart';
 
 /// «Prepárate»: el setlist probable de la banda (setlist.fm) para llegar al
 /// concierto sabiéndote las canciones, con la cuenta regresiva.
@@ -243,7 +244,7 @@ class _PrepScreenState extends State<PrepScreen> {
     final c = TextEditingController();
     final r = await showDialog<String>(
       context: context,
-      builder: (d) => AlertDialog(
+      builder: (d) => DisposeWith([c], child: AlertDialog(
         title: const Text('¿Con qué nombre te ven tus amigos?'),
         content: TextField(controller: c, autofocus: true, maxLength: 20),
         actions: [
@@ -252,7 +253,7 @@ class _PrepScreenState extends State<PrepScreen> {
               onPressed: () => Navigator.pop(d, c.text.trim().isEmpty ? 'Yo' : c.text.trim()),
               child: const Text('Listo')),
         ],
-      ),
+      )),
     );
     return r;
   }
@@ -269,7 +270,7 @@ class _PrepScreenState extends State<PrepScreen> {
     if (!mounted) return;
     final code = await showDialog<String>(
       context: context,
-      builder: (dc) => AlertDialog(
+      builder: (dc) => DisposeWith([c], child: AlertDialog(
         title: const Text('Quiniela de un amigo'),
         content: TextField(
           controller: c,
@@ -281,7 +282,7 @@ class _PrepScreenState extends State<PrepScreen> {
           TextButton(onPressed: () => Navigator.pop(dc), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(dc, c.text), child: const Text('Agregar')),
         ],
-      ),
+      )),
     );
     if (code == null || !mounted) return;
     final f = ConcertNight.parseCode(code);

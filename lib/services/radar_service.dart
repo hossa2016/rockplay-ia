@@ -162,7 +162,7 @@ class RadarService {
         arguments: <String, dynamic>{
           'title': 'Concierto: ${c.band}',
           'eventLocation': [c.venue, c.city].where((e) => e.isNotEmpty).join(', '),
-          'description': c.tickets.isNotEmpty ? 'Boletas: ${c.tickets}' : 'Desde RockPlay IA',
+          'description': Concert.safeTicket(c.tickets).isNotEmpty ? 'Boletas: ${c.tickets}' : 'Desde RockPlay IA',
           'beginTime': DateTime(d.year, d.month, d.day).millisecondsSinceEpoch,
           'endTime': DateTime(d.year, d.month, d.day + 1).millisecondsSinceEpoch,
           'allDay': true,
@@ -186,7 +186,7 @@ class RadarService {
       'text': 'Concierto: ${c.band}',
       'dates': '${ymd(d)}/${ymd(end)}',
       'location': [c.venue, c.city].where((e) => e.isNotEmpty).join(', '),
-      'details': c.tickets.isNotEmpty ? 'Boletas: ${c.tickets}' : 'Desde RockPlay IA',
+      'details': Concert.safeTicket(c.tickets).isNotEmpty ? 'Boletas: ${c.tickets}' : 'Desde RockPlay IA',
     });
   }
 }

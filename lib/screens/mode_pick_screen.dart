@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/rock_decor.dart';
 import '../features/concerts/concerts_screen.dart';
 import '../widgets/section_header.dart';
+import '../widgets/dispose_with.dart';
 
 /// Primera vez: «¿Qué vas a escuchar?». Decide cómo opera la app.
 class ModePickScreen extends StatefulWidget {
@@ -455,7 +456,7 @@ class MusicModeScreen extends StatelessWidget {
     final ctrl = TextEditingController(text: value);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => DisposeWith([ctrl], child: AlertDialog(
         title: Text(title),
         content: TextField(
           controller: ctrl,
@@ -472,7 +473,7 @@ class MusicModeScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(c, true),
               child: const Text('Guardar')),
         ],
-      ),
+      )),
     );
     if (ok == true) await save(ctrl.text);
   }

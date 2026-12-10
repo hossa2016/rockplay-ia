@@ -36,6 +36,33 @@ class BackupService {
       k.endsWith('_cache_v1') ||
       AiSettings.keyNames.contains(k);
 
+  static final RegExp _keyShape = RegExp(r'^[a-z][a-z0-9_$]{0,79}$');
+
+  /// ¿Se puede restaurar este ajuste desde una copia? Solo datos y ajustes
+  /// con forma de clave de la app; nunca claves de API, secretos ni
+  /// estados internos (una copia ajena podría traerlos). Las claves de IA
+  /// solo entran cifradas, con su contraseña ([openKeys]).
+  @visibleForTesting
+  static bool restorable(String k) {
+    if (!_keyShape.hasMatch(k) || _skip(k)) return false;
+    final l = k.toLowerCase();
+    const secret = ['key', 'secret', 'token', 'password', 'passwd', 'pin'];
+    if (secret.any((w) => RegExp('(^|_)$w(s)?(_|\$)').hasMatch(l))) {
+      return false;
+    }
+    if (l.startsWith('lfm_')) return false;
+    const internal = {
+      'ai_keys_from_friend_v1',
+      'was_playing',
+      'battery_asked',
+      'backup_snooze',
+    };
+    return !internal.contains(l);
+  }
+
+  /// La copia es vieja y trae las claves sin cifrar.
+  static bool hasLegacyKeys(Map<String, dynamic> j) => j['keys'] is Map;
+
   /// Fecha de la última copia exportada (null si nunca).
   static Future<DateTime?> lastBackup() async {
     final sp = await Prefs.get();
@@ -118,9 +145,17 @@ class BackupService {
     final name = 'RockPlayIA_copia_${d.year}-${two(d.month)}-${two(d.day)}.json';
     final f = File('${dir.path}/$name');
     await f.writeAsString(jsonEncode(j));
-    final res = await Share.shareXFiles(
-        [XFile(f.path, mimeType: 'application/json')],
-        subject: 'Copia de seguridad de RockPlay IA');
+    final ShareResult res;
+    try {
+      res = await Share.shareXFiles(
+          [XFile(f.path, mimeType: 'application/json')],
+          subject: 'Copia de seguridad de RockPlay IA');
+    } finally {
+      // La copia ya se entregó a donde la guardes: no queda en la caché.
+      try {
+        if (f.existsSync()) f.deleteSync();
+      } catch (e) { AppLog.w('backup_service', e); }
+    }
     // Solo cuenta como hecha si se compartió/guardó (no si se canceló).
     if (res.status == ShareResultStatus.dismissed) return -1;
     final sp = await Prefs.get();
@@ -164,8 +199,12 @@ class BackupService {
   }
 
   /// [keys]: claves ya descifradas con [openKeys] (o null para no tocarlas).
+  /// [legacyKeys]: el usuario aceptó usar las claves sin cifrar de una
+  /// copia vieja ([hasLegacyKeys]); si no, se ignoran.
   static Future<int> restore(Map<String, dynamic> j,
-      {bool merge = true, Map<String, dynamic>? keys}) async {
+      {bool merge = true,
+      Map<String, dynamic>? keys,
+      bool legacyKeys = false}) async {
     try {
       await PlaybackService.instance.pause();
     } catch (e) { AppLog.w('backup_service', e); }
@@ -190,6 +229,7 @@ class BackupService {
     }
     var n = 0;
     for (final e in data.entries) {
+      if (!restorable(e.key)) continue;
       final m = (e.value as Map).cast<String, dynamic>();
       final v = m['v'];
       switch (m['t']) {
@@ -219,7 +259,8 @@ class BackupService {
     }
     // Copias viejas traían las claves sin cifrar: se siguen aceptando.
     final legacy = j['keys'];
-    final k = keys ?? (legacy is Map ? legacy.cast<String, dynamic>() : null);
+    final k = keys ??
+        (legacyKeys && legacy is Map ? legacy.cast<String, dynamic>() : null);
     if (k != null) {
       await AiSettings.instance.load();
       await AiSettings.instance.restoreKeys(k);

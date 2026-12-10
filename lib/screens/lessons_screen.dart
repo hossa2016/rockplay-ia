@@ -156,6 +156,7 @@ class _LessonScreenState extends State<LessonScreen> {
                         child: TextButton.icon(
                           onPressed: () async {
                             await RockHistory.forgetLesson(widget.lesson);
+                            if (!mounted) return;
                             setState(() => _steps = null);
                             unawaited(_load());
                           },

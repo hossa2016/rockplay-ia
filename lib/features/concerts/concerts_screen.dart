@@ -12,6 +12,7 @@ import '../../services/radar_service.dart';
 import '../../screens/prep_screen.dart';
 import '../../screens/passport_screen.dart';
 import 'concerts_viewmodel.dart';
+import '../../widgets/dispose_with.dart';
 
 /// Cuadrito con mes y día.
 class ConcertDateBox extends StatelessWidget {
@@ -319,7 +320,7 @@ class ConcertsScreen extends ConsumerWidget {
         TextEditingController(text: ref.read(concertRepositoryProvider).bars.join('\n'));
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeWith([ctrl], child: AlertDialog(
         title: Text(byMode('Mis bares de rock', 'Mis bares con música en vivo')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -350,10 +351,9 @@ class ConcertsScreen extends ConsumerWidget {
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Guardar y buscar')),
         ],
-      ),
+      )),
     );
     final text = ctrl.text;
-    WidgetsBinding.instance.addPostFrameCallback((_) => ctrl.dispose());
     if (ok != true) return;
     await vm.saveBars(text);
   }
@@ -380,7 +380,7 @@ class _ConcertCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = concert;
-    final hasTickets = c.tickets.isNotEmpty;
+    final hasTickets = Concert.safeTicket(c.tickets).isNotEmpty;
     final (title, tour) = ConcertsLogic.tourSplit(c.title);
     final place = concertPlace(c);
     return Container(
@@ -519,7 +519,7 @@ class _ConcertCard extends StatelessWidget {
                     backgroundColor: AppColors.redBtn),
                 onPressed: () => openConcertLink(
                     context, hasTickets ? c.tickets : c.ticketSearchUrl),
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(hasTickets ? 'Boletas' : 'Buscar boletas', maxLines: 1)),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(hasTickets ? 'Boletas · ${Uri.parse(c.tickets).host.replaceFirst('www.', '')}' : 'Buscar boletas', maxLines: 1)),
               ),
             ),
             const SizedBox(width: 8),

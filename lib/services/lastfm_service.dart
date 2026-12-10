@@ -94,8 +94,14 @@ class LastFmService {
 
   Future<void> disconnect() async {
     session = '';
+    apiKey = '';
+    secret = '';
     connected.value = false;
-    await _sec.delete(key: 'lfm_session');
+    // Al desconectar no se deja nada guardado: ni la sesión ni la clave y el
+    // secreto de la API (para volver a conectar se escriben de nuevo).
+    for (final k in const ['lfm_session', 'lfm_key', 'lfm_secret', 'lfm_user']) {
+      await _sec.delete(key: k);
+    }
   }
 
   String _artist = '', _title = '';

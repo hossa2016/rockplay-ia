@@ -11,32 +11,38 @@ import 'playback_ui.dart';
 /// para buscarlo («Artista Canción»), o null.
 /// Con [streamUrl] reconoce lo que suena en esa emisora (sin micrófono) y
 /// lo muestra como «Ahora suena» en el reproductor de radio.
-Future<String?> showRecognizeSheet(BuildContext context, {String? streamUrl}) {
+/// [autoStart] false: espera a que el usuario toque «Escuchar» (cuando la
+/// abre otra app o el widget, no un toque dentro de RockPlay).
+Future<String?> showRecognizeSheet(BuildContext context,
+    {String? streamUrl, bool autoStart = true}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,
-    builder: (_) => _RecognizeSheet(streamUrl: streamUrl),
+    builder: (_) =>
+        _RecognizeSheet(streamUrl: streamUrl, autoStart: autoStart),
   );
 }
 
 class _RecognizeSheet extends StatefulWidget {
   final String? streamUrl;
-  const _RecognizeSheet({this.streamUrl});
+  final bool autoStart;
+  const _RecognizeSheet({this.streamUrl, this.autoStart = true});
   @override
   State<_RecognizeSheet> createState() => _RecognizeSheetState();
 }
 
 class _RecognizeSheetState extends State<_RecognizeSheet> {
   // 0 escuchando · 1 resultado · 2 no la reconocí · 3 error · 4 sin clave
-  int _state = 0;
+  // · 5 esperando a que toque «Escuchar»
+  int _state = 5;
   Recognized? _r;
   String _msg = '';
 
   @override
   void initState() {
     super.initState();
-    _go();
+    if (widget.autoStart) _go();
   }
 
   Future<void> _go() async {
@@ -91,6 +97,24 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
               style: TextStyle(color: AppColors.textDim)),
           const SizedBox(height: 18),
           const LinearProgressIndicator(),
+        ]);
+      case 5:
+        body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Icon(Icons.hearing_rounded, size: 56, color: AppColors.amber),
+          const SizedBox(height: 12),
+          const Text('¿Qué suena?',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('Toca «Escuchar» y acerca el teléfono a la música.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textDim)),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _go,
+            icon: const Icon(Icons.mic_rounded),
+            label: const Text('Escuchar'),
+          ),
         ]);
       case 1:
         final r = _r!;

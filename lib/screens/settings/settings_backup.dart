@@ -8,7 +8,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => DisposeWith([pass], child: StatefulBuilder(
         builder: (ctx, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -72,7 +72,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -117,6 +117,31 @@ extension _SettingsBackup on _SettingsHubScreenState {
       sealed = await _askBackupPassword(j);
       if (!mounted) return;
     }
+    // Copias viejas: las claves venían sin cifrar. Solo se usan si el
+    // usuario lo confirma (podría ser la copia de otra persona).
+    var legacyKeys = false;
+    if (sealed == null && BackupService.hasLegacyKeys(j)) {
+      legacyKeys = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: const Text('¿Usar las claves de IA de la copia?'),
+              content: const Text(
+                  'Esta copia es de una versión vieja y trae claves de IA sin '
+                  'cifrar. Úsalas solo si la copia es tuya: reemplazan las que '
+                  'tienes ahora.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: const Text('No, conservar las mías')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: const Text('Usarlas')),
+              ],
+            ),
+          ) ??
+          false;
+      if (!mounted) return;
+    }
     // Aviso antes de restaurar: después se cierra al instante, sin que nada
     // alcance a escribir datos viejos encima.
     unawaited(showDialog<void>(
@@ -131,7 +156,8 @@ extension _SettingsBackup on _SettingsHubScreenState {
       ),
     ));
     try {
-      await BackupService.restore(j, merge: merge, keys: sealed);
+      await BackupService.restore(j,
+          merge: merge, keys: sealed, legacyKeys: legacyKeys);
     } catch (_) {
       // Copia dañada: se cierra el aviso y se explica; la app no se cierra.
       if (mounted) {
@@ -179,12 +205,13 @@ extension _SettingsBackup on _SettingsHubScreenState {
   /// Pide la contraseña de las claves. Null: se restaura sin claves.
   Future<Map<String, dynamic>?> _askBackupPassword(Map<String, dynamic> j) async {
     String? error;
-    final c = TextEditingController();
     while (true) {
       if (!mounted) break;
+      // Uno por intento: se libera al cerrarse cada diálogo.
+      final c = TextEditingController();
       final pw = await showDialog<String>(
         context: context,
-        builder: (d) => AlertDialog(
+        builder: (d) => DisposeWith([c], child: AlertDialog(
           title: const Text('Claves de IA cifradas'),
           content: TextField(
             controller: c,
@@ -201,7 +228,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
                 onPressed: () => Navigator.pop(d, c.text),
                 child: const Text('Abrir')),
           ],
-        ),
+        )),
       );
       if (pw == null) return null;
       final keys = await BackupService.openKeys(j, pw);
