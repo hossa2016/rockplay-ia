@@ -1,100 +1,13 @@
 part of '../home_screen.dart';
 
 extension _HomeSections on _HomeTabState {
-  Future<List<MixDef>> _buildDaily() async {
-    var arts = <String>[];
-    try {
-      arts = await MixService.personalArtists();
-    } catch (e) { AppLog.w('home_sections', e); }
-    final uniq = <String>[];
-    final seen = <String>{};
-    for (final a in arts) {
-      if (seen.add(a.toLowerCase())) uniq.add(a);
-    }
-    // Pocos datos: se completa con artistas de arranque del modo hasta 6.
-    final mine = uniq.length;
-    if (uniq.length < 6) {
-      for (final a in MixService.modeSeeds) {
-        if (uniq.length >= 6) break;
-        if (seen.add(a.toLowerCase())) uniq.add(a);
-      }
-    }
-    // Si dominan los de arranque, se dice con honestidad.
-    final starter = mine * 2 < uniq.length;
-    final d = DateTime.now().subtract(const Duration(hours: 5));
-    final seed = d.year * 400 + d.month * 32 + d.day;
-    uniq.shuffle(math.Random(seed));
-    final n = uniq.length >= 12 ? 4 : (uniq.length >= 8 ? 3 : 2);
-    // Reparto parejo (sin mínimo de 3: con 6 artistas, 3 y 3).
-    final per = (uniq.length / n).ceil().clamp(1, 10).toInt();
-    final groups = [
-      for (var i = 0; i < n; i++)
-        if (uniq.skip(i * per).isNotEmpty) uniq.skip(i * per).take(per).toList()
-    ];
-    // Descubrimiento: el Mix diario 1 es «lo de siempre»; los demás suman 3
-    // artistas parecidos (Deezer) que no escuchas. Antes los cuatro salían
-    // de los mismos artistas tuyos.
-    final extra = await Future.wait([
-      for (var i = 0; i < groups.length; i++)
-        i == 0 || starter
-            ? Future.value(const <String>[])
-            : _related(groups[i], seen, seed + i),
-    ]);
-    return [
-      for (var i = 0; i < groups.length; i++)
-        MixDef(
-          'Mix diario ${i + 1}',
-          starter
-              ? 'Para empezar · se ajusta a lo que escuches'
-              : extra[i].isEmpty
-                  ? _HomeTabState._names(groups[i])
-                  : '${_HomeTabState._names(groups[i].take(2).toList())} y parecidos',
-          const [Icons.today_rounded, Icons.bolt_rounded, Icons.album_rounded, Icons.graphic_eq_rounded][i % 4],
-          AppPalettes.cards[i % AppPalettes.cards.length],
-          [...groups[i], ...extra[i]],
-        ),
-    ];
-  }
-
-  /// Hasta 3 artistas parecidos a los de [group] que no están en [mine].
-  Future<List<String>> _related(
-      List<String> group, Set<String> mine, int seed) async {
-    // Mismos parecidos todo el día (antes cambiaban al refrescar).
-    final ck = '$seed|${group.first}';
-    final hit = _HomeTabState._relatedCache[ck];
-    if (hit != null) return hit;
-    try {
-      final r = await DeezerService()
-          .similarOnly(group.first)
-          .timeout(const Duration(seconds: 6));
-      if (r == null) return const <String>[];
-      final bl = BlockService.instance;
-      final out = <String>[];
-      final mineK = {for (final m in mine) TextNorm.key(m)};
-      for (final a in r.similar.toList()..shuffle(math.Random(seed))) {
-        if (mineK.contains(TextNorm.key(a)) || bl.isBlockedAuthor(a)) continue;
-        out.add(a);
-        if (out.length == 3) break;
-      }
-      return _HomeTabState._relatedCache[ck] = out;
-    } catch (_) {
-      return const <String>[];
-    }
-  }
-
   Widget _dailyRow() {
     // Se renuevan solos al cambiar el día (a las 5 a. m.).
-    final day = DateTime.now().subtract(const Duration(hours: 5)).day;
-    if (day != _dailyDay) {
-      _dailyDay = day;
-      _dailyFuture = null;
-    }
-    _dailyFuture ??= _loadDaily();
-    return FutureBuilder<List<MixDef>>(
-      future: _dailyFuture,
-      builder: (context, snap) {
-        final l = snap.data ?? const <MixDef>[];
-        if (snap.connectionState != ConnectionState.done) {
+    final daily = ref.watch(dailyMixesProvider(homeMixDay()));
+    return Builder(
+      builder: (context) {
+        final l = daily.value ?? const <MixDef>[];
+        if (daily.isLoading && !daily.hasValue) {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SectionTitle('Tus mixes diarios'),
             SizedBox(height: rowHeight(context, 176), child: const SkeletonRow(itemWidth: 150, coverHeight: 150)),
@@ -134,10 +47,6 @@ extension _HomeSections on _HomeTabState {
     return ValueListenableBuilder<int>(
       valueListenable: RadioService.instance.lastChanged,
       builder: (context, v, _) {
-        if (_lastRadioSeen != v) {
-          _lastRadioSeen = v;
-          _lastRadio = RadioService.instance.last();
-        }
         // …y cuando pones a sonar otra lista o mix.
         return ValueListenableBuilder<List<RecentSource>>(
           valueListenable: RecentSources.instance.items,
@@ -148,16 +57,16 @@ extension _HomeSections on _HomeTabState {
   }
 
   Widget _quickInner() {
-    return FutureBuilder<RadioStation?>(
-      future: _lastRadio,
-      builder: (context, snap) {
+    final lastRadio = ref.watch(lastRadioProvider);
+    return Builder(
+      builder: (context) {
         if (_loading) {
           return const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: _QuickSkeleton(),
           );
         }
-        final st = snap.data;
+        final st = lastRadio.value;
         final hour = _hourMixes().first;
         // La canción que suena ya está en el mini reproductor: no se repite.
         final rec = _recentNotPlaying;
@@ -246,11 +155,12 @@ extension _HomeSections on _HomeTabState {
           ));
         }
         if (tiles.length < 4) {
+          final favCount = _favCount;
           tiles.add(_QuickGridTile(
-            label: _favCount == 0 ? 'Aún sin favoritas' : 'Favoritos',
+            label: favCount == 0 ? 'Aún sin favoritas' : 'Favoritos',
             art: _TileArt.favorites,
             onTap: () {
-              if (_favCount == 0) {
+              if (favCount == 0) {
                 widget.onNavigate(1);
               } else {
                 widget.onNavigate(2);

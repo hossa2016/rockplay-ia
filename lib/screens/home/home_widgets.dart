@@ -143,17 +143,6 @@ class _MixCard extends StatelessWidget {
   }
 }
 
-class _Nudge {
-  final String title;
-  final String text;
-  final IconData icon;
-  final bool concert;
-  final String band;
-  const _Nudge(this.title, this.text, this.icon,
-      {this.concert = false, this.band = ''});
-}
-
-
 /// Cuatro fotos de artistas (Deezer) en cuadrícula, con velo para leer el
 /// texto. Mientras cargan se ve el degradado de la tarjeta.
 class _ArtistCollage extends StatefulWidget {
