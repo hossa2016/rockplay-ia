@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../data/repositories/concert_repository.dart';
 import '../../services/concert_service.dart';
 import '../../services/music_mode.dart';
 import '../../services/radar_service.dart';
@@ -43,12 +44,12 @@ class ConcertsViewModel extends Notifier<ConcertsFilters> {
   void setGenre(String genre) => state = state.copyWith(genre: genre);
   void clearFocus() => state = state.copyWith(clearFocus: true);
 
-  Future<void> refresh() => ref.read(concertServiceProvider).refresh();
+  Future<void> refresh() => ref.read(concertRepositoryProvider).refresh();
 
   /// Bares que sigue el usuario: uno por línea. Después muestra la pestaña
   /// Bares y busca de nuevo.
   Future<void> saveBars(String text) async {
-    final svc = ref.read(concertServiceProvider);
+    final svc = ref.read(concertRepositoryProvider);
     await svc.saveBars(text.split('\n'));
     if (!ref.mounted) return;
     state = state.copyWith(city: ConcertsLogic.bars);

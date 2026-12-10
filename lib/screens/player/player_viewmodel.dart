@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../data/repositories/catalog_repository.dart';
 import '../../models/song.dart';
 import '../../services/cover_color.dart';
 import '../../services/music_mode.dart';
@@ -29,7 +30,7 @@ final songArtProvider =
 /// Título, artista y álbum corregidos de una canción.
 final trackInfoProvider = FutureProvider.autoDispose
     .family<TrackInfo?, ({String artist, String title})>(
-        (ref, k) => TrackInfoService.instance.fetch(k.artist, k.title),
+        (ref, k) => ref.read(catalogRepositoryProvider).trackInfo(k.artist, k.title),
         retry: _noRetry);
 
 /// Color dominante de una portada (null si no hay o no se pudo leer).

@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/concert_repository.dart';
+import '../../data/repositories/library_repository.dart';
 import '../../models/song.dart';
 import '../../services/app_log.dart';
 import '../../services/artist_info_service.dart';
@@ -37,7 +40,7 @@ class HomeRecent {
 final homeRecentProvider = FutureProvider.autoDispose<HomeRecent>((ref) async {
   ref.watch(libraryRevisionProvider);
   ref.watch(musicModeProvider);
-  final lib = ref.watch(libraryServiceProvider);
+  final lib = ref.watch(libraryRepositoryProvider);
   try {
     final h = await lib.history();
     final fav = (await lib.favorites()).length;
@@ -57,22 +60,23 @@ int homeMixDay([DateTime? now]) =>
 final dailyMixesProvider =
     FutureProvider.autoDispose.family<List<MixDef>, int>((ref, day) {
   ref.watch(musicModeProvider);
-  return HomeData.buildDaily();
+  return HomeData.buildDaily(ref.watch(catalogRepositoryProvider));
 }, retry: _noRetry);
 
 /// Discos nuevos de tus artistas (lo nuevo primero).
 final releasesProvider =
     FutureProvider.autoDispose<List<ReleaseItem>>((ref) async {
   ref.watch(musicModeProvider);
+  final cat = ref.watch(catalogRepositoryProvider);
   var names = <String>[];
   try {
-    names = await MixService.personalArtists();
+    names = await cat.personalArtists();
   } catch (e) {
     AppLog.w('home_vm', e);
   }
   names = names.toSet().take(12).toList();
   await ReleaseWatch.ensureLoaded();
-  final l = await ArtistInfoService.instance.recentReleases(names);
+  final l = await cat.recentReleases(names);
   l.sort((a, b) => (ReleaseWatch.isNew(b.album.id) ? 1 : 0) -
       (ReleaseWatch.isNew(a.album.id) ? 1 : 0));
   return l;
@@ -83,16 +87,19 @@ final emergingProvider =
     FutureProvider.autoDispose<List<ArtistInfo>>((ref) async {
   final general = ref.watch(musicModeProvider) == MusicMode.general;
   final fav = ref.read(favGenresProvider);
+  final cat = ref.watch(catalogRepositoryProvider);
   var seeds = <String>[];
   try {
-    seeds = await MixService.personalArtists();
+    seeds = await cat.personalArtists();
   } catch (e) {
     AppLog.w('home_vm', e);
   }
   seeds = HomeData.emergingSeeds(seeds,
-      general: general, favGenres: fav, random: math.Random());
-  return ArtistInfoService.instance
-      .emerging(seeds, groupOf: HomeData.genreOfSeed);
+      general: general,
+      favGenres: fav,
+      modeSeeds: cat.modeSeeds,
+      random: math.Random());
+  return cat.emerging(seeds, groupOf: HomeData.genreOfSeed);
 }, retry: _noRetry);
 
 /// ¿Toca recordar la copia de seguridad? (cambia al hacer una).
@@ -122,7 +129,7 @@ final nudgeProvider = FutureProvider.autoDispose<HomeNudge?>((ref) async {
     final plays = await StatsService.instance.plays(days: 7);
     final top = StatsService.topArtists(plays, n: 5).map((a) => a.name).toList();
     if (top.isEmpty) return null;
-    final svc = ref.read(concertServiceProvider);
+    final svc = ref.read(concertRepositoryProvider);
     await svc.ensureLoaded();
     return HomeData.nudgeFor(top, svc.state.value.items,
         above: liveForYouShown.value?.band);
@@ -315,6 +322,7 @@ class HomeData {
   static List<String> emergingSeeds(List<String> mine,
       {required bool general,
       required List<String> favGenres,
+      required List<String> modeSeeds,
       required math.Random random}) {
     var seeds = List<String>.of(mine);
     if (general) {
@@ -325,7 +333,7 @@ class HomeData {
         // El rock no cuenta como «otro género» en Pulso: ya lo tienes.
         for (final g in favGenres)
           if (g != 'Rock') ...(genreSeeds[g] ?? const <String>[]),
-        ...MixService.modeSeeds,
+        ...modeSeeds,
       ]..shuffle(random);
       final keys = own.map(SongMeta.artistKey).toSet();
       seeds = [...own];
@@ -380,10 +388,10 @@ class HomeData {
   static final Map<String, List<String>> _relatedCache = {};
 
   /// 2 a 4 mixes diarios que se renuevan solos cada mañana (5 a. m.).
-  static Future<List<MixDef>> buildDaily() async {
+  static Future<List<MixDef>> buildDaily(CatalogRepository cat) async {
     var arts = <String>[];
     try {
-      arts = await MixService.personalArtists();
+      arts = await cat.personalArtists();
     } catch (e) {
       AppLog.w('home_vm', e);
     }
@@ -395,7 +403,7 @@ class HomeData {
     // Pocos datos: se completa con artistas de arranque del modo hasta 6.
     final mine = uniq.length;
     if (uniq.length < 6) {
-      for (final a in MixService.modeSeeds) {
+      for (final a in cat.modeSeeds) {
         if (uniq.length >= 6) break;
         if (seen.add(a.toLowerCase())) uniq.add(a);
       }

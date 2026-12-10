@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/concert_repository.dart';
+import '../../data/repositories/library_repository.dart';
 import '../../models/song.dart';
 import '../../services/app_log.dart';
 import '../../services/assistant_service.dart';
 import '../../services/energy_sort.dart';
 import '../../services/import_service.dart';
-import '../../services/mix_service.dart';
 import '../../services/music_mode.dart';
 import '../../services/playlist_service.dart';
 import '../../services/prefs.dart';
@@ -32,10 +34,6 @@ typedef AskAssistant = Future<AssistantResult> Function(String text);
 final askAssistantProvider = Provider<AskAssistant>(
     (ref) => (t) => AssistantService.instance.ask(t, const []));
 
-/// Artistas que más escuchas (guían la lista con IA).
-final personalArtistsProvider = Provider<Future<List<String>> Function()>(
-    (ref) => MixService.personalArtists);
-
 /// Lee una lista importada (enlace de YouTube o «Artista - Canción»).
 final importParserProvider =
     Provider<Future<(String, List<Song>)> Function(String)>(
@@ -50,7 +48,7 @@ final energySorterProvider = Provider<EnergySorter>(
 /// Artistas que sigues (avisos de concierto).
 final followedArtistsProvider = FutureProvider.autoDispose<List<String>>((ref) {
   ref.watch(libraryRevisionProvider);
-  return ref.watch(radarServiceProvider).followed();
+  return ref.watch(concertRepositoryProvider).followed();
 });
 
 // ------------------------------------------------------------------- Datos
@@ -85,8 +83,8 @@ class LibraryData {
 final libraryDataProvider = FutureProvider.autoDispose<LibraryData>((ref) async {
   ref.watch(libraryRevisionProvider);
   ref.watch(musicModeProvider);
-  final lib = ref.watch(libraryServiceProvider);
-  final pl = ref.watch(playlistServiceProvider);
+  final lib = ref.watch(libraryRepositoryProvider);
+  final pl = ref.watch(playlistRepositoryProvider);
   final favs = await lib.favorites();
   final hist = await lib.history();
   final lists = await pl.all();
@@ -156,7 +154,7 @@ class LibraryViewModel extends Notifier<LibraryFilters> {
     return const LibraryFilters();
   }
 
-  PlaylistService get _pl => ref.read(playlistServiceProvider);
+  PlaylistRepository get _pl => ref.read(playlistRepositoryProvider);
   void _bump() => ref.read(libraryBumpProvider)();
 
   // ---- filtros de Favoritos / Historial
@@ -180,7 +178,7 @@ class LibraryViewModel extends Notifier<LibraryFilters> {
   // ---- favoritos e historial
   Future<void> toggleFavorite(Song s) async {
     try {
-      await ref.read(libraryServiceProvider).toggleFavorite(s);
+      await ref.read(libraryRepositoryProvider).toggleFavorite(s);
     } catch (e) {
       AppLog.w('library_vm', e);
     }
@@ -189,7 +187,7 @@ class LibraryViewModel extends Notifier<LibraryFilters> {
 
   Future<void> clearHistory() async {
     try {
-      await ref.read(libraryServiceProvider).clearHistory();
+      await ref.read(libraryRepositoryProvider).clearHistory();
     } catch (e) {
       AppLog.w('library_vm', e);
     }
@@ -282,7 +280,7 @@ class LibraryViewModel extends Notifier<LibraryFilters> {
     // Con tus gustos: los artistas que más escuchas guían la lista.
     var taste = '';
     try {
-      final mine = (await ref.read(personalArtistsProvider)()).take(8).toList();
+      final mine = (await ref.read(catalogRepositoryProvider).personalArtists()).take(8).toList();
       if (mine.isNotEmpty) {
         taste = ' Para guiarte, escucho mucho: ${mine.join(', ')}.';
       }
