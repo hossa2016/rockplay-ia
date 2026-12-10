@@ -3,12 +3,11 @@ import 'lessons_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/recognize_sheet.dart';
-import '../services/deezer_service.dart';
 import '../widgets/tip_card.dart';
 
 import '../models/song.dart';
-import '../services/music_api_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_card.dart';
@@ -21,82 +20,74 @@ import 'song_list_screen.dart';
 import 'dj_screen.dart';
 import 'artist_screen.dart';
 import '../services/mix_service.dart';
-import '../services/artist_info_service.dart';
-import '../services/prefs.dart';
-import '../services/download_service.dart';
-import '../services/block_service.dart';
 import 'offline_screen.dart';
-import '../services/app_log.dart';
+import '../core/providers.dart';
+import 'search/search_viewmodel.dart';
 
 /// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
 final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
 
-class SearchScreen extends StatefulWidget {
-  final String title;
+/// Pestaña Buscar. Solo dibuja: el estado y las búsquedas están en
+/// [SearchViewModel]. Aquí queda lo que es de la interfaz: el campo de
+/// texto, el teclado y la navegación.
+class SearchScreen extends ConsumerStatefulWidget {
   final String hint;
-  final String intro;
-  final String querySuffix;
 
-  const SearchScreen({
-    super.key,
-    this.title = 'Buscar',
-    this.hint = 'Artista o canción',
-    this.intro = 'Encuentra artistas, álbumes y canciones',
-    this.querySuffix = '',
-  });
+  const SearchScreen({super.key, this.hint = 'Artista o canción'});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
-  final MusicApiService _api = MusicApiService();
-  List<Song> _results = [];
-  /// Filtro de resultados: 0 todo, 1 canciones, 2 artistas.
-  int _filter = 0;
-  bool _loading = false;
-  /// Artista que coincide con la búsqueda (fila «Artista» arriba).
-  ArtistInfo? _artist;
-  bool _artistLoading = false;
-  bool _searched = false;
-  String? _error;
-  int _searchId = 0;
-  bool _more = false;
-  List<String> _history = [];
 
-  // Sugerencias instantáneas mientras escribes (Deezer, sin pulsar Enter).
-  final DeezerService _dz = DeezerService();
-  List<String> _sugs = const <String>[];
-  bool _showSugs = false;
-  Timer? _debounce;
-  String _lastTyped = '';
+  SearchViewModel get _vm => ref.read(searchViewModelProvider.notifier);
 
-  void _onTyping() {
-    final q = _controller.text.trim();
-    if (q == _lastTyped) return;
-    _lastTyped = q;
-    _debounce?.cancel();
-    if (q.length < 2) {
-      if (_sugs.isNotEmpty || _showSugs) {
-        setState(() {
-          _sugs = const <String>[];
-          _showSugs = false;
-        });
-      }
-      return;
-    }
-    _debounce = Timer(const Duration(milliseconds: 300), () async {
-      final r = await _dz.suggest(q);
-      if (!mounted || _controller.text.trim() != q) return;
-      setState(() {
-        _sugs = r;
-        _showSugs = r.isNotEmpty;
-      });
+  @override
+  void initState() {
+    super.initState();
+    searchWantQuery.addListener(_wantQuery);
+    // La pestaña se construye al abrirla: atiende lo que se pidió antes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wantQuery();
+    });
+    _controller.addListener(() => _vm.onTyping(_controller.text));
+  }
+
+  @override
+  void dispose() {
+    searchWantQuery.removeListener(_wantQuery);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _wantQuery() {
+    final q = searchWantQuery.value;
+    if (q == null || q.isEmpty) return;
+    searchWantQuery.value = null;
+    _useSuggestion(q);
+  }
+
+  Future<void> _search() async {
+    if (_controller.text.trim().isEmpty) return;
+    FocusScope.of(context).unfocus();
+    await _vm.search(_controller.text);
+  }
+
+  void _useSuggestion(String q) {
+    _controller.text = q;
+    unawaited(_search());
+  }
+
+  void _clearHistory() {
+    final old = _vm.clearHistory();
+    showUndo(context, 'Búsquedas recientes borradas', () async {
+      if (mounted) _vm.restoreHistory(old);
     });
   }
 
-  Widget _suggestBox() {
+  Widget _suggestBox(List<String> sugs) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
@@ -107,7 +98,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final t in _sugs.take(6))
+          for (final t in sugs.take(6))
             InkWell(
               onTap: () => _useSuggestion(t),
               child: ConstrainedBox(
@@ -141,223 +132,19 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _loadHistory();
-    searchWantQuery.addListener(_wantQuery);
-    // La pestaña se construye al abrirla: atiende lo que se pidió antes.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _wantQuery();
-    });
-    _controller.addListener(_onTyping);
-  }
-
-  String get _histKey => modeKey('search_hist_${widget.title}');
-
-  Future<void> _loadHistory() async {
-    try {
-      final sp = await Prefs.get();
-      final l = sp.getStringList(_histKey) ?? [];
-      if (mounted) setState(() => _history = l);
-    } catch (e) { AppLog.w('search_screen', e); }
-  }
-
-  Future<void> _saveHistory(String q) async {
-    final l = [q, ..._history.where((e) => e.toLowerCase() != q.toLowerCase())]
-        .take(10)
-        .toList();
-    _history = l;
-    try {
-      final sp = await Prefs.get();
-      await sp.setStringList(_histKey, l);
-    } catch (e) { AppLog.w('search_screen', e); }
-  }
-
-  Future<void> _clearHistory() async {
-    final old = List<String>.of(_history);
-    setState(() => _history = []);
-    try {
-      final sp = await Prefs.get();
-      await sp.remove(_histKey);
-    } catch (e) { AppLog.w('search_screen', e); }
-    if (!mounted) return;
-    showUndo(context, 'Búsquedas recientes borradas', () async {
-      if (!mounted) return;
-      setState(() => _history = old);
-      try {
-        final sp = await Prefs.get();
-        await sp.setStringList(_histKey, old);
-      } catch (e) { AppLog.w('search_screen', e); }
-    });
-  }
-
-  void _wantQuery() {
-    final q = searchWantQuery.value;
-    if (q == null || q.isEmpty) return;
-    searchWantQuery.value = null;
-    _useSuggestion(q);
-  }
-
-  @override
-  void dispose() {
-    searchWantQuery.removeListener(_wantQuery);
-    _debounce?.cancel();
-    _controller.dispose();
-    _api.dispose();
-    super.dispose();
-  }
-
-  Future<void> _search() async {
-    final q = _controller.text.trim();
-    if (q.isEmpty) return;
-    FocusScope.of(context).unfocus();
-    unawaited(_saveHistory(q));
-    _debounce?.cancel();
-    _lastTyped = q;
-    setState(() {
-      _showSugs = false;
-      _loading = true;
-      _searched = true;
-      _error = null;
-      _localQ = q;
-      _localAll = false;
-    });
-    final id = ++_searchId;
-    _results = [];
-    _more = true;
-    _artist = null;
-    _artistLoading = true;
-    // ¿La búsqueda es un artista? Entonces se muestra su fila arriba.
-    unawaited(ArtistInfoService.instance.artist(q).then((a) {
-      if (!mounted || id != _searchId) return;
-      final match = a != null && _sameName(a.name, q);
-      setState(() {
-        _artist = match ? a : null;
-        _artistLoading = false;
-      });
-    }).catchError((_) {
-      if (mounted && id == _searchId) setState(() => _artistLoading = false);
-    }));
-    try {
-      var first = true;
-      await for (final r
-          in _api.searchStream('$q${widget.querySuffix}', max: 300)) {
-        if (!mounted || id != _searchId) return;
-        setState(() {
-          _results = r;
-          if (first) _loading = false;
-          first = false;
-        });
-      }
-      if (!mounted || id != _searchId) return;
-      setState(() {
-        _loading = false;
-        _more = false;
-      });
-    } catch (e) {
-      if (!mounted || id != _searchId) return;
-      setState(() {
-        _loading = false;
-        _more = false;
-        if (_results.isEmpty) {
-          _error =
-              'No se pudo buscar. Revisa tu conexión e inténtalo de nuevo.';
-        }
-      });
-    }
-  }
-
-  void _useSuggestion(String q) {
-    _controller.text = q;
-    _search();
-  }
-
-  String _gFilter = 'Todos';
-
-  List<String> get _genres {
-    if (!MusicModeService.general) return _rockGenres;
-    if (_gFilter == 'Mis géneros') {
-      final f = PulsoPrefs.favGenres.value;
-      if (f.isNotEmpty) return f;
-    }
-    if (_gFilter == 'En español') {
-      return const [
-        'Pop latino',
-        'Salsa',
-        'Reguetón',
-        'Vallenato',
-        'Baladas',
-        'Rock en español',
-        'Merengue',
-        'Bachata',
-      ];
-    }
-    return _allGenres;
-  }
-
-  static List<String> get _allGenres => MusicModeService.general
-      ? const [
-          'Pop',
-          'Salsa',
-          'Reguetón',
-          'Vallenato',
-          'Rock',
-          'Electrónica',
-          'Jazz',
-          'Clásica',
-        ]
-      : _rockGenres;
-
-  static const List<String> _rockGenres = [
-    'Grunge',
-    'Rock en español',
-    'Heavy metal',
-    'Rock clásico',
-    'Hard rock',
-    'Punk rock',
-    'Rock alternativo',
-    'Indie rock',
-  ];
-
   Widget _label(String t, {String? action, VoidCallback? onAction}) =>
       SectionTitle(t,
           actionLabel: action,
           onAction: onAction,
           padding: const EdgeInsets.fromLTRB(0, 8, 0, 8));
 
-  static bool _sameName(String a, String b) {
-    String n(String x) => x
-        .toLowerCase()
-        .replaceAll(RegExp(r'^the\s+'), '')
-        .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]'), '');
-    return n(a) == n(b);
-  }
-
-  /// Nombres de la cuadrícula que corresponden a un mix con otro título.
-  static const Map<String, String> _genreAlias = {
-    'grunge': 'Grunge y 90s',
-    'rock alternativo': 'Alternativo 2000s',
-    'indie rock': 'Indie y brit',
-  };
-
-  /// El mix de un género (por nombre exacto o por alias), si existe.
-  static MixDef? _mixFor(String name) {
-    final want = (_genreAlias[name.toLowerCase()] ?? name).toLowerCase();
-    for (final d in MixService.genre) {
-      if (d.title.toLowerCase() == want) return d;
-    }
-    return null;
-  }
-
   /// Un género abre su mix armado (como en Inicio); si no hay, busca.
   void _openGenre(String name) {
-    final def = _mixFor(name);
-    if (def == null) {
+    final d = SearchLogic.mixFor(name);
+    if (d == null) {
       _useSuggestion(name);
       return;
     }
-    final d = def;
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SongListScreen(
         title: d.title,
@@ -371,8 +158,7 @@ class _SearchScreenState extends State<SearchScreen> {
     ));
   }
 
-  Widget _genreTile(int i) {
-    final name = _genres[i];
+  Widget _genreTile(String name, int i) {
     final c = AppPalettes.cards[i % AppPalettes.cards.length];
     return Material(
       color: Colors.transparent,
@@ -403,7 +189,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       height: 1.1)),
             ),
             // ▶ solo si el género tiene mix (si no, toca para buscar).
-            if (_mixFor(name) != null)
+            if (SearchLogic.mixFor(name) != null)
               const Positioned(
                 right: 8,
                 bottom: 8,
@@ -416,9 +202,8 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  /// Fila «Artista» arriba de las canciones.
   /// Filtros: Todo · Canciones · Artistas · Letra · Emisoras.
-  Widget _filterChips() {
+  Widget _filterChips(int filter) {
     Widget chip(String label, bool sel, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
@@ -428,9 +213,9 @@ class _SearchScreenState extends State<SearchScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Row(children: [
-        chip('Todo', _filter == 0, () => setState(() => _filter = 0)),
-        chip('Canciones', _filter == 1, () => setState(() => _filter = 1)),
-        chip('Artistas', _filter == 2, () => setState(() => _filter = 2)),
+        chip('Todo', filter == 0, () => _vm.setFilter(0)),
+        chip('Canciones', filter == 1, () => _vm.setFilter(1)),
+        chip('Artistas', filter == 2, () => _vm.setFilter(2)),
         chip('Letra', false, _byLyric),
         chip('Emisoras', false, () => Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -440,10 +225,11 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _artistRow() {
+  /// Fila «Artista» arriba de las canciones.
+  Widget _artistRow(SearchState s) {
     // Sin esqueleto: la fila entra deslizándose solo si hay coincidencia
     // (antes aparecía un brillo que luego desaparecía y la lista saltaba).
-    final a = _artistLoading ? null : _artist;
+    final a = s.shownArtist;
     if (a == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -516,31 +302,11 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   /// «En tu teléfono»: tus MP3 y descargadas que coinciden, primero (suenan
-  /// sin datos). Antes Buscar solo miraba YouTube.
-  /// Búsqueda con la que se armó «En tu teléfono» (la última hecha, no lo
-  /// que se va escribiendo) y si se ven todas.
-  String _localQ = '';
-  bool _localAll = false;
-  String _localFor = '';
-  int _localRev = -1;
-  List<Song> _localHits = const [];
-
-  Widget _localMatches() {
-    final q = _localQ;
-    if (q.length < 2) return const SizedBox.shrink();
-    // Sin tildes ni mayúsculas: «cancion» encuentra «Canción». Se calcula
-    // una vez por búsqueda (no en cada redibujo).
-    if (_localFor != q || _localRev != DownloadService.instance.revision.value) {
-      _localFor = q;
-      _localRev = DownloadService.instance.revision.value;
-      _localHits = DownloadService.instance.search([
-        for (final w in q.split(RegExp(r'\s+')))
-          if (BlockService.norm(w).isNotEmpty) BlockService.norm(w)
-      ]);
-    }
-    final hits = _localHits;
+  /// sin datos). Usa la última búsqueda hecha, no lo que se va escribiendo.
+  Widget _localMatches(SearchState s) {
+    final hits = ref.watch(localHitsProvider(s.query));
     if (hits.isEmpty) return const SizedBox.shrink();
-    final shown = _localAll ? hits.take(100).toList() : hits.take(5).toList();
+    final shown = s.localAll ? hits.take(100).toList() : hits.take(5).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -552,8 +318,8 @@ class _SearchScreenState extends State<SearchScreen> {
           if (hits.length > 5)
             TextButton(
               style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: () => setState(() => _localAll = !_localAll),
-              child: Text(_localAll
+              onPressed: _vm.toggleLocalAll,
+              child: Text(s.localAll
                   ? 'Ver menos'
                   : hits.length > 100
                       ? 'Ver 100 de ${thousands(hits.length)}'
@@ -575,7 +341,12 @@ class _SearchScreenState extends State<SearchScreen> {
     ]);
   }
 
-  Widget _intro() {
+  Widget _intro(SearchState s) {
+    final general = ref.watch(musicModeProvider) == MusicMode.general;
+    final genres = SearchLogic.genres(
+        general: general,
+        filter: s.genreFilter,
+        favGenres: ref.watch(favGenresProvider));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
@@ -593,14 +364,14 @@ class _SearchScreenState extends State<SearchScreen> {
                 builder: (_) => const LessonsScreen())),
           ),
         ),
-        if (_history.isNotEmpty) ...[
+        if (s.history.isNotEmpty) ...[
           const SizedBox(height: 10),
           _label('Recientes', action: 'Borrar', onAction: _clearHistory),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final h in _history)
+              for (final h in s.history)
                 Material(
                   color: AppColors.surfaceHigh,
                   shape: StadiumBorder(
@@ -623,20 +394,20 @@ class _SearchScreenState extends State<SearchScreen> {
         const SizedBox(height: 24),
         _label('Explorar por género'),
         // Filtros de la grilla de géneros, justo debajo de su título.
-        if (MusicModeService.general)
+        if (general)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Dense(
                 child: Row(children: [
-                  for (final f in const ['Todos', 'Mis géneros', 'En español'])
+                  for (final f in SearchLogic.genreFilters)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
                         label: Text(f),
-                        selected: _gFilter == f,
-                        onSelected: (_) => setState(() => _gFilter = f),
+                        selected: s.genreFilter == f,
+                        onSelected: (_) => _vm.setGenreFilter(f),
                       ),
                     ),
                 ]),
@@ -650,7 +421,9 @@ class _SearchScreenState extends State<SearchScreen> {
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
           childAspectRatio: 2.3,
-          children: [for (var i = 0; i < _genres.length; i++) _genreTile(i)],
+          children: [
+            for (var i = 0; i < genres.length; i++) _genreTile(genres[i], i)
+          ],
         )),
       ],
     );
@@ -696,8 +469,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               color: AppColors.amber, fontStyle: FontStyle.italic)),
                   onTap: () {
                     Navigator.of(c).pop();
-                    _controller.text = '$a $t';
-                    _search();
+                    _useSuggestion('$a $t');
                   },
                 ),
             ]);
@@ -707,32 +479,33 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _body() {
+  Widget _body(SearchState s) {
     // Lo del teléfono sale de una vez; internet llega después.
-    if (_loading) {
+    if (s.loading) {
       return Column(children: [
-        Flexible(child: SingleChildScrollView(child: _localMatches())),
+        Flexible(child: SingleChildScrollView(child: _localMatches(s))),
         const Expanded(child: SkeletonList()),
       ]);
     }
-    if (_error != null) {
+    if (s.error != null) {
       // Sin internet igual se ve lo que tienes en el teléfono.
       return ListView(children: [
-        _localMatches(),
+        _localMatches(s),
         StateMessage(
-        icon: Icons.cloud_off_rounded,
-        title: 'Sin conexión',
-        message: _error!,
-        actionLabel: 'Reintentar',
-        onAction: _search,
-        isError: true,
-      ),
+          icon: Icons.cloud_off_rounded,
+          title: 'Sin conexión',
+          message: s.error!,
+          actionLabel: 'Reintentar',
+          onAction: _search,
+          isError: true,
+        ),
       ]);
     }
-    if (!_searched) return _intro();
-    if (_results.isEmpty) {
+    if (!s.searched) return _intro(s);
+    final results = s.results;
+    if (results.isEmpty) {
       return ListView(children: [
-        _localMatches(),
+        _localMatches(s),
         StateMessage(
           icon: Icons.search_off_rounded,
           title: 'Sin resultados en internet',
@@ -744,91 +517,92 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 16),
-      itemCount: _filter == 2 ? 1 : _results.length + 1,
+      itemCount: s.filter == 2 ? 1 : results.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _filterChips(),
-              if (_filter != 1)
-              AnimatedSize(
-                duration: AppMotion.of(context, AppMotion.base),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: _artistRow(),
-              ),
+              _filterChips(s.filter),
+              if (s.filter != 1)
+                AnimatedSize(
+                  duration: AppMotion.of(context, AppMotion.base),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _artistRow(s),
+                ),
               const TipCard(
                   id: 'buscar_resultados',
                   text: 'Mantén pulsada una canción para más opciones.'),
-              _localMatches(),
-              if (_filter != 2)
-              Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: SectionTitle('Canciones',
-                        padding: const EdgeInsets.fromLTRB(0, 8, 0, 4)),
+              _localMatches(s),
+              if (s.filter != 2)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: SectionTitle('Canciones',
+                              padding: const EdgeInsets.fromLTRB(0, 8, 0, 4)),
+                        ),
+                        Text(
+                            s.more
+                                ? '${results.length} · cargando más…'
+                                : '${results.length}',
+                            style: TextStyle(
+                                fontSize: AppType.label,
+                                color: AppColors.textFaint)),
+                      ]),
+                      if (SearchLogic.looksLikeLyric(_controller.text))
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 40)),
+                          onPressed: _byLyric,
+                          icon: const Icon(Icons.lyrics_outlined, size: 18),
+                          label: const Text(
+                              '¿Es parte de una letra? Buscar por letra'),
+                        ),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48)),
+                            onPressed: () => playSongs(context, results, 0,
+                                source: 'Búsqueda'),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: const Text('Reproducir'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                                side: BorderSide(color: AppColors.outline)),
+                            onPressed: () {
+                              final list = List<Song>.of(results)..shuffle();
+                              playSongs(context, list, 0, source: 'Búsqueda');
+                            },
+                            icon: const Icon(Icons.shuffle_rounded),
+                            label: const Text('Aleatorio'),
+                          ),
+                        ),
+                      ]),
+                    ],
                   ),
-                  Text(
-                      _more
-                          ? '${_results.length} · cargando más…'
-                          : '${_results.length}',
-                      style: TextStyle(
-                          fontSize: AppType.label, color: AppColors.textFaint)),
-                ]),
-                // Frase larga: quizá es un pedazo de la letra.
-                if (_controller.text.trim().split(RegExp(r'\s+')).length >= 4)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero, minimumSize: const Size(0, 40)),
-                    onPressed: _byLyric,
-                    icon: const Icon(Icons.lyrics_outlined, size: 18),
-                    label: const Text('¿Es parte de una letra? Buscar por letra'),
-                  ),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 48)),
-                      onPressed: () => playSongs(context, _results, 0,
-                          source: 'Búsqueda'),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Reproducir'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                          side: BorderSide(color: AppColors.outline)),
-                      onPressed: () {
-                        final list = List<Song>.of(_results)..shuffle();
-                        playSongs(context, list, 0, source: 'Búsqueda');
-                      },
-                      icon: const Icon(Icons.shuffle_rounded),
-                      label: const Text('Aleatorio'),
-                    ),
-                  ),
-                ]),
-              ],
-            ),
-          ),
+                ),
             ],
           );
         }
         final idx = i - 1;
-        final song = _results[idx];
         return FadeIn(
           order: idx,
           child: MusicCard(
-            song: song,
-            onTap: () => playSongs(context, _results, idx, source: 'Búsqueda'),
+            song: results[idx],
+            onTap: () => playSongs(context, results, idx, source: 'Búsqueda'),
           ),
         );
       },
@@ -837,6 +611,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(searchViewModelProvider);
+    final general = ref.watch(musicModeProvider) == MusicMode.general;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -847,26 +623,25 @@ class _SearchScreenState extends State<SearchScreen> {
             const SizedBox(height: 12),
             AppSearchField(
               controller: _controller,
-              hint: MusicModeService.general && widget.hint == 'Artista o canción'
+              hint: general && widget.hint == 'Artista o canción'
                   ? 'Artista, canción o género'
                   : widget.hint,
               onSubmit: _search,
               onMic: () async {
                 final q = await showRecognizeSheet(context);
                 if (q == null || !mounted) return;
-                _controller.text = q;
-                unawaited(_search());
+                _useSuggestion(q);
               },
             ),
-            if (_showSugs) _suggestBox(),
+            if (s.showSuggestions) _suggestBox(s.suggestions),
             const SizedBox(height: 4),
             Expanded(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),
                 child: KeyedSubtree(
                   key: ValueKey<String>(
-                      '$_loading-$_searched-${_error != null}-$_searchId-${_results.isEmpty}'),
-                  child: _body(),
+                      '${s.loading}-${s.searched}-${s.error != null}-${s.searchId}-${s.results.isEmpty}'),
+                  child: _body(s),
                 ),
               ),
             ),
