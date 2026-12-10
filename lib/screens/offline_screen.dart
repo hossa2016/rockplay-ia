@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../app.dart';
 import '../models/song.dart';
 import '../services/block_service.dart';
 import '../services/app_log.dart';
@@ -145,20 +146,56 @@ class OfflineScreenState extends State<OfflineScreen>
     });
   }
 
+  /// Selector de archivos u hoja abiertos (evita abrir dos a la vez). Se
+  /// libera siempre: antes, si una carga se trababa, «Agregar MP3» dejaba de
+  /// responder hasta cerrar la app.
+  bool _picking = false;
+
   Future<void> _import() async {
-    if (_importing) return;
+    if (_picking) return;
+    _picking = true;
+    List<PlatformFile> files;
+    ImportTarget? target;
     try {
       final r = await FilePicker.platform
           .pickFiles(type: FileType.audio, allowMultiple: true);
-      final files = [
+      files = [
         for (final f in r?.files ?? const <PlatformFile>[])
           if (f.path != null) f
       ];
-      if (files.isEmpty || !mounted) return;
+      final noPath = (r?.files.length ?? 0) - files.length;
+      AppLog.i('mp3', 'Elegidos ${r?.files.length ?? 0} archivos'
+          '${noPath > 0 ? ' ($noPath sin ruta)' : ''}');
+      if (files.isEmpty) {
+        if (noPath > 0) _say('Android no me dio acceso a esos archivos. Prueba elegirlos desde «Archivos» o «Descargas».');
+        return;
+      }
+      // Si Android recargó esta pantalla mientras elegías, la hoja se abre
+      // igual (antes no aparecía y no se cargaba nada).
+      final ctx = mounted ? context : RockPlayApp.navContext;
+      if (ctx == null || !ctx.mounted) {
+        AppLog.w('offline_screen', 'Sin pantalla para preguntar dónde guardar');
+        return;
+      }
       // Se pregunta antes de copiar: cancelar no carga nada.
-      final target = await pickImportTarget(context, files.length);
-      if (target == null || !mounted) return;
-      setState(() => _importing = true);
+      target = await pickImportTarget(ctx, files.length);
+      AppLog.i('mp3', target == null
+          ? 'Carga cancelada'
+          : 'Guardar en ${target.list?.name ?? 'Mis MP3'}');
+      if (target == null) return;
+    } catch (e) {
+      AppLog.w('offline_screen', e);
+      _say('No pude abrir esos archivos.');
+      return;
+    } finally {
+      _picking = false;
+    }
+    await _copy(files, target);
+  }
+
+  Future<void> _copy(List<PlatformFile> files, ImportTarget target) async {
+    if (mounted) setState(() => _importing = true);
+    try {
       final songs = <Song>[];
       var failed = 0;
       for (final f in files) {
@@ -175,30 +212,49 @@ class OfflineScreenState extends State<OfflineScreen>
         await PlaylistService.instance.addMany(list.id, songs);
         PlaybackUi.instance.bumpLibrary();
       }
-      if (mounted) {
-        final n = songs.length;
-        final what = n == 1
-            ? 'Se agregó 1 canción'
-            : 'Se agregaron ${thousands(n)} canciones';
-        final bad = failed == 0
-            ? ''
-            : (failed == 1
-                ? ' 1 archivo no se pudo abrir.'
-                : ' ${thousands(failed)} archivos no se pudieron abrir.');
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            persist: false,
-            content: Text(n == 0
-                ? 'No pude abrir esos archivos.'
-                : (list == null ? '$what.' : '$what a «${list.name}».') + bad)));
-      }
+      AppLog.i('mp3', 'Cargadas ${songs.length}, fallaron $failed');
+      final n = songs.length;
+      final what = n == 1
+          ? 'Se agregó 1 canción'
+          : 'Se agregaron ${thousands(n)} canciones';
+      final bad = failed == 0
+          ? ''
+          : (failed == 1
+              ? ' 1 archivo no se pudo abrir.'
+              : ' ${thousands(failed)} archivos no se pudieron abrir.');
+      _say(n == 0
+          ? 'No pude abrir esos archivos.'
+          : (list == null ? '$what.' : '$what a «${list.name}».') + bad);
     } catch (e) {
       AppLog.w('offline_screen', e);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            persist: false, content: Text('No pude abrir esos archivos.')));
-      }
+      _say('No pude abrir esos archivos.');
+    } finally {
+      if (mounted) setState(() => _importing = false);
     }
-    if (mounted) setState(() => _importing = false);
+  }
+
+  /// Los MP3 que ya tienes van a una lista (nueva o existente) sin volver a
+  /// copiarlos.
+  Future<void> _allToList() async {
+    final songs = [for (final o in _dl.itemsOf(mp3: true)) o.song];
+    if (songs.isEmpty) return;
+    final target = await pickImportTarget(context, songs.length, existing: true);
+    final list = target?.list;
+    if (list == null) return;
+    final n = await PlaylistService.instance.addMany(list.id, songs);
+    PlaybackUi.instance.bumpLibrary();
+    final rest = songs.length - n;
+    _say(n == 0
+        ? 'Ya estaban todas en «${list.name}».'
+        : '${n == 1 ? 'Se agregó 1 canción' : 'Se agregaron ${thousands(n)} canciones'} a «${list.name}».'
+            '${rest > 0 ? ' ${thousands(rest)} ya estaban.' : ''}');
+  }
+
+  void _say(String text) {
+    final ctx = mounted ? context : RockPlayApp.navContext;
+    if (ctx == null || !ctx.mounted) return;
+    ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        SnackBar(persist: false, content: Text(text)));
   }
 
   Future<void> _confirmClear() async {
@@ -441,6 +497,8 @@ class OfflineScreenState extends State<OfflineScreen>
               _confirmClear();
             } else if (v == 'add') {
               _import();
+            } else if (v == 'tolist') {
+              _allToList();
             } else {
               _pickView(v);
             }
@@ -469,6 +527,15 @@ class OfflineScreenState extends State<OfflineScreen>
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.add_rounded),
                   title: Text('Agregar MP3'),
+                ),
+              ),
+            if (widget.mp3 && _dl.itemsOf(mp3: true).isNotEmpty)
+              const PopupMenuItem(
+                value: 'tolist',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.playlist_add_rounded),
+                  title: Text('Guardar todas en una lista'),
                 ),
               ),
             if (shared > 0)

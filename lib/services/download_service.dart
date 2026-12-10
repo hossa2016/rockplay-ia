@@ -474,7 +474,13 @@ class DownloadService {
     final f = await File(srcPath).copy(dest);
     var song = _cleanSong(Song(title: title, artist: artist, query: 'local:$id'));
     final cover = await _coverPath(song);
-    final tags = await _readTags([(f.path, cover)]);
+    // Un MP3 dañado puede trabar la lectura de sus datos internos: pasado
+    // el tiempo se carga sin ellos (antes la carga quedaba esperando).
+    final tags = await _readTags([(f.path, cover)])
+        .timeout(const Duration(seconds: 15), onTimeout: () {
+      AppLog.w('download_service', 'Datos internos de «$fileName»: tardó demasiado');
+      return const [];
+    });
     if (tags.isNotEmpty) {
       song = _withTags(song, tags.first);
       if (tags.first.$3) song = _withImage(song, cover);
