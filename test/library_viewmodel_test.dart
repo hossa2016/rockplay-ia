@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rockplay/screens/library_screen.dart';
+import 'package:rockplay/features/library/library_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/core/providers.dart';
 import 'package:rockplay/models/song.dart';
-import 'package:rockplay/screens/library/library_viewmodel.dart';
+import 'package:rockplay/features/library/library_viewmodel.dart';
 import 'package:rockplay/services/assistant_service.dart';
 import 'package:rockplay/data/repositories/catalog_repository.dart';
 import 'package:rockplay/data/repositories/library_repository.dart';

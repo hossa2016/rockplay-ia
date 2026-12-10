@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/shared_import.dart';
-import 'screens/home_screen.dart';
+import 'features/home/home_screen.dart';
 import 'screens/mode_pick_screen.dart';
 import 'services/flyer_inbox.dart';
 import 'services/habit_reminders.dart';

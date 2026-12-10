@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/repositories/concert_repository.dart';
-import '../services/concert_service.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/section_header.dart';
-import '../services/radar_service.dart';
-import 'prep_screen.dart';
-import 'passport_screen.dart';
-import 'concerts/concerts_viewmodel.dart';
+import '../../data/repositories/concert_repository.dart';
+import '../../services/concert_service.dart';
+import '../../services/music_mode.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/section_header.dart';
+import '../../services/radar_service.dart';
+import '../../screens/prep_screen.dart';
+import '../../screens/passport_screen.dart';
+import 'concerts_viewmodel.dart';
 
 /// Cuadrito con mes y día.
 class ConcertDateBox extends StatelessWidget {

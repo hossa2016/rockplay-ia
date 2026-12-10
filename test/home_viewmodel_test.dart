@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/core/providers.dart';
 import 'package:rockplay/models/song.dart';
-import 'package:rockplay/screens/home/home_viewmodel.dart';
+import 'package:rockplay/features/home/home_viewmodel.dart';
 import 'package:rockplay/services/concert_service.dart';
 import 'package:rockplay/services/day_part.dart';
 import 'package:rockplay/services/music_mode.dart';

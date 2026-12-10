@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'live_for_you.dart';
 
-import '../screens/concerts_screen.dart';
+import '../features/concerts/concerts_screen.dart';
 import '../screens/prep_screen.dart';
 import '../services/radar_service.dart';
 import '../services/station_voice.dart';
