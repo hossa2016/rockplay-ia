@@ -2,22 +2,26 @@ part of '../library_screen.dart';
 
 /// Lista de canciones, pestaña de listas y acciones sobre ellas.
 extension _LibraryLists on _LibraryScreenState {
-  Widget _list(List<Song> songs, {required bool favorites}) {
-    if (_loading) return const SkeletonList();
-    if (_failed) {
-      return StateMessage(
-        icon: Icons.error_outline_rounded,
-        title: 'No se pudo cargar',
-        message: 'Hubo un problema al leer tu biblioteca.',
-        actionLabel: 'Reintentar',
-        onAction: _load,
-        isError: true,
-      );
+  Widget _list(AsyncValue<LibraryData> data, List<Song> all, SongTab tab,
+      SongTabFilter f) {
+    final favorites = tab == SongTab.favorites;
+    if (!data.hasValue) {
+      if (data.hasError) {
+        return StateMessage(
+          icon: Icons.error_outline_rounded,
+          title: 'No se pudo cargar',
+          message: 'Hubo un problema al leer tu biblioteca.',
+          actionLabel: 'Reintentar',
+          onAction: _vm.reload,
+          isError: true,
+        );
+      }
+      return const SkeletonList();
     }
-    if (songs.isEmpty) {
-      final other = favorites ? _otherFavs : 0;
-      final otherName =
-          MusicModeService.general ? 'Solo rock' : 'Todos los géneros';
+    if (all.isEmpty) {
+      final other = favorites ? data.value!.otherFavorites : 0;
+      final general = ref.read(musicModeProvider) == MusicMode.general;
+      final otherName = LibraryLogic.otherModeName(general);
       return favorites
           ? StateMessage(
               icon: Icons.favorite_border_rounded,
@@ -28,9 +32,8 @@ extension _LibraryLists on _LibraryScreenState {
               // Si hay favoritas en el otro modo, se ofrece ir allá.
               actionLabel: other > 0 ? 'Ver en $otherName' : 'Buscar canciones',
               onAction: other > 0
-                  ? () => MusicModeService.set(MusicModeService.general
-                      ? MusicMode.rock
-                      : MusicMode.general)
+                  ? () => MusicModeService.set(
+                      general ? MusicMode.rock : MusicMode.general)
                   : () {
                       searchHubWantMode.value = 0; // segmento Canciones
                       mainTabWant.value = 1;
@@ -42,27 +45,12 @@ extension _LibraryLists on _LibraryScreenState {
               message: 'Lo que escuches aparecerá en tu historial.',
             );
     }
-    final k = favorites ? 0 : 1;
-    final animate = !_shown[k];
+    final animate = !_shown.contains(tab);
     if (animate) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _shown[k] = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _shown.add(tab));
     }
-    final all = songs;
-    final q = _qs[k].trim().toLowerCase();
-    if (q.isNotEmpty) {
-      songs = songs
-          .where((x) =>
-              x.title.toLowerCase().contains(q) ||
-              x.artist.toLowerCase().contains(q))
-          .toList();
-    }
-    if (_sorts[k] == 1) {
-      songs = List<Song>.of(songs)
-        ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-    } else if (_sorts[k] == 2) {
-      songs = List<Song>.of(songs)
-        ..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase()));
-    }
+    final songs = LibraryLogic.apply(all, f);
+    final source = favorites ? 'Favoritos' : 'Historial';
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 16),
       itemCount: songs.length + 2,
@@ -70,8 +58,8 @@ extension _LibraryLists on _LibraryScreenState {
         if (i == 0) {
           // Una sola fila: Reproducir a la izquierda; lupa, orden y borrar
           // como íconos. El buscador solo aparece al tocar la lupa.
-          const sortNames = ['Recientes', 'A–Z', 'Artista'];
-          final searching = _searchOpen[k] || _qs[k].isNotEmpty;
+          const sortNames = LibraryLogic.sortNames;
+          final searching = f.searching;
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
             child: Column(
@@ -79,7 +67,7 @@ extension _LibraryLists on _LibraryScreenState {
               children: [
                 Text(
                   '${thousands(songs.length)} ${songs.length == 1 ? 'canción' : 'canciones'}'
-                  ' · ${sortNames[_sorts[k]]}',
+                  ' · ${sortNames[f.sort]}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
@@ -95,8 +83,7 @@ extension _LibraryLists on _LibraryScreenState {
                         icon: Icons.play_arrow_rounded,
                         onPressed: songs.isEmpty
                             ? null
-                            : () => playSongs(context, songs, 0,
-                                source: favorites ? 'Favoritos' : 'Historial'),
+                            : () => playSongs(context, songs, 0, source: source),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -105,24 +92,21 @@ extension _LibraryLists on _LibraryScreenState {
                         tooltip: 'Buscar en esta lista',
                         isSelected: searching,
                         icon: const Icon(Icons.search_rounded),
-                        onPressed: () => _rebuild(() {
-                          _searchOpen[k] = !searching;
-                          if (searching) {
-                            _qcs[k].clear();
-                            _qs[k] = '';
-                          }
-                        }),
+                        onPressed: () {
+                          if (searching) _qcs[tab]!.clear();
+                          _vm.toggleSearch(tab);
+                        },
                       ),
                     PopupMenuButton<int>(
                       tooltip: 'Ordenar',
                       icon: const Icon(Icons.sort_rounded),
-                      initialValue: _sorts[k],
-                      onSelected: (v) => _rebuild(() => _sorts[k] = v),
+                      initialValue: f.sort,
+                      onSelected: (v) => _vm.setSort(tab, v),
                       itemBuilder: (_) => [
                         for (var j = 0; j < sortNames.length; j++)
                           CheckedPopupMenuItem(
                             value: j,
-                            checked: _sorts[k] == j,
+                            checked: f.sort == j,
                             child: Text(sortNames[j]),
                           ),
                       ],
@@ -151,20 +135,19 @@ extension _LibraryLists on _LibraryScreenState {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: TextField(
-                      controller: _qcs[k],
-                      autofocus: _qs[k].isEmpty,
-                      onChanged: (v) => _rebuild(() => _qs[k] = v),
+                      controller: _qcs[tab],
+                      autofocus: f.query.isEmpty,
+                      onChanged: (v) => _vm.setQuery(tab, v),
                       decoration: InputDecoration(
                         hintText: 'Buscar en esta lista',
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: IconButton(
                           tooltip: 'Cerrar búsqueda',
                           icon: const Icon(Icons.close_rounded),
-                          onPressed: () => _rebuild(() {
-                            _qcs[k].clear();
-                            _qs[k] = '';
-                            _searchOpen[k] = false;
-                          }),
+                          onPressed: () {
+                            _qcs[tab]!.clear();
+                            _vm.closeSearch(tab);
+                          },
                         ),
                       ),
                     ),
@@ -182,7 +165,7 @@ extension _LibraryLists on _LibraryScreenState {
           enabled: animate,
           child: MusicCard(
             song: song,
-            onTap: () => playSongs(context, songs, idx, source: favorites ? 'Favoritos' : 'Historial'),
+            onTap: () => playSongs(context, songs, idx, source: source),
             trailing: favorites
                 ? IconButton(
                     tooltip: 'Quitar de favoritos',
@@ -199,13 +182,9 @@ extension _LibraryLists on _LibraryScreenState {
 
   /// Borra la lista y ofrece «Deshacer».
   Future<void> _deleteList(Playlist p) async {
-    final r = await PlaylistService.instance.delete(p.id);
-    PlaybackUi.instance.bumpLibrary();
-    if (r == null || !mounted) return;
-    showUndo(context, 'Lista «${p.name}» borrada', () async {
-      await PlaylistService.instance.restore(r.$1, r.$2);
-      PlaybackUi.instance.bumpLibrary();
-    });
+    final undo = await _vm.deleteList(p);
+    if (undo == null || !mounted) return;
+    showUndo(context, 'Lista «${p.name}» borrada', undo);
   }
 
   Future<void> _importList() async {
@@ -246,26 +225,12 @@ extension _LibraryLists on _LibraryScreenState {
     // Se libera después de la animación de cierre del diálogo.
     WidgetsBinding.instance.addPostFrameCallback((_) => ctrl.dispose());
     if (ok != true || text.trim().isEmpty || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final vm = _vm;
     final (_, close) = showProgress(context,
         ImportService.isYoutube(text) ? 'Leyendo la lista de YouTube…' : 'Importando…');
-    try {
-      final (name, songs) = await ImportService.parse(text);
-      close();
-      if (songs.isEmpty) {
-        m.showSnackBar(const SnackBar(
-            content: Text('No encontré canciones en eso. Revisa el formato.')));
-        return;
-      }
-      final p = await PlaylistService.instance.create(name);
-      final n = await PlaylistService.instance.addMany(p.id, songs);
-      PlaybackUi.instance.bumpLibrary();
-      m.showSnackBar(SnackBar(content: Text('Lista «$name» con $n canciones.')));
-    } catch (_) {
-      close();
-      m.showSnackBar(const SnackBar(
-          content: Text('No se pudo importar (¿la lista es pública?).')));
-    }
+    final msg = await vm.importText(text);
+    close();
+    _say(msg);
   }
 
   Future<void> _aiList() async {
@@ -305,10 +270,9 @@ extension _LibraryLists on _LibraryScreenState {
     c.dispose();
     if (t == null || t.isEmpty || !mounted) return;
     // Se arma y se guarda sola. Sin clave de IA usa las reglas simples
-    // (género, década, ánimo y artistas que nombres).
-    final m = ScaffoldMessenger.of(context);
-    // Se puede cancelar (la espera ya no es a ciegas).
+    // (género, década, ánimo y artistas que nombres). Se puede cancelar.
     var cancelled = false;
+    final vm = _vm;
     final nav = Navigator.of(context);
     unawaited(showDialog<void>(
       context: context,
@@ -332,59 +296,42 @@ extension _LibraryLists on _LibraryScreenState {
         ],
       ),
     ));
-    void close() {
-      if (!cancelled) nav.pop();
-    }
-    // Con tus gustos: los artistas que más escuchas guían la lista.
-    var taste = '';
-    try {
-      final mine = (await MixService.personalArtists()).take(8).toList();
-      if (mine.isNotEmpty) taste = ' Para guiarte, escucho mucho: ${mine.join(', ')}.';
-    } catch (e) { AppLog.w('library_screen', e); }
-    try {
-      final r = await AssistantService.instance
-          .ask('Arma una lista: $t.$taste', const []);
-      if (cancelled) return;
-      close();
-      if (r.songs.isEmpty) {
-        m.showSnackBar(const SnackBar(
-            persist: false,
-            content: Text('No encontré canciones para eso. Prueba con otras palabras.')));
-        return;
-      }
-      final name = r.title.trim().isEmpty ? t : r.title.trim();
-      final p = await PlaylistService.instance.create(name);
-      int n;
-      try {
-        n = await PlaylistService.instance.addMany(p.id, r.songs);
-      } catch (_) {
-        // No queda una lista vacía si algo falló al guardar.
-        await PlaylistService.instance.delete(p.id);
-        rethrow;
-      }
-      PlaybackUi.instance.bumpLibrary();
-      m.showSnackBar(SnackBar(
-          persist: false,
-          content: Text(r.source == 'Reglas simples'
-              ? 'Lista «$name» con $n canciones (sin IA, con reglas simples).'
-              : 'Lista «$name» con $n canciones.')));
-    } catch (_) {
-      if (cancelled) return;
-      close();
-      m.showSnackBar(const SnackBar(
-          persist: false,
-          content: Text('No pude armar la lista. Revisa tu conexión.')));
-    }
+    final msg = await vm.aiList(t, cancelled: () => cancelled);
+    if (msg == null || cancelled) return;
+    nav.pop();
+    _say(msg);
   }
 
   Future<void> _newList() async {
     final name = await askPlaylistName(context);
-    if (name == null || name.trim().isEmpty) return;
-    await PlaylistService.instance.create(name);
-    PlaybackUi.instance.bumpLibrary();
+    if (name == null) return;
+    await _vm.newList(name);
   }
 
-  Widget _listsTab() {
+  Future<void> _listAction(Playlist p, String v) async {
+    final vm = _vm;
+    switch (v) {
+      case 'pin':
+        await vm.togglePin(p);
+      case 'rename':
+        final n = await askPlaylistName(context);
+        if (n != null) await vm.rename(p, n);
+      case 'energy':
+        final (set, close) =
+            showProgress(context, 'Midiendo la energía de cada canción…');
+        final msg = await vm.sortByEnergy(p, set);
+        close();
+        _say(msg);
+      case 'both':
+        _say(await vm.toggleBoth(p));
+      default:
+        await _deleteList(p);
+    }
+  }
+
+  Widget _listsTab(LibraryData d) {
+    final general = ref.watch(musicModeProvider) == MusicMode.general;
+    final followed = ref.watch(followedArtistsProvider).value?.length ?? 0;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
@@ -420,7 +367,7 @@ extension _LibraryLists on _LibraryScreenState {
           ]),
         ),
         // Mismo estilo de estado vacío que Favoritos e Historial.
-        if (_lists.isEmpty && _others.isEmpty)
+        if (d.lists.isEmpty && d.others.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
             child: StateMessage(
@@ -433,19 +380,19 @@ extension _LibraryLists on _LibraryScreenState {
             ),
           ),
         // Las listas del otro modo no desaparecen: se ven y se pueden traer.
-        if (_others.isNotEmpty)
+        if (d.others.isNotEmpty)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.swap_horiz_rounded, color: AppColors.textDim),
             title: Text(
-                'Tienes ${_others.length} ${_others.length == 1 ? 'lista' : 'listas'} en ${MusicModeService.general ? 'Solo rock' : 'Todos los géneros'}',
+                'Tienes ${d.others.length} ${d.others.length == 1 ? 'lista' : 'listas'} en ${LibraryLogic.otherModeName(general)}',
                 style: TextStyle(color: AppColors.textDim)),
             trailing: Text('Ver ›',
                 style: TextStyle(
                     color: AppColors.redText, fontWeight: FontWeight.w700)),
-            onTap: _showOthers,
+            onTap: () => _showOthers(d.others),
           ),
-        for (final p in _lists)
+        for (final p in d.lists)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: SizedBox(
@@ -455,7 +402,7 @@ extension _LibraryLists on _LibraryScreenState {
                   url: p.songs.isEmpty ? '' : p.songs.first.image, radius: AppRadius.sm),
             ),
             title: Row(children: [
-              if (_pinned.contains(p.id))
+              if (d.pinned.contains(p.id))
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Icon(Icons.push_pin_rounded,
@@ -474,48 +421,11 @@ extension _LibraryLists on _LibraryScreenState {
             trailing: PopupMenuButton<String>(
               icon: Icon(Icons.more_vert_rounded,
                   color: AppColors.textDim),
-              onSelected: (v) async {
-                if (v == 'pin') {
-                  await _togglePin(p);
-                  return;
-                }
-                if (v == 'rename') {
-                  final n = await askPlaylistName(context);
-                  if (n == null || n.trim().isEmpty) return;
-                  await PlaylistService.instance.rename(p.id, n);
-                } else if (v == 'energy') {
-                  final m = ScaffoldMessenger.of(context);
-                  final (set, close) = showProgress(
-                      context, 'Midiendo la energía de cada canción…');
-                  final sorted = await EnergySort.sort(p.songs,
-                      progress: (d, t) => set('Midiendo la energía… $d de $t'));
-                  close();
-                  if (sorted == null) {
-                    m.showSnackBar(const SnackBar(
-                        content: Text('No encontré el ritmo de suficientes canciones para ordenarla.')));
-                    return;
-                  }
-                  await PlaylistService.instance.setOrder(p.id, sorted);
-                  m.showSnackBar(const SnackBar(
-                      content: Text('Lista ordenada: sube la energía y luego baja.')));
-                } else if (v == 'both') {
-                  await PlaylistService.instance.setBoth(p.id, !p.inBoth);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(p.inBoth
-                            ? 'Ahora «${p.name}» solo se ve en este modo'
-                            : 'Ahora «${p.name}» se ve en los dos modos')));
-                  }
-                } else {
-                  await _deleteList(p);
-                  return;
-                }
-                PlaybackUi.instance.bumpLibrary();
-              },
+              onSelected: (v) => _listAction(p, v),
               itemBuilder: (_) => [
                 PopupMenuItem(
                     value: 'pin',
-                    child: Text(_pinned.contains(p.id)
+                    child: Text(d.pinned.contains(p.id)
                         ? 'Dejar de fijar'
                         : 'Fijar arriba')),
                 const PopupMenuItem(value: 'rename', child: Text('Renombrar')),
@@ -536,10 +446,7 @@ extension _LibraryLists on _LibraryScreenState {
                 emptyMessage:
                     'Lista vacía. Guarda canciones desde el reproductor.',
                 playlistId: p.id,
-                onRemove: (s) async {
-                  await PlaylistService.instance.removeSong(p.id, s);
-                  PlaybackUi.instance.bumpLibrary();
-                },
+                onRemove: (s) => _vm.removeSong(p, s),
                 onDeleteList: () async {
                   Navigator.of(context).pop();
                   await _deleteList(p);
@@ -549,36 +456,30 @@ extension _LibraryLists on _LibraryScreenState {
           ),
         // Al final: se usa poco.
         // Artistas que sigues: antes no había dónde verlos.
-        FutureBuilder<List<String>>(
-          future: RadarService.instance.followed(),
-          builder: (context, snap) {
-            final n = snap.data?.length ?? 0;
-            if (n == 0) return const SizedBox.shrink();
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              minVerticalPadding: 8,
-              leading: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
-                ),
-                child: Icon(Icons.notifications_active_rounded,
-                    color: AppColors.amber),
+        if (followed > 0)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            minVerticalPadding: 8,
+            leading: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
               ),
-              title: Text('Artistas que sigues ($n)',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Te aviso si anuncian concierto en Colombia',
-                  style: TextStyle(color: AppColors.textDim)),
-              onTap: () async {
-                await Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const FollowedArtistsScreen()));
-                if (mounted) _rebuild(() {});
-              },
-            );
-          },
-        ),
+              child: Icon(Icons.notifications_active_rounded,
+                  color: AppColors.amber),
+            ),
+            title: Text('Artistas que sigues ($followed)',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('Te aviso si anuncian concierto en Colombia',
+                style: TextStyle(color: AppColors.textDim)),
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const FollowedArtistsScreen()));
+              ref.invalidate(followedArtistsProvider);
+            },
+          ),
       ],
     );
   }

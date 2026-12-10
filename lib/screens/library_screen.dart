@@ -2,13 +2,13 @@ import 'dart:async';
 import 'offline_screen.dart';
 import '../services/download_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'artist_screen.dart';
 import '../services/radar_service.dart';
 import '../services/artist_info_service.dart';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
-import '../services/library_service.dart';
 import '../services/playlist_service.dart';
 import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
@@ -17,7 +17,6 @@ import '../widgets/undo.dart';
 import 'song_list_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_card.dart';
-import '../widgets/playback_ui.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
@@ -25,79 +24,53 @@ import '../services/music_mode.dart';
 import '../widgets/app_button.dart';
 import 'search_hub.dart';
 import '../services/import_service.dart';
-import '../services/energy_sort.dart';
 import '../widgets/progress_dialog.dart';
-import '../services/prefs.dart';
-import '../services/assistant_service.dart';
 import '../widgets/nav_signals.dart';
-import '../services/mix_service.dart';
 import '../widgets/voice_input.dart';
 import '../services/app_log.dart';
 
+import '../core/providers.dart';
+import 'library/library_viewmodel.dart';
+
 part 'library/library_lists.dart';
 
-class LibraryScreen extends StatefulWidget {
+/// Mi música. Solo dibuja: los datos vienen de [libraryDataProvider] y
+/// las acciones y filtros de [LibraryViewModel].
+class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   @override
-  State<LibraryScreen> createState() => _LibraryScreenState();
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-class _LibraryScreenState extends State<LibraryScreen> {
-  /// setState para los métodos que viven en las extensiones (part).
-  void _rebuild(VoidCallback fn) => setState(fn);
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  LibraryViewModel get _vm => ref.read(libraryViewModelProvider.notifier);
 
-  List<Song> _favs = [];
-  List<Song> _hist = [];
-  List<Playlist> _lists = [];
-  Set<String> _pinned = <String>{};
+  /// Texto del buscador de cada pestaña (favoritos, historial).
+  final Map<SongTab, TextEditingController> _qcs = {
+    SongTab.favorites: TextEditingController(),
+    SongTab.history: TextEditingController(),
+  };
 
-  Future<void> _togglePin(Playlist p) async {
-    final sp = await Prefs.get();
-    final l = sp.getStringList(modeKey('pinned_lists_v1')) ?? <String>[];
-    if (l.contains(p.id)) {
-      l.remove(p.id);
-    } else {
-      l.add(p.id);
-    }
-    await sp.setStringList(modeKey('pinned_lists_v1'), l);
-    await _load();
-  }
-  List<Playlist> _others = [];
-  int _otherFavs = 0;
-  bool _loading = true;
-  // Búsqueda y orden propios de cada pestaña (0 favoritos, 1 historial):
-  // lo que filtras en una no aparece filtrado en la otra.
-  final List<String> _qs = ['', ''];
-  final List<int> _sorts = [0, 0];
-  final List<TextEditingController> _qcs = [
-    TextEditingController(),
-    TextEditingController(),
-  ];
   /// Las entradas escalonadas solo la primera vez que se ve cada pestaña.
-  final List<bool> _shown = [false, false];
-  /// Buscador escondido tras la lupa (así la lista se ve antes).
-  final List<bool> _searchOpen = [false, false];
-
-  bool _failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    PlaybackUi.instance.libraryRevision.addListener(_load);
-    _load();
-  }
+  final Set<SongTab> _shown = <SongTab>{};
 
   @override
   void dispose() {
-    PlaybackUi.instance.libraryRevision.removeListener(_load);
-    for (final c in _qcs) {
+    for (final c in _qcs.values) {
       c.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _showOthers() async {
+  void _say(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(persist: false, content: Text(text)));
+  }
+
+  Future<void> _showOthers(List<Playlist> others) async {
+    final general = ref.read(musicModeProvider) == MusicMode.general;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -108,18 +81,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                  'Listas de ${MusicModeService.general ? 'Solo rock' : 'Todos los géneros'}. «Traer» las muestra en los dos modos.',
+                  'Listas de ${LibraryLogic.otherModeName(general)}. «Traer» las muestra en los dos modos.',
                   style: TextStyle(color: AppColors.textDim, height: 1.4)),
             ),
-            for (final p in _others)
+            for (final p in others)
               ListTile(
                 title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text('${thousands(p.songs.length)} canciones'),
                 trailing: TextButton(
                   onPressed: () async {
-                    await PlaylistService.instance.setBoth(p.id, true);
+                    await _vm.bringOther(p);
                     if (ctx.mounted) Navigator.of(ctx).pop();
-                    PlaybackUi.instance.bumpLibrary();
                   },
                   child: const Text('Traer'),
                 ),
@@ -130,46 +102,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  Future<void> _load() async {
-    try {
-      final f = await LibraryService.instance.favorites();
-      final h = await LibraryService.instance.history();
-      final pl = await PlaylistService.instance.all();
-      final ot = await PlaylistService.instance.others();
-      final of = await LibraryService.instance.otherModeFavoritesCount();
-      final pins =
-          (await Prefs.get()).getStringList(modeKey('pinned_lists_v1')) ??
-              const <String>[];
-      if (!mounted) return;
-      setState(() {
-        _favs = f;
-        _hist = h;
-        _pinned = pins.toSet();
-        // Fijadas arriba, en el orden en que se fijaron.
-        _lists = [
-          for (final id in pins)
-            ...pl.where((p) => p.id == id),
-          ...pl.where((p) => !_pinned.contains(p.id)),
-        ];
-        _others = ot;
-        _otherFavs = of;
-        _loading = false;
-        _failed = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _failed = true;
-      });
-    }
-  }
-
   Future<void> _unfavorite(Song s) async {
-    try {
-      await LibraryService.instance.toggleFavorite(s);
-    } catch (e) { AppLog.w('library_screen', e); }
-    PlaybackUi.instance.bumpLibrary();
+    final vm = _vm;
+    await vm.toggleFavorite(s);
     if (!mounted) return;
     final m = ScaffoldMessenger.of(context);
     m.clearSnackBars();
@@ -179,12 +114,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       content: const Text('Quitada de favoritos'),
       action: SnackBarAction(
         label: 'Deshacer',
-        onPressed: () async {
-          try {
-            await LibraryService.instance.toggleFavorite(s);
-          } catch (e) { AppLog.w('library_screen', e); }
-          PlaybackUi.instance.bumpLibrary();
-        },
+        onPressed: () => vm.toggleFavorite(s),
       ),
     ));
   }
@@ -208,16 +138,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
     if (ok != true) return;
-    try {
-      await LibraryService.instance.clearHistory();
-    } catch (e) { AppLog.w('library_screen', e); }
-    PlaybackUi.instance.bumpLibrary();
-    if (mounted) unawaited(_load());
+    await _vm.clearHistory();
   }
-
 
   @override
   Widget build(BuildContext context) {
+    final data = ref.watch(libraryDataProvider);
+    final filters = ref.watch(libraryViewModelProvider);
+    final d = data.value;
     return DefaultTabController(
       length: 4,
       child: _TabJump(child: Scaffold(
@@ -230,7 +158,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
               PageHeader(
                 title: 'Mi música',
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  // Solo íconos: el encabezado cabe en una línea.
                   // Con etiqueta: antes era solo un ícono y pasaba inadvertido.
                   TextButton.icon(
                     style: TextButton.styleFrom(foregroundColor: AppColors.amber),
@@ -288,10 +215,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
               Expanded(
                 child: TabBarView(
                   children: [
-                    _list(_favs, favorites: true),
-                    _listsTab(),
+                    _list(data, d?.favorites ?? const [], SongTab.favorites,
+                        filters.favorites),
+                    _listsTab(d ?? const LibraryData()),
                     const _PhoneTab(),
-                    _list(_hist, favorites: false),
+                    _list(data, d?.history ?? const [], SongTab.history,
+                        filters.history),
                   ],
                 ),
               ),
