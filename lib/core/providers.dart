@@ -8,6 +8,7 @@ import '../services/music_mode.dart';
 import '../services/playback_service.dart';
 import '../services/playlist_service.dart';
 import '../services/radar_service.dart';
+import '../widgets/playback_ui.dart';
 
 /// Providers de la app (Riverpod).
 ///
@@ -69,3 +70,13 @@ final isBarProvider = Provider<bool Function(Concert)>(
 /// Tus bandas (seguidas, más escuchadas y de favoritas).
 final myBandsProvider = FutureProvider.autoDispose<List<String>>(
     (ref) => ref.watch(radarServiceProvider).bands());
+
+// ----------------------------------------------------------------- Biblioteca
+
+/// Sube cada vez que cambian favoritos, historial o listas.
+final libraryRevisionProvider = Provider<int>(
+    (ref) => watchListenable(ref, PlaybackUi.instance.libraryRevision));
+
+/// Avisa a toda la app que la biblioteca cambió.
+final libraryBumpProvider =
+    Provider<void Function()>((ref) => PlaybackUi.instance.bumpLibrary);
