@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 
 import '../services/auto_continue.dart';
+import '../services/auto_browse.dart';
 import '../services/loudness_service.dart';
 import '../services/backup_service.dart';
 import '../widgets/app_button.dart';
@@ -280,6 +281,17 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   'La víspera y el día después (quiniela y flyers)',
                   on,
                   (v) => HabitReminders.setEnabled(v)),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: AutoBrowse.on,
+              builder: (context, on, _) => _switchRow(
+                  Icons.directions_car_outlined,
+                  'Mis listas en el carro',
+                  on
+                      ? 'Android Auto muestra favoritos, historial y emisoras'
+                      : 'Apagado: ninguna otra app puede leer tus listas',
+                  on,
+                  (v) => AutoBrowse.setEnabled(v)),
             ),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',

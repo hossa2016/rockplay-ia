@@ -24,6 +24,7 @@ import 'radio_now.dart';
 import 'file_store.dart';
 import 'song_fix.dart';
 import 'auto_continue.dart';
+import 'auto_browse.dart';
 import 'radio_service.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
@@ -598,6 +599,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<List<MediaItem>> getChildren(String parentMediaId,
       [Map<String, dynamic>? options]) async {
+    // Con el menú del carro apagado no se lista nada (ver AutoBrowse).
+    if (!AutoBrowse.on.value) return <MediaItem>[];
     if (parentMediaId == AudioService.browsableRootId) {
       return [
         for (final e in _browse.entries)
@@ -627,6 +630,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<List<MediaItem>> search(String query,
       [Map<String, dynamic>? extras]) async {
+    if (!AutoBrowse.on.value) return <MediaItem>[];
     try {
       _autoSearch = (await MusicApiService().search(query)).take(30).toList();
     } catch (err) {
