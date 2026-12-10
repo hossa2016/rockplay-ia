@@ -460,7 +460,8 @@ class DownloadService {
 
   /// Copia un MP3 (o similar) propio a la app. El nombre «Artista - Título»
   /// se usa para separar artista y canción.
-  Future<void> importFile(String srcPath, String fileName) async {
+  /// Copia un MP3 a «Mis MP3» y devuelve la canción ya con sus datos.
+  Future<Song> importFile(String srcPath, String fileName) async {
     await load();
     final dir = await _dir();
     final clean = fileName.replaceAll(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '');
@@ -482,6 +483,7 @@ class DownloadService {
         DateTime.now().millisecondsSinceEpoch ~/ 1000,
         MusicModeService.mode.value.name, true));
     await _save();
+    return song;
   }
 
   // --- Datos internos del MP3 (álbum, año y portada) ---
