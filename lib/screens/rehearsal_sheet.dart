@@ -429,8 +429,14 @@ class _RehearsalState extends State<_Rehearsal> {
                   style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
             )
           else ...[
+            // Nombre y valor arriba, barra abajo: con letra grande ya no se
+            // parte en «Veloci-dad» ni «Orig-inal».
             Row(children: [
-              const SizedBox(width: 70, child: Text('Velocidad')),
+              const Expanded(child: Text('Velocidad')),
+              Text('${(_speed * 100).round()} %',
+                  style: TextStyle(color: context.palette.textDim)),
+            ]),
+            Row(children: [
               Expanded(
                 child: Slider(
                   value: _speed,
@@ -443,10 +449,12 @@ class _RehearsalState extends State<_Rehearsal> {
                   onChangeEnd: (_) => _applyRate(),
                 ),
               ),
-              SizedBox(width: 48, child: Text('${(_speed * 100).round()}%')),
             ]),
             Row(children: [
-              const SizedBox(width: 70, child: Text('Tono')),
+              const Expanded(child: Text('Tono')),
+              Text(_semiLabel, style: TextStyle(color: context.palette.textDim)),
+            ]),
+            Row(children: [
               Expanded(
                 child: Slider(
                   value: _semi,
@@ -459,7 +467,6 @@ class _RehearsalState extends State<_Rehearsal> {
                   onChangeEnd: (_) => _applyRate(),
                 ),
               ),
-              SizedBox(width: 48, child: Text(_semiLabel)),
             ]),
           ],
           const SizedBox(height: 10),

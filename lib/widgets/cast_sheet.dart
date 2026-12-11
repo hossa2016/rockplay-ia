@@ -77,12 +77,14 @@ class _CastSheetState extends State<_CastSheet> {
       // El teléfono se calla: suena en la TV.
       await PlaybackService.instance.pause();
       if (mounted) setState(() => _busy = false);
-    } catch (_) {
+    } catch (e) {
+      // Dice en qué paso falló, para poder arreglarlo.
+      final step = _cast.lastStep;
       if (mounted) {
         setState(() {
           _busy = false;
           _error =
-              'No pude conectar con «${d.name}». Revisa que el teléfono y el Chromecast estén en el mismo wifi.';
+              'No pude conectar con «${d.name}». Falló al $step.\nDetalle: ${e.runtimeType}: ${'$e'.split('\n').first}';
         });
       }
     }

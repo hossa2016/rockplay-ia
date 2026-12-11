@@ -259,6 +259,16 @@ class EmbedBridge {
     await controller?.pauseVideo();
   }
 
+  /// Vuelve a pintar el video (Android a veces lo deja negro al pasar de
+  /// oculto a visible o al cambiar de canción).
+  Future<void> reshowVideo() async {
+    try {
+      await _ch.invokeMethod<bool>('reshowVideo');
+    } catch (e) {
+      AppLog.w('embed_bridge', e);
+    }
+  }
+
   Future<void> _resume() async {
     try {
       await _ch.invokeMethod<bool>('reshowVideo');
