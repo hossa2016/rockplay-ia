@@ -7,7 +7,7 @@ import '../services/radar_service.dart';
 import '../services/playback_service.dart';
 import '../services/station_voice.dart';
 import '../theme/app_theme.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../widgets/player_route.dart';
 import 'amp_tuner_screen.dart';
 import '../features/concerts/concerts_screen.dart';

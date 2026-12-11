@@ -7,7 +7,7 @@ import '../services/dj_voice.dart';
 import '../services/playback_service.dart';
 import '../services/rock_history.dart';
 import '../theme/app_theme.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../widgets/player_route.dart';
 
 /// Lecciones de historia: rutas escuchables con un dato narrado por el

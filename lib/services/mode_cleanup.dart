@@ -7,6 +7,7 @@ import 'song_fix.dart';
 import 'general_catalog.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 /// Arreglo de una sola vez: en la versión anterior, si cambiabas de modo con
 /// música sonando, canciones de «Todos los géneros» quedaban en el historial
@@ -42,13 +43,13 @@ class ModeCleanup {
 
       // Lo que ya sonó en Pulso.
       final gSongs = <String>{};
-      final gPlaysRaw = sp.getString('g_plays_v1');
+      final gPlaysRaw = sp.getString(PrefKeys.general(PrefKeys.plays));
       final gPlays = gPlaysRaw == null ? <dynamic>[] : jsonDecode(gPlaysRaw) as List;
       for (final e in gPlays) {
         final l = e as List;
         gSongs.add(_k(l[1] as String, l[2] as String));
       }
-      for (final raw in sp.getStringList('g_history') ?? const <String>[]) {
+      for (final raw in sp.getStringList(PrefKeys.general(PrefKeys.history)) ?? const <String>[]) {
         try {
           final j = jsonDecode(raw) as Map<String, dynamic>;
           gSongs.add(_k('${j['artist'] ?? ''}', '${j['title'] ?? ''}'));
@@ -60,7 +61,7 @@ class ModeCleanup {
           generalArtists.contains(artist.toLowerCase().trim());
 
       // Escuchas de rock desde que existe Pulso.
-      final playsRaw = sp.getString('plays_v1');
+      final playsRaw = sp.getString(PrefKeys.plays);
       if (playsRaw != null) {
         final keep = <dynamic>[];
         final move = <dynamic>[];
@@ -71,13 +72,13 @@ class ModeCleanup {
               .add(l);
         }
         if (move.isNotEmpty) {
-          await sp.setString('plays_v1', jsonEncode(keep));
-          await sp.setString('g_plays_v1', jsonEncode([...gPlays, ...move]));
+          await sp.setString(PrefKeys.plays, jsonEncode(keep));
+          await sp.setString(PrefKeys.general(PrefKeys.plays), jsonEncode([...gPlays, ...move]));
         }
       }
 
       // Historial de rock.
-      final hist = sp.getStringList('history');
+      final hist = sp.getStringList(PrefKeys.history);
       if (hist != null) {
         final keep = <String>[];
         final seen = <String>{};
@@ -93,7 +94,7 @@ class ModeCleanup {
             keep.add(raw);
           }
         }
-        await sp.setStringList('history', keep);
+        await sp.setStringList(PrefKeys.history, keep);
       }
     } catch (e) { AppLog.w('mode_cleanup', e); }
   }
@@ -121,7 +122,7 @@ class ModeCleanup {
         return {...j, 'title': f.title, 'artist': f.artist};
       }
 
-      for (final key in const ['history', 'g_history', 'favorites', 'g_favorites']) {
+      for (final key in [PrefKeys.history, PrefKeys.general(PrefKeys.history), PrefKeys.favorites, PrefKeys.general(PrefKeys.favorites)]) {
         final list = sp.getStringList(key);
         if (list == null) continue;
         final out = <String>[];
@@ -135,16 +136,16 @@ class ModeCleanup {
         }
         await sp.setStringList(key, out);
       }
-      final q = sp.getString('queue_v1');
+      final q = sp.getString(PrefKeys.queue);
       if (q != null) {
         final j = jsonDecode(q) as Map<String, dynamic>;
         j['s'] = [
           for (final e in (j['s'] as List))
             await fix(Map<String, dynamic>.from(e as Map))
         ];
-        await sp.setString('queue_v1', jsonEncode(j));
+        await sp.setString(PrefKeys.queue, jsonEncode(j));
       }
-      for (final key in const ['plays_v1', 'g_plays_v1']) {
+      for (final key in [PrefKeys.plays, PrefKeys.general(PrefKeys.plays)]) {
         final raw = sp.getString(key);
         if (raw == null) continue;
         final list = jsonDecode(raw) as List;

@@ -20,12 +20,11 @@ import '../../screens/song_list_screen.dart';
 import '../../screens/dj_screen.dart';
 import '../../screens/artist_screen.dart';
 import '../../services/mix_service.dart';
-import '../../screens/offline_screen.dart';
 import '../../core/providers.dart';
 import 'search_viewmodel.dart';
+import '../../core/format.dart';
+import '../../core/app_navigator.dart';
 
-/// Pide buscar algo en la pestaña Buscar desde fuera (ej. «Escuchar banda»).
-final ValueNotifier<String?> searchWantQuery = ValueNotifier<String?>(null);
 
 /// Pestaña Buscar. Solo dibuja: el estado y las búsquedas están en
 /// [SearchViewModel]. Aquí queda lo que es de la interfaz: el campo de
@@ -47,7 +46,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    searchWantQuery.addListener(_wantQuery);
+    AppNavigator.searchQuery.addListener(_wantQuery);
     // La pestaña se construye al abrirla: atiende lo que se pidió antes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _wantQuery();
@@ -57,15 +56,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   void dispose() {
-    searchWantQuery.removeListener(_wantQuery);
+    AppNavigator.searchQuery.removeListener(_wantQuery);
     _controller.dispose();
     super.dispose();
   }
 
   void _wantQuery() {
-    final q = searchWantQuery.value;
+    final q = AppNavigator.searchQuery.value;
     if (q == null || q.isEmpty) return;
-    searchWantQuery.value = null;
+    AppNavigator.searchQuery.value = null;
     _useSuggestion(q);
   }
 

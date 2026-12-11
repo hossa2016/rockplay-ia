@@ -15,7 +15,7 @@ import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/undo.dart';
 import '../widgets/section_header.dart';
-import 'offline_screen.dart';
+import '../core/format.dart';
 
 /// Crear o editar una alarma: hora, días, qué suena, volumen que sube y
 /// tono de respaldo.

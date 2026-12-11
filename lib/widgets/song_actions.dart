@@ -2,7 +2,7 @@ import 'download_action.dart';
 import '../services/download_service.dart';
 import 'package:flutter/material.dart';
 
-import '../screens/artist_screen.dart';
+import '../core/app_navigator.dart';
 
 import '../models/song.dart';
 import '../services/playback_service.dart';
@@ -10,7 +10,7 @@ import '../theme/app_theme.dart';
 import 'add_to_playlist.dart';
 import '../services/share_service.dart';
 import '../services/block_service.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// Menú al mantener pulsada una canción: cola y listas.
 void showSongActions(BuildContext context, Song song) {
@@ -61,8 +61,7 @@ void showSongActions(BuildContext context, Song song) {
                 title: const Text('Ver artista'),
                 onTap: () {
                   Navigator.of(sheet).pop();
-                  Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => ArtistScreen(name: song.artist)));
+                  AppNavigator.openArtist(context, song.artist);
                 },
               ),
             ListTile(

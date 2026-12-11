@@ -21,10 +21,20 @@ class RadioResult {
 class DeezerService {
   static const String _base = 'https://api.deezer.com';
 
+  /// El único cliente de la API de Deezer de la app (antes había tres):
+  /// pasa por la caché de [DataSaver] y respeta el ahorro de datos.
+  /// [path] empieza con «/» y puede traer su propia consulta.
+  static Future<dynamic> api(String path,
+      {Map<String, String>? query, Duration ttl = const Duration(hours: 12)}) {
+    var uri = Uri.parse('$_base$path');
+    if (query != null) uri = uri.replace(queryParameters: query);
+    return DataSaver.instance.getJson(uri.toString(),
+        headers: const {'User-Agent': 'RockPlay personal app'}, ttl: ttl);
+  }
+
   Future<Map<String, dynamic>> _get(String path, Map<String, String> q,
       {Duration ttl = const Duration(hours: 12)}) async {
-    final uri = Uri.parse('$_base$path').replace(queryParameters: q);
-    final j = await DataSaver.instance.getJson(uri.toString(), ttl: ttl);
+    final j = await api(path, query: q, ttl: ttl);
     return j as Map<String, dynamic>;
   }
 

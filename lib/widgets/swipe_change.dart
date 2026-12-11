@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../screens/radio_screen.dart';
+import 'radio_play.dart';
 import '../services/playback_service.dart';
 import '../services/radio_service.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// Pasa a la canción siguiente (dir = 1) o anterior (dir = -1). En la radio,
 /// a la emisora guardada siguiente o anterior. Devuelve false si no hay a

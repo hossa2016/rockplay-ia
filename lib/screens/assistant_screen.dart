@@ -18,13 +18,14 @@ import '../services/playlist_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/player_route.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import 'ai_settings_screen.dart';
 import 'song_list_screen.dart';
 import '../services/prefs.dart';
-import 'offline_screen.dart';
 import '../widgets/voice_input.dart';
 import '../services/app_log.dart';
+import '../core/format.dart';
+import '../core/app_navigator.dart';
 
 part 'assistant/assistant_widgets.dart';
 
@@ -103,8 +104,6 @@ class _ChatStore {
   }
 }
 
-/// Pide al asistente algo desde fuera (ej. la tarjeta de Inicio).
-final ValueNotifier<String?> assistantWantPrompt = ValueNotifier<String?>(null);
 
 /// Chat con el asistente: pide listas por ánimo o con tus propias palabras.
 class AssistantScreen extends StatefulWidget {
@@ -145,9 +144,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
   bool _noKeys = false;
 
   void _wantPrompt() {
-    final p = assistantWantPrompt.value;
+    final p = AppNavigator.assistantPrompt.value;
     if (p == null || p.isEmpty) return;
-    assistantWantPrompt.value = null;
+    AppNavigator.assistantPrompt.value = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _send(p);
     });
@@ -156,7 +155,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   @override
   void initState() {
     super.initState();
-    assistantWantPrompt.addListener(_wantPrompt);
+    AppNavigator.assistantPrompt.addListener(_wantPrompt);
     // La pestaña se construye al abrirla: atiende lo que se pidió antes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _wantPrompt();
@@ -184,7 +183,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   void dispose() {
-    assistantWantPrompt.removeListener(_wantPrompt);
+    AppNavigator.assistantPrompt.removeListener(_wantPrompt);
     _input.dispose();
     _scroll.dispose();
     super.dispose();

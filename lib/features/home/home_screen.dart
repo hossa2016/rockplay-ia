@@ -20,14 +20,13 @@ import '../../theme/app_theme.dart';
 import '../../widgets/cover_art.dart';
 import '../../widgets/mini_player.dart';
 import '../../widgets/music_card.dart';
-import '../../widgets/playback_ui.dart';
+import '../../services/playback_ui.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/rock_decor.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import '../../screens/artist_screen.dart';
 import '../../screens/assistant_screen.dart';
-import '../search/search_screen.dart';
 import '../../screens/alarm_ring_screen.dart';
 import '../../services/alarm_service.dart';
 import '../../widgets/concerts_card.dart';
@@ -39,8 +38,6 @@ import '../../screens/onboarding_screen.dart';
 import '../../screens/settings_hub_screen.dart';
 import '../../services/data_saver.dart';
 import '../../services/radio_service.dart';
-import '../../screens/radio_screen.dart';
-import '../../widgets/nav_signals.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/liquid_intro.dart';
 import '../../services/intro_day.dart';
@@ -63,6 +60,8 @@ import '../../widgets/recognize_sheet.dart';
 import '../../screens/dj_screen.dart';
 import '../../services/app_log.dart';
 import 'home_viewmodel.dart';
+import '../../core/app_navigator.dart';
+import '../../widgets/radio_play.dart';
 
 part 'widgets/home_widgets.dart';
 part 'widgets/home_sections.dart';
@@ -155,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     AlarmService.instance.ringRequest.removeListener(_checkAlarm);
     AlarmService.instance.routeRequest.removeListener(_onRoute);
-    mainTabWant.removeListener(_onTabWant);
+    AppNavigator.mainTab.removeListener(_onTabWant);
     _widgetSub?.cancel();
     super.dispose();
   }
@@ -168,11 +167,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         IntroDay.skip();
         if (!mounted) return;
         if (type == 'mix') {
-          _go(0);
-          homeWantAction.value = 'mix';
+          AppNavigator.homeDo('mix');
         } else if (type == 'radio') {
-          _go(1);
-          searchHubWantMode.value = 2;
+          AppNavigator.openRadio();
         } else if (type == 'asistente') {
           _go(3);
         }
@@ -194,24 +191,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     IntroDay.skip();
     switch (u.host) {
       case 'mix':
-        _go(0);
-        homeWantAction.value = 'mixnow'; // suena directo
+        AppNavigator.homeDo('mixnow'); // suena directo
       case 'radio':
         final st = await RadioService.instance.last();
         if (!mounted) return;
         if (st != null) {
           playStation(context, st);
         } else {
-          _go(1);
-          searchHubWantMode.value = 2;
+          AppNavigator.openRadio();
         }
       case 'reconocer':
         // La abre el widget u otra app: espera el toque antes de grabar.
         final q = await showRecognizeSheet(context, autoStart: false);
         if (q == null || !mounted) return;
-        _go(1);
-        searchHubWantMode.value = 0;
-        searchWantQuery.value = q;
+        AppNavigator.searchFor(q);
     }
   }
 
@@ -232,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AlarmService.instance.ringRequest.addListener(_checkAlarm);
     AlarmService.instance.routeRequest.addListener(_onRoute);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onRoute());
-    mainTabWant.addListener(_onTabWant);
+    AppNavigator.mainTab.addListener(_onTabWant);
     HelpSettings.load();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _checkAlarm();
@@ -254,9 +247,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _onTabWant() {
-    final t = mainTabWant.value;
+    final t = AppNavigator.mainTab.value;
     if (t < 0 || !mounted) return;
-    mainTabWant.value = -1;
+    AppNavigator.mainTab.value = -1;
     _go(t);
   }
 
@@ -450,8 +443,6 @@ const _destinations = [
   ),
 ];
 
-/// Acción pedida desde un atajo del ícono (ej. 'mix').
-final ValueNotifier<String?> homeWantAction = ValueNotifier<String?>(null);
 
 class _HomeTab extends ConsumerStatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -486,7 +477,7 @@ class _HomeTabState extends ConsumerState<_HomeTab> {
   @override
   void initState() {
     super.initState();
-    homeWantAction.addListener(_wantAction);
+    AppNavigator.homeAction.addListener(_wantAction);
     _homeScroll.addListener(_onHomeScroll);
     StopLog.load();
     RecentSources.instance.load();
@@ -497,14 +488,14 @@ class _HomeTabState extends ConsumerState<_HomeTab> {
     _homeScroll.removeListener(_onHomeScroll);
     _homeScroll.dispose();
     _scrolledN.dispose();
-    homeWantAction.removeListener(_wantAction);
+    AppNavigator.homeAction.removeListener(_wantAction);
     super.dispose();
   }
 
   void _wantAction() {
-    final a = homeWantAction.value;
+    final a = AppNavigator.homeAction.value;
     if (a == null) return;
-    homeWantAction.value = null;
+    AppNavigator.homeAction.value = null;
     if (a == 'mix') _playMix();
     if (a == 'mixnow') _playMixNow();
   }
@@ -631,8 +622,7 @@ class _HomeTabState extends ConsumerState<_HomeTab> {
                     'Seguir escuchando',
                     actionLabel: _recent.isEmpty ? null : 'Ver historial',
                     onAction: () {
-                      widget.onNavigate(2);
-                      libraryWantTab.value = 3; // Historial
+                      AppNavigator.openLibrary(AppNavigator.libraryHistory);
                     },
                   ),
                   _recentSection(),

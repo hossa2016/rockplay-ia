@@ -191,9 +191,7 @@ extension _PlayerRadio on _PlayerScreenState {
                           color: AppColors.textDim),
                       onPressed: () {
                         Navigator.of(context).popUntil((r) => r.isFirst);
-                        mainTabWant.value = 1;
-                        searchHubWantMode.value = 0;
-                        searchWantQuery.value = '${p.$1} ${p.$2}';
+                        AppNavigator.searchFor('${p.$1} ${p.$2}');
                       },
                     ),
                   ]),
@@ -217,9 +215,7 @@ extension _PlayerRadio on _PlayerScreenState {
                         // «Buscar y escuchar»: lleva la canción a Buscar.
                         if (q == null || !context.mounted) return;
                         Navigator.of(context).popUntil((r) => r.isFirst);
-                        mainTabWant.value = 1;
-                        searchHubWantMode.value = 0;
-                        searchWantQuery.value = q;
+                        AppNavigator.searchFor(q);
                       },
                     ),
                   TextButton.icon(
@@ -370,8 +366,7 @@ extension _PlayerRadio on _PlayerScreenState {
             children: [
               side(Icons.radio_rounded, 'Otra emisora', () {
                 Navigator.of(context).popUntil((r) => r.isFirst);
-                mainTabWant.value = 1;
-                searchHubWantMode.value = 2;
+                AppNavigator.openRadio();
               }),
               Semantics(
                 button: true,

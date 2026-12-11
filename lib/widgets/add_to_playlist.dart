@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../services/playlist_service.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
-import '../screens/offline_screen.dart';
+import '../services/playback_ui.dart';
+import '../core/format.dart';
 
 /// Pide el nombre de una lista nueva. Devuelve null si se cancela.
 Future<String?> askPlaylistName(BuildContext context) {

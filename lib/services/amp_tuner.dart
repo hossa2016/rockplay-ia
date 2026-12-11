@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'mix_service.dart';
+import '../models/mix_def.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
 import 'app_log.dart';
@@ -98,10 +98,10 @@ class AmpTuner {
         }));
   }
 
-  /// Los 3 géneros más cercanos a las perillas.
-  List<MixDef> nearestGenres() {
+  /// Los 3 géneros de [genres] más cercanos a las perillas.
+  List<MixDef> nearestGenres(List<MixDef> genres) {
     final scored = <(MixDef, double)>[];
-    for (final g in MixService.genre) {
+    for (final g in genres) {
       final p = _place[g.title];
       if (p == null) continue;
       final dist = (p[0] - gain).abs() + (p[1] - era).abs() + (p[2] - language).abs();
@@ -113,10 +113,10 @@ class AmpTuner {
 
   /// Arma la lista de artistas del mix: parte de tus artistas ([base]) y
   /// mezcla artistas de los géneros cercanos según el descubrimiento.
-  List<String> apply(List<String> base) {
+  List<String> apply(List<String> base, List<MixDef> genres) {
     final keepBase = (30 - 22 * discovery).round().clamp(4, 30);
     final extraN = (4 + 26 * discovery).round();
-    final near = nearestGenres();
+    final near = nearestGenres(genres);
     final extra = <String>[
       for (final g in near) ...g.artists,
     ]..shuffle();

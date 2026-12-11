@@ -14,7 +14,7 @@ extension _ConcertSearch on ConcertService {
     try {
       // Radar: las 10 primeras de tus bandas (seguidas, más escuchadas y
       // favoritas) se buscan una por una en cada actualización (cada 3 días).
-      favs = (await RadarService.instance.bands())
+      favs = (await ConcertService.radarBands())
           .where((e) => e.trim().isNotEmpty)
           .take(10)
           .toList();

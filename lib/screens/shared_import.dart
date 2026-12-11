@@ -5,7 +5,7 @@ import '../services/import_service.dart';
 import '../services/list_share.dart';
 import '../services/playlist_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../widgets/player_route.dart';
 import '../widgets/progress_dialog.dart';
 

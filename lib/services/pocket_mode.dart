@@ -27,7 +27,12 @@ class PocketMode with WidgetsBindingObserver {
   // ignore: cancel_subscriptions
   StreamSubscription<Song?>? _sub;
 
+  /// Se puede llamar más de una vez: solo la primera hace algo.
+  bool _inited = false;
+
   Future<void> init() async {
+    if (_inited) return;
+    _inited = true;
     final sp = await Prefs.get();
     on.value = sp.getBool('pocket_mode') ?? false;
     WidgetsBinding.instance.addObserver(this);

@@ -20,7 +20,7 @@ import '../services/radio_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cover_art.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../services/app_log.dart';
 
 /// Arranca lo que suena en la alarma. Devuelve false si no hubo qué poner.

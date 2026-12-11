@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../models/song.dart';
-import '../widgets/playback_ui.dart';
+import 'playback_ui.dart';
 import 'ai_client.dart';
 import 'ai_json.dart';
 import 'artist_info_service.dart';
@@ -57,7 +57,12 @@ class DjVoice {
     await sp.setString('dj_station', station.value);
   }
 
+  /// Se puede llamar más de una vez: solo la primera hace algo.
+  bool _inited = false;
+
   Future<void> init() async {
+    if (_inited) return;
+    _inited = true;
     final sp = await Prefs.get();
     on.value = sp.getBool('dj_voice') ?? false;
     every.value = sp.getInt('dj_every') ?? 3;

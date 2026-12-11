@@ -2,6 +2,7 @@ import 'text_norm.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpClient;
+import '../core/lru_map.dart';
 
 class TrackInfo {
   final String title;
@@ -33,17 +34,9 @@ class TrackInfoService {
   TrackInfoService._();
   static final TrackInfoService instance = TrackInfoService._();
 
-  final Map<String, TrackInfo?> _cache = <String, TrackInfo?>{};
+  final Map<String, TrackInfo?> _cache = LruMap<String, TrackInfo?>(200);
 
-  static String _clean(String s) => s
-      .replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ')
-      .replaceAll(
-          RegExp(
-              r'\b(official|oficial|video|vídeo|audio|lyrics?|letra|hd|hq|4k|remaster(ed)?|music|topic|vevo|sub|español)\b',
-              caseSensitive: false),
-          ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  static String _clean(String s) => TextNorm.stripVideoNoise(s, subtitles: true);
 
   static final RegExp _variant = RegExp(
       r'\b(remix|mix|live|en vivo|ao vivo|version|versión|demo|acoustic|acústic[oa]|edit|instrumental|karaoke|unplugged|session|commentary|interview|track by track)\b',

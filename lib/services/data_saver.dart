@@ -8,8 +8,6 @@ import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-import 'library_service.dart';
-import 'stats_service.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 
@@ -130,18 +128,15 @@ class DataSaver {
     }
   }
 
+  /// De dónde salen las portadas que no se borran al limpiar la caché
+  /// (favoritos y las más escuchadas). Lo conecta main.dart: así la caché
+  /// no importa la biblioteca ni las estadísticas (antes armaban un ciclo).
+  static Future<Set<String>> Function() keepSource = () async => <String>{};
+
   /// URLs de portadas de favoritos y de las más escuchadas.
   Future<void> refreshKeep() async {
     try {
-      final favs = await LibraryService.instance.favorites();
-      final plays = await StatsService.instance.plays();
-      final top = StatsService.topSongs(plays, n: 100);
-      _keep = {
-        for (final s in favs)
-          if (s.image.isNotEmpty) s.image,
-        for (final t in top)
-          if (t.sample != null && t.sample!.image.isNotEmpty) t.sample!.image,
-      };
+      _keep = await keepSource();
       _keepLoaded = true;
     } catch (e) { AppLog.w('data_saver', e); }
   }

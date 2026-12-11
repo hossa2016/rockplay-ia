@@ -22,16 +22,17 @@ import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import '../../services/music_mode.dart';
 import '../../widgets/app_button.dart';
-import '../../screens/search_hub.dart';
 import '../../services/import_service.dart';
 import '../../widgets/progress_dialog.dart';
-import '../../widgets/nav_signals.dart';
 import '../../widgets/voice_input.dart';
 import '../../services/app_log.dart';
 
 import '../../core/providers.dart';
 import 'library_viewmodel.dart';
 import '../../widgets/dispose_with.dart';
+import '../../core/format.dart';
+import '../../core/app_navigator.dart';
+import '../../core/back_handle.dart';
 
 part 'widgets/library_lists.dart';
 
@@ -233,9 +234,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
-/// Pide abrir una pestaña de Mi música desde fuera (0 favoritos, 1 listas,
-/// 2 teléfono, 3 historial).
-final ValueNotifier<int> libraryWantTab = ValueNotifier<int>(-1);
 
 class _TabJump extends StatefulWidget {
   final Widget child;
@@ -249,7 +247,7 @@ class _TabJumpState extends State<_TabJump> {
   @override
   void initState() {
     super.initState();
-    libraryWantTab.addListener(_jump);
+    AppNavigator.libraryTab.addListener(_jump);
     // La pestaña se construye al abrirla: atiende lo que se pidió antes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _jump();
@@ -257,9 +255,9 @@ class _TabJumpState extends State<_TabJump> {
   }
 
   void _jump() {
-    final i = libraryWantTab.value;
+    final i = AppNavigator.libraryTab.value;
     if (i < 0) return;
-    libraryWantTab.value = -1;
+    AppNavigator.libraryTab.value = -1;
     try {
       DefaultTabController.of(context).animateTo(i);
     } catch (e) { AppLog.w('library_screen', e); }
@@ -267,7 +265,7 @@ class _TabJumpState extends State<_TabJump> {
 
   @override
   void dispose() {
-    libraryWantTab.removeListener(_jump);
+    AppNavigator.libraryTab.removeListener(_jump);
     super.dispose();
   }
 
@@ -391,8 +389,8 @@ class _PhoneTabState extends State<_PhoneTab>
 
   int _seg = 0;
   final Set<int> _seen = <int>{0};
-  final _mp3Key = GlobalKey<OfflineScreenState>();
-  final _webKey = GlobalKey<OfflineScreenState>();
+  final _mp3Back = BackHandle();
+  final _webBack = BackHandle();
 
   @override
   void initState() {
@@ -412,8 +410,7 @@ class _PhoneTabState extends State<_PhoneTab>
     } catch (_) {
       return false;
     }
-    final k = _seg == 0 ? _mp3Key : _webKey;
-    return k.currentState?.handleBack() ?? false;
+    return (_seg == 0 ? _mp3Back : _webBack).handle();
   }
 
   @override
@@ -454,9 +451,9 @@ class _PhoneTabState extends State<_PhoneTab>
       Expanded(
         // Descargadas se arma la primera vez que se abre (no antes).
         child: IndexedStack(index: _seg, children: [
-          OfflineScreen(key: _mp3Key, mp3: true, embedded: true),
+          OfflineScreen(back: _mp3Back, mp3: true, embedded: true),
           if (_seen.contains(1))
-            OfflineScreen(key: _webKey, mp3: false, embedded: true)
+            OfflineScreen(back: _webBack, mp3: false, embedded: true)
           else
             const SizedBox.shrink(),
         ]),

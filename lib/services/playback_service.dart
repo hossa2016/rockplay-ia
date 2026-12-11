@@ -10,6 +10,7 @@ import 'download_service.dart';
 import 'loudness_service.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 /// Fachada de reproducción para la UI. Audio puro (just_audio) dentro de un
 /// servicio en primer plano (audio_service): sigue sonando con la pantalla
@@ -37,7 +38,7 @@ class PlaybackService {
       // última vez la música se cortó sola (el sistema cerró la app mientras
       // sonaba). Así la app no gasta de más en teléfonos que no la cortan.
       final sp = await Prefs.get();
-      final cut = sp.getBool('was_playing') ?? false;
+      final cut = sp.getBool(PrefKeys.wasPlaying) ?? false;
       if (cut && sp.getBool('battery_asked') != true) {
         await sp.setBool('battery_asked', true);
         await Permission.ignoreBatteryOptimizations.request();
@@ -59,7 +60,7 @@ class PlaybackService {
       last = p;
       try {
         final sp = await Prefs.get();
-        await sp.setBool('was_playing', p);
+        await sp.setBool(PrefKeys.wasPlaying, p);
       } catch (e) { AppLog.w('playback_service', e); }
     });
   }

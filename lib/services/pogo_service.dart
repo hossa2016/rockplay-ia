@@ -6,7 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../models/song.dart';
-import '../widgets/playback_ui.dart';
+import 'playback_ui.dart';
 import 'music_api_service.dart';
 import 'alarm_service.dart';
 import 'dj_voice.dart';
@@ -157,7 +157,7 @@ class PogoService {
         if (!_searchAllowed(guest)) {
           return await _json(req.response, [], 429);
         }
-        final res = (await MusicApiService().search(q)).take(8).toList();
+        final res = (await MusicApiService.shared.search(q)).take(8).toList();
         await _json(req.response, [
           for (final s in res)
             () {

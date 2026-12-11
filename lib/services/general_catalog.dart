@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'mix_service.dart';
+import '../models/mix_def.dart';
 
 /// Catálogo del modo «Todos los géneros» (Pulso): géneros, ánimos y
 /// artistas semilla. El modo rock usa el de [MixService] y artist_pools.

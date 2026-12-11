@@ -9,7 +9,7 @@ import '../services/ai_json.dart';
 import '../services/lyrics_service.dart';
 import '../services/lyrics_translate.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 import 'lyric_share.dart';
 
 /// Letra de la canción: sincronizada (resalta la línea actual) si existe,

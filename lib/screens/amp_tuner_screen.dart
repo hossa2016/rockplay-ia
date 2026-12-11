@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/amp_tuner.dart';
+import '../services/mix_service.dart';
 import '../theme/app_theme.dart';
 
 /// «Afinador de distorsión»: cuatro perillas de amplificador para mover el
@@ -100,7 +101,7 @@ class _AmpTunerScreenState extends State<AmpTunerScreen> {
                 const SizedBox(height: 16),
                 if (t.enabled)
                   Text(
-                    'Ahora suena más a: ${t.nearestGenres().map((g) => g.title).join(', ')}.',
+                    'Ahora suena más a: ${t.nearestGenres(MixService.genre).map((g) => g.title).join(', ')}.',
                     style: TextStyle(color: AppColors.textDim, height: 1.4),
                   ),
               ],

@@ -23,15 +23,10 @@ import 'services/intro_day.dart';
 import 'services/app_log.dart';
 import 'services/key_share.dart';
 import 'screens/key_share_screen.dart';
+import 'core/app_navigator.dart';
 
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
-
-  /// Un contexto debajo del navegador de la app, para mostrar una hoja o un
-  /// diálogo cuando la pantalla que lo pidió ya no está (p. ej. Android la
-  /// recargó mientras elegías archivos).
-  static BuildContext? get navContext => _RockPlayAppState
-      ._navKeys[MusicModeService.mode.value.name]?.currentState?.overlay?.context;
 
   @override
   State<RockPlayApp> createState() => _RockPlayAppState();
@@ -41,7 +36,6 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   // Un navegador por modo: al cambiar de modo se rearma todo (cambian
   // géneros y datos). Al cambiar solo el estilo, la navegación se conserva
   // (sigues en Ajustes) y todas las pantallas se repintan.
-  static final Map<String, GlobalKey<NavigatorState>> _navKeys = {};
 
   @override
   void initState() {
@@ -75,7 +69,7 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   /// Buzón de flyers: si llegó un texto desde «Compartir», se abre para
   /// revisarlo y guardarlo.
   Future<void> _checkShare() async {
-    final nav = _navKeys[MusicModeService.mode.value.name]?.currentState;
+    final nav = AppNavigator.rootKey(MusicModeService.mode.value.name).currentState;
     final img = await FlyerInbox.takeImage();
     if (img != null) {
       await nav?.push(MaterialPageRoute<void>(
@@ -159,8 +153,8 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
       animation: Listenable.merge(
           [MusicModeService.mode, AppStyleService.style]),
       builder: (context, _) => MaterialApp(
-        navigatorKey: _navKeys.putIfAbsent(
-            MusicModeService.mode.value.name, () => GlobalKey<NavigatorState>()),
+        navigatorKey: AppNavigator.rootKey(
+            AppNavigator.currentMode = MusicModeService.mode.value.name),
         title: MusicModeService.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark(),

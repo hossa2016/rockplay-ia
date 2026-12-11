@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
-import '../features/player/player_screen.dart';
+import '../core/app_navigator.dart';
 import '../services/playback_service.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../services/recent_sources.dart';
 
 /// Ruta que sube desde abajo hacia la pantalla de reproducción.
@@ -13,7 +13,7 @@ Route<void> playerRoute() {
     opaque: true,
     transitionDuration: const Duration(milliseconds: 380),
     reverseTransitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (context, animation, secondary) => const PlayerScreen(),
+    pageBuilder: (context, animation, secondary) => AppNavigator.playerPage(),
     transitionsBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(
         parent: animation,

@@ -29,6 +29,7 @@ import 'radio_service.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
 import 'prefs.dart';
+import 'pref_keys.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -90,7 +91,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   }
   String _normFor = '';
 
-  final MusicApiService _api = MusicApiService();
+  final MusicApiService _api = MusicApiService.shared;
   final StreamResolver _resolver = StreamResolver.instance;
 
   List<Song> _songs = <Song>[];
@@ -632,7 +633,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       [Map<String, dynamic>? extras]) async {
     if (!AutoBrowse.on.value) return <MediaItem>[];
     try {
-      _autoSearch = (await MusicApiService().search(query)).take(30).toList();
+      _autoSearch = (await MusicApiService.shared.search(query)).take(30).toList();
     } catch (err) {
       AppLog.w('audio_handler', err);
       _autoSearch = const [];
@@ -851,7 +852,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     try {
       if (_songs.isNotEmpty) return;
       final sp = await Prefs.get();
-      final raw = sp.getString('queue_v1');
+      final raw = sp.getString(PrefKeys.queue);
       if (raw == null) return;
       final j = jsonDecode(raw) as Map<String, dynamic>;
       final list = [

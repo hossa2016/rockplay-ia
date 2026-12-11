@@ -6,7 +6,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../services/data_saver.dart';
 import '../services/embed_bridge.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// Aloja el WebView del reproductor de YouTube sobre toda la app. Cuando la
 /// pantalla del reproductor está abierta, se coloca en su hueco; si no, se

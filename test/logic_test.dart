@@ -2,6 +2,7 @@
 // de formas distintas y contar lo más escuchado. Corren en GitHub antes de
 // construir cada versión.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rockplay/services/mix_service.dart';
 import 'package:rockplay/models/song.dart';
 import 'package:rockplay/services/block_service.dart';
 import 'package:rockplay/services/download_service.dart';
@@ -141,16 +142,16 @@ void main() {
     });
     test('afinador: ganancia alta elige géneros pesados', () {
       const t = AmpTuner(enabled: true, gain: 1, era: 0.4, language: 0);
-      expect(t.nearestGenres().first.title, 'Heavy metal');
+      expect(t.nearestGenres(MixService.genre).first.title, 'Heavy metal');
     });
     test('afinador: idioma español elige rock en español', () {
       const t = AmpTuner(enabled: true, gain: 0.45, era: 0.5, language: 1);
-      expect(t.nearestGenres().first.title, 'Rock en español');
+      expect(t.nearestGenres(MixService.genre).first.title, 'Rock en español');
     });
     test('afinador: descubrir al máximo mete más artistas nuevos', () {
       final base = [for (var i = 0; i < 30; i++) 'Mía $i'];
-      final poco = const AmpTuner(enabled: true, discovery: 0).apply(base);
-      final mucho = const AmpTuner(enabled: true, discovery: 1).apply(base);
+      final poco = const AmpTuner(enabled: true, discovery: 0).apply(base, MixService.genre);
+      final mucho = const AmpTuner(enabled: true, discovery: 1).apply(base, MixService.genre);
       int mias(List<String> l) => l.where((a) => a.startsWith('Mía')).length;
       expect(mias(poco), greaterThan(mias(mucho)));
     });

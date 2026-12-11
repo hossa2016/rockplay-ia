@@ -5,7 +5,7 @@ import '../services/playback_service.dart';
 import '../services/recognizer.dart';
 import '../services/radio_now.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// Hoja «¿Qué suena?»: escucha, muestra el resultado y devuelve el texto
 /// para buscarlo («Artista Canción»), o null.

@@ -13,8 +13,8 @@ import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 import '../services/prefs.dart';
-import 'offline_screen.dart';
 import '../services/app_log.dart';
+import '../core/format.dart';
 
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).

@@ -8,7 +8,7 @@ import '../services/playback_service.dart';
 import '../services/riff_trivia.dart';
 import '../theme/app_theme.dart';
 import '../widgets/card_share.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../services/app_log.dart';
 
 /// «Trivia del riff»: suenan 15 segundos y adivinas la canción.

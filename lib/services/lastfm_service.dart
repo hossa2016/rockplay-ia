@@ -7,7 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/song.dart';
-import '../widgets/playback_ui.dart';
+import 'playback_ui.dart';
 import 'song_fix.dart';
 import 'stats_service.dart';
 import 'app_log.dart';
@@ -30,7 +30,12 @@ class LastFmService {
   int _startTs = 0;
   bool _sent = false;
 
+  /// Se puede llamar más de una vez: solo la primera hace algo.
+  bool _inited = false;
+
   Future<void> init() async {
+    if (_inited) return;
+    _inited = true;
     try {
       apiKey = await _sec.read(key: 'lfm_key') ?? '';
       secret = await _sec.read(key: 'lfm_secret') ?? '';

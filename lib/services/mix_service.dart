@@ -4,7 +4,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../models/song.dart';
+import '../models/mix_def.dart';
 import 'amp_tuner.dart';
+
+export '../models/mix_def.dart';
 import 'artist_pools.dart';
 import 'general_catalog.dart';
 import 'music_mode.dart';
@@ -18,16 +21,6 @@ import 'prefs.dart';
 import 'download_service.dart';
 import 'app_log.dart';
 import 'package:http/http.dart' as http;
-
-class MixDef {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final List<Color> colors;
-  final List<String> artists;
-
-  const MixDef(this.title, this.subtitle, this.icon, this.colors, this.artists);
-}
 
 /// Mixes armados con canciones de YouTube de varios artistas a la vez.
 class MixService {
@@ -300,7 +293,7 @@ class MixService {
     }
     // Afinador de distorsión: si está encendido, las perillas mandan.
     final amp = await AmpTuner.load();
-    if (amp.enabled) return amp.apply(base);
+    if (amp.enabled) return amp.apply(base, genre);
     if (sel.isEmpty) return base;
     final extra = <String>[
       for (final g in genre)

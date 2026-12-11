@@ -19,6 +19,7 @@ import 'music_mode.dart';
 import 'library_service.dart';
 import 'playlist_service.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 /// Canción guardada en el teléfono: descargada de YouTube (solo para
 /// escucharla dentro de la app) o un MP3 propio importado.
@@ -160,7 +161,7 @@ class DownloadService {
         }
         return out;
       }
-      final rock = keys('plays_v1'), gen = keys('g_plays_v1');
+      final rock = keys(PrefKeys.plays), gen = keys(PrefKeys.general(PrefKeys.plays));
       var changed = false;
       for (var i = 0; i < _items.length; i++) {
         final o = _items[i];

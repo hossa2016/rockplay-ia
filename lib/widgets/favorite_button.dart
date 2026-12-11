@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../models/song.dart';
 import '../services/library_service.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../services/app_log.dart';
 
 /// Botón de favorito. Se desactiva mientras la canción no tenga videoId

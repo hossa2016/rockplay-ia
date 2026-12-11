@@ -1,4 +1,3 @@
-import 'data_saver.dart';
 
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -7,6 +6,9 @@ import 'block_service.dart';
 import 'music_mode.dart';
 import 'app_log.dart';
 import 'mix_service.dart';
+import '../core/lru_map.dart';
+import 'deezer_service.dart';
+import 'data_saver.dart';
 
 class ArtistInfo {
   final String id;
@@ -36,12 +38,15 @@ class ArtistInfoService {
   ArtistInfoService._();
   static final ArtistInfoService instance = ArtistInfoService._();
 
-  static const String _dz = 'https://api.deezer.com';
-  final Map<String, ArtistInfo?> _artistCache = <String, ArtistInfo?>{};
-  final Map<String, String?> _bioCache = <String, String?>{};
+  final Map<String, ArtistInfo?> _artistCache = LruMap<String, ArtistInfo?>(150);
+  final Map<String, String?> _bioCache = LruMap<String, String?>(150);
 
-  Future<dynamic> _json(String url) => DataSaver.instance.getJson(url,
-      headers: const {'User-Agent': 'RockPlay personal app'});
+  /// Deezer pasa siempre por [DeezerService.api].
+  Future<dynamic> _json(String path) => DeezerService.api(path);
+
+  /// Wikipedia (biografías), por la misma caché.
+  Future<dynamic> _wiki(String url) => DataSaver.instance
+      .getJson(url, headers: const {'User-Agent': 'RockPlay personal app'});
 
   static String _norm(String s) => s
       .toLowerCase()
@@ -53,7 +58,7 @@ class ArtistInfoService {
     try {
       final a = await artist(name);
       if (a == null) return const [];
-      final j = await _json('$_dz/artist/${a.id}/related?limit=${limit * 2}');
+      final j = await _json('/artist/${a.id}/related?limit=${limit * 2}');
       final out = <String>[];
       for (final e in (j['data'] as List?) ?? const []) {
         if (e is! Map) continue;
@@ -74,7 +79,7 @@ class ArtistInfoService {
     if (_artistCache.containsKey(key)) return _artistCache[key];
     try {
       final j = await _json(
-          '$_dz/search/artist?limit=3&q=${Uri.encodeQueryComponent(name)}');
+          '/search/artist?limit=3&q=${Uri.encodeQueryComponent(name)}');
       final list = (j['data'] as List?) ?? const [];
       Map<String, dynamic>? best;
       for (final e in list) {
@@ -157,7 +162,7 @@ class ArtistInfoService {
           try {
             final a = await artist(n);
             if (a == null) return;
-            final j = await _json('$_dz/artist/${a.id}/albums?limit=100');
+            final j = await _json('/artist/${a.id}/albums?limit=100');
             for (final e in (j['data'] as List?) ?? const []) {
               if (e is Map<String, dynamic>) add(e, a.name);
             }
@@ -168,7 +173,7 @@ class ArtistInfoService {
     if (out.length < 6) {
       try {
         // 152 = Rock en Deezer; 0 = todos los géneros.
-        final j = await _json('$_dz/editorial/${MusicModeService.general ? 0 : 152}/releases?limit=40');
+        final j = await _json('/editorial/${MusicModeService.general ? 0 : 152}/releases?limit=40');
         for (final e in (j['data'] as List?) ?? const []) {
           if (e is! Map<String, dynamic>) continue;
           final art = e['artist'];
@@ -226,12 +231,12 @@ class ArtistInfoService {
   }
 
   Future<List<Song>> topTracks(String artistId, String artistName) async {
-    final j = await _json('$_dz/artist/$artistId/top?limit=50');
+    final j = await _json('/artist/$artistId/top?limit=50');
     return _songs(j, artistName: artistName);
   }
 
   Future<List<AlbumInfo>> albums(String artistId) async {
-    final j = await _json('$_dz/artist/$artistId/albums?limit=100');
+    final j = await _json('/artist/$artistId/albums?limit=100');
     final byTitle = <String, AlbumInfo>{};
     for (final e in (j['data'] as List?) ?? const []) {
       if (e is! Map<String, dynamic>) continue;
@@ -257,7 +262,7 @@ class ArtistInfoService {
   }
 
   Future<List<Song>> albumTracks(AlbumInfo a, String artistName) async {
-    final j = await _json('$_dz/album/${a.id}/tracks?limit=100');
+    final j = await _json('/album/${a.id}/tracks?limit=100');
     final songs = _songs(j, cover: a.cover, artistName: artistName);
     return [
       for (final s in songs)
@@ -284,13 +289,13 @@ class ArtistInfoService {
         MusicModeService.general ? '$name cantante' : '$name banda de rock',
         name
       ]) {
-        final s = await _json(
+        final s = await _wiki(
             'https://es.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=3&srsearch=${Uri.encodeQueryComponent(q)}');
         final hits = (s['query']?['search'] as List?) ?? const [];
         for (final h in hits) {
           final title = (h['title'] ?? '') as String;
           if (title.isEmpty) continue;
-          final p = await _json(
+          final p = await _wiki(
               'https://es.wikipedia.org/api/rest_v1/page/summary/${Uri.encodeComponent(title)}');
           final extract = ((p['extract'] ?? '') as String).trim();
           final desc = ((p['description'] ?? '') as String);
@@ -335,7 +340,7 @@ class ArtistInfoService {
           try {
             final a = await artist(seed);
             if (a == null) return;
-            final j = await _json('$_dz/artist/${a.id}/related?limit=40');
+            final j = await _json('/artist/${a.id}/related?limit=40');
             for (final e in (j['data'] as List?) ?? const []) {
               if (e is! Map<String, dynamic>) continue;
               final fans = (e['nb_fan'] as num?)?.toInt() ?? 0;
