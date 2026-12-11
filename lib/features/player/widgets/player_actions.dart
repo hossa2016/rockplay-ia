@@ -7,19 +7,19 @@ extension _PlayerActions on _PlayerScreenState {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: context.palette.surfaceHigh,
         title: const Text('¿Bloquear este artista?'),
         content: Text(
             'No volverá a salir «${s.artist}» en búsquedas ni mixes. Lo desbloqueas en Ajustes → Filtros.'),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text('Bloquear',
-                  style: TextStyle(color: AppColors.redText))),
+                  style: TextStyle(color: context.palette.redText))),
         ],
       ),
     );
@@ -74,11 +74,11 @@ extension _PlayerActions on _PlayerScreenState {
           ),
           ListTile(
             minTileHeight: 56,
-            leading: Icon(Icons.block_rounded, color: AppColors.redText),
+            leading: Icon(Icons.block_rounded, color: context.palette.redText),
             title: Text('Bloquear a ${s.artist}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.redText)),
+                style: TextStyle(color: context.palette.redText)),
             onTap: () => Navigator.pop(c, 'block'),
           ),
           const SizedBox(height: 8),

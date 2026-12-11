@@ -319,9 +319,9 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             padding: const EdgeInsets.only(top: 20),
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-                border: Border.all(color: AppColors.outline),
+                color: context.palette.surface,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+                border: Border.all(color: context.palette.outline),
               ),
               clipBehavior: Clip.antiAlias,
               child: Theme(
@@ -333,13 +333,13 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('Tamaños de listas y mixes',
                       style: TextStyle(
-                          color: AppColors.textDim, fontSize: AppType.label)),
+                          color: context.palette.textDim, fontSize: AppType.label)),
                   children: [
-                    Divider(height: 1, color: AppColors.outline),
+                    Divider(height: 1, color: context.palette.outline),
                     _row(Icons.format_list_numbered_rounded, 'Listas del asistente',
                         '${ai.maxSongs} canciones como máximo', _pickListSize,
                         tip: 'Cuántas canciones como máximo trae el asistente. Menos es más rápido.'),
-                    Divider(height: 1, color: AppColors.outline),
+                    Divider(height: 1, color: context.palette.outline),
                     _row(Icons.tune_rounded, 'Mixes',
                         'Hasta ${ds.mixSongs} canciones y ${ds.mixArtists} artistas',
                         _pickMixSize,
@@ -371,7 +371,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
               return Center(
                 child: Text(
                   p == null ? MusicModeService.appName : '${MusicModeService.appName} ${p.version} · compilación ${p.buildNumber}',
-                  style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint),
+                  style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint),
                 ),
               );
             },
@@ -405,7 +405,7 @@ Future<void> showSkippedDialog(BuildContext context) {
                     Text(
                         '${BadVideos.ids.length} versiones de YouTube no se pueden reproducir en apps. La app ya las cambia por otra versión de la misma canción; no tienes que hacer nada.',
                         style: TextStyle(
-                            color: AppColors.textDim, fontSize: AppType.caption)),
+                            color: context.palette.textDim, fontSize: AppType.caption)),
                     const SizedBox(height: 10),
                     for (final e in saved)
                       Padding(
@@ -415,7 +415,7 @@ Future<void> showSkippedDialog(BuildContext context) {
                     if (unnamed > 0)
                       Text('Y $unnamed más guardadas antes, sin nombre.',
                           style: TextStyle(
-                              color: AppColors.textDim, fontSize: AppType.caption)),
+                              color: context.palette.textDim, fontSize: AppType.caption)),
                     if (SkipLog.entries.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       const Text('De esta sesión (motivo técnico)',
@@ -514,7 +514,7 @@ class _StylePreview extends StatelessWidget {
       selected: selected,
       label: 'Estilo ${AppStyleService.label(style)}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         onTap: onTap,
         child: ExcludeSemantics(
           child: Column(children: [
@@ -535,9 +535,9 @@ class _StylePreview extends StatelessWidget {
                         ],
                       )
                     : null,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
                 border: Border.all(
-                    color: selected ? AppColors.red : AppColors.outline,
+                    color: selected ? context.palette.red : context.palette.outline,
                     width: selected ? 2 : 1),
               ),
               child: Column(
@@ -598,7 +598,7 @@ class _StylePreview extends StatelessWidget {
                 style: TextStyle(
                     fontSize: AppType.label,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? AppColors.text : AppColors.textDim)),
+                    color: selected ? AppColors.text : context.palette.textDim)),
           ]),
         ),
       ),

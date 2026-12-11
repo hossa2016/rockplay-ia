@@ -7,8 +7,8 @@ extension _PlayerCover on _PlayerScreenState {
     Widget btn(IconData icon, String label, VoidCallback onTap,
         {bool on = false}) {
       final c = on
-          ? (AppLook.minimal ? AppColors.text : AppColors.amber)
-          : (AppLook.minimal ? AppColors.textFaint : AppColors.textDim);
+          ? (context.look.minimal ? AppColors.text : context.palette.amber)
+          : (context.look.minimal ? context.palette.textFaint : context.palette.textDim);
       // Flexible: con letra grande o «Dormir 25 min» la etiqueta se encoge
       // en vez de cortarse («A una li…»).
       return Expanded(
@@ -16,7 +16,7 @@ extension _PlayerCover on _PlayerScreenState {
           button: true,
           label: label,
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+            borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
@@ -25,7 +25,7 @@ extension _PlayerCover on _PlayerScreenState {
                 child: ExcludeSemantics(child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: AppLook.minimal ? 22 : 24, color: c),
+                    Icon(icon, size: context.look.minimal ? 22 : 24, color: c),
                     const SizedBox(height: 4),
                     // Nunca se parte una palabra («Añadi-r»): cada renglón
                     // (máx. 2, cortando entre palabras) se encoge si no cabe.
@@ -94,7 +94,7 @@ extension _PlayerCover on _PlayerScreenState {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.redDeep, AppColors.surfaceWarm, AppColors.surface],
+          colors: [context.palette.redDeep, context.palette.surfaceWarm, context.palette.surface],
         ),
       ),
       child: Column(
@@ -106,13 +106,13 @@ extension _PlayerCover on _PlayerScreenState {
                   fontSize: AppType.caption,
                   letterSpacing: 2,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.amber)),
+                  color: context.palette.amber)),
           const SizedBox(height: 6),
           Text(song.artist.toUpperCase(),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: AppType.display, fontFamily: AppType.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700, height: 1.0)),
+                  fontSize: AppType.display, fontFamily: context.type.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700, height: 1.0)),
         ],
       ),
     );
@@ -147,7 +147,7 @@ extension _PlayerCover on _PlayerScreenState {
           ),
         );
       }
-      final radius = AppLook.r(AppLook.minimal ? 16 : AppRadius.md);
+      final radius = context.look.r(context.look.minimal ? 16 : AppRadius.md);
       return _swipeable(
         Center(
           child: AnimatedScale(
@@ -162,10 +162,10 @@ extension _PlayerCover on _PlayerScreenState {
                 height: w,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
-                  border: AppLook.minimal
-                      ? Border.all(color: AppColors.outline)
+                  border: context.look.minimal
+                      ? Border.all(color: context.palette.outline)
                       : null,
-                  boxShadow: AppLook.minimal
+                  boxShadow: context.look.minimal
                       ? null
                       : const [
                           BoxShadow(
@@ -290,7 +290,7 @@ extension _PlayerCover on _PlayerScreenState {
     if (!_disc || _PlayerScreenState._showVideo) return _cover(song);
     return LayoutBuilder(builder: (context, box) {
       // Amplificador: debajo va el vúmetro (su «firma»).
-      final vu = AppLook.amp ? 64.0 : 0.0;
+      final vu = context.look.amp ? 64.0 : 0.0;
       final disc = math.max(
           120.0, math.min(box.maxWidth - 64, box.maxHeight - 16 - vu));
       return _swipeable(Column(
@@ -311,11 +311,11 @@ extension _PlayerCover on _PlayerScreenState {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           // Negro del estilo (no azulado sobre el marrón).
-                          color: Color.lerp(Colors.black, AppColors.bg, 0.6),
-                          boxShadow: AppLook.glow
+                          color: Color.lerp(Colors.black, context.palette.bg, 0.6),
+                          boxShadow: context.look.glow
                               ? [
                                   BoxShadow(
-                                    color: AppColors.red.withValues(alpha: 0.35),
+                                    color: context.palette.red.withValues(alpha: 0.35),
                                     blurRadius: 40,
                                   ),
                                 ]
@@ -341,7 +341,7 @@ extension _PlayerCover on _PlayerScreenState {
                         height: disc * 0.05,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.bg,
+                          color: context.palette.bg,
                         ),
                       ),
                     ],
@@ -349,16 +349,16 @@ extension _PlayerCover on _PlayerScreenState {
                 ),
               ),
               // Brazo dorado (solo Amplificador); no gira con el disco.
-              if (AppLook.amp)
+              if (context.look.amp)
                 IgnorePointer(
                   child: CustomPaint(
                     size: Size.square(disc),
-                    painter: TonearmPainter(AppColors.amber),
+                    painter: TonearmPainter(context.palette.amber),
                   ),
                 ),
             ],
           ),
-          if (AppLook.amp) ...[
+          if (context.look.amp) ...[
             const SizedBox(height: 12),
             VuMeter(on: pb.playing.value),
           ],

@@ -155,12 +155,12 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
-          border: Border.all(color: AppColors.outline),
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
+          border: Border.all(color: context.palette.outline),
         ),
         child: Row(children: [
-          Icon(Icons.check_circle_rounded, color: AppColors.amber, size: 20),
+          Icon(Icons.check_circle_rounded, color: context.palette.amber, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(name,
@@ -185,9 +185,9 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        border: Border.all(color: AppColors.outline),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        border: Border.all(color: context.palette.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,21 +204,21 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: has
-                      ? AppColors.amberTint
-                      : AppColors.surfaceHigh,
+                      ? context.palette.amberTint
+                      : context.palette.surfaceHigh,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(has ? 'Clave puesta' : 'Falta la clave',
                     style: TextStyle(
                         fontSize: AppType.caption,
                         fontWeight: FontWeight.w700,
-                        color: has ? AppColors.amber : AppColors.textDim)),
+                        color: has ? context.palette.amber : context.palette.textDim)),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(subtitle,
-              style: TextStyle(color: AppColors.textDim, fontSize: AppType.label)),
+              style: TextStyle(color: context.palette.textDim, fontSize: AppType.label)),
           const SizedBox(height: 12),
           Text(steps,
               style: const TextStyle(fontSize: AppType.label, height: 1.45)),
@@ -277,7 +277,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
                 '1. En last.fm/api/account/create crea una «API account» (gratis).\n2. Copia la API key y el Shared secret.\n3. Escribe tu usuario y contraseña de Last.fm (la contraseña no se guarda).',
-                style: TextStyle(color: AppColors.textDim, fontSize: AppType.label)),
+                style: TextStyle(color: context.palette.textDim, fontSize: AppType.label)),
             TextField(controller: key, decoration: const InputDecoration(labelText: 'API key')),
             TextField(controller: sec, decoration: const InputDecoration(labelText: 'Shared secret')),
             TextField(controller: user, decoration: const InputDecoration(labelText: 'Usuario')),
@@ -289,7 +289,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
         ),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           TextButton(
@@ -317,7 +317,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -331,7 +331,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
             'Si un amigo ya tiene claves, te las pasa con un QR y no tienes '
             'que crear cuentas.',
             style: TextStyle(
-                color: AppColors.textDim,
+                color: context.palette.textDim,
                 fontSize: AppType.caption,
                 height: 1.4),
           ),
@@ -403,7 +403,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   'El asistente usa primero Gemini y, si falla o se acaba el '
                   'límite gratis, usa Groq. Sin ninguna clave usa reglas simples. '
                   'Las claves se guardan solo en este teléfono.',
-                  style: TextStyle(color: AppColors.textDim, height: 1.45),
+                  style: TextStyle(color: context.palette.textDim, height: 1.45),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -412,7 +412,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   'claves son opcionales: Tavily mejora las fechas, setlist.fm '
                   'da la previa y la quiniela, AudD reconoce canciones y Apify '
                   'lee el Instagram de tus bares. Sin ninguna, la app usa reglas simples.',
-                  style: TextStyle(color: AppColors.textDim, height: 1.45, fontSize: AppType.caption),
+                  style: TextStyle(color: context.palette.textDim, height: 1.45, fontSize: AppType.caption),
                 ),
                 if (AiSettings.secureFailed) ...[
                   const SizedBox(height: 12),
@@ -420,7 +420,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                     'El almacenamiento cifrado de este teléfono no respondió. '
                     'Por seguridad, las claves que pegues ahora solo duran '
                     'hasta cerrar la app.',
-                    style: TextStyle(color: AppColors.amber, height: 1.4),
+                    style: TextStyle(color: context.palette.amber, height: 1.4),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -559,7 +559,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                         'Si un modelo deja de existir, el asistente avisa '
                         '"modelo no encontrado". Cámbialo aquí por otro.',
                         style:
-                            TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
+                            TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
                       ),
                     ),
                   ],
@@ -597,7 +597,7 @@ class _AiUsage extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Column(
@@ -610,7 +610,7 @@ class _AiUsage extends StatelessWidget {
                   'Cada función tiene un tope diario para que ninguna se coma '
                   'la cuota gratis de las demás. Se reinicia a medianoche.',
                   style: TextStyle(
-                      color: AppColors.textDim, fontSize: AppType.caption)),
+                      color: context.palette.textDim, fontSize: AppType.caption)),
               if (AiSettings.instance.groqKey.trim().isEmpty &&
                   AiSettings.instance.geminiKey.trim().isNotEmpty)
                 Padding(
@@ -618,7 +618,7 @@ class _AiUsage extends StatelessWidget {
                   child: Text(
                       'Ojo: con solo Gemini gratis tienes unas 20 peticiones al día. '
                       'Agrega Groq (gratis) para que el asistente no se quede sin cuota.',
-                      style: TextStyle(color: AppColors.amber, fontSize: AppType.caption)),
+                      style: TextStyle(color: context.palette.amber, fontSize: AppType.caption)),
                 ),
               const SizedBox(height: 8),
               for (final f in AiFeature.values)
@@ -627,7 +627,7 @@ class _AiUsage extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(_names[f] ?? f.name)),
                     Text('${u[f] ?? 0} de ${AiBudget.limitOf(f)}',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                   ]),
                 ),
             ],

@@ -8,15 +8,15 @@ class _RecentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dense(child: Pressable(child: _card()));
+    return Dense(child: Pressable(child: _card(context)));
   }
 
-  Widget _card() {
+  Widget _card(BuildContext context) {
     return SizedBox(
       width: 140,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -34,7 +34,7 @@ class _RecentCard extends StatelessWidget {
               song.artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
+              style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
             ),
           ],
         ),
@@ -62,7 +62,7 @@ class _MixCard extends StatelessWidget {
     return SizedBox(
       width: 150,
       child: Material(
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         color: Colors.transparent,
         child: Ink(
@@ -72,7 +72,7 @@ class _MixCard extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: def.colors,
             ),
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+            borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
             border: Border.all(color: AppColors.borderSubtle),
           ),
           child: InkWell(
@@ -81,7 +81,7 @@ class _MixCard extends StatelessWidget {
               children: [
                 if (photos)
                   Positioned.fill(child: _ArtistCollage(def.artists, def.colors))
-                else if (AppLook.cardPattern) ...[
+                else if (context.look.cardPattern) ...[
                 Positioned.fill(
                   child: CustomPaint(
                       painter: MusicModeService.general
@@ -112,14 +112,14 @@ class _MixCard extends StatelessWidget {
                         max: 1.1,
                         child: Text(
                         // El número no queda solo en otro renglón.
-                        AppLook.title(def.title)
+                        context.look.title(def.title)
                             .replaceAllMapped(RegExp(r' (\d+)$'), (m) => '\u00A0${m[1]}'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontSize: AppType.titleSm,
                             height: 1.05,
-                            letterSpacing: AppLook.classic && MusicModeService.rock ? 0.6 : null),
+                            letterSpacing: context.look.classic && MusicModeService.rock ? 0.6 : null),
                       ),
                       ),
                       const SizedBox(height: 4),
@@ -271,7 +271,7 @@ class _QuickGridTile extends StatelessWidget {
     this.artists = const [],
   });
 
-  Widget _thumb() {
+  Widget _thumb(BuildContext context) {
     if (song != null) return SongCover(song!, size: 56, radius: 0);
     if (station != null) {
       return StationLogo(station: station!, size: 56, radius: 0);
@@ -281,16 +281,16 @@ class _QuickGridTile extends StatelessWidget {
         return Container(
           width: 56,
           height: 56,
-          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          decoration: BoxDecoration(gradient: context.palette.heroGradient),
           child: const Center(child: PickLogo(size: 26)),
         );
       case _TileArt.releases:
         return Container(
           width: 56,
           height: 56,
-          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          decoration: BoxDecoration(gradient: context.palette.heroGradient),
           child: Stack(alignment: Alignment.center, children: [
-            Icon(Icons.new_releases_rounded, color: AppColors.amber),
+            Icon(Icons.new_releases_rounded, color: context.palette.amber),
             Positioned(
               top: 6,
               right: 6,
@@ -312,22 +312,22 @@ class _QuickGridTile extends StatelessWidget {
         return Container(
           width: 56,
           height: 56,
-          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+          decoration: BoxDecoration(gradient: context.palette.heroGradient),
           child: Icon(
               art == _TileArt.mp3
                   ? Icons.library_music_rounded
                   : Icons.download_for_offline_rounded,
-              color: AppColors.amber),
+              color: context.palette.amber),
         );
       case _TileArt.favorites:
         return Container(
           width: 56,
           height: 56,
-          color: AppColors.redDeep,
+          color: context.palette.redDeep,
           child: const Icon(Icons.favorite_rounded, color: Colors.white),
         );
       case _TileArt.none:
-        final c = colors ?? AppPalettes.wine;
+        final c = colors ?? context.palette.cardWine;
         return Container(
           width: 56,
           height: 56,
@@ -345,10 +345,10 @@ class _QuickGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = AppLook.r(AppRadius.sm);
+    final r = context.look.r(AppRadius.sm);
     return Pressable(
       child: Material(
-        color: AppColors.surfaceHigh,
+        color: context.palette.surfaceHigh,
         borderRadius: BorderRadius.circular(r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -362,7 +362,7 @@ class _QuickGridTile extends StatelessWidget {
             AspectRatio(
               aspectRatio: 1,
               child: ClipRect(
-                child: FittedBox(fit: BoxFit.cover, child: _thumb()),
+                child: FittedBox(fit: BoxFit.cover, child: _thumb(context)),
               ),
             ),
             const SizedBox(width: 10),
@@ -443,8 +443,8 @@ class _QuickSkeleton extends StatelessWidget {
           Shimmer(
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
+                color: context.palette.surfaceHigh,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.sm)),
               ),
             ),
           ),

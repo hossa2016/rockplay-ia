@@ -90,10 +90,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
-        color: AppColors.surface,
+        color: context.palette.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-          side: BorderSide(color: AppColors.outline),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+          side: BorderSide(color: context.palette.outline),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -110,7 +110,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             ? Icons.music_note_rounded
                             : Icons.person_rounded,
                         size: 20,
-                        color: AppColors.textDim),
+                        color: context.palette.textDim),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(t,
@@ -121,7 +121,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               fontWeight: FontWeight.w600)),
                     ),
                     Icon(Icons.north_west_rounded,
-                        size: 18, color: AppColors.textFaint),
+                        size: 18, color: context.palette.textFaint),
                   ]),
                 ),
               ),
@@ -158,14 +158,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _genreTile(String name, int i) {
-    final c = AppPalettes.cards[i % AppPalettes.cards.length];
+    final c = context.palette.cards[i % context.palette.cards.length];
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+      borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -233,8 +233,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -243,8 +243,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             constraints: const BoxConstraints(minHeight: 80),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.outline),
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              border: Border.all(color: context.palette.outline),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
             ),
             child: Row(children: [
               ClipOval(
@@ -252,9 +252,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ? Container(
                         width: 56,
                         height: 56,
-                        color: AppColors.surfaceHigh,
+                        color: context.palette.surfaceHigh,
                         child: Icon(Icons.person_rounded,
-                            color: AppColors.textDim))
+                            color: context.palette.textDim))
                     : Image.network(a.picture,
                         width: 56,
                         height: 56,
@@ -263,7 +263,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         errorBuilder: (_, __, ___) => Container(
                             width: 56,
                             height: 56,
-                            color: AppColors.surfaceHigh)),
+                            color: context.palette.surfaceHigh)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -279,15 +279,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     const SizedBox(height: 2),
                     Text('Artista · Ver discos ›',
                         style: TextStyle(
-                            fontSize: AppType.label, color: AppColors.textDim)),
+                            fontSize: AppType.label, color: context.palette.textDim)),
                   ],
                 ),
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 44),
-                  foregroundColor: AppColors.redText,
-                  side: BorderSide(color: AppColors.outline),
+                  foregroundColor: context.palette.redText,
+                  side: BorderSide(color: context.palette.outline),
                   shape: const StadiumBorder(),
                 ),
                 onPressed: () => openArtistMix(context, a.name),
@@ -327,7 +327,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           else
             Text('${hits.length}',
                 style: TextStyle(
-                    fontSize: AppType.label, color: AppColors.textFaint)),
+                    fontSize: AppType.label, color: context.palette.textFaint)),
         ]),
       ),
       for (var i = 0; i < shown.length; i++)
@@ -335,7 +335,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           song: shown[i],
           onTap: () => playSongs(context, hits, i, source: 'Búsqueda'),
           trailing: Icon(Icons.offline_pin_rounded,
-              size: 20, color: AppColors.amber),
+              size: 20, color: context.palette.amber),
         ),
     ]);
   }
@@ -353,11 +353,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         Card(
           margin: const EdgeInsets.only(top: 8),
           child: ListTile(
-            leading: Icon(Icons.school_rounded, color: AppColors.amber),
+            leading: Icon(Icons.school_rounded, color: context.palette.amber),
             title: const Text('Lecciones de historia',
                 style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Escucha cómo nació cada género, con datos narrados',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => const LessonsScreen())),
@@ -372,9 +372,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             children: [
               for (final h in s.history)
                 Material(
-                  color: AppColors.surfaceHigh,
+                  color: context.palette.surfaceHigh,
                   shape: StadiumBorder(
-                      side: BorderSide(color: AppColors.outline)),
+                      side: BorderSide(color: context.palette.outline)),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: () => _useSuggestion(h),
@@ -465,7 +465,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: AppColors.amber, fontStyle: FontStyle.italic)),
+                              color: context.palette.amber, fontStyle: FontStyle.italic)),
                   onTap: () {
                     Navigator.of(c).pop();
                     _useSuggestion('$a $t');
@@ -551,7 +551,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 : '${results.length}',
                             style: TextStyle(
                                 fontSize: AppType.label,
-                                color: AppColors.textFaint)),
+                                color: context.palette.textFaint)),
                       ]),
                       if (SearchLogic.looksLikeLyric(_controller.text))
                         TextButton.icon(
@@ -580,7 +580,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(0, 48),
-                                side: BorderSide(color: AppColors.outline)),
+                                side: BorderSide(color: context.palette.outline)),
                             onPressed: () {
                               final list = List<Song>.of(results)..shuffle();
                               playSongs(context, list, 0, source: 'Búsqueda');

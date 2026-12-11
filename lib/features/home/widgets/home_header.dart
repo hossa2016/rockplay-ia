@@ -14,9 +14,9 @@ extension _HomeHeader on _HomeTabState {
       // Cristal: sin franja oscura arriba del todo (se ve el color de
       // fondo); al volver a aparecer con la lista bajada, fondo casi opaco
       // para que el título no quede encima de las tarjetas.
-      backgroundColor: AppLook.glass && !scrolled
+      backgroundColor: context.look.glass && !scrolled
           ? Colors.transparent
-          : AppColors.bg,
+          : context.palette.bg,
       surfaceTintColor: Colors.transparent,
       toolbarHeight: 72,
       titleSpacing: 16,
@@ -43,9 +43,9 @@ extension _HomeHeader on _HomeTabState {
                 ValueListenableBuilder<String>(
                     valueListenable: PulsoPrefs.brand,
                     builder: (context, b, _) => Text(byMode('ROCKPLAY', b),
-                        style: AppType.oswald(20, height: 1.1))),
+                        style: context.type.oswald(20, height: 1.1))),
                 Icon(Icons.expand_more_rounded,
-                    size: 20, color: AppColors.textDim),
+                    size: 20, color: context.palette.textDim),
               ]),
               ),
             ),
@@ -93,7 +93,7 @@ extension _HomeHeader on _HomeTabState {
                   : 'Todos los géneros'),
               subtitle: const Text('La música que suena no se detiene'),
               trailing: MusicModeService.mode.value == o
-                  ? Icon(Icons.check_rounded, color: AppColors.amber)
+                  ? Icon(Icons.check_rounded, color: context.palette.amber)
                   : null,
               onTap: () => Navigator.pop(c, o),
             ),

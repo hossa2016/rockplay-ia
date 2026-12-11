@@ -261,12 +261,12 @@ class OfflineScreenState extends State<OfflineScreen>
             'Se liberará el espacio. Tus favoritos y listas no se tocan.'),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           TextButton(
               onPressed: () => Navigator.pop(c, true),
-              child: Text('Borrar', style: TextStyle(color: AppColors.redText))),
+              child: Text('Borrar', style: TextStyle(color: context.palette.redText))),
         ],
       ),
     );
@@ -446,7 +446,7 @@ class OfflineScreenState extends State<OfflineScreen>
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color:
-                              c == cur ? AppColors.amber : AppColors.textDim)),
+                              c == cur ? context.palette.amber : context.palette.textDim)),
               ],
             ),
           ),
@@ -466,13 +466,13 @@ class OfflineScreenState extends State<OfflineScreen>
                     height: 88,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceHigh,
+                      color: context.palette.surfaceHigh,
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: AppColors.amber),
+                      border: Border.all(color: context.palette.amber),
                     ),
                     child: Text(c,
                         style:
-                            AppType.oswald(44).copyWith(color: AppColors.amber)),
+                            context.type.oswald(44).copyWith(color: context.palette.amber)),
                   ),
                 ),
               ),
@@ -509,7 +509,7 @@ class OfflineScreenState extends State<OfflineScreen>
               child: Text(
                   '${thousands(_dl.itemsOf(mp3: widget.mp3).length)} canciones · ${sizeLabel(_dl.totalBytesOf(mp3: widget.mp3))}',
                   style: TextStyle(
-                      color: AppColors.textDim, fontSize: AppType.caption)),
+                      color: context.palette.textDim, fontSize: AppType.caption)),
             ),
             const PopupMenuItem(
               value: 'view',
@@ -551,9 +551,9 @@ class OfflineScreenState extends State<OfflineScreen>
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading:
-                    Icon(Icons.delete_sweep_outlined, color: AppColors.redText),
+                    Icon(Icons.delete_sweep_outlined, color: context.palette.redText),
                 title: Text('Borrar todo',
-                    style: TextStyle(color: AppColors.redText)),
+                    style: TextStyle(color: context.palette.redText)),
               ),
             ),
           ],
@@ -590,14 +590,14 @@ class OfflineScreenState extends State<OfflineScreen>
               minTileHeight: 48,
               title: Text(label),
               trailing: on
-                  ? Icon(Icons.check_rounded, color: AppColors.amber)
+                  ? Icon(Icons.check_rounded, color: context.palette.amber)
                   : null,
               onTap: () => Navigator.pop(c, value),
             );
         Widget head(String t) => Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Text(t,
-                  style: AppType.overline.copyWith(color: AppColors.textDim)),
+                  style: context.type.overline.copyWith(color: context.palette.textDim)),
             );
         return SafeArea(
           child: SingleChildScrollView(
@@ -676,26 +676,26 @@ class OfflineScreenState extends State<OfflineScreen>
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceHigh,
+                        color: context.palette.surfaceHigh,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Icon(Icons.album_rounded,
-                          color: AppColors.textDim),
+                          color: context.palette.textDim),
                     ))
               : CircleAvatar(
-            backgroundColor: AppColors.surfaceHigh,
+            backgroundColor: context.palette.surfaceHigh,
             child: Text(
                 byYear
                     ? (n.isEmpty ? '?' : "'${n.substring(2)}")
                     : _first(shown[n] ?? n),
                 style: TextStyle(
-                    color: AppColors.amber, fontWeight: FontWeight.w800)),
+                    color: context.palette.amber, fontWeight: FontWeight.w800)),
           ),
           title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: Padding(
             padding: EdgeInsets.only(right: byYear ? 0 : 20),
             child: Text(thousands(count[n]!),
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
           ),
           onTap: () {
             setState(() {
@@ -714,7 +714,7 @@ class OfflineScreenState extends State<OfflineScreen>
           child: Text(
               '${thousands(names.length)} ${byYear ? 'años' : (byAlbum ? 'álbumes' : 'artistas')}',
               style: TextStyle(
-                  color: AppColors.textDim, fontSize: AppType.caption)),
+                  color: context.palette.textDim, fontSize: AppType.caption)),
         ),
         if (widget.embedded) _menu(),
       ]),
@@ -824,7 +824,7 @@ class OfflineScreenState extends State<OfflineScreen>
                   }),
                   icon: const Icon(Icons.search_rounded),
                   selectedIcon: Icon(Icons.search_off_rounded,
-                      color: AppColors.amber),
+                      color: context.palette.amber),
                 ),
               if (widget.embedded) _menu(),
             ]),
@@ -847,7 +847,7 @@ class OfflineScreenState extends State<OfflineScreen>
                             p.length == 1
                                 ? 'Descargando 1 canción…'
                                 : 'Descargando ${p.length} canciones…',
-                            style: TextStyle(color: AppColors.amber)),
+                            style: TextStyle(color: context.palette.amber)),
                         const SizedBox(height: 6),
                         LinearProgressIndicator(
                             value: p.values.reduce((a, b) => a + b) / p.length),
@@ -914,7 +914,7 @@ class OfflineScreenState extends State<OfflineScreen>
             key: ValueKey(o.path),
             direction: DismissDirection.endToStart,
             background: Container(
-              color: AppColors.red.withValues(alpha: 0.33),
+              color: context.palette.red.withValues(alpha: 0.33),
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 24),
               child: const Icon(Icons.delete_outline_rounded),

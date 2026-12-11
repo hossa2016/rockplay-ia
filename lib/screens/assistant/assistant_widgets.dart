@@ -3,8 +3,8 @@ part of '../assistant_screen.dart';
 /// Burbujas, tarjetas de lista y avisos del asistente.
 extension _AssistantWidgets on _AssistantScreenState {
   Widget _chip(String label, VoidCallback onTap) => Material(
-        color: AppColors.surfaceHigh,
-        shape: StadiumBorder(side: BorderSide(color: AppColors.outline)),
+        color: context.palette.surfaceHigh,
+        shape: StadiumBorder(side: BorderSide(color: context.palette.outline)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: _busy ? null : onTap,
@@ -32,13 +32,13 @@ extension _AssistantWidgets on _AssistantScreenState {
       padding: const EdgeInsets.fromLTRB(
           AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.md),
       decoration: BoxDecoration(
-        color: AppColors.amberTint,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
-        border: Border.all(color: AppColors.amberLine),
+        color: context.palette.amberTint,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
+        border: Border.all(color: context.palette.amberLine),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(Icons.info_outline_rounded,
-            color: AppColors.amber, size: 20),
+            color: context.palette.amber, size: 20),
         const SizedBox(width: AppSpace.sm),
         Expanded(
           child: Text(
@@ -50,7 +50,7 @@ extension _AssistantWidgets on _AssistantScreenState {
             style: TextStyle(
                 fontSize: AppType.label,
                 height: 1.35,
-                color: AppColors.amber),
+                color: context.palette.amber),
           ),
         ),
       ]),
@@ -62,20 +62,20 @@ extension _AssistantWidgets on _AssistantScreenState {
         margin: const EdgeInsets.only(top: AppSpace.sm),
         padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
-          color: AppColors.amberTint,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
-          border: Border.all(color: AppColors.amberLine),
+          color: context.palette.amberTint,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
+          border: Border.all(color: context.palette.amberLine),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.info_outline_rounded,
-              color: AppColors.amber, size: 20),
+              color: context.palette.amber, size: 20),
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(text,
                 style: TextStyle(
                     fontSize: AppType.label,
                     height: 1.35,
-                    color: AppColors.amber)),
+                    color: context.palette.amber)),
           ),
         ]),
       );
@@ -94,7 +94,7 @@ extension _AssistantWidgets on _AssistantScreenState {
         width: size,
         height: size,
         decoration: BoxDecoration(
-            shape: BoxShape.circle, gradient: AppColors.accent),
+            shape: BoxShape.circle, gradient: context.palette.accent),
         child: Icon(Icons.auto_awesome_rounded,
             color: Colors.white, size: size * 0.5),
       );
@@ -107,13 +107,13 @@ extension _AssistantWidgets on _AssistantScreenState {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         // Rojo sólido (≥4,5:1 con texto blanco), sin degradado.
-        color: user ? AppColors.redBtn : AppColors.surface,
-        border: user ? null : Border.all(color: AppColors.outline),
+        color: user ? context.palette.redBtn : context.palette.surface,
+        border: user ? null : Border.all(color: context.palette.outline),
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppLook.r(AppRadius.lg)),
-          topRight: Radius.circular(AppLook.r(AppRadius.lg)),
-          bottomLeft: Radius.circular(user ? AppLook.r(AppRadius.lg) : AppRadius.xs),
-          bottomRight: Radius.circular(user ? AppRadius.xs : AppLook.r(AppRadius.lg)),
+          topLeft: Radius.circular(context.look.r(AppRadius.lg)),
+          topRight: Radius.circular(context.look.r(AppRadius.lg)),
+          bottomLeft: Radius.circular(user ? context.look.r(AppRadius.lg) : AppRadius.xs),
+          bottomRight: Radius.circular(user ? AppRadius.xs : context.look.r(AppRadius.lg)),
         ),
       ),
       child: Text(m.text,
@@ -170,7 +170,7 @@ extension _AssistantWidgets on _AssistantScreenState {
     );
   }
 
-  static List<List<Color>> get _grads => AppPalettes.cards;
+  List<List<Color>> get _grads => context.palette.cards;
 
   BoxDecoration _grad(int i) => BoxDecoration(
         gradient: LinearGradient(
@@ -195,7 +195,7 @@ extension _AssistantWidgets on _AssistantScreenState {
             style: TextStyle(
                 fontSize: AppType.label,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textDim)),
+                color: context.palette.textDim)),
         children: [
           for (final e in rows.take(20))
             Padding(
@@ -207,7 +207,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                       text: '${e.$1.artist} – ${e.$1.title}: ',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   TextSpan(
-                      text: e.$2, style: TextStyle(color: AppColors.textDim)),
+                      text: e.$2, style: TextStyle(color: context.palette.textDim)),
                 ])),
               ),
             ),
@@ -215,7 +215,7 @@ extension _AssistantWidgets on _AssistantScreenState {
             Align(
               alignment: Alignment.centerLeft,
               child: Text('…y ${rows.length - 20} más.',
-                  style: TextStyle(color: AppColors.textFaint)),
+                  style: TextStyle(color: context.palette.textFaint)),
             ),
         ],
       ),
@@ -224,7 +224,7 @@ extension _AssistantWidgets on _AssistantScreenState {
 
   Widget _mosaic(double size, List<Song> songs) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+      borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
       child: SizedBox(
         width: size,
         height: size,
@@ -264,9 +264,9 @@ extension _AssistantWidgets on _AssistantScreenState {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.outline),
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+        color: context.palette.surface,
+        border: Border.all(color: context.palette.outline),
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,7 +287,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                   const SizedBox(height: 3),
                   Text('${thousands(r.songs.length)} canciones',
                       style: TextStyle(
-                          color: AppColors.textDim, fontSize: AppType.caption)),
+                          color: context.palette.textDim, fontSize: AppType.caption)),
                   const SizedBox(height: 6),
                   // «Hecha con IA» / «Hecha sin IA»; al tocarla dice cuál.
                   Builder(builder: (context) {
@@ -304,15 +304,15 @@ extension _AssistantWidgets on _AssistantScreenState {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceHigh,
+                          color: context.palette.surfaceHigh,
                           border: Border.all(
-                              color: ai ? AppColors.amberLine : AppColors.outline),
+                              color: ai ? context.palette.amberLine : context.palette.outline),
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           if (ai) ...[
                             Icon(Icons.auto_awesome_rounded,
-                                size: 13, color: AppColors.amber),
+                                size: 13, color: context.palette.amber),
                             const SizedBox(width: 4),
                           ],
                           Flexible(
@@ -323,8 +323,8 @@ extension _AssistantWidgets on _AssistantScreenState {
                                     fontSize: AppType.caption,
                                     fontWeight: FontWeight.w700,
                                     color: ai
-                                        ? AppColors.amber
-                                        : AppColors.textDim)),
+                                        ? context.palette.amber
+                                        : context.palette.textDim)),
                           ),
                         ]),
                       ),
@@ -338,7 +338,7 @@ extension _AssistantWidgets on _AssistantScreenState {
               visualDensity: VisualDensity.compact,
               onPressed: onClose,
               icon: Icon(Icons.close_rounded,
-                  color: AppColors.textDim, size: 22),
+                  color: context.palette.textDim, size: 22),
             ),
           ]),
           const SizedBox(height: 8),
@@ -368,7 +368,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                color: AppColors.textDim, fontSize: AppType.caption)),
+                                color: context.palette.textDim, fontSize: AppType.caption)),
                       ]),
                 ),
               ]),
@@ -387,7 +387,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                 alignment: Alignment.centerLeft,
                 child: Text('Ver las ${r.songs.length - 3} restantes',
                     style: TextStyle(
-                        color: AppColors.amber,
+                        color: context.palette.amber,
                         fontSize: AppType.label,
                         fontWeight: FontWeight.w700)),
               ),
@@ -402,7 +402,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                 width: double.infinity,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.redBtn,
+                      backgroundColor: context.palette.redBtn,
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0, 48),
                       shape: const StadiumBorder()),
@@ -418,7 +418,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        side: BorderSide(color: AppColors.outline),
+                        side: BorderSide(color: context.palette.outline),
                         shape: const StadiumBorder()),
                     onPressed: () {
                       final mix = List<Song>.of(r.songs)..shuffle();
@@ -432,7 +432,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        side: BorderSide(color: AppColors.outline),
+                        side: BorderSide(color: context.palette.outline),
                         shape: const StadiumBorder()),
                     onPressed: () => _save(r),
                     icon: const Icon(Icons.add_rounded, size: 20),
@@ -458,25 +458,25 @@ extension _AssistantWidgets on _AssistantScreenState {
     );
   }
 
-  static List<List<Object>> get _moodTiles => [
-    ['Con energía', AppPalettes.fire],
-    ['Melancólico', AppPalettes.graphite],
-    ['Para concentrarme', AppPalettes.steel],
-    ['De carretera', AppPalettes.rust],
-    ['Quiero algo nuevo', AppPalettes.amber],
+  List<List<Object>> get _moodTiles => [
+    ['Con energía', context.palette.cardFire],
+    ['Melancólico', context.palette.cardGraphite],
+    ['Para concentrarme', context.palette.cardSteel],
+    ['De carretera', context.palette.cardRust],
+    ['Quiero algo nuevo', context.palette.cardAmber],
     MusicModeService.general
-        ? ['Para bailar', AppPalettes.burgundy]
-        : ['Para entrenar', AppPalettes.burgundy],
+        ? ['Para bailar', context.palette.cardBurgundy]
+        : ['Para entrenar', context.palette.cardBurgundy],
   ];
 
   Widget _moodTile(List<Object> t) {
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+      borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -509,17 +509,17 @@ extension _AssistantWidgets on _AssistantScreenState {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
-            border: Border.all(color: AppColors.borderAccent),
+            gradient: context.palette.heroGradient,
+            borderRadius: BorderRadius.circular(context.look.r(AppRadius.xl)),
+            border: Border.all(color: context.palette.borderAccent),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('¿QUÉ SUENA HOY?', style: AppType.overlineOnAccent),
+              Text('¿QUÉ SUENA HOY?', style: context.type.overlineOnAccent),
               const SizedBox(height: 6),
-              Text(AppLook.title('Cuéntame cómo estás\ny armo tu lista'),
-                  style: AppType.oswald(20, height: 1.15)),
+              Text(context.look.title('Cuéntame cómo estás\ny armo tu lista'),
+                  style: context.type.oswald(20, height: 1.15)),
             ],
           ),
         ),

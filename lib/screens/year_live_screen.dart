@@ -72,19 +72,19 @@ class _YearLiveScreenState extends State<YearLiveScreen> {
               Text('${st.length}',
                   style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, height: 1)),
               Text(st.length == 1 ? 'concierto este año' : 'conciertos este año',
-                  style: TextStyle(color: AppColors.textDim, fontSize: 16)),
+                  style: TextStyle(color: context.palette.textDim, fontSize: 16)),
               const SizedBox(height: 16),
               if (st.isEmpty)
                 Text(
                     'Todavía no hay sellos este año. Después de un concierto, en Prepárate toca «Fui» para ponerle el sello a tu pasaporte.',
-                    style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                    style: TextStyle(color: context.palette.textDim, height: 1.4)),
               for (final s in st)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.confirmation_number_outlined),
                   title: Text(s.band, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text([s.date, if (s.venue.isNotEmpty) s.venue, if (s.city.isNotEmpty) s.city].join(' · '),
-                      style: TextStyle(color: AppColors.textDim)),
+                      style: TextStyle(color: context.palette.textDim)),
                   trailing: s.points > 0 ? Text('${s.points} pts') : null,
                 ),
               const SizedBox(height: 12),
@@ -97,7 +97,7 @@ class _YearLiveScreenState extends State<YearLiveScreen> {
                 for (var i = 0; i < _top.length; i++)
                   Text('${i + 1}. ${_top[i].name} · ${_top[i].count} veces'),
                 Text('$_plays canciones en el año',
-                    style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+                    style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
               ],
               const SizedBox(height: 24),
               FilledButton.icon(

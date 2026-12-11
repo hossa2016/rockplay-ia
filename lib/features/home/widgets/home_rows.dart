@@ -30,16 +30,16 @@ extension _HomeRows on _HomeTabState {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? AppColors.redBtn : AppColors.surfaceHigh,
+                color: on ? context.palette.redBtn : context.palette.surfaceHigh,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
-                border: on ? null : Border.all(color: AppColors.outline),
+                border: on ? null : Border.all(color: context.palette.outline),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(labels[i],
                     style: TextStyle(
                         fontSize: AppType.label,
                         fontWeight: FontWeight.w700,
-                        color: on ? Colors.white : AppColors.textDim)),
+                        color: on ? Colors.white : context.palette.textDim)),
                 // Punto: hay lanzamientos nuevos de tus artistas.
                 if (i == 1)
                   ValueListenableBuilder<int>(
@@ -55,7 +55,7 @@ extension _HomeRows on _HomeTabState {
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                                color: AppColors.amber, shape: BoxShape.circle),
+                                color: context.palette.amber, shape: BoxShape.circle),
                           )),
                   ),
               ]),
@@ -89,14 +89,14 @@ extension _HomeRows on _HomeTabState {
               constraints: const BoxConstraints(minHeight: 48),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.filter_list_rounded,
-                    size: 18, color: AppColors.textDim),
+                    size: 18, color: context.palette.textDim),
                 const SizedBox(width: 6),
                 Text(_sceneFilter == 'Todo' ? 'Filtrar: todo' : 'Filtrar: $_sceneFilter',
                     style: TextStyle(
-                        color: AppColors.textDim,
+                        color: context.palette.textDim,
                         fontWeight: FontWeight.w600)),
                 Icon(Icons.expand_more_rounded,
-                    size: 18, color: AppColors.textDim),
+                    size: 18, color: context.palette.textDim),
               ]),
             ),
           ),
@@ -135,12 +135,12 @@ extension _HomeRows on _HomeTabState {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              border: Border.all(color: AppColors.outline),
+              color: context.palette.surface,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+              border: Border.all(color: context.palette.outline),
             ),
             child: Row(children: [
-              Icon(Icons.backup_rounded, color: AppColors.amber),
+              Icon(Icons.backup_rounded, color: context.palette.amber),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
@@ -207,7 +207,7 @@ extension _HomeRows on _HomeTabState {
               final r = list[i];
               // InkWell: el lector de pantalla lo anuncia como botón.
               return InkWell(
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SongListScreen(
@@ -239,7 +239,7 @@ extension _HomeRows on _HomeTabState {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: AppColors.redBtn,
+                                color: context.palette.redBtn,
                                 borderRadius: BorderRadius.circular(AppRadius.pill),
                               ),
                               child: const Text('NUEVO',
@@ -260,7 +260,7 @@ extension _HomeRows on _HomeTabState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: AppColors.textDim, fontSize: AppType.caption)),
+                              color: context.palette.textDim, fontSize: AppType.caption)),
                     ],
                   ),
                 ),
@@ -305,7 +305,7 @@ extension _HomeRows on _HomeTabState {
             itemBuilder: (context, i) {
               final a = list[i];
               return InkWell(
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         builder: (_) => ArtistScreen(name: a.name))),
@@ -318,7 +318,7 @@ extension _HomeRows on _HomeTabState {
                           width: 88,
                           height: 88,
                           child: a.picture.isEmpty
-                              ? ColoredBox(color: AppColors.surfaceWarm)
+                              ? ColoredBox(color: context.palette.surfaceWarm)
                               // Decodificada al tamaño del círculo, no a la
                               // resolución original de la foto.
                               : Image.network(a.picture,

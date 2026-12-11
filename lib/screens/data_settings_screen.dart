@@ -50,9 +50,9 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              border: Border.all(color: AppColors.outline),
+              color: context.palette.surface,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+              border: Border.all(color: context.palette.outline),
             ),
             child: Row(children: [
               Expanded(
@@ -78,7 +78,7 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
           Text(
             'El caché guarda portadas y datos de artistas en tu teléfono para no '
             'bajarlos otra vez. No guarda música.',
-            style: TextStyle(color: AppColors.textDim, height: 1.4),
+            style: TextStyle(color: context.palette.textDim, height: 1.4),
           ),
           const SizedBox(height: 16),
           // Un solo control: cuánto espacio puede usar (antes eran 4 modos).
@@ -124,7 +124,7 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
           ),
           const SizedBox(height: 6),
           Text('Cuando se llena, borra lo más viejo.',
-              style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+              style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
           const SizedBox(height: 18),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -132,7 +132,7 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
                 style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(
                 'Las que ya están guardadas sí se ven. Las nuevas esperan al WiFi.',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             value: _ds.noMobileImages,
             onChanged: (v) {
               setState(() => _ds.noMobileImages = v);
@@ -146,7 +146,7 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
             subtitle: Text(
                 'Gasta unas 3 veces menos datos. El sonido puede perder un '
                 'poco de nitidez. Con WiFi suena normal.',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             value: _ds.lowVideoMobile,
             onChanged: (v) {
               setState(() => _ds.lowVideoMobile = v);
@@ -160,7 +160,7 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
             leading: const Icon(Icons.bug_report_outlined),
             title: const Text('Registro de canciones saltadas'),
             subtitle: Text('Motivo técnico de las últimas canciones que no sonaron.',
-                style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
             onTap: () => showDialog<void>(
               context: context,
               builder: (c) => AlertDialog(

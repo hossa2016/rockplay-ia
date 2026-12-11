@@ -20,7 +20,7 @@ class EqScreen extends StatefulWidget {
 class _EqScreenState extends State<EqScreen> {
   final EqService eq = EqService.instance;
 
-  static Color get rockRed => AppColors.redBtn;
+  Color get rockRed => context.palette.redBtn;
 
   @override
   void initState() {
@@ -70,17 +70,17 @@ class _EqScreenState extends State<EqScreen> {
   Widget build(BuildContext context) {
     final on = eq.enabled;
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: context.palette.bg,
       appBar: AppBar(title: AppTitle('Ecualizador')),
       // Interruptor abajo, al alcance del pulgar.
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Material(
-            color: AppColors.surface,
+            color: context.palette.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              side: BorderSide(color: on ? rockRed : AppColors.outline),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+              side: BorderSide(color: on ? rockRed : context.palette.outline),
             ),
             clipBehavior: Clip.antiAlias,
             child: SwitchListTile(
@@ -109,7 +109,7 @@ class _EqScreenState extends State<EqScreen> {
             title: const Text('Recordar por audífono',
                 style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Ahora: ${eq.device}',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             value: eq.perDevice,
             onChanged: (v) => eq.setPerDevice(v),
           ),
@@ -123,7 +123,7 @@ class _EqScreenState extends State<EqScreen> {
                 eq.noiseLevel == 0
                     ? 'Escucho 2 segundos y subo graves y presencia. Mejor con audífonos.'
                     : 'Compensación: ${(eq.noiseLevel * 100).round()} %',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             trailing: eq.noiseLevel == 0
                 ? TextButton(
                     onPressed: () async {
@@ -144,13 +144,13 @@ class _EqScreenState extends State<EqScreen> {
             title: const Text('Medir solo cada 10 minutos',
                 style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Con la app abierta y audífonos puestos. El audio no se guarda.',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             value: eq.autoNoise,
             onChanged: (v) => eq.setAutoNoise(v),
           ),
           const SizedBox(height: 12),
           Text('PREAJUSTES',
-              style: TextStyle(fontSize: AppType.caption, letterSpacing: 1.5, fontWeight: FontWeight.w700, color: AppColors.textDim)),
+              style: TextStyle(fontSize: AppType.caption, letterSpacing: 1.5, fontWeight: FontWeight.w700, color: context.palette.textDim)),
           const SizedBox(height: 6),
           SizedBox(
             height: 48,
@@ -165,10 +165,10 @@ class _EqScreenState extends State<EqScreen> {
                       selected: eq.preset == p,
                       showCheckmark: false,
                       selectedColor: rockRed,
-                      backgroundColor: AppColors.surfaceHigh,
-                      side: BorderSide(color: eq.preset == p ? rockRed : AppColors.outline),
+                      backgroundColor: context.palette.surfaceHigh,
+                      side: BorderSide(color: eq.preset == p ? rockRed : context.palette.outline),
                       labelStyle: TextStyle(
-                          color: eq.preset == p ? Colors.white : AppColors.textDim,
+                          color: eq.preset == p ? Colors.white : context.palette.textDim,
                           fontWeight: FontWeight.w600),
                       onSelected: on
                           ? (_) {
@@ -184,7 +184,7 @@ class _EqScreenState extends State<EqScreen> {
           if (eq.preset == 'Personalizado')
             Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text('Personalizado', style: TextStyle(color: AppColors.amber, fontWeight: FontWeight.w600)),
+              child: Text('Personalizado', style: TextStyle(color: context.palette.amber, fontWeight: FontWeight.w600)),
             ),
           const SizedBox(height: 18),
           Opacity(opacity: on ? 1 : 0.4, child: _bands()),
@@ -192,33 +192,33 @@ class _EqScreenState extends State<EqScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Graves', style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
-              Text('Medios', style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
-              Text('Agudos', style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
+              Text('Graves', style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
+              Text('Medios', style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
+              Text('Agudos', style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
             ],
           ),
           const SizedBox(height: 18),
           Row(
             children: [
               Icon(eq.embedStatus == 'activo' ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                  size: 16, color: eq.embedStatus == 'activo' ? AppColors.amber : AppColors.textFaint),
+                  size: 16, color: eq.embedStatus == 'activo' ? context.palette.amber : context.palette.textFaint),
               const SizedBox(width: 8),
-              Expanded(child: Text(_statusText, style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint))),
+              Expanded(child: Text(_statusText, style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint))),
             ],
           ),
           const SizedBox(height: 6),
           Row(children: [
-            Icon(Icons.auto_awesome_outlined, size: 16, color: AppColors.textFaint),
+            Icon(Icons.auto_awesome_outlined, size: 16, color: context.palette.textFaint),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Consultas de IA del ecualizador hoy: ${eq.aiToday}. Los artistas conocidos y las canciones repetidas no gastan IA.',
-                style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
+                style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
             ),
           ]),
           const SizedBox(height: 6),
           Text('Si en algún momento el sonido falla, apaga el ecualizador con el interruptor de abajo.',
-              style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
+              style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
         ],
       ),
     );
@@ -230,19 +230,19 @@ class _EqScreenState extends State<EqScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        gradient: LinearGradient(colors: [rockRed.withValues(alpha: 0.24), AppColors.amber.withValues(alpha: 0.08)]),
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        gradient: LinearGradient(colors: [rockRed.withValues(alpha: 0.24), context.palette.amber.withValues(alpha: 0.08)]),
         border: Border.all(color: rockRed.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.amber),
+            Icon(Icons.auto_awesome_rounded, size: 16, color: context.palette.amber),
             const SizedBox(width: 6),
             Expanded(
               child: Text('SUGERENCIA DEL ASISTENTE',
-                  style: TextStyle(fontSize: AppType.caption, letterSpacing: 1.2, color: AppColors.amber, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: AppType.caption, letterSpacing: 1.2, color: context.palette.amber, fontWeight: FontWeight.w700)),
             ),
           ]),
           // Fuente (Gemini, Groq, reglas) como chip debajo del título.
@@ -252,10 +252,10 @@ class _EqScreenState extends State<EqScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.outline),
+                border: Border.all(color: context.palette.outline),
               ),
               child: Text(s.source,
-                  style: TextStyle(fontSize: AppType.micro, color: AppColors.textDim)),
+                  style: TextStyle(fontSize: AppType.micro, color: context.palette.textDim)),
             ),
           ],
           const SizedBox(height: 8),
@@ -264,7 +264,7 @@ class _EqScreenState extends State<EqScreen> {
                 style: TextStyle(fontSize: AppType.bodySm, height: 1.4))
           else if (eq.suggesting)
             Row(children: [
-              SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.amber)),
+              SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.amber)),
               SizedBox(width: 10),
               Text('Escuchando la canción…', style: TextStyle(fontSize: AppType.bodySm)),
             ])
@@ -274,7 +274,7 @@ class _EqScreenState extends State<EqScreen> {
                 const TextSpan(text: 'Para '),
                 TextSpan(text: song.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(text: ' de ${song.artist} te recomiendo '),
-                TextSpan(text: s.preset, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.amber)),
+                TextSpan(text: s.preset, style: TextStyle(fontWeight: FontWeight.w700, color: context.palette.amber)),
                 TextSpan(text: s.reason.isEmpty ? '.' : ': ${s.reason}'),
               ]),
             )
@@ -299,7 +299,7 @@ class _EqScreenState extends State<EqScreen> {
               child: Text('Auto en cada canción',
                   textAlign: TextAlign.end,
                   maxLines: 2,
-                  style: TextStyle(fontSize: AppType.caption, color: AppColors.textDim)),
+                  style: TextStyle(fontSize: AppType.caption, color: context.palette.textDim)),
             ),
             Switch(
               value: eq.auto,
@@ -314,13 +314,13 @@ class _EqScreenState extends State<EqScreen> {
   }
 
   Widget _bands() {
-    if (AppLook.amp) return _knobs();
+    if (context.look.amp) return _knobs();
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        border: Border.all(color: AppColors.outline),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        border: Border.all(color: context.palette.outline),
       ),
       child: SizedBox(
         height: 220,
@@ -339,7 +339,7 @@ class _EqScreenState extends State<EqScreen> {
                       children: [
                         Text(
                           '${eq.gains[i] > 0 ? '+' : ''}${eq.gains[i].round()}',
-                          style: TextStyle(fontSize: AppType.micro, color: AppColors.textDim),
+                          style: TextStyle(fontSize: AppType.micro, color: context.palette.textDim),
                         ),
                         Expanded(
                           child: RotatedBox(
@@ -348,7 +348,7 @@ class _EqScreenState extends State<EqScreen> {
                               data: SliderTheme.of(context).copyWith(
                                 trackHeight: 3,
                                 activeTrackColor: rockRed,
-                                inactiveTrackColor: AppColors.outline,
+                                inactiveTrackColor: context.palette.outline,
                                 thumbColor: Colors.white,
                                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
@@ -369,7 +369,7 @@ class _EqScreenState extends State<EqScreen> {
                           ),
                         ),
                         Text(EqService.labels[i],
-                            style: TextStyle(fontSize: AppType.micro, color: AppColors.textDim)),
+                            style: TextStyle(fontSize: AppType.micro, color: context.palette.textDim)),
                       ],
                     ),
                   ),
@@ -388,9 +388,9 @@ extension on _EqScreenState {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        border: Border.all(color: AppColors.outline),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        border: Border.all(color: context.palette.outline),
       ),
       child: Column(children: [
         for (final row in const [
@@ -418,7 +418,7 @@ extension on _EqScreenState {
           padding: const EdgeInsets.only(top: 4),
           child: Text('Mantén pulsada una perilla y arrástrala hacia arriba o abajo. Doble toque: 0.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: AppType.caption, color: AppColors.textFaint)),
+              style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
         ),
       ]),
     );
@@ -504,19 +504,19 @@ class _AmpKnobState extends State<AmpKnob> {
                 style: TextStyle(
                     fontSize: AppType.caption,
                     fontWeight: FontWeight.w700,
-                    color: v == 0 ? AppColors.textDim : AppColors.amber)),
+                    color: v == 0 ? context.palette.textDim : context.palette.amber)),
             const SizedBox(height: 4),
             AnimatedScale(
               scale: _held ? 1.1 : 1,
               duration: const Duration(milliseconds: 120),
               child: CustomPaint(
                 size: const Size(52, 52),
-                painter: _KnobPainter(v, AppColors.amber, AppColors.red),
+                painter: _KnobPainter(v, context.palette.amber, context.palette.red),
               ),
             ),
             const SizedBox(height: 4),
             Text(widget.label,
-                style: TextStyle(fontSize: AppType.micro, color: AppColors.textDim)),
+                style: TextStyle(fontSize: AppType.micro, color: context.palette.textDim)),
           ]),
         ),
       ),

@@ -18,14 +18,14 @@ extension _SettingsPickers on _SettingsHubScreenState {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-                child: Text('Estilo', style: AppType.oswald(AppType.title)),
+                child: Text('Estilo', style: context.type.oswald(AppType.title)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
                 child: Text(
                     'Así se ve cada uno. La música sigue sonando al cambiarlo.',
                     style: TextStyle(
-                        fontSize: AppType.label, color: AppColors.textDim)),
+                        fontSize: AppType.label, color: context.palette.textDim)),
               ),
               // 2 × 2: vistas previas más grandes y legibles que 4 en fila.
               for (final pair in const [
@@ -56,7 +56,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(AppStyleService.describe(cur),
                     style: TextStyle(
-                        fontSize: AppType.label, color: AppColors.textDim)),
+                        fontSize: AppType.label, color: context.palette.textDim)),
               ),
               StatefulBuilder(
                 builder: (ctx, set) => Column(children: [
@@ -65,7 +65,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                     title: const Text('Animación de inicio'),
                     subtitle: Text('La primera vez que abres la app cada día.',
                         style: TextStyle(
-                            color: AppColors.textDim, fontSize: AppType.caption)),
+                            color: context.palette.textDim, fontSize: AppType.caption)),
                     value: IntroDay.enabled,
                     onChanged: (v) async {
                       await IntroDay.setEnabled(v);
@@ -81,7 +81,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                               ? 'Este teléfono ya usa el vidrio liviano para cuidar la batería.'
                               : 'Vidrio sin desenfoque y fondo quieto: más contraste y menos batería.',
                           style: TextStyle(
-                              color: AppColors.textDim, fontSize: AppType.caption)),
+                              color: context.palette.textDim, fontSize: AppType.caption)),
                       value: AppStyleService.reduceGlass.value,
                       onChanged: (v) async {
                         await AppStyleService.setReduceGlass(v);
@@ -105,8 +105,8 @@ extension _SettingsPickers on _SettingsHubScreenState {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+          color: context.palette.surfaceHigh,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         ),
         child: Icon(icon, size: 22),
       );
@@ -136,7 +136,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                     const SizedBox(height: 2),
                     Text(subtitle,
                         style: TextStyle(
-                            fontSize: AppType.label, color: AppColors.textDim)),
+                            fontSize: AppType.label, color: context.palette.textDim)),
                   ],
                 ),
               ),
@@ -155,19 +155,19 @@ extension _SettingsPickers on _SettingsHubScreenState {
                 fontSize: AppType.caption,
                 letterSpacing: 1.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.amber)),
+                color: context.palette.amber)),
       );
 
   Widget _box(List<Widget> rows) => Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-          border: Border.all(color: AppColors.outline),
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+          border: Border.all(color: context.palette.outline),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: AppColors.outline),
+            if (i > 0) Divider(height: 1, color: context.palette.outline),
             rows[i],
           ],
         ]),
@@ -186,8 +186,8 @@ extension _SettingsPickers on _SettingsHubScreenState {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                color: context.palette.surfaceHigh,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
               ),
               child: Icon(icon, size: 22),
             ),
@@ -202,14 +202,14 @@ extension _SettingsPickers on _SettingsHubScreenState {
                   const SizedBox(height: 2),
                   Text(value,
                       style: TextStyle(
-                          fontSize: AppType.label, color: AppColors.textDim)),
+                          fontSize: AppType.label, color: context.palette.textDim)),
                   if (tip != null && HelpSettings.showTips.value) ...[
                     const SizedBox(height: 4),
                     Text(tip,
                         style: TextStyle(
                             fontSize: AppType.caption,
                             height: 1.3,
-                            color: AppColors.textFaint)),
+                            color: context.palette.textFaint)),
                   ],
                 ],
               ),
@@ -219,11 +219,11 @@ extension _SettingsPickers on _SettingsHubScreenState {
                 padding: const EdgeInsets.only(right: 6),
                 child: Text(badge,
                     style: TextStyle(
-                        color: AppColors.amber,
+                        color: context.palette.amber,
                         fontWeight: FontWeight.w800)),
               ),
             Icon(Icons.chevron_right_rounded,
-                color: AppColors.textDim),
+                color: context.palette.textDim),
           ]),
         ),
       ),
@@ -256,7 +256,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
             children: [
               Text(
                   'Máximo de canciones que trae el asistente. Menos canciones = respuesta más rápida y menos gasto de tu cuota gratis.',
-                  style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                  style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
               const SizedBox(height: 12),
               _chips(AiSettings.maxOptions, ai.maxSongs, (n) {
                 set(() => ai.maxSongs = n);
@@ -289,7 +289,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                 Text(
                     'Aplica a Tu mix, los mixes por género y el Mix de artista. Menos = carga más rápida y menos datos.',
                     style:
-                        TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                        TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
                 const SizedBox(height: 12),
                 const Text('Canciones (máximo)',
                     style: TextStyle(fontWeight: FontWeight.w700)),
@@ -325,7 +325,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
   void _showFilters() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
@@ -343,7 +343,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
             title: const Text('Bloqueados y en descanso'),
             subtitle: Text(
                 '${BlockService.instance.names.length} artistas, ${BlockService.instance.songs.length} canciones y ${BlockService.instance.rested.length} en descanso',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             onTap: () {
               Navigator.pop(c);
               _showBlocked();
@@ -355,7 +355,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
             title: const Text('Versiones reemplazadas'),
             subtitle: Text(
                 '${BadVideos.ids.length} que YouTube no deja reproducir',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             onTap: () {
               Navigator.pop(c);
               _showSkipped();
@@ -425,8 +425,8 @@ extension _SettingsPickers on _SettingsHubScreenState {
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
                     color: FadePrefs.mode.value == i
-                        ? AppColors.amber
-                        : AppColors.textDim),
+                        ? context.palette.amber
+                        : context.palette.textDim),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(const [
@@ -463,14 +463,14 @@ extension _SettingsPickers on _SettingsHubScreenState {
                           style: TextStyle(
                               fontSize: AppType.caption,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.amber)),
+                              color: context.palette.amber)),
                       for (final r in rest)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(r.$2),
                           subtitle: Text(
                               'Vuelve el ${r.$3.day}/${r.$3.month}',
-                              style: TextStyle(color: AppColors.textDim)),
+                              style: TextStyle(color: context.palette.textDim)),
                           trailing: TextButton(
                             onPressed: () async {
                               await BlockService.instance.unrestKey(r.$1);
@@ -486,7 +486,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                           style: TextStyle(
                               fontSize: AppType.caption,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.amber)),
+                              color: context.palette.amber)),
                     for (final n in names)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -505,7 +505,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                           style: TextStyle(
                               fontSize: AppType.caption,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.amber)),
+                              color: context.palette.amber)),
                       for (final n in songs)
                         ListTile(
                           contentPadding: EdgeInsets.zero,

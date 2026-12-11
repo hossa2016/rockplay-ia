@@ -21,12 +21,12 @@ extension _SettingsBackup on _SettingsHubScreenState {
                 const SizedBox(height: 6),
                 Text(
                     'Crea un archivo con tus favoritas, listas, historial, escuchas, emisoras, alarmas y ajustes de los dos modos. Guárdalo en Drive o envíatelo por WhatsApp.',
-                    style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                    style: TextStyle(color: context.palette.textDim, height: 1.4)),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Incluir las claves de IA'),
                   subtitle: Text('Van cifradas con una contraseña que eliges ahora.',
-                      style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                      style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
                   value: keys,
                   onChanged: (v) => set(() => keys = v),
                 ),
@@ -98,7 +98,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
             'Al terminar, la app se cierra; ábrela de nuevo para ver tus datos.'),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c),
               child: const Text('Cancelar')),
           TextButton(

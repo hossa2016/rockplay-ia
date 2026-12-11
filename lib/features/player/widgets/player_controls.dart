@@ -13,7 +13,7 @@ extension _PlayerControls on _PlayerScreenState {
         final shown = Duration(milliseconds: value.round());
         final remaining =
             Duration(milliseconds: total > 0 ? total - value.round() : 0);
-        final minimal = AppLook.minimal;
+        final minimal = context.look.minimal;
         final dragging = _drag != null;
         // Firma de cada estilo en la barra: púa (Clásico), punto solo al
         // tocar y pista fina (Minimal), punto normal (Amplificador).
@@ -21,12 +21,12 @@ extension _PlayerControls on _PlayerScreenState {
           trackHeight: minimal ? 2 : 4,
           activeTrackColor: minimal ? AppColors.text : _accent,
           inactiveTrackColor: minimal
-              ? AppColors.outline
+              ? context.palette.outline
               : const Color.fromRGBO(255, 255, 255, 0.18),
           thumbColor: Colors.white,
           thumbShape: minimal
               ? RoundSliderThumbShape(enabledThumbRadius: dragging ? 5 : 0)
-              : AppLook.classic
+              : context.look.classic
                   ? const _PickThumb()
                   : const RoundSliderThumbShape(enabledThumbRadius: 6),
         );
@@ -80,12 +80,12 @@ extension _PlayerControls on _PlayerScreenState {
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceHigh,
+                              color: context.palette.surfaceHigh,
                               borderRadius:
                                   BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(_PlayerScreenState._fmt(shown),
-                                style: AppType.oswald(14)),
+                                style: context.type.oswald(14)),
                           ),
                         ),
                       ),
@@ -97,7 +97,7 @@ extension _PlayerControls on _PlayerScreenState {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_PlayerScreenState._fmt(shown), style: _timeStyle),
+                    Text(_PlayerScreenState._fmt(shown), style: _timeStyle(context)),
                     // Antes de que cargue: la duración conocida de la
                     // canción (Deezer o la lista), no «--:--».
                     Text(
@@ -107,7 +107,7 @@ extension _PlayerControls on _PlayerScreenState {
                                 ? _PlayerScreenState._fmt(Duration(
                                     milliseconds: pb.song.value!.durationMs))
                                 : '--:--'),
-                        style: _timeStyle),
+                        style: _timeStyle(context)),
                   ],
                 ),
               ),
@@ -118,9 +118,9 @@ extension _PlayerControls on _PlayerScreenState {
     );
   }
 
-  static TextStyle get _timeStyle => TextStyle(
+  static TextStyle _timeStyle(BuildContext context) => TextStyle(
     fontSize: AppType.caption,
-    color: AppColors.textDim,
+    color: context.palette.textDim,
     fontWeight: FontWeight.w500,
     fontFeatures: [ui.FontFeature.tabularFigures()],
   );
@@ -134,8 +134,8 @@ extension _PlayerControls on _PlayerScreenState {
           final svc = PlaybackService.instance;
           final loading = pb.loading.value;
           final playing = pb.playing.value;
-          final minimal = AppLook.minimal;
-          final side = minimal ? AppColors.textFaint : AppColors.textDim;
+          final minimal = context.look.minimal;
+          final side = minimal ? context.palette.textFaint : context.palette.textDim;
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -159,7 +159,7 @@ extension _PlayerControls on _PlayerScreenState {
               IconButton(
                 iconSize: minimal ? 40 : 44,
                 color: Colors.white,
-                disabledColor: AppColors.textFaint,
+                disabledColor: context.palette.textFaint,
                 tooltip: 'Anterior',
                 icon: const Icon(Icons.skip_previous_rounded),
                 onPressed: svc.hasPrevious
@@ -173,7 +173,7 @@ extension _PlayerControls on _PlayerScreenState {
               IconButton(
                 iconSize: minimal ? 40 : 44,
                 color: Colors.white,
-                disabledColor: AppColors.textFaint,
+                disabledColor: context.palette.textFaint,
                 tooltip: 'Siguiente',
                 icon: const Icon(Icons.skip_next_rounded),
                 onPressed: svc.hasNext
@@ -189,7 +189,7 @@ extension _PlayerControls on _PlayerScreenState {
                   final on = rep != 0;
                   // Minimal: activo = blanco con un punto (no por color).
                   final c = on
-                      ? (minimal ? AppColors.text : AppColors.amber)
+                      ? (minimal ? AppColors.text : context.palette.amber)
                       : side;
                   return IconButton(
                     iconSize: minimal ? 24 : 26,
@@ -227,14 +227,14 @@ extension _PlayerControls on _PlayerScreenState {
   }
 
   Widget _playButton(PlaybackService svc, bool loading, bool playing) {
-    final minimal = AppLook.minimal;
+    final minimal = context.look.minimal;
     // El color de la carátula va solo aquí, oscurecido para que el ícono
     // blanco se lea (≥3:1).
     final hsl = HSLColor.fromColor(_accent);
     final base = hsl.withLightness(math.min(hsl.lightness, 0.45)).toColor();
     final dark = hsl.withLightness(0.30).toColor();
     final size = minimal ? 72.0 : 76.0;
-    final iconColor = minimal ? AppColors.bg : Colors.white;
+    final iconColor = minimal ? context.palette.bg : Colors.white;
     return AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.slow),
       width: size,
@@ -247,9 +247,9 @@ extension _PlayerControls on _PlayerScreenState {
             : LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: AppLook.glow ? [base, dark] : [base, base],
+                colors: context.look.glow ? [base, dark] : [base, base],
               ),
-        boxShadow: AppLook.glow
+        boxShadow: context.look.glow
             ? [
                 BoxShadow(
                   color: base.withValues(alpha: 0.45),

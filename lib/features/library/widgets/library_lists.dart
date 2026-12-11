@@ -67,7 +67,7 @@ extension _LibraryLists on _LibraryScreenState {
                   ' · ${sortNames[f.sort]}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
+                  style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -167,7 +167,7 @@ extension _LibraryLists on _LibraryScreenState {
                 ? IconButton(
                     tooltip: 'Quitar de favoritos',
                     icon: Icon(Icons.favorite_rounded,
-                        color: AppColors.redText),
+                        color: context.palette.redText),
                     onPressed: () => _unfavorite(song),
                   )
                 : null,
@@ -196,7 +196,7 @@ extension _LibraryLists on _LibraryScreenState {
           children: [
             Text(
                 'Pega el enlace de una lista pública de YouTube, o una canción por línea: «Artista - Canción». También sirve el CSV de TuneMyMusic (para traer listas de Spotify).',
-                style: TextStyle(color: AppColors.textDim, fontSize: AppType.label)),
+                style: TextStyle(color: context.palette.textDim, fontSize: AppType.label)),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
@@ -209,7 +209,7 @@ extension _LibraryLists on _LibraryScreenState {
         ),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -244,7 +244,7 @@ extension _LibraryLists on _LibraryScreenState {
               // También se puede decir en voz alta.
               suffixIcon: IconButton(
                 tooltip: 'Decirlo por voz',
-                icon: Icon(Icons.mic_rounded, color: AppColors.amber),
+                icon: Icon(Icons.mic_rounded, color: context.palette.amber),
                 onPressed: () async {
                   final t = await listenVoice(d,
                       hint: byMode('Ej: rock en español de los 90', 'Ej: salsa de los 90'));
@@ -337,11 +337,11 @@ extension _LibraryLists on _LibraryScreenState {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
+              color: context.palette.surfaceHigh,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.redText),
+              border: Border.all(color: context.palette.redText),
             ),
-            child: Icon(Icons.add_rounded, color: AppColors.redText),
+            child: Icon(Icons.add_rounded, color: context.palette.redText),
           ),
           title: const Text('Nueva lista',
               style: TextStyle(fontWeight: FontWeight.w700)),
@@ -350,12 +350,12 @@ extension _LibraryLists on _LibraryScreenState {
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
               tooltip: 'Crear con IA',
-              icon: Icon(Icons.auto_awesome_rounded, color: AppColors.amber),
+              icon: Icon(Icons.auto_awesome_rounded, color: context.palette.amber),
               onPressed: _aiList,
             ),
             IconButton(
               tooltip: 'Importar lista',
-              icon: Icon(Icons.download_rounded, color: AppColors.textDim),
+              icon: Icon(Icons.download_rounded, color: context.palette.textDim),
               onPressed: _importList,
             ),
           ]),
@@ -377,13 +377,13 @@ extension _LibraryLists on _LibraryScreenState {
         if (d.others.isNotEmpty)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.swap_horiz_rounded, color: AppColors.textDim),
+            leading: Icon(Icons.swap_horiz_rounded, color: context.palette.textDim),
             title: Text(
                 'Tienes ${d.others.length} ${d.others.length == 1 ? 'lista' : 'listas'} en ${LibraryLogic.otherModeName(general)}',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             trailing: Text('Ver ›',
                 style: TextStyle(
-                    color: AppColors.redText, fontWeight: FontWeight.w700)),
+                    color: context.palette.redText, fontWeight: FontWeight.w700)),
             onTap: () => _showOthers(d.others),
           ),
         for (final p in d.lists)
@@ -400,7 +400,7 @@ extension _LibraryLists on _LibraryScreenState {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Icon(Icons.push_pin_rounded,
-                      size: 16, color: AppColors.amber),
+                      size: 16, color: context.palette.amber),
                 ),
               Expanded(
                 child: Text(p.name,
@@ -411,10 +411,10 @@ extension _LibraryLists on _LibraryScreenState {
             ]),
             subtitle: Text(
                 '${thousands(p.songs.length)} canciones${p.inBoth ? ' · en los dos modos' : ''}',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             trailing: PopupMenuButton<String>(
               icon: Icon(Icons.more_vert_rounded,
-                  color: AppColors.textDim),
+                  color: context.palette.textDim),
               onSelected: (v) => _listAction(p, v),
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -458,16 +458,16 @@ extension _LibraryLists on _LibraryScreenState {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.sm)),
+                color: context.palette.surfaceHigh,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.sm)),
               ),
               child: Icon(Icons.notifications_active_rounded,
-                  color: AppColors.amber),
+                  color: context.palette.amber),
             ),
             title: Text('Artistas que sigues ($followed)',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Te aviso si anuncian concierto en Colombia',
-                style: TextStyle(color: AppColors.textDim)),
+                style: TextStyle(color: context.palette.textDim)),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const FollowedArtistsScreen()));

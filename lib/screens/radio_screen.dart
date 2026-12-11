@@ -111,7 +111,7 @@ class _RadioScreenState extends State<RadioScreen> {
     final r = await showModalBottomSheet<RadioStation>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       builder: (_) => const _AddSheet(),
     );
     if (r != null) {
@@ -143,14 +143,14 @@ class _RadioScreenState extends State<RadioScreen> {
           child: Container(
             margin: EdgeInsets.fromLTRB(16, 0, 16, big ? 8 : 10),
             decoration: BoxDecoration(
-              color: current ? AppColors.surfaceHigh : AppColors.surface,
+              color: current ? context.palette.surfaceHigh : context.palette.surface,
               border: Border.all(
-                  color: current || failed ? AppColors.red : AppColors.outline,
+                  color: current || failed ? context.palette.red : context.palette.outline,
                   width: current ? 1.5 : 1),
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
             ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               onTap: () => playStation(context, s),
               // Alto mínimo (no fijo): con nombres de 2 líneas el
               // subtítulo ya no se sale de la tarjeta.
@@ -174,7 +174,7 @@ class _RadioScreenState extends State<RadioScreen> {
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Icon(Icons.graphic_eq_rounded,
-                                color: AppColors.amber),
+                                color: context.palette.amber),
                           ),
                       ],
                     )),
@@ -191,7 +191,7 @@ class _RadioScreenState extends State<RadioScreen> {
                                   fontSize: AppType.body,
                                   fontWeight: FontWeight.w700,
                                   color: current
-                                      ? AppColors.redText
+                                      ? context.palette.redText
                                       : AppColors.text)),
                           const SizedBox(height: 2),
                           Text(
@@ -203,8 +203,8 @@ class _RadioScreenState extends State<RadioScreen> {
                               style: TextStyle(
                                   fontSize: AppType.caption,
                                   color: failed
-                                      ? AppColors.amber
-                                      : AppColors.textDim)),
+                                      ? context.palette.amber
+                                      : context.palette.textDim)),
                         ],
                       )),
                     ),
@@ -216,7 +216,7 @@ class _RadioScreenState extends State<RadioScreen> {
                           saved
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
-                          color: saved ? AppColors.amber : AppColors.textDim),
+                          color: saved ? context.palette.amber : context.palette.textDim),
                       onPressed: () => _toggleSave(s, saved),
                     ),
                   ],
@@ -254,7 +254,7 @@ class _RadioScreenState extends State<RadioScreen> {
             button: true,
             label: 'Escuchar ${s.shortName}',
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
               onTap: () => playStation(context, s),
               child: SizedBox(
                 width: 84,
@@ -268,7 +268,7 @@ class _RadioScreenState extends State<RadioScreen> {
                       style: TextStyle(
                           fontSize: AppType.caption,
                           height: 1.15,
-                          color: AppColors.textDim)),
+                          color: context.palette.textDim)),
                 ]),
               ),
             ),
@@ -345,11 +345,11 @@ class _RadioScreenState extends State<RadioScreen> {
             )),
           ),
           if (_recentOnly.isNotEmpty && _lastQuery.isEmpty) ...[
-            _label(AppLook.title('Escuchadas hace poco')),
+            _label(context.look.title('Escuchadas hace poco')),
             _recentRow(),
           ],
           if (_saved.isNotEmpty) ...[
-            _label(AppLook.title('Mis emisoras')),
+            _label(context.look.title('Mis emisoras')),
             if (_saved.length > 1)
               // Consejo de una vez (antes una frase fija siempre visible).
               const TipCard(
@@ -380,7 +380,7 @@ class _RadioScreenState extends State<RadioScreen> {
           ],
           _label(_lastQuery.isEmpty
               ? (_colombia ? 'Populares en Colombia' : byMode('Rock en el mundo', 'Populares en el mundo'))
-              : AppLook.title('Resultados')),
+              : context.look.title('Resultados')),
           if (_loading)
             const SkeletonList(count: 5, shrinkWrap: true)
           else if (_offline)
@@ -479,7 +479,7 @@ class _AddSheetState extends State<_AddSheet> {
             padding: EdgeInsets.only(top: 8, bottom: 14),
             child: Text(
                 'Pega el enlace directo del audio (suele estar en la web de la emisora).',
-                style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
           ),
           SizedBox(
             width: double.infinity,

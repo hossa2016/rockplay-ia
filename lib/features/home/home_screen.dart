@@ -129,10 +129,10 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: Material(
-            color: AppColors.surface,
+            color: context.palette.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              side: BorderSide(color: AppColors.outline),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+              side: BorderSide(color: context.palette.outline),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -149,7 +149,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                        shape: BoxShape.circle, gradient: AppColors.accent),
+                        shape: BoxShape.circle, gradient: context.palette.accent),
                     child: Icon(n.icon, color: Colors.white, size: 18),
                   ),
                   const SizedBox(width: 12),
@@ -170,14 +170,14 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                             style: TextStyle(
                                 fontSize: AppType.label,
                                 height: 1.3,
-                                color: AppColors.textDim)),
+                                color: context.palette.textDim)),
                       ],
                     ),
                   ),
                   IconButton(
                     tooltip: 'Ocultar sugerencia',
                     icon: Icon(Icons.close_rounded,
-                        color: AppColors.textDim, size: 20),
+                        color: context.palette.textDim, size: 20),
                     onPressed: _vm.closeNudge,
                   ),
                 ]),
@@ -202,7 +202,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: RefreshIndicator(
-        color: AppColors.red,
+        color: context.palette.red,
         onRefresh: _vm.refresh,
         child: Stack(children: [
         CustomScrollView(
@@ -264,7 +264,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
               builder: (context, scrolled, _) => AnimatedOpacity(
                 opacity: scrolled ? 1 : 0,
                 duration: const Duration(milliseconds: 150),
-                child: ColoredBox(color: AppColors.bg),
+                child: ColoredBox(color: context.palette.bg),
               ),
             ),
           ),

@@ -50,11 +50,11 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
   Widget _branch(String title, List<RiffLink> l, IconData icon, String mixLabel) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Icon(icon, color: AppColors.amber),
+        Icon(icon, color: context.palette.amber),
         const SizedBox(width: 8),
         Expanded(
             child: Text(title,
-                style: AppType.oswald(20).copyWith(color: AppColors.text))),
+                style: context.type.oswald(20).copyWith(color: AppColors.text))),
         if (l.isNotEmpty)
           TextButton.icon(
               onPressed: () => _mix(mixLabel, l),
@@ -65,7 +65,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text('Sin datos confiables.',
-              style: TextStyle(color: AppColors.textDim)),
+              style: TextStyle(color: context.palette.textDim)),
         ),
       for (final e in l)
         ListTile(
@@ -73,7 +73,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
           title: Text(e.artist, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: e.why.isEmpty
               ? null
-              : Text(e.why, style: TextStyle(color: AppColors.textDim)),
+              : Text(e.why, style: TextStyle(color: context.palette.textDim)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => AppNavigator.openArtist(context, e.artist),
         ),
@@ -94,7 +94,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
                     child: Text(
                         'No pude armar el árbol ahora (hace falta la IA). Inténtalo más tarde.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                   ),
                 )
               : ListView(
@@ -105,7 +105,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
                     const SizedBox(height: 8),
                     Center(
                       child: Chip(
-                        avatar: Icon(Icons.graphic_eq_rounded, color: AppColors.amber),
+                        avatar: Icon(Icons.graphic_eq_rounded, color: context.palette.amber),
                         label: Text(widget.artist,
                             style: const TextStyle(fontWeight: FontWeight.w800)),
                       ),
@@ -117,7 +117,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
                     Text(
                         'Relaciones sugeridas por IA. Cada artista se verificó en Deezer; las razones no las revisó una persona.',
                         style: TextStyle(
-                            color: AppColors.textFaint, fontSize: AppType.caption)),
+                            color: context.palette.textFaint, fontSize: AppType.caption)),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(

@@ -81,7 +81,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
     }
     final st = await showModalBottomSheet<RadioStation>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           const ListTile(
@@ -111,7 +111,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
     final r = await showModalBottomSheet<(AlarmSource, String, String)>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       builder: (c) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.6,
@@ -121,7 +121,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
               title: Text('Listas',
                   style: TextStyle(fontWeight: FontWeight.w800))),
           ListTile(
-            leading: Icon(Icons.favorite_rounded, color: AppColors.redText),
+            leading: Icon(Icons.favorite_rounded, color: context.palette.redText),
             title: const Text('Tus favoritas'),
             subtitle: Text('${thousands(favs.length)} canciones · en orden aleatorio'),
             onTap: () => Navigator.pop(
@@ -219,15 +219,15 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
           padding: EdgeInsets.symmetric(horizontal: w == null ? 16 : 0),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? AppColors.redBtn : AppColors.surfaceHigh,
+            color: on ? context.palette.redBtn : context.palette.surfaceHigh,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: on ? AppColors.redBtn : AppColors.outline),
+            border: Border.all(color: on ? context.palette.redBtn : context.palette.outline),
           ),
           child: Text(label,
               style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: AppType.bodySm,
-                  color: on ? Colors.white : AppColors.textDim)),
+                  color: on ? Colors.white : context.palette.textDim)),
         ),
       ),
     );
@@ -238,10 +238,10 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: on ? AppColors.redBtn.withValues(alpha: 0.12) : AppColors.surfaceHigh,
+        color: on ? context.palette.redBtn.withValues(alpha: 0.12) : context.palette.surfaceHigh,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
-          side: BorderSide(color: on ? AppColors.redBtn : AppColors.outline),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
+          side: BorderSide(color: on ? context.palette.redBtn : context.palette.outline),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -257,12 +257,12 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     gradient: on
-                        ? LinearGradient(colors: AppPalettes.fire)
+                        ? LinearGradient(colors: context.palette.cardFire)
                         : null,
-                    color: on ? null : AppColors.outline,
+                    color: on ? null : context.palette.outline,
                   ),
                   child: Icon(icon,
-                      size: 20, color: on ? Colors.white : AppColors.textDim),
+                      size: 20, color: on ? Colors.white : context.palette.textDim),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -278,7 +278,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: AppType.label,
-                              color: AppColors.textDim)),
+                              color: context.palette.textDim)),
                     ],
                   ),
                 ),
@@ -286,7 +286,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                     on
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    color: on ? AppColors.redText : AppColors.textFaint),
+                    color: on ? context.palette.redText : context.palette.textFaint),
               ]),
             ),
           ),
@@ -319,10 +319,10 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
             height: 56,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.redBtn,
+                backgroundColor: context.palette.redBtn,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
+                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg))),
                 textStyle: const TextStyle(
                     fontSize: AppType.body, fontWeight: FontWeight.w800),
               ),
@@ -337,7 +337,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
         children: [
           Center(
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               onTap: _pickTime,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -345,7 +345,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                   button: true,
                   label: 'Cambiar la hora',
                   child: Text(_a.time12,
-                      style: AppType.oswald(84, height: 1.0)
+                      style: context.type.oswald(84, height: 1.0)
                           .copyWith(letterSpacing: 1)),
                 ),
               ),
@@ -361,10 +361,10 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
           Center(
             child: Text(_untilLabel(),
                 style: TextStyle(
-                    fontSize: AppType.label, color: AppColors.textDim)),
+                    fontSize: AppType.label, color: context.palette.textDim)),
           ),
           const SizedBox(height: 22),
-          Text('REPETIR', style: AppType.overline),
+          Text('REPETIR', style: context.type.overline),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -385,10 +385,10 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
               padding: EdgeInsets.only(top: 6),
               child: Text('Sin días marcados: suena una sola vez.',
                   style: TextStyle(
-                      fontSize: AppType.caption, color: AppColors.textDim)),
+                      fontSize: AppType.caption, color: context.palette.textDim)),
             ),
           const SizedBox(height: 22),
-          Text('QUÉ SUENA', style: AppType.overline),
+          Text('QUÉ SUENA', style: context.type.overline),
           const SizedBox(height: 8),
           _source(Icons.music_note_rounded, 'Tu mix', 'Tus artistas de siempre',
               _a.source == AlarmSource.mix, () {
@@ -414,21 +414,21 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
               _pickList),
           const SizedBox(height: 22),
           Row(children: [
-            Text('VOLUMEN DE LA ALARMA', style: AppType.overline),
+            Text('VOLUMEN DE LA ALARMA', style: context.type.overline),
             const Spacer(),
             Text('${(_a.volume * 100).round()} %',
                 style: const TextStyle(
                     fontWeight: FontWeight.w800, fontSize: AppType.body)),
           ]),
           Row(children: [
-            Icon(Icons.volume_down_rounded, color: AppColors.textDim),
+            Icon(Icons.volume_down_rounded, color: context.palette.textDim),
             Expanded(
               child: Slider(
                 value: _a.volume,
                 min: 0.3,
                 max: 1.0,
                 divisions: 7,
-                activeColor: AppColors.redBtn,
+                activeColor: context.palette.redBtn,
                 label: '${(_a.volume * 100).round()} %',
                 onChanged: (v) {
                   if (v != _a.volume) HapticFeedback.selectionClick();
@@ -436,26 +436,26 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                 },
               ),
             ),
-            Icon(Icons.volume_up_rounded, color: AppColors.textDim),
+            Icon(Icons.volume_up_rounded, color: context.palette.textDim),
           ]),
           Text(
               'Pone el volumen del celular a este nivel mientras suena y lo deja como estaba al apagar.',
-              style: TextStyle(fontSize: AppType.caption, color: AppColors.textDim)),
+              style: TextStyle(fontSize: AppType.caption, color: context.palette.textDim)),
           const SizedBox(height: 14),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              border: Border.all(color: AppColors.outline),
+              color: context.palette.surface,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+              border: Border.all(color: context.palette.outline),
             ),
             child: Column(children: [
               SwitchListTile(
                 title: const Text('Subir el volumen poco a poco',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('Empieza al 40 % y llega al máximo en 30 s',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
                 value: _a.ramp,
-                activeTrackColor: AppColors.redBtn,
+                activeTrackColor: context.palette.redBtn,
                 onChanged: (v) => setState(() => _a.ramp = v),
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
@@ -464,9 +464,9 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
                     'Tras la primera canción: la fecha, tus conciertos cercanos y discos nuevos',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
                 value: _a.brief,
-                activeTrackColor: AppColors.redBtn,
+                activeTrackColor: context.palette.redBtn,
                 onChanged: (v) => setState(() => _a.brief = v),
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
@@ -475,9 +475,9 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
                     'Si en 15 s no arranca la música, suena un tono guardado',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
                 value: _a.backup,
-                activeTrackColor: AppColors.redBtn,
+                activeTrackColor: context.palette.redBtn,
                 onChanged: (v) => setState(() => _a.backup = v),
               ),
               if (_a.backup) ...[
@@ -485,7 +485,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                 ListTile(
                   minVerticalPadding: 12,
                   leading: Icon(Icons.graphic_eq_rounded,
-                      color: AppColors.amber),
+                      color: context.palette.amber),
                   title: Text(_a.backupPath.isEmpty
                       ? '${MusicModeService.profile.alarmTone} (incluido)'
                       : _a.backupLabel),
@@ -493,7 +493,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                       _a.backupPath.isEmpty
                           ? 'Toca para usar una canción tuya del celular'
                           : 'Canción tuya · toca para cambiarla',
-                      style: TextStyle(color: AppColors.textDim)),
+                      style: TextStyle(color: context.palette.textDim)),
                   trailing: _a.backupPath.isEmpty
                       ? const Icon(Icons.chevron_right_rounded)
                       : IconButton(
@@ -515,7 +515,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
               child: Text(
                   byMode('Si la app no alcanza a abrir, igual suena el riff de rock desde el aviso del sistema.', 'Si la app no alcanza a abrir, igual suena el tono suave desde el aviso del sistema.'),
                   style: TextStyle(
-                      fontSize: AppType.caption, color: AppColors.textDim)),
+                      fontSize: AppType.caption, color: context.palette.textDim)),
             ),
         ],
       ),

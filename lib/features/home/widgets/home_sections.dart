@@ -206,11 +206,11 @@ extension _HomeSections on _HomeTabState {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Afinar Tu mix', style: AppType.oswald(AppType.title)),
+                Text('Afinar Tu mix', style: context.type.oswald(AppType.title)),
                 const SizedBox(height: 4),
                 Text('Toca un género para sumarlo (+); otra vez para quitarlo (−).',
                     style: TextStyle(
-                        color: AppColors.textDim, fontSize: AppType.label)),
+                        color: context.palette.textDim, fontSize: AppType.label)),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final n in names)
@@ -218,10 +218,10 @@ extension _HomeSections on _HomeTabState {
                       showCheckmark: false,
                       avatar: add.contains(n)
                           ? Icon(Icons.add_rounded,
-                              size: 18, color: AppColors.amber)
+                              size: 18, color: context.palette.amber)
                           : out.contains(n)
                               ? Icon(Icons.remove_rounded,
-                                  size: 18, color: AppColors.textDim)
+                                  size: 18, color: context.palette.textDim)
                               : null,
                       label: Text(n,
                           style: TextStyle(
@@ -277,7 +277,7 @@ extension _HomeSections on _HomeTabState {
   }
 
   Widget _personalMix() {
-    final r = AppLook.r(AppRadius.xl);
+    final r = context.look.r(AppRadius.xl);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Material(
@@ -289,20 +289,20 @@ extension _HomeSections on _HomeTabState {
           child: Container(
             constraints: const BoxConstraints(minHeight: 88),
             decoration: BoxDecoration(
-              gradient: AppColors.heroGradient,
+              gradient: context.palette.heroGradient,
               borderRadius: BorderRadius.circular(r),
               border: Border.all(
-                  color: AppLook.minimal
-                      ? AppColors.outline
-                      : AppColors.borderAccent),
+                  color: context.look.minimal
+                      ? context.palette.outline
+                      : context.palette.borderAccent),
             ),
             child: Stack(
               children: [
                 // Decoración según el estilo: tolex y casete (Amplificador),
                 // nada (Minimal) u ondas (Clásico).
-                if (AppLook.tolex)
+                if (context.look.tolex)
                   const Positioned.fill(child: TolexTexture()),
-                if (AppLook.amp)
+                if (context.look.amp)
                   Positioned(
                     right: 92,
                     top: 0,
@@ -314,12 +314,12 @@ extension _HomeSections on _HomeTabState {
                           width: 76,
                           height: 48,
                           child: CustomPaint(
-                              painter: CassettePainter(AppColors.amber)),
+                              painter: CassettePainter(context.palette.amber)),
                         ),
                       ),
                     ),
                   )
-                else if (!AppLook.minimal)
+                else if (!context.look.minimal)
                   Positioned(
                     right: 0,
                     bottom: 0,
@@ -329,7 +329,7 @@ extension _HomeSections on _HomeTabState {
                         width: 200,
                         height: 60,
                         child: CustomPaint(
-                            painter: WavesPainter(AppColors.borderAccent)),
+                            painter: WavesPainter(context.palette.borderAccent)),
                       ),
                     ),
                   ),
@@ -348,19 +348,19 @@ extension _HomeSections on _HomeTabState {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                  AppLook.uppercaseTitles
+                                  context.look.uppercaseTitles
                                       ? 'TU MIX · FAVORITOS Y LO ÚLTIMO'
                                       : 'Tu mix · favoritos y lo último',
                                   maxLines: 1,
-                                  style: AppType.overlineOnAccent),
+                                  style: context.type.overlineOnAccent),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                                AppLook.title(byMode(
+                                context.look.title(byMode(
                                     'Suena como tú eres', 'Lo que más te suena')),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppType.oswald(22, height: 1.1)),
+                                style: context.type.oswald(22, height: 1.1)),
                           ],
                         ),
                       ),
@@ -411,18 +411,18 @@ extension _HomeSections on _HomeTabState {
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-            border: Border.all(color: AppColors.outline),
+            color: context.palette.surface,
+            borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+            border: Border.all(color: context.palette.outline),
           ),
           child: Row(
             children: [
-              Icon(Icons.headphones_rounded, color: AppColors.amber, size: 30),
+              Icon(Icons.headphones_rounded, color: context.palette.amber, size: 30),
               SizedBox(width: 14),
               Expanded(
                 child: Text(
                   'Aún no has escuchado nada. Busca una canción y empieza el ruido.',
-                  style: TextStyle(color: AppColors.textDim, height: 1.4),
+                  style: TextStyle(color: context.palette.textDim, height: 1.4),
                 ),
               ),
             ],
@@ -465,10 +465,10 @@ extension _HomeSections on _HomeTabState {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
-              color: AppColors.amberTint,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              color: context.palette.amberTint,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               border:
-                  Border.all(color: AppColors.amberLine),
+                  Border.all(color: context.palette.amberLine),
             ),
             child: Row(children: [
               Expanded(
@@ -477,7 +477,7 @@ extension _HomeSections on _HomeTabState {
                   children: [
                     Text('La música se detuvo a las $hora',
                         style: TextStyle(
-                            color: AppColors.amber,
+                            color: context.palette.amber,
                             fontWeight: FontWeight.w800,
                             fontSize: AppType.label)),
                     const SizedBox(height: 2),

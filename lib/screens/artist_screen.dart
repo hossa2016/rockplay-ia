@@ -109,7 +109,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
     required VoidCallback onTap,
     bool on = false,
   }) {
-    final c = on ? AppColors.amber : AppColors.textDim;
+    final c = on ? context.palette.amber : context.palette.textDim;
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -198,7 +198,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             width: 150,
                             height: 150,
                             child: a.picture.isEmpty
-                                ? ColoredBox(color: AppColors.surfaceWarm)
+                                ? ColoredBox(color: context.palette.surfaceWarm)
                                 // Decodificada al tamaño en pantalla.
                                 : Image.network(a.picture,
                                     fit: BoxFit.cover,
@@ -210,7 +210,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          AppLook.title(a.name),
+                          context.look.title(a.name),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
@@ -221,7 +221,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                           child: Text('${_fmt(a.fans)} seguidores en Deezer',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                  color: AppColors.textDim, fontSize: AppType.label)),
+                                  color: context.palette.textDim, fontSize: AppType.label)),
                         ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
@@ -293,13 +293,13 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.confirmation_number_rounded,
-                                  size: 18, color: AppColors.amber),
+                                  size: 18, color: context.palette.amber),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
                                     'Toca pronto en ${c.city.isEmpty ? 'Colombia' : c.city}${d == null ? '' : ' · ${d.day}/${d.month}/${d.year}'}',
                                     style: TextStyle(
-                                        color: AppColors.amber,
+                                        color: context.palette.amber,
                                         fontWeight: FontWeight.w800)),
                               ),
                             ],
@@ -336,11 +336,11 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                 const SizedBox(height: 4),
                                 Text(_bioOpen ? 'Ver menos' : 'Leer más',
                                     style: TextStyle(
-                                        color: AppColors.amber, fontSize: AppType.label)),
+                                        color: context.palette.amber, fontSize: AppType.label)),
                                 const SizedBox(height: 2),
                                 Text('Fuente: Wikipedia',
                                     style: TextStyle(
-                                        color: AppColors.textFaint,
+                                        color: context.palette.textFaint,
                                         fontSize: AppType.caption)),
                               ],
                             ),
@@ -359,7 +359,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             itemBuilder: (context, i) {
                               final al = _albums[i];
                               return InkWell(
-                                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
                                 onTap: () => _openAlbum(al),
                                 child: SizedBox(
                                   width: 140,
@@ -379,7 +379,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                       if (al.year != null)
                                         Text('${al.year}',
                                             style: TextStyle(
-                                                color: AppColors.textDim,
+                                                color: context.palette.textDim,
                                                 fontSize: AppType.caption)),
                                     ],
                                   ),

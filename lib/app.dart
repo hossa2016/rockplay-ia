@@ -40,8 +40,6 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    AppStyleService.style.addListener(_restyle);
-    AppStyleService.batterySaver.addListener(_restyle);
     WidgetsBinding.instance.addObserver(this);
     // Texto compartido al abrir la app (después de la intro).
     Future<void>.delayed(const Duration(seconds: 3), _checkShare);
@@ -125,23 +123,7 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _saverTimer?.cancel();
-    AppStyleService.style.removeListener(_restyle);
-    AppStyleService.batterySaver.removeListener(_restyle);
     super.dispose();
-  }
-
-  /// Fuerza a cada pantalla abierta a volver a dibujarse con el estilo
-  /// nuevo, sin perder su estado.
-  void _restyle() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      void mark(Element e) {
-        e.markNeedsBuild();
-        e.visitChildren(mark);
-      }
-
-      (context as Element).visitChildren(mark);
-    });
   }
 
   @override

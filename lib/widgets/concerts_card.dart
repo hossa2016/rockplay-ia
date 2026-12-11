@@ -58,22 +58,22 @@ class _ConcertsCardState extends State<ConcertsCard> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Material(
-        color: AppColors.amberTint,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        color: context.palette.amberTint,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => PrepScreen(band: c.band, concert: c))),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              Icon(Icons.local_fire_department_rounded, color: AppColors.amber),
+              Icon(Icons.local_fire_department_rounded, color: context.palette.amber),
               const SizedBox(width: 10),
               Expanded(
                 child: Text('Llégala sabiendo: ${c.band} toca $when',
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
-              Icon(Icons.chevron_right_rounded, color: AppColors.textDim),
+              Icon(Icons.chevron_right_rounded, color: context.palette.textDim),
             ]),
           ),
         ),
@@ -140,7 +140,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
                   style: TextStyle(
                       fontSize: AppType.label,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textDim)),
+                      color: context.palette.textDim)),
             ],
           ),
         ),
@@ -169,18 +169,18 @@ class _ConcertsCardState extends State<ConcertsCard> {
                         fontSize: AppType.caption,
                         letterSpacing: 1.2,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.amber)),
+                        color: context.palette.amber)),
               if (concertPlace(c).isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(concertPlace(c),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: concertPlaceStyle(
+                    style: concertPlaceStyle(context,
                         concertPlace(c),
                         TextStyle(
                             fontSize: AppType.label,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textDim))),
+                            color: context.palette.textDim))),
               ],
             ],
           ),
@@ -231,10 +231,10 @@ class _ConcertsCardState extends State<ConcertsCard> {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
           child: Material(
-            color: AppColors.surface,
+            color: context.palette.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
-              side: BorderSide(color: AppColors.borderAccent),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.xl)),
+              side: BorderSide(color: context.palette.borderAccent),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -247,11 +247,11 @@ class _ConcertsCardState extends State<ConcertsCard> {
                   children: [
                     Row(children: [
                       Icon(Icons.confirmation_number_outlined,
-                          color: AppColors.amber, size: 20),
+                          color: context.palette.amber, size: 20),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: Text('PRÓXIMOS CONCIERTOS',
-                            style: AppType.overline),
+                            style: context.type.overline),
                       ),
                       if (s.loading)
                         const SizedBox(
@@ -260,7 +260,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
                             child: CircularProgressIndicator(strokeWidth: 2))
                       else
                         Icon(Icons.chevron_right_rounded,
-                            color: AppColors.textDim),
+                            color: context.palette.textDim),
                     ]),
                     if (msg != null)
                       Padding(
@@ -269,7 +269,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
                             style: TextStyle(
                                 fontSize: AppType.bodySm,
                                 height: 1.35,
-                                color: AppColors.textDim)),
+                                color: context.palette.textDim)),
                       )
                     else
                     ...[
@@ -314,7 +314,7 @@ class _ConcertsCardState extends State<ConcertsCard> {
                           Text(concertsUpdatedLabel(s.updatedAt),
                               style: TextStyle(
                                   fontSize: AppType.caption,
-                                  color: AppColors.textDim)),
+                                  color: context.palette.textDim)),
                       ],
                     ),
                   ],

@@ -16,18 +16,18 @@ extension _PlayerCards on _PlayerScreenState {
             failedId != null &&
             song != null &&
             !song.isRadio;
-        final quiet = AppLook.minimal;
-        final fg = quiet ? AppColors.text : AppColors.amber;
+        final quiet = context.look.minimal;
+        final fg = quiet ? AppColors.text : context.palette.amber;
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
             decoration: BoxDecoration(
-              color: quiet ? AppColors.surface : AppColors.amberTint,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+              color: quiet ? context.palette.surface : context.palette.amberTint,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
               border: Border.all(
-                  color: quiet ? AppColors.outline : AppColors.amberLine),
+                  color: quiet ? context.palette.outline : context.palette.amberLine),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +35,7 @@ extension _PlayerCards on _PlayerScreenState {
                 Row(
                   children: [
                     Icon(Icons.info_outline_rounded,
-                        color: AppColors.amber, size: 20),
+                        color: context.palette.amber, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -87,10 +87,10 @@ extension _PlayerCards on _PlayerScreenState {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.amberTint,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          color: context.palette.amberTint,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           border:
-              Border.all(color: AppColors.amberLine),
+              Border.all(color: context.palette.amberLine),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,7 +99,7 @@ extension _PlayerCards on _PlayerScreenState {
               Expanded(
                 child: Text('LA MÚSICA SE DETUVO',
                     style: TextStyle(
-                        color: AppColors.amber,
+                        color: context.palette.amber,
                         fontSize: AppType.caption,
                         letterSpacing: 1.5,
                         fontWeight: FontWeight.w800)),
@@ -135,7 +135,7 @@ extension _PlayerCards on _PlayerScreenState {
                   ),
                   Text('Bloqueada',
                       style: TextStyle(
-                          color: AppColors.amber,
+                          color: context.palette.amber,
                           fontSize: AppType.caption,
                           fontWeight: FontWeight.w700)),
                 ]),

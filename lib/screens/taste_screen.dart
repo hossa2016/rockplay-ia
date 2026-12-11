@@ -59,7 +59,7 @@ class _TasteScreenState extends State<TasteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dim = TextStyle(color: AppColors.textDim, height: 1.45);
+    final dim = TextStyle(color: context.palette.textDim, height: 1.45);
     return Scaffold(
       appBar: AppBar(title: AppTitle('Mi gusto musical')),
       body: !_ready

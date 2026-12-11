@@ -80,7 +80,7 @@ class _LogScreenState extends State<LogScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text('Sin errores registrados.',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
               ),
             )
           : Column(children: [
@@ -89,7 +89,7 @@ class _LogScreenState extends State<LogScreen> {
                 child: Row(children: [
                   Expanded(
                     child: Text('$errors errores · $warns avisos',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                   ),
                   FilterChip(
                     label: const Text('Solo errores'),
@@ -111,8 +111,8 @@ class _LogScreenState extends State<LogScreen> {
                         fontFamily: 'monospace',
                         fontSize: 12,
                         color: _isError(shown[i])
-                            ? AppColors.amber
-                            : AppColors.textDim,
+                            ? context.palette.amber
+                            : context.palette.textDim,
                       ),
                     ),
                   ),

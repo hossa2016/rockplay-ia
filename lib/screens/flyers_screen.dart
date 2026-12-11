@@ -116,7 +116,7 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
                   _text.isEmpty
                       ? 'No pude leer texto en la foto. Escribe los datos:'
                       : 'Revisa los datos antes de guardar:',
-                  style: TextStyle(color: AppColors.textDim)),
+                  style: TextStyle(color: context.palette.textDim)),
               const SizedBox(height: 12),
               TextField(controller: _band, decoration: const InputDecoration(labelText: 'Banda o evento')),
               TextField(controller: _venue, decoration: const InputDecoration(labelText: 'Lugar')),
@@ -136,10 +136,10 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
                 label: const Text('Guardar en mi agenda'),
               ),
               const SizedBox(height: 20),
-              Text('Texto recibido', style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+              Text('Texto recibido', style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
               const SizedBox(height: 4),
               Text(_text, maxLines: 12, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textDim)),
+                  style: TextStyle(color: context.palette.textDim)),
             ]),
     );
   }
@@ -177,7 +177,7 @@ class _FlyersScreenState extends State<FlyersScreen> {
           : ListView(padding: const EdgeInsets.all(16), children: [
               Text(
                   'En Instagram, WhatsApp o el navegador, comparte el flyer (foto o texto) y elige «RockPlay IA». La foto se lee en tu teléfono, sin internet. Queda aquí y te aviso la víspera.',
-                  style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                  style: TextStyle(color: context.palette.textDim, height: 1.4)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -205,7 +205,7 @@ class _FlyersScreenState extends State<FlyersScreen> {
                     subtitle: Text(
                         [_fmtDate(f.date), if (f.time.isNotEmpty) f.time, if (f.venue.isNotEmpty) f.venue, if (f.city.isNotEmpty) f.city]
                             .join(' · '),
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                     trailing: IconButton(
                       tooltip: 'Borrar',
                       icon: const Icon(Icons.delete_outline_rounded),

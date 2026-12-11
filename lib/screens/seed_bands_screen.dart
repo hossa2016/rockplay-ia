@@ -81,7 +81,7 @@ class _SeedBandsScreenState extends State<SeedBandsScreen> {
           Text(
             'Marca al menos $_min. Con ellas armo Tu mix y tus recomendaciones '
             'desde hoy; después aprendo de lo que escuchas.',
-            style: TextStyle(color: AppColors.textDim, height: 1.4),
+            style: TextStyle(color: context.palette.textDim, height: 1.4),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -106,7 +106,7 @@ class _SeedBandsScreenState extends State<SeedBandsScreen> {
           for (final g in MixService.genre) ...[
             const SizedBox(height: 16),
             Text(g.title,
-                style: AppType.oswald(16).copyWith(color: AppColors.text)),
+                style: context.type.oswald(16).copyWith(color: AppColors.text)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 4, children: [
               for (final a in g.artists.take(8)) _chip(a),

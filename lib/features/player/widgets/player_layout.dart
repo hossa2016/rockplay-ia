@@ -13,7 +13,7 @@ extension _PlayerLayout on _PlayerScreenState {
           IconButton(
             iconSize: 32,
             tooltip: 'Cerrar',
-            color: AppLook.coverTint ? null : AppColors.textDim,
+            color: context.look.coverTint ? null : context.palette.textDim,
             icon: const Icon(Icons.keyboard_arrow_down_rounded),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
@@ -30,8 +30,8 @@ extension _PlayerLayout on _PlayerScreenState {
                         (q.length > 1
                             ? 'Tu cola · ${thousands(q.length)} canciones'
                             : 'Una canción');
-                final upper = AppLook.uppercaseTitles;
-                final quiet = AppLook.minimal;
+                final upper = context.look.uppercaseTitles;
+                final quiet = context.look.minimal;
                 return Column(
                   children: [
                     Text(
@@ -40,7 +40,7 @@ extension _PlayerLayout on _PlayerScreenState {
                         fontSize: AppType.caption,
                         letterSpacing: upper ? 1.5 : 0,
                         fontWeight: quiet ? FontWeight.w500 : FontWeight.w700,
-                        color: quiet ? AppColors.textFaint : AppColors.textDim,
+                        color: quiet ? context.palette.textFaint : context.palette.textDim,
                       ),
                     ),
                     // Dos líneas: «TU COLA · 36 CANCIONES» ya no se corta.
@@ -77,7 +77,7 @@ extension _PlayerLayout on _PlayerScreenState {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                             fontSize: AppType.caption,
-                                            color: AppColors.amber),
+                                            color: context.palette.amber),
                                       ),
                                     ),
                                   ],
@@ -98,8 +98,8 @@ extension _PlayerLayout on _PlayerScreenState {
               icon: Icon(
                   c != null ? Icons.cast_connected_rounded : Icons.cast_rounded,
                   color: c != null
-                      ? AppColors.amber
-                      : (AppLook.coverTint ? null : AppColors.textDim)),
+                      ? context.palette.amber
+                      : (context.look.coverTint ? null : context.palette.textDim)),
               onPressed: () =>
                   showCastSheet(context, onYoutubeTv: _watchOnTv),
             ),
@@ -123,8 +123,8 @@ extension _PlayerLayout on _PlayerScreenState {
     return PopupMenuButton<String>(
       tooltip: 'Más opciones',
       icon: Icon(Icons.more_vert_rounded,
-          color: AppLook.coverTint ? null : AppColors.textDim),
-      color: AppColors.surfaceHigh,
+          color: context.look.coverTint ? null : context.palette.textDim),
+      color: context.palette.surfaceHigh,
       onSelected: (v) {
         switch (v) {
           case 'v_cover':
@@ -157,7 +157,7 @@ extension _PlayerLayout on _PlayerScreenState {
           enabled: false,
           height: 32,
           child: Text('VISTA',
-              style: AppType.overline.copyWith(color: AppColors.textDim)),
+              style: context.type.overline.copyWith(color: context.palette.textDim)),
         ),
         for (final v in const ['cover', 'disc', 'video'])
           CheckedPopupMenuItem<String>(
@@ -208,8 +208,8 @@ extension _PlayerLayout on _PlayerScreenState {
     return PopupMenuButton<String>(
       tooltip: 'Más opciones',
       icon: Icon(Icons.more_vert_rounded,
-          color: AppLook.coverTint ? null : AppColors.textDim),
-      color: AppColors.surfaceHigh,
+          color: context.look.coverTint ? null : context.palette.textDim),
+      color: context.palette.surfaceHigh,
       onOpened: () async {
         final st = await RadioService.instance.last();
         if (st == null) return;
@@ -309,14 +309,14 @@ extension _PlayerLayout on _PlayerScreenState {
                         onTap: () => _rebuild(() => _titleOpen = !_titleOpen),
                         child: _titleOpen
                             ? Text(
-                                AppLook.title(rawTitle),
+                                context.look.title(rawTitle),
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppType.oswald(24, height: 1.2),
+                                style: context.type.oswald(24, height: 1.2),
                               )
                             : LayoutBuilder(builder: (context, c) {
-                                final t = AppLook.title(rawTitle);
-                                final st = AppType.oswald(24, height: 1.2);
+                                final t = context.look.title(rawTitle);
+                                final st = context.type.oswald(24, height: 1.2);
                                 // Solo se desvanece si de verdad no cabe.
                                 final tp = TextPainter(
                                   text: TextSpan(text: t, style: st),
@@ -361,8 +361,8 @@ extension _PlayerLayout on _PlayerScreenState {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: AppLook.minimal ? 15 : 16,
-                                color: AppColors.textDim,
+                                fontSize: context.look.minimal ? 15 : 16,
+                                color: context.palette.textDim,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -381,7 +381,7 @@ extension _PlayerLayout on _PlayerScreenState {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: AppType.label,
-                    color: AppColors.textFaint,
+                    color: context.palette.textFaint,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -404,7 +404,7 @@ extension _PlayerLayout on _PlayerScreenState {
   /// difuminada se ve a través). Los demás estilos, sin cambios.
   Widget _glassDock(List<Widget> kids) {
     final col = Column(mainAxisSize: MainAxisSize.min, children: kids);
-    if (!AppLook.glass) return col;
+    if (!context.look.glass) return col;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
       child: GlassPanel(
@@ -452,13 +452,13 @@ extension _PlayerLayout on _PlayerScreenState {
             : Padding(
                 padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
                 child: Row(children: [
-                  _PulseDot(color: AppColors.amber),
+                  _PulseDot(color: context.palette.amber),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(st,
                         style: TextStyle(
                             fontSize: AppType.caption,
-                            color: AppColors.textFaint)),
+                            color: context.palette.textFaint)),
                   ),
                 ]),
               ),
@@ -491,11 +491,11 @@ extension _PlayerLayout on _PlayerScreenState {
               iconSize: 32,
               // Mismo color que el play principal de cada estilo.
               style: IconButton.styleFrom(
-                  backgroundColor: AppLook.minimal
+                  backgroundColor: context.look.minimal
                       ? AppColors.text
-                      : AppColors.redBtn,
-                  foregroundColor: AppLook.minimal
-                      ? AppColors.bg
+                      : context.palette.redBtn,
+                  foregroundColor: context.look.minimal
+                      ? context.palette.bg
                       : Colors.white,
                   minimumSize: const Size(56, 56)),
               tooltip: pb.playing.value ? 'Pausar' : 'Reproducir',
@@ -524,7 +524,7 @@ extension _PlayerLayout on _PlayerScreenState {
               child: TextButton.icon(
                 style: TextButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    foregroundColor: AppColors.amber),
+                    foregroundColor: context.palette.amber),
                 onPressed: () => _rebuild(() => _lyrics = false),
                 icon: const Icon(Icons.close_rounded, size: 18),
                 label: const Text('Ocultar letra',
