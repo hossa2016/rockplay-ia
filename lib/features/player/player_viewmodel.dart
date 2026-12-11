@@ -4,13 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
-import '../../data/repositories/catalog_repository.dart';
 import '../../models/song.dart';
 import '../../services/cover_color.dart';
 import '../../services/music_mode.dart';
-import '../../services/track_info_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cover_art.dart';
+import '../../data/repositories/catalog_repository.dart';
 
 /// Datos que el reproductor muestra de la canción que suena. El motor de
 /// reproducción (audio, video, pantalla apagada) no pasa por aquí: solo lo

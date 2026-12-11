@@ -19,16 +19,7 @@ class RadarService {
   static String get _followKey => modeKey('followed_v1');
   static const String _seenKey = 'radar_seen_v1';
 
-  static String fold(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp('[áà]'), 'a')
-      .replaceAll(RegExp('[éè]'), 'e')
-      .replaceAll(RegExp('[íì]'), 'i')
-      .replaceAll(RegExp('[óò]'), 'o')
-      .replaceAll(RegExp('[úù]'), 'u')
-      .replaceAll(RegExp(r'^the\s+'), '')
-      .replaceAll(RegExp(r'[^a-z0-9ñ ]'), '')
-      .trim();
+  static String fold(String s) => BandMatch.fold(s);
 
   Future<List<String>> followed() async {
     final sp = await Prefs.get();
@@ -77,26 +68,9 @@ class RadarService {
     return out;
   }
 
-  /// Nombres demasiado genéricos para cruzarlos con un cartel.
-  static const Set<String> _generic = {
-    'rock', 'love', 'metal', 'punk', 'live', 'band', 'banda', 'grupo',
-    'various artists', 'varios artistas', 'música', 'musica', 'tributo',
-  };
-
   /// La banda de [c] (o del cartel del festival) que es tuya, si hay.
-  /// Los tributos («Tributo a…», «Tribute») no cuentan como la banda real.
-  static String? matchBand(Concert c, List<String> bands) {
-    final full = fold(c.band);
-    if (RegExp(r'\btribut').hasMatch(full)) return null;
-    final t = ' $full ';
-    for (final b in bands) {
-      final k = fold(b);
-      if (k.length < 4 && !RegExp(r'\d').hasMatch(k)) continue;
-      if (_generic.contains(k)) continue;
-      if (t.contains(' $k ')) return b;
-    }
-    return null;
-  }
+  static String? matchBand(Concert c, List<String> bands) =>
+      BandMatch.of(c, bands);
 
   /// Conciertos próximos de tus bandas, ordenados por fecha.
   Future<List<(Concert, String)>> matches() async {

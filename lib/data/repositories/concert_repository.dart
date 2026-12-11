@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/concert_service.dart';
 import '../../services/radar_service.dart';
 
+export '../../services/concert_service.dart'
+    show BandMatch, Concert, ConcertState, concertCity, concertsUpdatedLabel, isTribute, kMonthsLong, kMonthsShort;
+
 /// Conciertos en Colombia y las bandas que te importan.
 abstract interface class ConcertRepository {
   /// Lista, cargando y error de la última búsqueda.

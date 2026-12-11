@@ -5,45 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/catalog_repository.dart';
 import '../../data/repositories/concert_repository.dart';
-import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/library_tools.dart';
 import '../../models/song.dart';
 import '../../services/app_log.dart';
-import '../../services/assistant_service.dart';
-import '../../services/energy_sort.dart';
-import '../../services/import_service.dart';
-import '../../services/music_mode.dart';
-import '../../services/playlist_service.dart';
-import '../../services/prefs.dart';
+import '../../data/repositories/library_repository.dart';
 
 // ------------------------------------------------------------ Dependencias
-
-/// Listas fijadas arriba (por modo).
-class PinStore {
-  const PinStore();
-  String get _key => modeKey('pinned_lists_v1');
-  Future<List<String>> load() async =>
-      (await Prefs.get()).getStringList(_key) ?? const [];
-  Future<void> save(List<String> ids) async =>
-      (await Prefs.get()).setStringList(_key, ids);
-}
-
-final pinStoreProvider = Provider<PinStore>((ref) => const PinStore());
-
-/// Arma una lista con el asistente (IA o reglas simples).
-typedef AskAssistant = Future<AssistantResult> Function(String text);
-final askAssistantProvider = Provider<AskAssistant>(
-    (ref) => (t) => AssistantService.instance.ask(t, const []));
-
-/// Lee una lista importada (enlace de YouTube o «Artista - Canción»).
-final importParserProvider =
-    Provider<Future<(String, List<Song>)> Function(String)>(
-        (ref) => ImportService.parse);
-
-/// Ordena por energía (BPM de Deezer); null si faltan datos.
-typedef EnergySorter = Future<List<Song>?> Function(List<Song> songs,
-    void Function(int done, int total) progress);
-final energySorterProvider = Provider<EnergySorter>(
-    (ref) => (s, p) => EnergySort.sort(s, progress: p));
 
 /// Artistas que sigues (avisos de concierto).
 final followedArtistsProvider = FutureProvider.autoDispose<List<String>>((ref) {

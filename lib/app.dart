@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/shared_import.dart';
-import 'features/home/home_screen.dart';
+import 'features/shell/main_shell.dart';
 import 'screens/mode_pick_screen.dart';
 import 'services/flyer_inbox.dart';
 import 'services/habit_reminders.dart';
@@ -255,7 +255,7 @@ class _IntroGateState extends State<_IntroGate>
       ValueListenableBuilder<bool>(
         valueListenable: MusicModeService.chosenN,
         builder: (context, chosen, _) =>
-            chosen ? const HomeScreen() : const ModePickScreen(),
+            chosen ? const MainShell() : const ModePickScreen(),
       ),
       if (!_done)
         // Tocar la pantalla salta la animación.

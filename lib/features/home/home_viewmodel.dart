@@ -5,25 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
-import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/activity_repository.dart';
 import '../../data/repositories/concert_repository.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../models/song.dart';
 import '../../services/app_log.dart';
-import '../../services/artist_info_service.dart';
-import '../../services/backup_service.dart';
-import '../../services/block_service.dart';
-import '../../services/concert_service.dart';
 import '../../services/day_part.dart';
-import '../../services/deezer_service.dart';
-import '../../services/mix_service.dart';
 import '../../services/music_mode.dart';
-import '../../services/radio_service.dart';
-import '../../services/release_watch.dart';
-import '../../services/stats_service.dart';
 import '../../services/text_norm.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/live_for_you.dart';
+import '../../data/repositories/catalog_repository.dart';
 
 /// Para no gastar red en vano: si falla, se muestra vacío o «Reintentar».
 Duration? _noRetry(int _, Object __) => null;
@@ -75,10 +67,11 @@ final releasesProvider =
     AppLog.w('home_vm', e);
   }
   names = names.toSet().take(12).toList();
-  await ReleaseWatch.ensureLoaded();
+  final act = ref.watch(activityRepositoryProvider);
+  await act.loadSeenReleases();
   final l = await cat.recentReleases(names);
-  l.sort((a, b) => (ReleaseWatch.isNew(b.album.id) ? 1 : 0) -
-      (ReleaseWatch.isNew(a.album.id) ? 1 : 0));
+  l.sort((a, b) => (act.isNewRelease(b.album.id) ? 1 : 0) -
+      (act.isNewRelease(a.album.id) ? 1 : 0));
   return l;
 }, retry: _noRetry);
 
@@ -104,14 +97,16 @@ final emergingProvider =
 
 /// ¿Toca recordar la copia de seguridad? (cambia al hacer una).
 final backupDueProvider = FutureProvider.autoDispose<bool>((ref) {
-  watchListenable(ref, BackupService.done);
-  return BackupService.shouldRemind();
+  final act = ref.watch(activityRepositoryProvider);
+  watchListenable(ref, act.backupDone);
+  return act.backupDue();
 }, retry: _noRetry);
 
 /// La última emisora escuchada (cambia al oír otra).
 final lastRadioProvider = FutureProvider.autoDispose<RadioStation?>((ref) {
-  watchListenable(ref, RadioService.instance.lastChanged);
-  return RadioService.instance.last();
+  final act = ref.watch(activityRepositoryProvider);
+  watchListenable(ref, act.lastRadioChanged);
+  return act.lastRadio();
 }, retry: _noRetry);
 
 /// Aviso del asistente: una banda que escuchas toca pronto.
@@ -126,8 +121,7 @@ class HomeNudge {
 final nudgeProvider = FutureProvider.autoDispose<HomeNudge?>((ref) async {
   ref.watch(musicModeProvider);
   try {
-    final plays = await StatsService.instance.plays(days: 7);
-    final top = StatsService.topArtists(plays, n: 5).map((a) => a.name).toList();
+    final top = await ref.read(activityRepositoryProvider).topArtists();
     if (top.isEmpty) return null;
     final svc = ref.read(concertRepositoryProvider);
     await svc.ensureLoaded();
@@ -195,7 +189,9 @@ class HomeViewModel extends Notifier<HomeUi> {
   }
 
   void _markReleasesSeen() {
-    if (_relIds.isNotEmpty) ReleaseWatch.markSeen(_relIds);
+    if (_relIds.isNotEmpty) {
+      unawaited(ref.read(activityRepositoryProvider).markReleasesSeen(_relIds));
+    }
   }
 
   /// Anota los discos de Lanzamientos cuando llegan (sin pedirlos antes de
@@ -231,7 +227,7 @@ class HomeViewModel extends Notifier<HomeUi> {
   }
 
   void snoozeBackup() {
-    BackupService.snooze();
+    unawaited(ref.read(activityRepositoryProvider).snoozeBackup());
     state = state.copyWith(backupHidden: true);
   }
 
@@ -308,7 +304,7 @@ class HomeData {
 
   static List<MixDef> hourMixes([DateTime? now]) {
     final first = firstMoodFor(now ?? DateTime.now());
-    final l = List<MixDef>.of(MixService.mood);
+    final l = List<MixDef>.of(MixCatalog.mood);
     l.sort((x, y) => (x.title == first ? 0 : 1) - (y.title == first ? 0 : 1));
     return l;
   }
@@ -426,7 +422,7 @@ class HomeData {
       for (var i = 0; i < groups.length; i++)
         i == 0 || starter
             ? Future.value(const <String>[])
-            : _related(groups[i], seen, seed + i),
+            : _related(cat, groups[i], seen, seed + i),
     ]);
     return [
       for (var i = 0; i < groups.length; i++)
@@ -450,21 +446,20 @@ class HomeData {
   }
 
   /// Hasta 3 artistas parecidos a los de [group] que no están en [mine].
-  static Future<List<String>> _related(
+  static Future<List<String>> _related(CatalogRepository cat,
       List<String> group, Set<String> mine, int seed) async {
     final ck = '$seed|${group.first}';
     final hit = _relatedCache[ck];
     if (hit != null) return hit;
     try {
-      final r = await DeezerService()
-          .similarOnly(group.first)
+      final similar = await cat
+          .similarArtists(group.first)
           .timeout(const Duration(seconds: 6));
-      if (r == null) return const <String>[];
-      final bl = BlockService.instance;
+      if (similar == null) return const <String>[];
       final out = <String>[];
       final mineK = {for (final m in mine) TextNorm.key(m)};
-      for (final a in r.similar.toList()..shuffle(math.Random(seed))) {
-        if (mineK.contains(TextNorm.key(a)) || bl.isBlockedAuthor(a)) continue;
+      for (final a in similar.toList()..shuffle(math.Random(seed))) {
+        if (mineK.contains(TextNorm.key(a)) || cat.isBlockedArtist(a)) continue;
         out.add(a);
         if (out.length == 3) break;
       }

@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../data/repositories/concert_repository.dart';
-import '../../services/concert_service.dart';
 import '../../services/music_mode.dart';
-import '../../services/radar_service.dart';
 
 /// Filtros que elige el usuario en la pantalla de Conciertos.
 class ConcertsFilters {
@@ -84,7 +82,7 @@ class ConcertsView {
   });
 
   /// La banda tuya en ese concierto, si hay.
-  String? mineOf(Concert c) => RadarService.matchBand(c, myBands);
+  String? mineOf(Concert c) => BandMatch.of(c, myBands);
 }
 
 final concertsViewProvider =
@@ -209,7 +207,7 @@ class ConcertsLogic {
     }
     switch (f.city) {
       case mine:
-        return all.where((c) => RadarService.matchBand(c, myBands) != null).toList();
+        return all.where((c) => BandMatch.of(c, myBands) != null).toList();
       case ConcertsLogic.all:
         return all;
       case bars:

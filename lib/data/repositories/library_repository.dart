@@ -4,6 +4,8 @@ import '../../models/song.dart';
 import '../../services/library_service.dart';
 import '../../services/playlist_service.dart';
 
+export '../../services/playlist_service.dart' show Playlist;
+
 /// Favoritas e historial del modo activo.
 ///
 /// Los ViewModels hablan con esta interfaz, no con [LibraryService]: en las

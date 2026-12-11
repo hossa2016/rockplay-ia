@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/repositories/concert_repository.dart';
-import '../services/concert_service.dart';
 import '../services/music_mode.dart';
 import '../services/playback_ui.dart';
+import '../data/repositories/concert_repository.dart';
 
 /// Providers de la app (Riverpod).
 ///
