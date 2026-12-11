@@ -54,6 +54,21 @@ class _PogoScreenState extends State<PogoScreen> {
                   children: [
                     Text('Que escaneen este código (mismo wifi). Cada uno puede poner 3 canciones cada 10 minutos.',
                         style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                    const SizedBox(height: 8),
+                    // La página va por http en la red local: en un wifi
+                    // público, quien vea el código (o espíe la red) entra.
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(Icons.wifi_lock_rounded, size: 18, color: AppColors.amber),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                            'Úsalo en tu casa o en un wifi de confianza. En un wifi público (café, centro comercial) cualquiera en esa red podría entrar y poner canciones.',
+                            style: TextStyle(
+                                color: AppColors.textDim,
+                                fontSize: AppType.label,
+                                height: 1.4)),
+                      ),
+                    ]),
                     const SizedBox(height: 16),
                     Center(
                       child: Container(

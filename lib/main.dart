@@ -15,6 +15,7 @@ import 'services/mode_cleanup.dart';
 import 'services/app_log.dart';
 import 'services/app_style.dart';
 import 'services/intro_day.dart';
+import 'services/auto_browse.dart';
 import 'services/habit_reminders.dart';
 import 'services/pocket_mode.dart';
 import 'services/prefs_janitor.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   await MusicModeService.load();
   await AppStyleService.load();
   await IntroDay.load();
+  unawaited(AutoBrowse.load());
   unawaited(SongArtwork.warm());
   // Servidores de respaldo de YouTube: la lista se edita en GitHub
   // (config/fuentes.json) y llega sin instalar otra versión.

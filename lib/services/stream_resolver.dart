@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'app_log.dart';
@@ -251,7 +252,7 @@ class StreamResolver {
 
     Uri? abs(dynamic u) {
       if (u is! String || u.isEmpty) return null;
-      return u.startsWith('/') ? Uri.parse('$root$u') : Uri.tryParse(u);
+      return safeAudioUri(u.startsWith('/') ? Uri.tryParse('$root$u') : Uri.tryParse(u));
     }
 
     final out = <_Candidate>[];
@@ -296,12 +297,19 @@ class StreamResolver {
         ('${a['mimeType']}'.contains('mp4') ? 1 : 0));
     return <_Candidate>[
       for (final f in audio.take(2))
-        if (Uri.tryParse(f['url'] as String) != null)
-          _Candidate(Uri.parse(f['url'] as String), 'piped:$host:audio'),
+        if (safeAudioUri(Uri.tryParse(f['url'] as String)) case final u?)
+          _Candidate(u, 'piped:$host:audio'),
     ];
   }
 
   // ---------------------------------------------------------------- Helpers
+
+  /// URL de audio que devuelve un servidor de terceros (Invidious, Piped):
+  /// solo https y con host, para que nadie en la red pueda cambiar el audio
+  /// ni mandar a otro esquema (file:, content:…).
+  @visibleForTesting
+  static Uri? safeAudioUri(Uri? u) =>
+      u != null && u.scheme == 'https' && u.host.isNotEmpty ? u : null;
 
   static String _short(Object e) {
     final t = '$e'.replaceAll(RegExp(r'\s+'), ' ');

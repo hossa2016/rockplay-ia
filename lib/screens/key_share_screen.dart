@@ -159,20 +159,23 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                           style: TextStyle(color: AppColors.textDim)),
                     ),
                     Center(
-                      child: SelectableText(
-                        KeyShare.showPin(_pin),
-                        style: const TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 3),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SelectableText(
+                          KeyShare.showPin(_pin),
+                          style: const TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 2),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Díselo en voz alta o por SMS, NUNCA en el mismo chat '
-                      'del código: sin esta clave el código no sirve. Cada vez '
-                      'que abres esta pantalla sale un código y una clave '
-                      'nuevos.',
+                      'del código: sin esta clave el código no sirve. El código '
+                      'vence en 24 horas, y cada vez que abres esta pantalla '
+                      'sale un código y una clave nuevos.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: AppColors.textDim,
@@ -338,8 +341,8 @@ class KeyShareImport {
     m.hideCurrentSnackBar();
     if (keys == null || keys.isEmpty) {
       m.showSnackBar(const SnackBar(
-          content: Text('La clave no coincide con el código. Revísala con '
-              'tu amigo.')));
+          content: Text('La clave no coincide con el código o el código ya '
+              'venció (dura 24 horas). Revísalo con tu amigo.')));
       return false;
     }
     await AiSettings.instance.load();
@@ -394,7 +397,7 @@ class KeyShareImport {
           controller: c,
           autofocus: true,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'ABCD-EFGH'),
+          decoration: const InputDecoration(hintText: 'ABCD-EFGH-JKMN'),
           onSubmitted: (v) => Navigator.of(ctx).pop(v),
         ),
         actions: [

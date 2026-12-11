@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Red de la app (antes: usesCleartextTraffic="true" sin más).
+  - Solo se confía en los certificados del sistema: un certificado que el
+    usuario o una app instale no puede espiar las conexiones https.
+  - El texto plano (http) sigue permitido porque muchas emisoras de radio
+    (Radio Browser y las que agregas a mano) solo transmiten por http, y el
+    reproductor usa un proxy local (127.0.0.1). El audio de YouTube se
+    valida en Dart: solo se reproduce si llega por https.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

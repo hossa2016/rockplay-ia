@@ -377,12 +377,14 @@ class CastService {
   /// cola, solo mientras se manda).
   Future<void> _startServer() async {
     _ip = await _wifiIp();
+    // Sin la IP del wifi no se abre nada: antes escuchaba en todas las
+    // redes del teléfono (también los datos móviles).
+    if (_ip.isEmpty) throw StateError('sin wifi');
     if (_server != null) return;
     final rnd = Random.secure();
     _token = List.generate(24, (_) => rnd.nextInt(16).toRadixString(16)).join();
     // Solo en la IP del wifi (no en todas las redes del teléfono).
-    final addr = _ip.isEmpty ? InternetAddress.anyIPv4 : InternetAddress(_ip);
-    final srv = await HttpServer.bind(addr, 0);
+    final srv = await HttpServer.bind(InternetAddress(_ip), 0);
     _server = srv;
     srv.listen((req) async {
      try {
