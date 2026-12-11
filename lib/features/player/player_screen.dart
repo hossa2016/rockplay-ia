@@ -167,6 +167,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _spin = AnimationController(
         vsync: this, duration: const Duration(seconds: 14));
     pb.playing.addListener(_onPlaying);
+    pb.song.addListener(_onSongVideo);
     _syncAnim();
     if (_showVideo) _startMeasure();
     // Consejo de una sola vez: el gesto de la cola no se ve.
@@ -196,12 +197,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     EmbedBridge.instance.slot.value = null;
   }
 
+  /// Con el video a la vista, al cambiar de canción se vuelve a pintar.
+  void _onSongVideo() {
+    if (!_showVideo) return;
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted && _showVideo) EmbedBridge.instance.reshowVideo();
+    });
+  }
+
   void _setVideo(bool on) {
     setState(() => _showVideo = on);
     if (on) {
       _disc = false;
       _startMeasure();
       WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+      Future<void>.delayed(const Duration(milliseconds: 600), () {
+        if (mounted && _showVideo) EmbedBridge.instance.reshowVideo();
+      });
     } else {
       _stopMeasure();
     }
@@ -264,6 +276,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void dispose() {
     _measureTimer?.cancel();
     pb.playing.removeListener(_onPlaying);
+    pb.song.removeListener(_onSongVideo);
     _spin.dispose();
     _measuring = false;
     EmbedBridge.instance.slot.value = null;

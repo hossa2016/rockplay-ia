@@ -304,7 +304,7 @@ extension _PlayerLayout on _PlayerScreenState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Un renglón con desvanecido; al tocarlo se ve entero.
+                      // Un renglón; si no cabe, dos. Al tocarlo se ve entero.
                       GestureDetector(
                         onTap: () => _rebuild(() => _titleOpen = !_titleOpen),
                         child: _titleOpen
@@ -332,18 +332,13 @@ extension _PlayerLayout on _PlayerScreenState {
                                     overflow: TextOverflow.fade,
                                     style: st);
                                 if (fits) return line;
-                                return ShaderMask(
-                                  shaderCallback: (r) => const LinearGradient(
-                                    colors: [
-                                      Colors.white,
-                                      Colors.white,
-                                      Colors.transparent
-                                    ],
-                                    stops: [0, 0.75, 1],
-                                  ).createShader(r),
-                                  blendMode: BlendMode.dstIn,
-                                  child: SizedBox(width: c.maxWidth, child: line),
-                                );
+                                // Largo: dos renglones un poco más chicos
+                                // (antes se cortaba a media letra con un
+                                // desvanecido y no se sabía el nombre).
+                                return Text(t,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.type.oswald(21, height: 1.15));
                               }),
                       ),
                       const SizedBox(height: 2),

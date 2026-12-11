@@ -340,15 +340,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
     ));
   }
 
+  bool _expanding = false;
+
   Future<void> _expand(AssistantResult cur) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _expanding = true;
+    });
     _toBottom();
     try {
       final mx = AiSettings.instance.maxSongs;
       final room = mx - cur.songs.length;
       if (room <= 0) {
-        if (mounted) setState(() => _busy = false);
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _expanding = false;
+          });
+        }
         return;
       }
       final r = await AssistantService.instance.ask(
@@ -367,7 +377,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
         }
       }
       if (!mounted) return;
-      setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _expanding = false;
+      });
       // Lo que agrega «Ampliar» también se guarda.
       _persist();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -377,7 +390,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
               : 'No encontré más canciones nuevas.')));
       unawaited(_loadCovers(cur));
     } catch (_) {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _expanding = false;
+        });
+      }
     }
   }
 
@@ -489,7 +507,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         const _TypingDots(),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text('Armando tu lista…',
+                          // Si ya hay lista y solo se suman más, se dice.
+                          child: Text(
+                              _expanding
+                                  ? 'Sumando más canciones a tu lista…'
+                                  : 'Armando tu lista…',
                               style: TextStyle(
                                   fontSize: AppType.caption,
                                   color: context.palette.textFaint)),

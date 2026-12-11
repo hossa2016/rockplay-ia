@@ -143,7 +143,17 @@ extension _PlayerCover on _PlayerScreenState {
             key: _slotKey,
             width: vw,
             height: vh,
-            child: const ColoredBox(color: Colors.black),
+            // Mientras el video aparece se ve la miniatura (antes un
+            // recuadro negro que parecía que no funcionaba).
+            child: ColoredBox(
+              color: Colors.black,
+              child: thumb.isEmpty
+                  ? null
+                  : Opacity(
+                      opacity: 0.6,
+                      child: CoverArt(url: thumb, radius: 0, seed: song.artist),
+                    ),
+            ),
           ),
         );
       }

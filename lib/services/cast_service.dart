@@ -128,28 +128,57 @@ class CastService {
 
   // ---------------- Conexión ----------------
 
+  /// Último paso al que llegó la conexión (para explicar si falla).
+  String lastStep = '';
+
+  /// «Quién soy»: los Chromecast con Google TV nuevos lo piden al saludar.
+  static const Map<String, dynamic> _connectMsg = {
+    'type': 'CONNECT',
+    'origin': <String, dynamic>{},
+    'userAgent': 'RockPlay',
+    'senderInfo': {
+      'sdkType': 2,
+      'version': '15.605.1.3',
+      'browserVersion': '44.0.2403.30',
+      'platform': 4,
+      'systemVersion': 'Android',
+      'connectionType': 1,
+    },
+  };
+
   Future<void> _connect(CastDevice d) async {
     if (_sock != null && _deviceName == d.name && _transport != null) return;
     await stop(silent: true);
     _deviceName = d.name;
+    lastStep = 'abrir la conexión con ${d.host}:${d.port}';
     _sock = await SecureSocket.connect(d.host, d.port,
         onBadCertificate: (_) => true, // el Chromecast usa su propio certificado
-        timeout: const Duration(seconds: 6));
+        timeout: const Duration(seconds: 8));
     _sock!.listen(_onData, onDone: _onClosed, onError: (_) => _onClosed());
-    _send(_nsConn, 'receiver-0', {'type': 'CONNECT'});
+    lastStep = 'saludar al Chromecast';
+    _send(_nsConn, 'receiver-0', _connectMsg);
     _beat = Timer.periodic(const Duration(seconds: 5), (_) {
       _send(_nsBeat, 'receiver-0', {'type': 'PING'});
     });
     _ready = Completer<void>();
+    lastStep = 'abrir el reproductor en la TV';
     _send(_nsRecv, 'receiver-0',
         {'type': 'LAUNCH', 'appId': _appId, 'requestId': _reqId++});
+    // Si el aviso de «ya abrí» se pierde, se pregunta cada 2 s.
+    final ask = Timer.periodic(const Duration(seconds: 2), (_) {
+      _send(_nsRecv, 'receiver-0',
+          {'type': 'GET_STATUS', 'requestId': _reqId++});
+    });
     try {
-      await _ready!.future.timeout(const Duration(seconds: 12));
+      await _ready!.future.timeout(const Duration(seconds: 20));
+      lastStep = 'listo';
     } catch (err) {
       AppLog.w('cast_service', err);
       // Sin respuesta: no dejar vivos el socket ni el PING cada 5 s.
       await stop(silent: true);
       rethrow;
+    } finally {
+      ask.cancel();
     }
   }
 
@@ -243,12 +272,14 @@ class CastService {
     final type = p['type'];
     if (ns == _nsBeat && type == 'PING') {
       _send(_nsBeat, 'receiver-0', {'type': 'PONG'});
+    } else if (ns == _nsRecv && type == 'LAUNCH_ERROR') {
+      lastStep = 'abrir el reproductor (la TV respondió: ${p['reason'] ?? 'error'})';
     } else if (ns == _nsRecv && type == 'RECEIVER_STATUS') {
       final apps = (p['status']?['applications'] as List?) ?? const [];
       final ours = apps.cast<Map>().where((a) => a['appId'] == _appId);
       if (ours.isNotEmpty && _transport == null) {
         _transport = '${ours.first['transportId']}';
-        _send(_nsConn, _transport!, {'type': 'CONNECT'});
+        _send(_nsConn, _transport!, _connectMsg);
         if (!(_ready?.isCompleted ?? true)) _ready!.complete();
       } else if (ours.isEmpty && _transport != null) {
         // Alguien cerró el reproductor en la TV.
