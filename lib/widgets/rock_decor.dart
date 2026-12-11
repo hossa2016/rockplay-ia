@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 
 /// Púa de guitarra con rayo: logo de RockPlay.
@@ -13,7 +12,9 @@ class PickLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
       size: Size.square(size),
-      painter: MusicModeService.general ? _PulsePainter() : _PickPainter());
+      painter: context.palette.general
+          ? _PulsePainter()
+          : _PickPainter(context.palette));
 }
 
 /// Logo de Pulso (se dibuja igual en cualquier modo).
@@ -62,6 +63,9 @@ class _PulsePainter extends CustomPainter {
 }
 
 class _PickPainter extends CustomPainter {
+  _PickPainter(this.p);
+  final AppPalette p;
+
   @override
   void paint(Canvas canvas, Size s) {
     final w = s.width, h = s.height;
@@ -78,7 +82,7 @@ class _PickPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [AppColors.red, AppColors.amber],
+        colors: [p.red, p.amber],
       ).createShader(Offset.zero & s);
     canvas.drawPath(path, paint);
     canvas.drawPath(
@@ -86,7 +90,7 @@ class _PickPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 0.025
-          ..color = AppLook.minimal
+          ..color = p.minimal
               ? const Color.fromRGBO(255, 255, 255, 0.35)
               : const Color.fromRGBO(255, 226, 170, 0.6));
     final bolt = Path()
@@ -101,7 +105,7 @@ class _PickPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant _PickPainter old) => old.p != p;
 }
 
 /// Patrón de púas pequeñas (decoración de tarjetas).
@@ -285,7 +289,7 @@ class VuMeter extends StatelessWidget {
         builder: (context, v, _) => CustomPaint(
           size: const Size(132, 52),
           // Cara crema y aguja oscura (antes naranja sobre dorado: 1:1).
-          painter: _VuPainter(v, const Color(0xFFEADBB4), AppColors.red),
+          painter: _VuPainter(v, const Color(0xFFEADBB4), context.palette.red),
         ),
       ),
     );

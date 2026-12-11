@@ -58,42 +58,42 @@ class _MiniBody extends StatelessWidget {
         // El color sale de la misma carátula que se muestra.
         future: _tintFor(song),
         initialData: CoverColor.peek(SongArtwork.peek(song)),
-        builder: (context, snap) => _glassWrap(snap.data, AnimatedContainer(
+        builder: (context, snap) => _glassWrap(context, snap.data, AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           // Cristal: el vidrio (GlassPanel) pone el fondo y el borde.
-          decoration: AppLook.glass
+          decoration: context.look.glass
               ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)))
+                  borderRadius: BorderRadius.circular(context.look.r(AppRadius.xl)))
               : BoxDecoration(
             borderRadius: BorderRadius.circular(
-                AppLook.r(AppLook.glass ? AppRadius.xl : AppRadius.lg)),
+                context.look.r(context.look.glass ? AppRadius.xl : AppRadius.lg)),
             border: Border.all(
-                color: AppLook.coverTint
+                color: context.look.coverTint
                     ? AppColors.borderSubtle
-                    : AppColors.outline),
-            boxShadow: AppShadow.card,
+                    : context.palette.outline),
+            boxShadow: context.look.cardShadow,
             // Minimal: fondo liso; los demás, teñido con la carátula.
-            color: AppLook.coverTint ? null : AppColors.surface,
-            gradient: !AppLook.coverTint
+            color: context.look.coverTint ? null : context.palette.surface,
+            gradient: !context.look.coverTint
                 ? null
                 : LinearGradient(colors: [
                     Color.lerp(
-                            AppColors.surfaceHigh,
+                            context.palette.surfaceHigh,
                             snap.data == null
-                                ? AppColors.surfaceHigh
+                                ? context.palette.surfaceHigh
                                 : MusicModeService.general
                                     ? Color.lerp(
-                                        snap.data, AppColors.red, 0.5)!
+                                        snap.data, context.palette.red, 0.5)!
                                     : snap.data!,
                             0.7) ??
-                        AppColors.surfaceHigh,
-                    AppColors.surfaceHigh,
+                        context.palette.surfaceHigh,
+                    context.palette.surfaceHigh,
                   ]),
           ),
           child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(
-                AppLook.r(AppLook.glass ? AppRadius.xl : AppRadius.lg)),
+                context.look.r(context.look.glass ? AppRadius.xl : AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         // A los lados: sigue al dedo y cambia de canción (o de emisora).
         child: SwipeToChange(
@@ -184,8 +184,8 @@ class _MiniBody extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: AppType.caption,
                                   color: hasErr
-                                      ? AppColors.amber
-                                      : AppColors.textDim,
+                                      ? context.palette.amber
+                                      : context.palette.textDim,
                                 ),
                               );
                               // Toda la tarjeta abre el reproductor; el
@@ -242,7 +242,7 @@ class _MiniBody extends StatelessWidget {
                             IconButton(
                               iconSize: 28,
                               color: Colors.white,
-                              disabledColor: AppColors.textFaint,
+                              disabledColor: context.palette.textFaint,
                               tooltip: 'Siguiente',
                               icon: const Icon(Icons.skip_next_rounded),
                               onPressed: svc.hasNext
@@ -273,12 +273,12 @@ class _MiniBody extends StatelessWidget {
                   return LinearProgressIndicator(
                     value: v,
                     minHeight: 2.5,
-                    color: AppLook.glow || AppLook.amp
-                        ? AppColors.red
+                    color: context.look.glow || context.look.amp
+                        ? context.palette.red
                         : AppColors.text,
-                    backgroundColor: AppLook.coverTint
+                    backgroundColor: context.look.coverTint
                         ? const Color.fromRGBO(255, 255, 255, 0.08)
-                        : AppColors.outline,
+                        : context.palette.outline,
                   );
                 },
               ),
@@ -297,9 +297,10 @@ class _MiniBody extends StatelessWidget {
 
 /// Cristal: el mini reproductor es una lámina de vidrio teñida con el
 /// color de la carátula. Los demás estilos quedan como estaban.
-Widget _glassWrap(Color? cover, Widget child) => AppLook.glass
+Widget _glassWrap(BuildContext context, Color? cover, Widget child) =>
+    context.look.glass
     ? GlassPanel(
-        radius: AppLook.r(AppRadius.xl), tint: cover, grouped: true, child: child)
+        radius: context.look.r(AppRadius.xl), tint: cover, grouped: true, child: child)
     : child;
 
 /// El color de cada carátula se pide una sola vez (antes, en cada

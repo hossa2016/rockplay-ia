@@ -27,7 +27,7 @@ class StateMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = isError ? AppColors.amber : AppColors.redText;
+    final tint = isError ? context.palette.amber : context.palette.redText;
     if (compact) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
@@ -35,16 +35,16 @@ class StateMessage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(
               AppSpace.lg, AppSpace.md, AppSpace.sm, AppSpace.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-            border: Border.all(color: AppColors.outline),
+            color: context.palette.surface,
+            borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+            border: Border.all(color: context.palette.outline),
           ),
           child: Row(children: [
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                  shape: BoxShape.circle, color: AppColors.surfaceHigh),
+                  shape: BoxShape.circle, color: context.palette.surfaceHigh),
               child: Icon(icon, size: 22, color: tint),
             ),
             const SizedBox(width: AppSpace.md),
@@ -63,7 +63,7 @@ class StateMessage extends StatelessWidget {
                         style: TextStyle(
                             fontSize: AppType.label,
                             height: 1.3,
-                            color: AppColors.textDim)),
+                            color: context.palette.textDim)),
                   ],
                   // La acción va debajo: al lado apretaba el texto en
                   // columnas de una palabra con letra grande.
@@ -95,8 +95,8 @@ class StateMessage extends StatelessWidget {
               height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.surfaceHigh,
-                border: Border.all(color: AppColors.outline),
+                color: context.palette.surfaceHigh,
+                border: Border.all(color: context.palette.outline),
               ),
               child: Icon(icon, size: 38, color: tint),
             ),
@@ -112,7 +112,7 @@ class StateMessage extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: AppColors.textDim,
+                  color: context.palette.textDim,
                   height: 1.4,
                   fontSize: AppType.bodySm,
                 ),
@@ -206,9 +206,9 @@ class _ShimmerState extends State<_Shimmer>
           blendMode: BlendMode.srcIn,
           shaderCallback: (rect) => LinearGradient(
             colors: [
-              AppColors.surfaceHigh,
-              AppLook.shimmer,
-              AppColors.surfaceHigh,
+              context.palette.surfaceHigh,
+              context.look.shimmer,
+              context.palette.surfaceHigh,
             ],
             stops: const [0.35, 0.5, 0.65],
             transform: _Slide(_c.value * 2 - 1),

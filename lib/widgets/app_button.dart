@@ -24,7 +24,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = FilledButton.styleFrom(
-      backgroundColor: onColor ? Colors.white : AppColors.redBtn,
+      backgroundColor: onColor ? Colors.white : context.palette.redBtn,
       foregroundColor: onColor ? const Color(0xFF111118) : Colors.white,
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(horizontal: 18),

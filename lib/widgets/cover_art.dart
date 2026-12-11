@@ -33,15 +33,15 @@ class CoverArt extends StatelessWidget {
     this.icon,
   });
 
-  static List<List<Color>> get _tones {
+  static List<List<Color>> _tones(AppPalette p) {
     // Amplificador y Minimal: rellenos en los tonos de su paleta.
-    if (AppLook.minimal || AppLook.amp) {
+    if (p.minimal || p.amp) {
       return [
-        for (final c in AppPalettes.cards.take(5))
-          [Color.lerp(c.first, AppColors.bg, 0.35)!, AppColors.surface],
+        for (final c in p.cards.take(5))
+          [Color.lerp(c.first, p.bg, 0.35)!, p.surface],
       ];
     }
-    return MusicModeService.general ? _tonesPulso : _tonesRock;
+    return p.general ? _tonesPulso : _tonesRock;
   }
 
   static const List<List<Color>> _tonesPulso = [
@@ -60,13 +60,14 @@ class CoverArt extends StatelessWidget {
     [Color(0xFF2A2A33), Color(0xFF111116)],
   ];
 
-  Widget _placeholder() {
+  Widget _placeholder(BuildContext context) {
     final s = (seed ?? '').trim();
     var h = 0;
     for (final c in s.codeUnits) {
       h = (h * 31 + c) & 0x7fffffff;
     }
-    final tone = _tones[h % _tones.length];
+    final tones = _tones(context.palette);
+    final tone = tones[h % tones.length];
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -87,7 +88,7 @@ class CoverArt extends StatelessWidget {
                 size: side * 0.42,
                 color: MusicModeService.general
                     ? AppColors.text.withValues(alpha: 0.6)
-                    : AppColors.amber.withValues(alpha: 0.65),
+                    : context.palette.amber.withValues(alpha: 0.65),
               ),
             );
           }
@@ -96,14 +97,14 @@ class CoverArt extends StatelessWidget {
               s.substring(0, 1).toUpperCase(),
               textScaler: TextScaler.noScaling,
               style: TextStyle(
-                fontFamily: AppType.head,
+                fontFamily: context.type.head,
                 fontWeight: FontWeight.w700,
                 fontVariations: const [FontVariation('wght', 700)],
                 fontSize: side * 0.5,
                 height: 1.0,
                 color: MusicModeService.general
                     ? AppColors.text.withValues(alpha: 0.6)
-                    : AppColors.amber.withValues(alpha: 0.7),
+                    : context.palette.amber.withValues(alpha: 0.7),
               ),
             ),
           );
@@ -115,16 +116,16 @@ class CoverArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget image = url.isEmpty
-        ? _placeholder()
-        : _CoverImage(url: url, placeholder: _placeholder(), size: size);
+        ? _placeholder(context)
+        : _CoverImage(url: url, placeholder: _placeholder(context), size: size);
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: AppColors.surfaceHigh,
-        boxShadow: shadow ? AppShadow.card : null,
+        color: context.palette.surfaceHigh,
+        boxShadow: shadow ? context.look.cardShadow : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),

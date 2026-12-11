@@ -83,13 +83,13 @@ class _VoiceDialogState extends State<_VoiceDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.mic_rounded, size: 48, color: AppColors.amber),
+        Icon(Icons.mic_rounded, size: 48, color: context.palette.amber),
         const SizedBox(height: 12),
         Text(_text.isEmpty ? widget.hint : _text,
             textAlign: TextAlign.center,
             style: TextStyle(
                 fontSize: 18,
-                color: _text.isEmpty ? AppColors.textDim : null)),
+                color: _text.isEmpty ? context.palette.textDim : null)),
       ]),
       actions: [
         TextButton(

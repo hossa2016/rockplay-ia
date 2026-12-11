@@ -106,7 +106,7 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
               'de la app. No cambies de canción hasta que termine.'),
           actions: [
             TextButton(
-                style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+                style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
                 onPressed: () => Navigator.pop(c, false),
                 child: const Text('Cancelar')),
             FilledButton(

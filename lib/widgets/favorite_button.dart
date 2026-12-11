@@ -90,7 +90,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
           ? (_fav ? 'Quitar de favoritos' : 'Añadir a favoritos')
           : 'Disponible cuando la canción esté lista',
       onPressed: enabled ? _toggle : null,
-      disabledColor: AppColors.textFaint,
+      disabledColor: context.palette.textFaint,
       icon: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),
         transitionBuilder: (child, anim) =>
@@ -98,7 +98,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
         child: Icon(
           _fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
           key: ValueKey<bool>(_fav),
-          color: _fav ? AppColors.redText : (enabled ? Colors.white : null),
+          color: _fav ? context.palette.redText : (enabled ? Colors.white : null),
         ),
       ),
     );

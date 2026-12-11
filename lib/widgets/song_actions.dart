@@ -16,7 +16,7 @@ import '../services/playback_ui.dart';
 void showSongActions(BuildContext context, Song song) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     builder: (sheet) {
       void done(String msg) {
         Navigator.of(sheet).pop();

@@ -89,17 +89,17 @@ class LiquidIntro extends StatelessWidget {
                 painter: LiquidBlobsPainter(
                   phase: s / 24,
                   bloom: bloom,
-                  a: AppColors.red,
-                  b: AppColors.amber,
-                  c: AppColors.redDeep,
-                  bg: AppColors.bg,
+                  a: context.palette.red,
+                  b: context.palette.amber,
+                  c: context.palette.redDeep,
+                  bg: context.palette.bg,
                 ),
               ),
             ),
             Positioned.fill(
               child: CustomPaint(
                 painter: _RipplePainter(
-                    s: s, center: Offset(cx, cy), accent: AppColors.red),
+                    s: s, center: Offset(cx, cy), accent: context.palette.red),
               ),
             ),
             if (s < 0.72)
@@ -206,7 +206,7 @@ class LiquidIntro extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             for (var i = 0; i < brand.length; i++)
-                              _letter(brand[i],
+                              _letter(context, brand[i],
                                   _seg(s, 1.7 + i * 0.07, 2.2 + i * 0.07)),
                           ],
                         ),
@@ -236,7 +236,7 @@ class LiquidIntro extends StatelessWidget {
   }
 
   /// Una letra que sube y pasa de borrosa a nítida.
-  Widget _letter(String c, double t) {
+  Widget _letter(BuildContext context, String c, double t) {
     final e = Curves.easeOutCubic.transform(t);
     final blur = (1 - e) * 6;
     return Opacity(
@@ -249,7 +249,7 @@ class LiquidIntro extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Text(c,
-                style: AppType.oswald(44, height: 1).copyWith(
+                style: context.type.oswald(44, height: 1).copyWith(
                     fontWeight: FontWeight.w700)),
           ),
         ),

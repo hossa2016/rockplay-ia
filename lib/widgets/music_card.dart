@@ -89,7 +89,7 @@ class MusicCard extends StatelessWidget {
                             // En pausa, título neutro: el estado lo dicen las
                             // barras (quietas) y no solo el color.
                             color: isCurrent && pb.playing.value
-                                ? AppColors.amber
+                                ? context.palette.amber
                                 : AppColors.text,
                           ),
                         ),
@@ -102,7 +102,7 @@ class MusicCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: AppType.label,
-                            color: AppColors.textDim,
+                            color: context.palette.textDim,
                           ),
                         ),
                       ],
@@ -118,7 +118,7 @@ class MusicCard extends StatelessWidget {
                         padding: EdgeInsets.zero,
                         tooltip: 'Más opciones',
                         icon: Icon(Icons.more_vert_rounded,
-                            color: AppColors.textDim),
+                            color: context.palette.textDim),
                         onPressed: () => showSongActions(context, song),
                       ),
                     ),
@@ -144,13 +144,13 @@ class MusicCard extends StatelessWidget {
           background: Container(
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.only(left: 24),
-            color: AppColors.red.withValues(alpha: 0.18),
+            color: context.palette.red.withValues(alpha: 0.18),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.queue_play_next_rounded, color: AppColors.amber),
+              Icon(Icons.queue_play_next_rounded, color: context.palette.amber),
               SizedBox(width: 10),
               Text('A continuación',
                   style: TextStyle(
-                      color: AppColors.amber, fontWeight: FontWeight.w700)),
+                      color: context.palette.amber, fontWeight: FontWeight.w700)),
             ]),
           ),
           // TalkBack: deslizar también como acción.
@@ -250,7 +250,7 @@ class _PlayingBarsState extends State<PlayingBars> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.playing ? AppColors.amber : AppColors.textFaint;
+    final color = widget.playing ? context.palette.amber : context.palette.textFaint;
     final s = widget.size;
     return SizedBox(
       width: s,

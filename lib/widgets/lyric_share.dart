@@ -18,7 +18,7 @@ Future<void> showLyricShare(BuildContext context,
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     builder: (_) => _LyricShareSheet(line: line, translation: translation, song: song),
   );
 }
@@ -76,7 +76,7 @@ class _LyricShareSheetState extends State<_LyricShareSheet> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColors.redBtn, AppColors.bg],
+                colors: [context.palette.redBtn, context.palette.bg],
               ),
             ),
             child: Column(
@@ -87,7 +87,7 @@ class _LyricShareSheetState extends State<_LyricShareSheet> {
                 Text('“${widget.line}”',
                     maxLines: 6,
                     overflow: TextOverflow.ellipsis,
-                    style: AppType.oswald(30, height: 1.15)),
+                    style: context.type.oswald(30, height: 1.15)),
                 if (_withEs && es.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(es,
@@ -127,7 +127,7 @@ class _LyricShareSheetState extends State<_LyricShareSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(AppLook.title('Compartir frase'),
+            Text(context.look.title('Compartir frase'),
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             Center(child: ConstrainedBox(

@@ -17,7 +17,7 @@ Future<String?> showRecognizeSheet(BuildContext context,
     {String? streamUrl, bool autoStart = true}) {
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     isScrollControlled: true,
     builder: (_) =>
         _RecognizeSheet(streamUrl: streamUrl, autoStart: autoStart),
@@ -84,7 +84,7 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
     switch (_state) {
       case 0:
         body = Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.hearing_rounded, size: 56, color: AppColors.amber),
+          Icon(Icons.hearing_rounded, size: 56, color: context.palette.amber),
           const SizedBox(height: 12),
           const Text('Escuchando…',
               style: TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
@@ -94,13 +94,13 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
                   ? 'Escuchando la emisora unos segundos…'
                   : 'Acerca el teléfono a la música unos segundos.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textDim)),
+              style: TextStyle(color: context.palette.textDim)),
           const SizedBox(height: 18),
           const LinearProgressIndicator(),
         ]);
       case 5:
         body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Icon(Icons.hearing_rounded, size: 56, color: AppColors.amber),
+          Icon(Icons.hearing_rounded, size: 56, color: context.palette.amber),
           const SizedBox(height: 12),
           const Text('¿Qué suena?',
               textAlign: TextAlign.center,
@@ -108,7 +108,7 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
           const SizedBox(height: 6),
           Text('Toca «Escuchar» y acerca el teléfono a la música.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textDim)),
+              style: TextStyle(color: context.palette.textDim)),
           const SizedBox(height: 18),
           FilledButton.icon(
             onPressed: _go,
@@ -119,10 +119,10 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
       case 1:
         final r = _r!;
         body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('SUENA', style: TextStyle(color: AppColors.amber, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          Text('SUENA', style: TextStyle(color: context.palette.amber, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
           const SizedBox(height: 6),
-          Text(r.title, style: AppType.oswald(26, height: 1.15)),
-          Text(r.artist, style: TextStyle(fontSize: AppType.body, color: AppColors.textDim)),
+          Text(r.title, style: context.type.oswald(26, height: 1.15)),
+          Text(r.artist, style: TextStyle(fontSize: AppType.body, color: context.palette.textDim)),
           const SizedBox(height: 18),
           if (widget.streamUrl != null)
             FilledButton(
@@ -172,11 +172,11 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
   Widget _infoBox(IconData i, String t, String m) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(i, size: 48, color: AppColors.amber),
+          Icon(i, size: 48, color: context.palette.amber),
           const SizedBox(height: 10),
           Text(t, style: const TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text(m, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textDim)),
+          Text(m, textAlign: TextAlign.center, style: TextStyle(color: context.palette.textDim)),
         ],
       );
 

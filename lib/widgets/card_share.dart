@@ -20,7 +20,7 @@ Future<void> showCardShare(BuildContext context,
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     builder: (_) => _CardShare(
         kicker: kicker, title: title, lines: lines, code: code, text: text),
   );
@@ -89,7 +89,7 @@ class _CardShareState extends State<_CardShare> {
                     fontSize: 13)),
             const SizedBox(height: 10),
             Text(widget.title,
-                style: AppType.oswald(34, color: Colors.white, height: 1.05)),
+                style: context.type.oswald(34, color: Colors.white, height: 1.05)),
             const SizedBox(height: 16),
             for (final l in widget.lines.take(8))
               Padding(
@@ -118,7 +118,7 @@ class _CardShareState extends State<_CardShare> {
               const PickLogo(size: 22),
               const SizedBox(width: 8),
               Text('RockPlay IA',
-                  style: AppType.oswald(16, color: Colors.white)),
+                  style: context.type.oswald(16, color: Colors.white)),
             ]),
           ]),
         ),
