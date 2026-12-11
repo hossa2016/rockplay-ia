@@ -23,7 +23,7 @@ extension _Cola on RockPlayAudioHandler {
         return false;
       }
       final at = _songs.length;
-      _songs = [..._songs, ...more];
+      _q.addAll(more);
       _publishQueue();
       await _startAt(at);
       return true;
@@ -105,10 +105,9 @@ extension _Cola on RockPlayAudioHandler {
 
   void _clearSleep() {
     _sleepTimer?.cancel();
-    _sleepAt = null;
-    _sleepEndOfSong = false;
+    _sleep.clear();
     _s.sleepLabel.add(null);
-    _sleepVol = 1;
+    _vol.sleep = 1;
     _applyVol();
   }
 
@@ -127,7 +126,7 @@ extension _Cola on RockPlayAudioHandler {
         'queue_pos_v1',
         jsonEncode({
           'i': _index,
-          'k': '${s.videoId}|${s.title}',
+          'k': QueueManager.posKey(s),
           'p': _radio
               ? 0
               : (_useEmbed ? _embedPos : _player.position).inSeconds,
@@ -144,13 +143,11 @@ extension _Cola on RockPlayAudioHandler {
       final sp = await Prefs.get();
       await sp.setString(
         PrefKeys.queue,
-        jsonEncode({
-          'i': _index,
-          'p': (_useEmbed && !_radio ? _embedPos : _player.position)
-              .inSeconds,
-          'd': _s.duration.valueOrNull?.inSeconds,
-          's': [for (final s in _songs.take(700)) s.toJson()],
-        }),
+        jsonEncode(_q.snapshot(
+          positionSec:
+              (_useEmbed && !_radio ? _embedPos : _player.position).inSeconds,
+          durationSec: _s.duration.valueOrNull?.inSeconds,
+        )),
       );
     } catch (e) { AppLog.w('audio_handler', e); }
   }

@@ -6,10 +6,10 @@ extension _Carga on RockPlayAudioHandler {
   Future<void> _startAt(int index,
       {Duration? resumeAt, bool fresh = false}) async {
     _wantPlay = true;
-    _wdStuck = 0;
+    _wd.reset();
     final live = index >= 0 && index < _songs.length && _songs[index].isRadio;
-    _fadeIn = !live && resumeAt == null;
-    _edgeVol = _fadeIn ? 0.3 : 1;
+    _vol.fadeIn = !live && resumeAt == null;
+    _vol.edge = _vol.fadeIn ? 0.3 : 1;
     _applyVol();
     // Guardada en el teléfono: suena del archivo, sin internet.
     final local = index >= 0 &&

@@ -30,6 +30,10 @@ import 'download_service.dart';
 import 'loudness_service.dart';
 import 'prefs.dart';
 import 'pref_keys.dart';
+import 'player/queue_manager.dart';
+import 'player/sleep_timer.dart';
+import 'player/stall_watchdog.dart';
+import 'player/volume_mixer.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -81,12 +85,13 @@ class RockPlayAudioHandler extends BaseAudioHandler
   );
   /// «Volumen parejo» en archivos guardados: sube lo que suena bajito.
   static final AndroidLoudnessEnhancer _boost = AndroidLoudnessEnhancer();
-  double _normVol = 1; // «Volumen parejo»: factor de la canción actual
+  /// Volumen final (temporizador, fundidos, locutor, «Volumen parejo»).
+  final VolumeMixer _vol = VolumeMixer();
   /// Se está grabando la canción (sin fundidos ni ajustes de volumen).
-  bool recording = false;
+  bool get recording => _vol.recording;
   void setRecording(bool on) {
-    recording = on;
-    _appliedVol = -1;
+    _vol.recording = on;
+    _vol.invalidate();
     _applyVol();
   }
   String _normFor = '';
@@ -94,8 +99,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
   final MusicApiService _api = MusicApiService.shared;
   final StreamResolver _resolver = StreamResolver.instance;
 
-  List<Song> _songs = <Song>[];
-  int _index = -1;
+  /// Cola y posición (lógica pura en QueueManager).
+  final QueueManager _q = QueueManager();
+  List<Song> get _songs => _q.songs;
+  set _songs(List<Song> v) => _q.songs = v;
+  int get _index => _q.index;
+  set _index(int v) => _q.index = v;
   int _gen = 0; // token de la carga vigente
   bool _resolving = false;
   int _recoveredIndex = -1;
@@ -119,8 +128,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   int _resumeIdx = -1; // canción a la que pertenece _resumeAt
   Timer? _saveTimer;
   Timer? _sleepTimer;
-  DateTime? _sleepAt;
-  bool _sleepEndOfSong = false;
+  final SleepTimer _sleep = SleepTimer();
 
   // ---- Vigilante: la música debe sonar (fuera de la app / pantalla apagada).
   /// El usuario quiere que suene (se apaga al pausar, detener, dormir o
@@ -133,17 +141,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// La interrupción parece una llamada: se sondea si ya terminó.
   bool _callWait = false;
   bool _probing = false;
-  Duration _wdLastPos = Duration.zero;
-  int _wdStuck = 0;
-  bool _wdAwayLogged = false;
+  final StallWatchdog _wd = StallWatchdog();
   // ignore: unused_field
   Timer? _watchdog; // mantiene vivo el vigilante de atascos
   bool _radio = false; // sonando una emisora en vivo con just_audio
 
   // ---- Volumen suave: fundido entre canciones y al apagar con el temporizador.
-  double _sleepVol = 1, _edgeVol = 1, _rampVol = 1, _appliedVol = 1;
-  double _duckVol = 1; // el locutor habla: la música baja
-  bool _fadeIn = false;
   Timer? _rampTimer;
 
   /// Modo ensayo: velocidad y tono. Solo con archivos guardados o propios
@@ -164,20 +167,20 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   /// Locutor: baja la música mientras habla.
   void duck(bool on) {
-    _duckVol = on ? 0.22 : 1;
+    _vol.duck = on ? 0.22 : 1;
     _applyVol();
   }
 
   /// Despertador: el volumen empieza bajo y sube hasta el máximo en [d].
   void rampUp(Duration d) {
     _rampTimer?.cancel();
-    _rampVol = 0.4;
+    _vol.ramp = 0.4;
     _applyVol();
     final start = DateTime.now();
     _rampTimer = Timer.periodic(const Duration(milliseconds: 500), (t) {
       final f = DateTime.now().difference(start).inMilliseconds /
           d.inMilliseconds;
-      _rampVol = f >= 1 ? 1 : 0.4 + 0.6 * f;
+      _vol.ramp = f >= 1 ? 1 : 0.4 + 0.6 * f;
       _applyVol();
       if (f >= 1) t.cancel();
     });
@@ -256,7 +259,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       // Terminó el video anterior mientras se busca el siguiente, o ya
       // suena otra cosa: no es el final de lo que se escucha.
       if (_resolving || !_useEmbed || _radio) return;
-      if (_sleepEndOfSong) {
+      if (_sleep.endOfSong) {
         _clearSleep();
         _wantPlay = false;
         unawaited(StopLog.record(
@@ -355,7 +358,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _player.processingStateStream.listen((st) {
       if (st == ProcessingState.completed && !_resolving && !_radio) {
         // Igual que con YouTube: «dormir al terminar» y «repetir canción».
-        if (_sleepEndOfSong) {
+        if (_sleep.endOfSong) {
           _clearSleep();
           _wantPlay = false;
           unawaited(StopLog.record(
@@ -384,7 +387,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     });
   }
 
-  bool get hasNextTrack => _index >= 0 && _index + 1 < _songs.length;
+  bool get hasNextTrack => _q.hasNext;
 
   bool _continuing = false;
 
@@ -512,7 +515,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _interrupted = false;
     _callWait = false;
     _interruptedAt = null;
-    _wdStuck = 0;
+    _wd.reset();
     if (_radio) {
       // En vivo: reconecta en vez de reanudar lo que quedó en el búfer.
       if (_index >= 0 && !_resolving) return _startRadio(_index);
@@ -729,9 +732,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   void qRemove(int i) {
     _resumeAt = null; // la cola cambió: el segundo guardado ya no aplica
-    if (i < 0 || i >= _songs.length || i == _index) return;
-    _songs.removeAt(i);
-    if (i < _index) _index--;
+    if (!_q.remove(i)) return;
     _s.currentIndex.add(_index);
     _publishQueue();
   }
@@ -739,19 +740,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// [to] como lo entrega ReorderableListView (antes de quitar el elemento).
   void qMove(int from, int to) {
     _resumeAt = null; // la cola cambió: el segundo guardado ya no aplica
-    if (from < 0 || from >= _songs.length) return;
-    if (to > from) to--;
-    to = to.clamp(0, _songs.length - 1);
-    if (from == to) return;
-    final s = _songs.removeAt(from);
-    _songs.insert(to, s);
-    if (from == _index) {
-      _index = to;
-    } else if (from < _index && to >= _index) {
-      _index--;
-    } else if (from > _index && to <= _index) {
-      _index++;
-    }
+    if (!_q.move(from, to)) return;
     _s.currentIndex.add(_index);
     _publishQueue();
   }
@@ -762,7 +751,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       playQueue([s], 0);
       return;
     }
-    _songs.insert(_index + 1, s);
+    _q.insertNext(s);
     _publishQueue();
   }
 
@@ -771,77 +760,48 @@ class RockPlayAudioHandler extends BaseAudioHandler
       playQueue([s], 0);
       return;
     }
-    _songs.add(s);
+    _q.add(s);
     _publishQueue();
   }
 
   /// Baraja solo lo que viene después de la canción actual.
   void qShuffle() {
-    if (_index < 0 || _index + 1 >= _songs.length) return;
-    _beforeShuffle = _songs.sublist(_index + 1);
-    final rest = _songs.sublist(_index + 1)..shuffle();
-    _songs = [..._songs.sublist(0, _index + 1), ...rest];
-    _publishQueue();
+    if (_q.shuffleRest()) _publishQueue();
   }
-
-  /// Lo que seguía antes del último «Aleatorio» (para Deshacer).
-  List<Song>? _beforeShuffle;
 
   /// Deshace el último «Aleatorio» (si la cola no cambió de tamaño).
   void qUnshuffle() {
-    final b = _beforeShuffle;
-    _beforeShuffle = null;
-    if (b == null || _index < 0 || _songs.length - _index - 1 != b.length) {
-      return;
-    }
-    _songs = [..._songs.sublist(0, _index + 1), ...b];
-    _publishQueue();
+    if (_q.unshuffle()) _publishQueue();
   }
 
   void setRepeat(int mode) => _s.repeat.add(mode.clamp(0, 2));
 
   // --------------------------------------------- Temporizador para dormir
 
-  static String _fmt(Duration d) {
-    final m = d.inMinutes;
-    final s = d.inSeconds % 60;
-    return '$m:${s.toString().padLeft(2, '0')}';
-  }
-
   /// [d] null y endOfSong false = apagar.
   void setSleep(Duration? d, {bool endOfSong = false}) {
     _clearSleep();
-    if (endOfSong) {
-      _sleepEndOfSong = true;
-      _s.sleepLabel.add('Al terminar la canción');
-      return;
-    }
-    if (d == null) return;
-    _sleepAt = DateTime.now().add(d);
-    _s.sleepLabel.add(_fmt(d));
+    _s.sleepLabel.add(_sleep.set(d, atEnd: endOfSong, now: DateTime.now()));
+    if (_sleep.at == null) return;
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      final at = _sleepAt;
-      if (at == null) {
-        t.cancel();
-        return;
-      }
-      final left = at.difference(DateTime.now());
-      if (left <= Duration.zero) {
+      final tick = _sleep.tick(DateTime.now());
+      if (tick.fire) {
         unawaited(StopLog.record('El temporizador de dormir apagó la música.'));
         // Pausa ya en silencio y luego deja el volumen normal para mañana.
         pause().whenComplete(() {
           Future<void>.delayed(const Duration(milliseconds: 600), _clearSleep);
         });
-        t.cancel();
-        _sleepAt = null;
-      } else {
-        // Últimos 30 s: baja el volumen poco a poco.
-        if (left.inSeconds < 30) {
-          _sleepVol = left.inMilliseconds / 30000;
-          _applyVol();
-        }
-        _s.sleepLabel.add(_fmt(left));
       }
+      if (tick.stop) {
+        t.cancel();
+        return;
+      }
+      final v = tick.volume;
+      if (v != null) {
+        _vol.sleep = v;
+        _applyVol();
+      }
+      _s.sleepLabel.add(tick.label);
     });
   }
 
@@ -854,29 +814,25 @@ class RockPlayAudioHandler extends BaseAudioHandler
       final sp = await Prefs.get();
       final raw = sp.getString(PrefKeys.queue);
       if (raw == null) return;
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      final list = [
-        for (final e in (j['s'] as List))
-          Song.fromJson(Map<String, dynamic>.from(e as Map)),
-      ];
-      if (list.isEmpty) return;
+      final saved =
+          QueueManager.parse(jsonDecode(raw) as Map<String, dynamic>);
+      if (saved == null) return;
+      final list = saved.songs;
       _songs = list;
-      var i = ((j['i'] as num?)?.toInt() ?? 0).clamp(0, list.length - 1);
-      var p = Duration(seconds: (j['p'] as num?)?.toInt() ?? 0);
-      var dd = (j['d'] as num?)?.toInt();
+      var i = saved.index;
+      var p = Duration(seconds: saved.position);
+      var dd = saved.duration;
       // La posición más reciente va aparte (se guarda sin la cola).
       try {
         final pr = await FileStore.read('queue_pos_v1');
-        if (pr != null) {
-          final q = jsonDecode(pr) as Map<String, dynamic>;
-          final qi = (q['i'] as num?)?.toInt() ?? -1;
-          if (qi >= 0 &&
-              qi < list.length &&
-              q['k'] == '${list[qi].videoId}|${list[qi].title}') {
-            i = qi;
-            p = Duration(seconds: (q['p'] as num?)?.toInt() ?? 0);
-            dd = (q['d'] as num?)?.toInt() ?? dd;
-          }
+        final q = pr == null
+            ? null
+            : QueueManager.parsePos(
+                jsonDecode(pr) as Map<String, dynamic>, list);
+        if (q != null) {
+          i = q.index;
+          p = Duration(seconds: q.position);
+          dd = q.duration ?? dd;
         }
       } catch (e) { AppLog.w('audio_handler', e); }
       _publishQueue();
