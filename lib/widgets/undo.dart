@@ -28,13 +28,13 @@ Future<bool> confirmAction(
       content: Text(message),
       actions: [
         TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+            style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
             onPressed: () => Navigator.pop(c, false),
             child: const Text('Cancelar')),
         TextButton(
             onPressed: () => Navigator.pop(c, true),
             child: Text(confirmLabel,
-                style: TextStyle(color: AppColors.redText))),
+                style: TextStyle(color: context.palette.redText))),
       ],
     ),
   );

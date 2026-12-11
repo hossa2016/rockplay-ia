@@ -12,7 +12,7 @@ Future<String?> askPlaylistName(BuildContext context) {
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       title: const Text('Nueva lista'),
       content: TextField(
         controller: c,
@@ -23,7 +23,7 @@ Future<String?> askPlaylistName(BuildContext context) {
       ),
       actions: [
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+          style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
           onPressed: () => Navigator.of(ctx).pop(),
           child: const Text('Cancelar'),
         ),
@@ -49,7 +49,7 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     builder: (sheetCtx) {
       return StatefulBuilder(builder: (ctx, _) {
         Future<void> addTo(Playlist p) async {
@@ -75,7 +75,7 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.outline,
+                    color: context.palette.outline,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -88,7 +88,7 @@ Future<void> showAddToPlaylist(BuildContext context, Song song) async {
                   ),
                 ),
                 ListTile(
-                  leading: Icon(Icons.add_rounded, color: AppColors.amber),
+                  leading: Icon(Icons.add_rounded, color: context.palette.amber),
                   title: const Text('Nueva lista'),
                   onTap: () async {
                     final name = await askPlaylistName(ctx);
@@ -140,7 +140,7 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count,
   final what = count == 1 ? 'la canción' : 'las ${thousands(count)} canciones';
   return showModalBottomSheet<ImportTarget>(
     context: context,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     isScrollControlled: true,
     builder: (sheetCtx) => SafeArea(
       child: ConstrainedBox(
@@ -156,7 +156,7 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count,
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outline,
+                  color: context.palette.outline,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -179,11 +179,11 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count,
                       existing
                           ? 'Siguen también en «Mis MP3»; no se copia nada.'
                           : 'Siempre quedan también en «Mis MP3».',
-                      style: TextStyle(color: AppColors.textDim)),
+                      style: TextStyle(color: context.palette.textDim)),
                 ),
               ),
               ListTile(
-                leading: Icon(Icons.add_rounded, color: AppColors.amber),
+                leading: Icon(Icons.add_rounded, color: context.palette.amber),
                 title: const Text('En una lista nueva'),
                 subtitle: const Text('Tú le pones el nombre'),
                 onTap: () async {
@@ -208,7 +208,7 @@ Future<ImportTarget?> pickImportTarget(BuildContext context, int count,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text('O en una de tus listas',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                   ),
                 ),
               Flexible(

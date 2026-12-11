@@ -58,14 +58,14 @@ class _TipCardState extends State<TipCard> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 8, 2, 8),
             decoration: BoxDecoration(
-              color: AppColors.amberTint,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              color: context.palette.amberTint,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               border:
-                  Border.all(color: AppColors.amberLine),
+                  Border.all(color: context.palette.amberLine),
             ),
             child: Row(children: [
               Icon(Icons.lightbulb_outline_rounded,
-                  color: AppColors.amber, size: 22),
+                  color: context.palette.amber, size: 22),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(widget.text,

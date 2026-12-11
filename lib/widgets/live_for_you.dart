@@ -58,10 +58,10 @@ class _LiveForYouState extends State<LiveForYou> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Material(
-        color: AppColors.surface,
+        color: context.palette.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-          side: BorderSide(color: AppColors.amberLine),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+          side: BorderSide(color: context.palette.amberLine),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -71,14 +71,14 @@ class _LiveForYouState extends State<LiveForYou> {
             padding: const EdgeInsets.all(14),
             child: Row(children: [
               Icon(Icons.local_fire_department_rounded,
-                  color: AppColors.amber, size: 28),
+                  color: context.palette.amber, size: 28),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('EN VIVO PARA TI',
-                          style: AppType.overline.copyWith(color: AppColors.amber)),
+                          style: context.type.overline.copyWith(color: context.palette.amber)),
                       const SizedBox(height: 2),
                       Text('${c.band} toca $when',
                           style: const TextStyle(
@@ -86,10 +86,10 @@ class _LiveForYouState extends State<LiveForYou> {
                       Text(
                           [c.venue, c.city].where((e) => e.isNotEmpty).join(' · ') +
                               ' · Llégala sabiendo',
-                          style: TextStyle(color: AppColors.textDim)),
+                          style: TextStyle(color: context.palette.textDim)),
                     ]),
               ),
-              Icon(Icons.chevron_right_rounded, color: AppColors.textDim),
+              Icon(Icons.chevron_right_rounded, color: context.palette.textDim),
             ]),
           ),
         ),

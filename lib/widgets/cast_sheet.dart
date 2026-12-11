@@ -101,7 +101,7 @@ class _CastSheetState extends State<_CastSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Mandar a la TV', style: AppType.oswald(AppType.title)),
+                Text('Mandar a la TV', style: context.type.oswald(AppType.title)),
                 const SizedBox(height: 8),
                 if (_castable) ..._deviceList() else ..._youtubeOnly(),
               ],
@@ -115,7 +115,7 @@ class _CastSheetState extends State<_CastSheet> {
   List<Widget> _youtubeOnly() => [
         Text(
             'Esta canción es de YouTube: el Chromecast no la recibe desde la app. Se abre en la app de YouTube de tu TV. La radio y tus canciones guardadas sí van directo al Chromecast.',
-            style: TextStyle(color: AppColors.textDim)),
+            style: TextStyle(color: context.palette.textDim)),
         const SizedBox(height: 12),
         FilledButton.icon(
           icon: const Icon(Icons.smart_display_rounded),
@@ -134,12 +134,12 @@ class _CastSheetState extends State<_CastSheet> {
           PlaybackUi.instance.song.value?.isRadio == true
               ? 'La radio sonará en tu Chromecast.'
               : 'Tus canciones guardadas de la cola sonarán en tu Chromecast, una tras otra.',
-          style: TextStyle(color: AppColors.textDim)),
+          style: TextStyle(color: context.palette.textDim)),
       const SizedBox(height: 8),
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_error!, style: TextStyle(color: AppColors.redText)),
+          child: Text(_error!, style: TextStyle(color: context.palette.redText)),
         ),
       if (d == null || _busy)
         const Padding(
@@ -162,7 +162,7 @@ class _CastSheetState extends State<_CastSheet> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             minTileHeight: 56,
-            leading: Icon(Icons.cast_rounded, color: AppColors.amber),
+            leading: Icon(Icons.cast_rounded, color: context.palette.amber),
             title: Text(x.name),
             onTap: () => _send(x),
           ),
@@ -174,11 +174,11 @@ class _CastSheetState extends State<_CastSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Icon(Icons.cast_connected_rounded, color: AppColors.amber),
+            Icon(Icons.cast_connected_rounded, color: context.palette.amber),
             const SizedBox(width: 8),
             Expanded(
               child: Text('Sonando en ${n.device}',
-                  style: AppType.overline.copyWith(color: AppColors.amber)),
+                  style: context.type.overline.copyWith(color: context.palette.amber)),
             ),
           ]),
           const SizedBox(height: 10),
@@ -186,7 +186,7 @@ class _CastSheetState extends State<_CastSheet> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          Text(n.subtitle, style: TextStyle(color: AppColors.textDim)),
+          Text(n.subtitle, style: TextStyle(color: context.palette.textDim)),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton.filled(

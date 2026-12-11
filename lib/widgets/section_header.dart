@@ -17,14 +17,14 @@ class PageHeader extends StatelessWidget {
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(AppLook.title(title),
+        Text(context.look.title(title),
             style: Theme.of(context).textTheme.displaySmall),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
           Text(
             subtitle!,
             style: TextStyle(
-                color: AppColors.textDim, fontSize: AppType.bodySm),
+                color: context.palette.textDim, fontSize: AppType.bodySm),
           ),
         ],
       ],
@@ -76,17 +76,17 @@ class SectionTitle extends StatelessWidget {
         children: [
           // Barra junto al título: degradado en Clásico, lisa en
           // Amplificador y ninguna en Minimal.
-          if (MusicModeService.rock && AppLook.sectionBar) Container(
+          if (MusicModeService.rock && context.look.sectionBar) Container(
             width: 4,
             height: 22,
             margin: const EdgeInsets.only(right: 10),
             decoration: BoxDecoration(
-              color: AppLook.sectionGradient ? null : AppColors.amber,
-              gradient: AppLook.sectionGradient
+              color: context.look.sectionGradient ? null : context.palette.amber,
+              gradient: context.look.sectionGradient
                   ? LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [AppColors.red, AppColors.amber],
+                      colors: [context.palette.red, context.palette.amber],
                     )
                   : null,
               borderRadius: BorderRadius.circular(2),
@@ -96,7 +96,7 @@ class SectionTitle extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(AppLook.title(text),
+              child: Text(context.look.title(text),
                   maxLines: 1, style: Theme.of(context).textTheme.titleLarge),
             ),
           ),
@@ -106,7 +106,7 @@ class SectionTitle extends StatelessWidget {
               child: Text(
                 actionLabel!,
                 style: TextStyle(
-                    color: AppColors.textDim, fontWeight: FontWeight.w700),
+                    color: context.palette.textDim, fontWeight: FontWeight.w700),
               ),
             ),
         ],
@@ -144,24 +144,24 @@ class AppSearchField extends StatelessWidget {
             controller: controller,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => onSubmit(),
-            cursorColor: AppColors.red,
+            cursorColor: context.palette.red,
             style: const TextStyle(fontSize: 16),
             decoration: InputDecoration(
               hintText: hint,
-              prefixIcon: Icon(icon, color: AppColors.textDim),
+              prefixIcon: Icon(icon, color: context.palette.textDim),
               suffixIcon: value.text.isEmpty
                   ? (onMic == null
                       ? null
                       : IconButton(
                           tooltip: '¿Qué suena? Reconocer canción',
                           icon: Icon(Icons.hearing_rounded,
-                              color: AppColors.amber),
+                              color: context.palette.amber),
                           onPressed: onMic,
                         ))
                   : IconButton(
                       tooltip: 'Borrar búsqueda',
                       icon: Icon(Icons.close_rounded,
-                          color: AppColors.textDim),
+                          color: context.palette.textDim),
                       onPressed: controller.clear,
                     ),
             ),
@@ -179,5 +179,5 @@ class AppTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(AppLook.title(text));
+      Text(context.look.title(text));
 }

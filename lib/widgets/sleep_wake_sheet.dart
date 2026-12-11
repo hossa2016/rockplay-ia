@@ -15,7 +15,7 @@ void showSleepWakeSheet(BuildContext context, {bool showTimer = true}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.palette.surface,
     builder: (ctx) => _SleepWake(showTimer: showTimer),
   );
 }
@@ -39,15 +39,15 @@ class _SleepWake extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? AppColors.redBtn : AppColors.surfaceHigh,
+            color: on ? ctx.palette.redBtn : ctx.palette.surfaceHigh,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: on ? AppColors.redBtn : AppColors.outline),
+            border: Border.all(color: on ? ctx.palette.redBtn : ctx.palette.outline),
           ),
           child: Text(label,
               style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: AppType.bodySm,
-                  color: on ? Colors.white : AppColors.textDim)),
+                  color: on ? Colors.white : ctx.palette.textDim)),
         ),
       ),
     );
@@ -71,7 +71,7 @@ class _SleepWake extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: AppColors.outline,
+                      color: context.palette.outline,
                       borderRadius: BorderRadius.circular(AppRadius.pill)),
                 ),
               ),
@@ -79,13 +79,13 @@ class _SleepWake extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Text(byMode('DORMIR Y DESPERTAR', 'Dormir y despertar'),
-                    style: AppType.oswald(AppType.title)),
+                    style: context.type.oswald(AppType.title)),
               ),
               if (showTimer) ...[
                 const SizedBox(height: 14),
                 Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Text('APAGAR LA MÚSICA', style: AppType.overline),
+                  child: Text('APAGAR LA MÚSICA', style: context.type.overline),
                 ),
                 const SizedBox(height: 8),
                 ValueListenableBuilder<String?>(
@@ -112,7 +112,7 @@ class _SleepWake extends StatelessWidget {
               const SizedBox(height: 20),
               Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: Text('DESPERTADOR', style: AppType.overline),
+                child: Text('DESPERTADOR', style: context.type.overline),
               ),
               const SizedBox(height: 8),
               const _AlarmList(),
@@ -122,10 +122,10 @@ class _SleepWake extends StatelessWidget {
                 height: 56,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.redText,
-                    side: BorderSide(color: AppColors.redBtn),
+                    foregroundColor: context.palette.redText,
+                    side: BorderSide(color: context.palette.redBtn),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
+                        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg))),
                     textStyle: const TextStyle(
                         fontSize: AppType.body, fontWeight: FontWeight.w800),
                   ),
@@ -161,14 +161,14 @@ class _AlarmList extends StatelessWidget {
               child: Text(
                   'Aún no tienes alarmas. Despierta con Tu mix, una lista o la radio.',
                   style: TextStyle(
-                      fontSize: AppType.bodySm, color: AppColors.textDim)),
+                      fontSize: AppType.bodySm, color: context.palette.textDim)),
             );
           }
           return Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-              border: Border.all(color: AppColors.outline),
+              color: context.palette.surfaceHigh,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+              border: Border.all(color: context.palette.outline),
             ),
             child: Column(children: [
               for (var i = 0; i < list.length; i++) ...[
@@ -197,27 +197,27 @@ class _AlarmList extends StatelessWidget {
                 Text.rich(TextSpan(children: [
                   TextSpan(
                       text: a.time12,
-                      style: AppType.oswald(30,
+                      style: context.type.oswald(30,
                           height: 1.1,
-                          color: on ? AppColors.text : AppColors.textDim)),
+                          color: on ? AppColors.text : context.palette.textDim)),
                   TextSpan(
                       text: '  ${a.ampm}',
                       style: TextStyle(
                           fontSize: AppType.bodySm,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textDim)),
+                          color: context.palette.textDim)),
                 ])),
                 Text('${a.daysLabel} · ${a.sourceLabel}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: AppType.label, color: AppColors.textDim)),
+                        fontSize: AppType.label, color: context.palette.textDim)),
               ],
             ),
           ),
           Switch(
             value: on,
-            activeTrackColor: AppColors.redBtn,
+            activeTrackColor: context.palette.redBtn,
             onChanged: (v) async {
               unawaited(HapticFeedback.selectionClick());
               if (v) await AlarmService.instance.requestPermissions();

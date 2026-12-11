@@ -141,7 +141,7 @@ class _LyricsViewState extends State<LyricsView> {
               const SizedBox(height: 10),
               Text('Explicación hecha con IA; puede tener errores.',
                   style: TextStyle(
-                      color: AppColors.textFaint, fontSize: AppType.caption)),
+                      color: context.palette.textFaint, fontSize: AppType.caption)),
             ],
           ),
         ),
@@ -230,23 +230,23 @@ class _LyricsViewState extends State<LyricsView> {
     final orig = l.synced[i].text.isEmpty ? '♪' : l.synced[i].text;
     final es = _trLine(i);
     final Widget text = _view == 1 && es.isNotEmpty
-        ? Text(es, textAlign: TextAlign.left, style: AppType.oswald(27, height: 1.2))
+        ? Text(es, textAlign: TextAlign.left, style: context.type.oswald(27, height: 1.2))
         : (_view == 2 && es.isNotEmpty && l.synced[i].text.isNotEmpty)
             ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(orig, style: AppType.oswald(27, height: 1.2)),
+                Text(orig, style: context.type.oswald(27, height: 1.2)),
                 const SizedBox(height: 2),
                 Text(es,
                     style: TextStyle(
                         fontSize: AppType.body,
                         height: 1.3,
-                        color: AppColors.textDim)),
+                        color: context.palette.textDim)),
               ])
-            : Text(orig, textAlign: TextAlign.left, style: AppType.oswald(27, height: 1.2));
+            : Text(orig, textAlign: TextAlign.left, style: context.type.oswald(27, height: 1.2));
     return Padding(
       key: _keys[i],
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         onTap: () {
           HapticFeedback.selectionClick();
           PlaybackService.instance.seek(l.synced[i].at);
@@ -287,7 +287,7 @@ class _LyricsViewState extends State<LyricsView> {
     if (_loading) {
       return Center(
           child: Text('Buscando la letra…',
-              style: TextStyle(color: AppColors.textDim)));
+              style: TextStyle(color: context.palette.textDim)));
     }
     final l = _l;
     if (l == null || l.isEmpty) {
@@ -296,7 +296,7 @@ class _LyricsViewState extends State<LyricsView> {
           padding: EdgeInsets.all(32),
           child: Text('No encontré la letra de esta canción.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textDim)),
+              style: TextStyle(color: context.palette.textDim)),
         ),
       );
     }
