@@ -12,7 +12,7 @@ extension _Vigilante on RockPlayAudioHandler {
     _interrupted = true;
     _callWait = true;
     _interruptedAt = DateTime.now();
-    _wdStuck = 0;
+    _wd.reset();
     _broadcast();
   }
 
@@ -40,7 +40,7 @@ extension _Vigilante on RockPlayAudioHandler {
       _interrupted = false;
       _callWait = false;
       _interruptedAt = null;
-      _wdStuck = 0;
+      _wd.reset();
       if (!_wantPlay || _index < 0 || _index >= _songs.length) {
         _broadcast();
         return;
@@ -75,38 +75,27 @@ extension _Vigilante on RockPlayAudioHandler {
       }
       return;
     }
-    if (!_wantPlay || !_useEmbed || _radio || _resolving) {
-      _wdStuck = 0;
-      return;
-    }
-    if (_index < 0 || _index >= _songs.length) return;
+    final watching = _wantPlay && _useEmbed && !_radio && !_resolving;
+    if (watching && (_index < 0 || _index >= _songs.length)) return;
     final pos = _embedPos;
-    final moving = (pos - _wdLastPos).inMilliseconds.abs() > 500;
-    _wdLastPos = pos;
-    if (_embedPlaying && moving) {
-      _wdStuck = 0;
-      return;
-    }
     final eb = EmbedBridge.instance;
     final life = WidgetsBinding.instance.lifecycleState;
-    final away = life != null && life != AppLifecycleState.resumed;
-    if (away && eb.isActive) {
-      // Fuera de la app el video dice «sonando» pero la posición no se
-      // actualiza (las consultas van más lentas). No se toca: pedir el
-      // sonido para descartar una llamada le quitaba el audio al video y
-      // lo pausaba cada ~12 s. Las pausas de Android las reanuda
-      // EmbedBridge.
-      _wdStuck = 0;
-      if (!_wdAwayLogged) {
-        _wdAwayLogged = true;
-        AppLog.i('audio', 'Fuera de la app: ${eb.state.name}, posición ${pos.inSeconds} s');
-      }
-      return;
+    // Fuera de la app el video dice «sonando» pero la posición no se
+    // actualiza (las consultas van más lentas). No se toca: pedir el
+    // sonido para descartar una llamada le quitaba el audio al video y
+    // lo pausaba cada ~12 s. Las pausas de Android las reanuda EmbedBridge.
+    final away =
+        life != null && life != AppLifecycleState.resumed && eb.isActive;
+    final wasLogged = _wd.awayLogged;
+    final action = _wd.check(
+        watching: watching, pos: pos, playing: _embedPlaying, away: away);
+    if (watching && away && !wasLogged && !_wd.awayLogged) {
+      _wd.awayLogged = true;
+      AppLog.i('audio', 'Fuera de la app: ${eb.state.name}, posición ${pos.inSeconds} s');
     }
-    _wdAwayLogged = false;
-    _wdStuck++;
+    if (action == StallAction.none) return;
     final vid = _songs[_index].videoId;
-    if (_wdStuck == 2) {
+    if (action == StallAction.askFocus) {
       // ~8 s quieta. Si Android no da el sonido, hay una llamada: esperar
       // en vez de recargar y saltar canciones.
       unawaited(() async {
@@ -119,13 +108,10 @@ extension _Vigilante on RockPlayAudioHandler {
         }
         if (!_interrupted) unawaited(eb.play());
       }());
-    } else if (_wdStuck == 4 && vid.isNotEmpty) {
-      // ~16 s: recargar el video donde iba.
+    } else if (action == StallAction.reload && vid.isNotEmpty) {
+      // ~16 s y ~24 s: recargar el video donde iba.
       eb.load(vid, start: pos.inMilliseconds / 1000.0);
-    } else if (_wdStuck == 6 && vid.isNotEmpty) {
-      eb.load(vid, start: pos.inMilliseconds / 1000.0);
-    } else if (_wdStuck >= 8) {
-      _wdStuck = 0;
+    } else if (action == StallAction.skip) {
       final life = WidgetsBinding.instance.lifecycleState;
       if (life != null && life != AppLifecycleState.resumed) {
         // Fuera de la app el sistema (o YouTube) detuvo el video: saltar
