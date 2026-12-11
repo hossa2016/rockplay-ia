@@ -200,6 +200,42 @@ bool isTribute(Concert c) => RegExp(
     .hasMatch('${c.band} ${c.venue}');
 
 /// Ciudad del concierto, corregida por el escenario cuando se conoce.
+/// Cruza un concierto con tus bandas (lógica pura, sin datos guardados).
+abstract final class BandMatch {
+  /// Minúsculas, sin tildes (conserva la ñ), sin «The» ni signos.
+  static String fold(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[áà]'), 'a')
+      .replaceAll(RegExp('[éè]'), 'e')
+      .replaceAll(RegExp('[íì]'), 'i')
+      .replaceAll(RegExp('[óò]'), 'o')
+      .replaceAll(RegExp('[úù]'), 'u')
+      .replaceAll(RegExp(r'^the\s+'), '')
+      .replaceAll(RegExp(r'[^a-z0-9ñ ]'), '')
+      .trim();
+
+  /// Nombres demasiado genéricos para cruzarlos con un cartel.
+  static const Set<String> _generic = {
+    'rock', 'love', 'metal', 'punk', 'live', 'band', 'banda', 'grupo',
+    'various artists', 'varios artistas', 'música', 'musica', 'tributo',
+  };
+
+  /// La banda de [c] (o del cartel del festival) que es tuya, si hay.
+  /// Los tributos («Tributo a…», «Tribute») no cuentan como la banda real.
+  static String? of(Concert c, List<String> bands) {
+    final full = fold(c.band);
+    if (RegExp(r'\btribut').hasMatch(full)) return null;
+    final t = ' $full ';
+    for (final b in bands) {
+      final k = fold(b);
+      if (k.length < 4 && !RegExp(r'\d').hasMatch(k)) continue;
+      if (_generic.contains(k)) continue;
+      if (t.contains(' $k ')) return b;
+    }
+    return null;
+  }
+}
+
 String concertCity(Concert c) {
   final v = c.venue.toLowerCase();
   for (final e in _venueCity.entries) {

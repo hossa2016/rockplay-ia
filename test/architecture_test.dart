@@ -100,4 +100,105 @@ void main() {
     ];
     expect(bad, isEmpty, reason: bad.join('\n'));
   });
+
+  // A7: features/ no habla con lib/services directamente.
+  // - Los ViewModels piden los datos a lib/data/repositories y solo usan
+  //   utilidades sin datos guardados ni red.
+  // - Las pantallas todavía usan algunos servicios (reproductor, descargas,
+  //   avisos). Esta lista es el máximo: puede bajar, nunca subir. Para
+  //   algo nuevo, agrégalo a un repositorio.
+  const vmAllowed = {
+    'app_log',
+    'music_mode',
+    'text_norm',
+    'day_part',
+    'cover_color'
+  };
+  const screenAllowed = <String, Set<String>>{
+    'features/concerts/concerts_screen.dart': {'music_mode', 'radar_service'},
+    'features/home/home_screen.dart': {
+      'artist_info_service',
+      'block_service',
+      'text_norm',
+      'mix_service',
+      'day_part',
+      'music_mode',
+      'playback_ui',
+      'data_saver',
+      'radio_service',
+      'backup_service',
+      'local_scene',
+      'release_watch',
+      'download_service',
+      'recent_sources',
+      'app_log'
+    },
+    'features/library/library_screen.dart': {
+      'download_service',
+      'radar_service',
+      'artist_info_service',
+      'playlist_service',
+      'music_mode',
+      'import_service',
+      'app_log'
+    },
+    'features/player/player_screen.dart': {
+      'auto_save',
+      'download_service',
+      'auto_continue',
+      'cover_color',
+      'embed_bridge',
+      'share_service',
+      'track_info_service',
+      'block_service',
+      'mix_service',
+      'dj_voice',
+      'playback_service',
+      'playback_ui',
+      'radio_service',
+      'radio_now',
+      'artist_info_service',
+      'help_settings',
+      'cast_service',
+      'app_log'
+    },
+    'features/search/search_screen.dart': {
+      'music_mode',
+      'lyrics_service',
+      'mix_service'
+    },
+    'features/shell/main_shell.dart': {
+      'concert_service',
+      'stats_service',
+      'mix_service',
+      'alarm_service',
+      'help_settings',
+      'radio_service',
+      'intro_day',
+      'pocket_mode',
+      'radar_service',
+      'app_log'
+    },
+  };
+
+  test('features/ usa servicios solo por repositorios (o los ya permitidos)',
+      () {
+    final bad = <String>[];
+    for (final e in _graph().entries) {
+      if (!e.key.startsWith('lib/features/')) continue;
+      final file = e.key.substring(4);
+      final allowed = file.endsWith('_viewmodel.dart')
+          ? vmAllowed
+          : (screenAllowed[file] ?? const <String>{});
+      for (final t in e.value) {
+        if (!t.startsWith('lib/services/')) continue;
+        final name =
+            t.substring('lib/services/'.length).replaceAll('.dart', '');
+        if (!allowed.contains(name)) bad.add('$file → services/$name');
+      }
+    }
+    expect(bad, isEmpty,
+        reason:
+            'Pídelo por un repositorio de lib/data/repositories:\n${bad.join('\n')}');
+  });
 }

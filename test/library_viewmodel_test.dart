@@ -5,12 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/core/providers.dart';
 import 'package:rockplay/models/song.dart';
+import 'package:rockplay/data/repositories/library_tools.dart';
 import 'package:rockplay/features/library/library_viewmodel.dart';
-import 'package:rockplay/services/assistant_service.dart';
 import 'package:rockplay/data/repositories/catalog_repository.dart';
-import 'package:rockplay/data/repositories/library_repository.dart';
 import 'package:rockplay/services/music_mode.dart';
-import 'package:rockplay/services/playlist_service.dart';
+import 'package:rockplay/data/repositories/library_repository.dart';
 
 Song _s(String t, String a) => Song(title: t, artist: a, videoId: t);
 

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/repositories/concert_repository.dart';
-import '../../services/concert_service.dart';
 import '../../services/music_mode.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';

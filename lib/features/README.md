@@ -8,9 +8,16 @@ Cada carpeta es una función de la app con todo lo suyo:
 
 Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo de `lib/services`. Así, en las pruebas se cambian por versiones en memoria.
 
+`test/architecture_test.dart` lo revisa:
+
+- Los ViewModels solo pueden importar de `lib/services` utilidades sin datos ni red: `app_log`, `music_mode`, `text_norm`, `day_part` y `cover_color`.
+- Las pantallas tienen una lista fija de servicios que todavía usan (reproductor, descargas, avisos). Esa lista puede bajar, nunca subir: lo nuevo se agrega a un repositorio.
+- No puede haber ciclos de imports.
+
 | Carpeta | Pantalla |
 | --- | --- |
-| `home` | Inicio |
+| `shell` | Armazón: pestañas, barra de navegación, accesos directos, widget y alarmas |
+| `home` | Inicio (la pestaña) |
 | `search` | Buscar |
 | `library` | Mi música |
 | `player` | Reproductor (el motor de audio y video sigue en `lib/services`) |

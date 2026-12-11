@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../services/app_style.dart';
 import '../services/music_mode.dart';
+import 'app_palette.dart';
+
+export 'app_palette.dart';
 
 /// Colores de un modo. Rock = negro, rojo y ámbar. Pulso (todos los
 /// géneros) = negro azulado, violeta y cian.
@@ -489,6 +492,7 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData dark() {
+    AppPalette.current = _palette;
     final scheme = ColorScheme.dark(
       primary: AppColors.red,
       onPrimary: Colors.white,
@@ -526,6 +530,7 @@ class AppTheme {
     );
 
     return ThemeData(
+      extensions: [_palette()],
       // Onda simple en vez del destello de Material 3 (se repetía mucho).
       splashFactory: InkRipple.splashFactory,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -700,3 +705,17 @@ double rowHeight(BuildContext context, double base, {double text = 44}) {
   final k = MediaQuery.textScalerOf(context).scale(100) / 100;
   return base + (k - 1).clamp(0.0, 0.5) * text;
 }
+
+/// La paleta del estilo activo para el tema (ver [AppPalette]).
+AppPalette _palette() => AppPalette(
+      bg: AppColors.bg,
+      surface: AppColors.surface,
+      surfaceHigh: AppColors.surfaceHigh,
+      outline: AppColors.outline,
+      primary: AppColors.primary,
+      primaryButton: AppColors.redBtn,
+      secondary: AppColors.secondary,
+      textDim: AppColors.textDim,
+      textFaint: AppColors.textFaint,
+      primaryText: AppColors.redText,
+    );
