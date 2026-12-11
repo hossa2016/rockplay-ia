@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 
 import '../models/song.dart';
-import 'data_saver.dart';
 import 'mix_service.dart';
 import 'music_mode.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'deezer_service.dart';
 
 /// Una ronda: suena un pedazo (vista previa de Deezer) y hay que
 /// adivinar la canción entre 4 del mismo artista.
@@ -65,11 +65,10 @@ class RiffTrivia {
 
   static Future<TriviaRound?> _round(String artist, Random rnd) async {
     try {
-      final uri = Uri.parse('https://api.deezer.com/search')
-          .replace(queryParameters: {'q': 'artist:"$artist"', 'limit': '25'});
       // Las vistas previas vencen: caché corta.
-      final j = await DataSaver.instance
-          .getJson(uri.toString(), ttl: const Duration(minutes: 20));
+      final j = await DeezerService.api('/search',
+          query: {'q': 'artist:"$artist"', 'limit': '25'},
+          ttl: const Duration(minutes: 20));
       final data = (j is Map ? j['data'] as List? : null) ?? const [];
       final tracks = <(String, String)>[];
       final seen = <String>{};

@@ -7,6 +7,7 @@ import 'music_mode.dart';
 import 'song_fix.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 class PlayEntry {
   final int ts; // segundos desde epoch
@@ -30,7 +31,7 @@ class StatsService {
   static final StatsService instance = StatsService._();
 
   // Las escuchas de cada modo van aparte (Tus números, mixes, asistente).
-  static String get _key => modeKey('plays_v1');
+  static String get _key => modeKey(PrefKeys.plays);
   MusicMode? _cacheMode;
   static const int _cap = 3000;
   List<PlayEntry>? _cache;
@@ -89,7 +90,7 @@ class StatsService {
 
   Future<void> record(Song s) async {
     // La cola es del otro modo (cambiaste con música sonando): se anota allá.
-    final key = playKey('plays_v1');
+    final key = playKey(PrefKeys.plays);
     try {
       final list = await _loadKey(key);
       // Título o artista dudoso: se confirma con Deezer (SongFix).

@@ -16,7 +16,7 @@ class LiveMix {
   static Future<List<Song>> build({int artists = 8, int each = 3}) async {
     var names = await MixService.personalArtists();
     if (names.isEmpty) names = await MixService.seedArtists();
-    final api = MusicApiService();
+    final api = MusicApiService.shared;
     final lists = await Future.wait([
       for (final a in names.take(artists))
         () async {

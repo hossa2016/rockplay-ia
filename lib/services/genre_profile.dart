@@ -1,4 +1,4 @@
-import 'music_mode.dart';
+import 'pulso_prefs.dart';
 
 /// Todo lo que cambia entre «Solo rock» y «Todos los géneros», en un solo
 /// lugar. Antes cada pantalla y servicio tenía su propio «si es rock…».
@@ -154,7 +154,8 @@ Armas listas de canciones REALES de cualquier género (pop, pop latino, salsa, r
 ''',
   );
 
-  /// El perfil del modo elegido ahora.
-  static GenreProfile get current =>
-      MusicModeService.general ? general : rock;
+  /// El perfil del modo elegido ahora. Lo cambia MusicModeService cuando
+  /// cambia el modo (así este archivo no importa el modo: antes se
+  /// importaban el uno al otro).
+  static GenreProfile current = rock;
 }

@@ -13,6 +13,7 @@ import 'alarm_service.dart';
 import 'playback_service.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 /// Copia de seguridad de todo lo tuyo (favoritas, listas, historial,
 /// escuchas, emisoras, alarmas, ajustes y, si quieres, las claves de IA) en
@@ -53,7 +54,7 @@ class BackupService {
     if (l.startsWith('lfm_')) return false;
     const internal = {
       'ai_keys_from_friend_v1',
-      'was_playing',
+      PrefKeys.wasPlaying,
       'battery_asked',
       'backup_snooze',
     };
@@ -311,7 +312,7 @@ class BackupService {
       final a = jsonDecode(cur), b = jsonDecode(inc);
       if (a is List && b is List) {
         // Escuchas: [ts, artista, título, …] → unir, ordenar, recortar.
-        if (key.endsWith('plays_v1')) {
+        if (key.endsWith(PrefKeys.plays)) {
           final seen = <String>{};
           final all = [
             for (final x in [...a, ...b])

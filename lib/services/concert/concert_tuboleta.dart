@@ -115,9 +115,7 @@ class TuBoleta {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
-  static String _plain(String s) =>
-      s.replaceAll('á', 'a').replaceAll('é', 'e').replaceAll('í', 'i')
-          .replaceAll('ó', 'o').replaceAll('ú', 'u');
+  static String _plain(String s) => TextNorm.unaccent(s);
 
   /// «MELENDI | POP ROCK TOUR - MEDELLÍN» → «Melendi».
   static String _band(String title, String city) {

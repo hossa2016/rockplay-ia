@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 /// Punto único para los ajustes guardados en el teléfono.
 ///
@@ -48,11 +49,11 @@ class HybridPrefs implements SharedPreferences {
 
   /// Claves que van a archivo (cada modo tiene su «g_» de Pulso).
   static const Set<String> _bigBase = {
-    'plays_v1',
-    'queue_v1',
-    'playlists_v1',
-    'favorites',
-    'history',
+    PrefKeys.plays,
+    PrefKeys.queue,
+    PrefKeys.playlists,
+    PrefKeys.favorites,
+    PrefKeys.history,
     'assistant_chat_v1',
     'concerts_cache_v1',
     'concerts_cache_general_v1',

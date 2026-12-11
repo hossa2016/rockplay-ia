@@ -5,10 +5,11 @@ import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'data_saver.dart';
 import 'app_log.dart';
+import '../core/lru_map.dart';
 
 /// Color dominante (oscurecido) de una portada, calculado una vez y guardado.
 class CoverColor {
-  static final Map<String, Color?> _cache = <String, Color?>{};
+  static final Map<String, Color?> _cache = LruMap<String, Color?>(300);
   static final Map<String, Future<Color?>> _pending = <String, Future<Color?>>{};
 
   static Color? peek(String url) => _cache[url];

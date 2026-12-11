@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 import 'genre_profile.dart';
+import 'pulso_prefs.dart';
+import 'pref_keys.dart';
+
+export 'pulso_prefs.dart';
 
 export 'genre_profile.dart';
 
@@ -15,7 +19,11 @@ class MusicModeService {
   static const _chosenKey = 'music_mode_chosen';
 
   /// Cambia el tema, los textos, los géneros y el asistente al instante.
-  static final ValueNotifier<MusicMode> mode = ValueNotifier(MusicMode.rock);
+  static final ValueNotifier<MusicMode> mode =
+      ValueNotifier(MusicMode.rock)..addListener(_syncProfile);
+
+  static void _syncProfile() => GenreProfile.current =
+      mode.value == MusicMode.general ? GenreProfile.general : GenreProfile.rock;
 
   /// true si la persona ya respondió «¿Qué vas a escuchar?».
   static final ValueNotifier<bool> chosenN = ValueNotifier(false);
@@ -52,7 +60,7 @@ class MusicModeService {
       if (c == null) {
         // Quien ya tenía música guardada de versiones anteriores sigue en
         // rock sin que le pregunten.
-        c = const ['favorites', 'history', 'plays_v1'].any(sp.containsKey);
+        c = const [PrefKeys.favorites, PrefKeys.history, PrefKeys.plays].any(sp.containsKey);
         if (c) await sp.setBool(_chosenKey, true);
       }
       chosenN.value = c;
@@ -80,69 +88,11 @@ String byMode(String rock, String general) =>
 /// de rock. En rock se usan las claves de siempre.
 String modeKey(String key) => MusicModeService.general ? 'g_$key' : key;
 
+/// La clave de [key] en el modo que NO está activo (p. ej. para contar las
+/// favoritas del otro modo).
+String otherModeKey(String key) => MusicModeService.general ? key : 'g_$key';
+
 /// Igual que [modeKey], pero para el modo de la cola que está sonando.
 String playKey(String key) =>
     MusicModeService.playMode == MusicMode.general ? 'g_$key' : key;
 
-/// Ajustes propios del modo «Todos los géneros» y del saludo.
-class PulsoPrefs {
-  PulsoPrefs._();
-
-  /// Géneros que más te gustan (Buscar → «Mis géneros», conciertos,
-  /// asistente y orden de los mixes en Inicio).
-  static final ValueNotifier<List<String>> favGenres =
-      ValueNotifier(const ['Pop', 'Salsa', 'Vallenato', 'Rock']);
-
-  /// Nombre de la app en pantalla en el modo Pulso.
-  static final ValueNotifier<String> brand = ValueNotifier('Pulso');
-
-  /// Tu nombre para el saludo de Inicio (vacío = sin nombre).
-  static final ValueNotifier<String> userName = ValueNotifier('');
-
-  static const allGenres = [
-    'Pop',
-    'Pop latino',
-    'Salsa',
-    'Reguetón',
-    'Vallenato',
-    'Rock',
-    'Electrónica',
-    'Jazz',
-    'Clásica',
-    'Baladas',
-  ];
-
-  static Future<void> load() async {
-    try {
-      final sp = await Prefs.get();
-      final g = sp.getStringList('pulso_fav_genres');
-      if (g != null && g.isNotEmpty) favGenres.value = g;
-      brand.value = sp.getString('pulso_brand') ?? 'Pulso';
-      userName.value = sp.getString('user_name') ?? '';
-    } catch (e) { AppLog.w('music_mode', e); }
-  }
-
-  static Future<void> setGenres(List<String> g) async {
-    favGenres.value = List.unmodifiable(g);
-    try {
-      final sp = await Prefs.get();
-      await sp.setStringList('pulso_fav_genres', g);
-    } catch (e) { AppLog.w('music_mode', e); }
-  }
-
-  static Future<void> setBrand(String b) async {
-    brand.value = b.trim().isEmpty ? 'Pulso' : b.trim();
-    try {
-      final sp = await Prefs.get();
-      await sp.setString('pulso_brand', brand.value);
-    } catch (e) { AppLog.w('music_mode', e); }
-  }
-
-  static Future<void> setUserName(String n) async {
-    userName.value = n.trim();
-    try {
-      final sp = await Prefs.get();
-      await sp.setString('user_name', userName.value);
-    } catch (e) { AppLog.w('music_mode', e); }
-  }
-}

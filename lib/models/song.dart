@@ -1,3 +1,5 @@
+import '../services/text_norm.dart';
+
 class Song {
   final String title;
   final String artist;
@@ -35,6 +37,15 @@ class Song {
 
   /// Emisora de radio en vivo (la dirección de la transmisión va en [url]).
   bool get isRadio => query.startsWith('radio:');
+
+  /// Clave con la que se guarda en favoritos, historial y listas: el video
+  /// de YouTube o, en tus MP3, su código «local:…». Vacía si no tiene.
+  String get storageKey =>
+      videoId.isNotEmpty ? videoId : (query.startsWith('local:') ? query : '');
+
+  /// Clave para reconocer la misma canción sin video: «artista|título» en
+  /// minúsculas.
+  String get matchKey => '${artist.toLowerCase()}|${title.toLowerCase()}';
 
   Song withVideoId(String id) => Song(
         title: title,
@@ -200,14 +211,8 @@ class SongMeta {
   /// Clave para comparar artistas: «The Strokes», «Strokes» y «STROKES»
   /// son el mismo; «Café Tacvba» = «Cafe Tacuba» no, pero sí sin tildes.
   static String artistKey(String a) {
-    var s = a.toLowerCase().trim();
-    const from = 'áàäâéèëêíìïîóòöôúùüûñ';
-    const to = 'aaaaeeeeiiiioooouuuun';
-    for (var i = 0; i < from.length; i++) {
-      s = s.replaceAll(from[i], to[i]);
-    }
-    s = s.replaceAll(RegExp(r'^the\s+'), '').replaceAll('&', 'and');
-    return s.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final s = a.toLowerCase().trim().replaceAll(RegExp(r'^the\s+'), '').replaceAll('&', 'and');
+    return TextNorm.fold(s);
   }
 
   static String _norm(String s) =>

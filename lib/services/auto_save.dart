@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../models/song.dart';
-import '../widgets/playback_ui.dart';
+import 'playback_ui.dart';
 import 'capture_service.dart';
 import 'download_service.dart';
 import 'playback_service.dart';

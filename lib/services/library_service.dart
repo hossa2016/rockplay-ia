@@ -5,14 +5,15 @@ import 'music_mode.dart';
 import 'song_fix.dart';
 import 'prefs.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 class LibraryService {
   LibraryService._();
   static final LibraryService instance = LibraryService._();
 
   // Cada modo de música tiene sus favoritas e historial.
-  static String get _favKey => modeKey('favorites');
-  static String get _histKey => modeKey('history');
+  static String get _favKey => modeKey(PrefKeys.favorites);
+  static String get _histKey => modeKey(PrefKeys.history);
 
   Future<List<Song>> _load(String key) async {
     final prefs = await Prefs.get();
@@ -38,16 +39,14 @@ class LibraryService {
 
   /// Cuántas favoritas hay en el otro modo (para el estado vacío).
   Future<int> otherModeFavoritesCount() async {
-    final k = MusicModeService.general ? 'favorites' : 'g_favorites';
+    final k = otherModeKey(PrefKeys.favorites);
     return (await _load(k)).length;
   }
   Future<List<Song>> history() => _load(_histKey);
 
   /// Clave para favoritos e historial: el video de YouTube o, en tus MP3,
   /// su código «local:…» (antes los MP3 no tenían clave y se pisaban).
-  static String keyOf(Song s) => s.videoId.isNotEmpty
-      ? s.videoId
-      : (s.query.startsWith('local:') ? s.query : '');
+  static String keyOf(Song s) => s.storageKey;
 
   Future<bool> isFavorite(String key) async {
     if (key.isEmpty) return false;
@@ -73,7 +72,7 @@ class LibraryService {
   /// dos modos), para no dejar canciones que ya no suenan.
   Future<void> removeLocal(Set<String> queries) async {
     if (queries.isEmpty) return;
-    for (final k in const ['favorites', 'history', 'g_favorites', 'g_history']) {
+    for (final k in [PrefKeys.favorites, PrefKeys.history, PrefKeys.general(PrefKeys.favorites), PrefKeys.general(PrefKeys.history)]) {
       final l = await _load(k);
       final n = l.length;
       l.removeWhere((s) => queries.contains(s.query));
@@ -113,7 +112,7 @@ class LibraryService {
     song = await SongFix.verify(song);
     // Va al historial del modo donde empezó la cola (no del que esté
     // abierto si cambiaste de modo con música sonando).
-    final key = playKey('history');
+    final key = playKey(PrefKeys.history);
     final h = await _load(key);
     // Sin repetidas: misma canción aunque YouTube la dé con otro video.
     final k = keyOf(song);

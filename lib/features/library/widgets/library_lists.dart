@@ -34,10 +34,7 @@ extension _LibraryLists on _LibraryScreenState {
               onAction: other > 0
                   ? () => MusicModeService.set(
                       general ? MusicMode.rock : MusicMode.general)
-                  : () {
-                      searchHubWantMode.value = 0; // segmento Canciones
-                      mainTabWant.value = 1;
-                    },
+                  : AppNavigator.openSearchSongs,
             )
           : const StateMessage(
               icon: Icons.history_rounded,

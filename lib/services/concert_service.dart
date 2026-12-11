@@ -7,10 +7,10 @@ import 'package:http/http.dart' as http;
 import 'ai_client.dart';
 import 'ai_settings.dart';
 import 'music_mode.dart';
-import 'radar_service.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 import 'data_saver.dart';
+import 'text_norm.dart';
 
 part 'concert/concert_search.dart';
 part 'concert/concert_tuboleta.dart';
@@ -240,6 +240,12 @@ class ConcertService {
   ConcertService._();
   static final ConcertService instance = ConcertService._();
 
+  /// Lo que se necesita del radar (tus bandas y el aviso de conciertos
+  /// nuevos). Lo conecta main.dart: el radar ya lee los conciertos, y si
+  /// los conciertos importaran el radar se armaría un ciclo.
+  static Future<List<String>> Function() radarBands = () async => const [];
+  static Future<void> Function() onNewConcerts = () async {};
+
   /// Cada 3 días; cada 7 si las claves de búsqueda llegaron de un amigo
   /// (20 teléfonos con la misma clave agotaban el plan gratis).
   static Duration get refreshEvery =>
@@ -349,7 +355,7 @@ class ConcertService {
       _radarDone = true;
       // Radar: revisa al abrir la app (una vez al día) si hay conciertos
       // de tus bandas que aún no te avisé.
-      unawaited(RadarService.instance.notifyNew());
+      unawaited(onNewConcerts());
     }
     final s = state.value;
     if (s.loading) return;
@@ -407,7 +413,7 @@ class ConcertService {
       state.value = ConcertState(items: list, updatedAt: now, noKey: noKey);
       unawaited(_writeCache(list, now));
       // Radar: avisa si apareció un concierto de tus bandas.
-      unawaited(RadarService.instance.notifyNew());
+      unawaited(onNewConcerts());
     } catch (e) {
       if (gen != MusicModeService.generation) return;
       state.value = ConcertState(
@@ -488,15 +494,12 @@ class ConcertService {
   }
 
   static String _fuzzy(String s) {
-    const from = 'áàäâéèëêíìïîóòöôúùüûñç';
-    const to = 'aaaaeeeeiiiioooouuuunc';
+    // Sin tildes ni signos (TextNorm.fold) y sin letras repetidas seguidas.
     final b = StringBuffer();
-    String prev = '';
-    for (final ch in s.toLowerCase().split('')) {
-      final i = from.indexOf(ch);
-      final c = i >= 0 ? to[i] : ch;
-      if (!RegExp(r'[a-z0-9]').hasMatch(c) || c == prev) continue;
-      b.write(c);
+    var prev = -1;
+    for (final c in TextNorm.fold(s).codeUnits) {
+      if (c == prev) continue;
+      b.writeCharCode(c);
       prev = c;
     }
     final r = b.toString();

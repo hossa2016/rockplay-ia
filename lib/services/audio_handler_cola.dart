@@ -143,7 +143,7 @@ extension _Cola on RockPlayAudioHandler {
       unawaited(_savePos());
       final sp = await Prefs.get();
       await sp.setString(
-        'queue_v1',
+        PrefKeys.queue,
         jsonEncode({
           'i': _index,
           'p': (_useEmbed && !_radio ? _embedPos : _player.position)

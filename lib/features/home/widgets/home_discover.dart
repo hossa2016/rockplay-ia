@@ -14,9 +14,7 @@ extension _HomeDiscover on _HomeTabState {
 
   /// «Escuchar banda» desde Conciertos: la busca en la pestaña Buscar.
   void _listenBand(String band) {
-    widget.onNavigate(1);
-    searchHubWantMode.value = 0;
-    searchWantQuery.value = band;
+    AppNavigator.searchFor(band);
   }
 
   void _openMix(String title, String subtitle, List<Color> colors,

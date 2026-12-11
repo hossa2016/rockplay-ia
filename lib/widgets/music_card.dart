@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
 import 'cover_art.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 import 'song_actions.dart';
 
 /// Fila de canción con portada, resaltada si es la que suena.

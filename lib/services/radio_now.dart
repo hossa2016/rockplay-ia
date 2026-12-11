@@ -149,7 +149,7 @@ class RadioNow {
   static Future<Song?> save(String text) async {
     final p = parse(text);
     if (p == null || !await _check(p.$1, p.$2)) return null;
-    final list = await MusicApiService().search('${p.$1} ${p.$2}');
+    final list = await MusicApiService.shared.search('${p.$1} ${p.$2}');
     if (list.isEmpty) return null;
     final s = list.first;
     if (!await LibraryService.instance.isFavorite(LibraryService.keyOf(s))) {

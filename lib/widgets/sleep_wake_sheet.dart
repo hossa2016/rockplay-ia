@@ -7,7 +7,7 @@ import '../services/alarm_service.dart';
 import '../services/playback_service.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// «Dormir y despertar»: temporizador para apagar la música y las alarmas
 /// del despertador. [showTimer] = false cuando no suena nada (ej. Ajustes).

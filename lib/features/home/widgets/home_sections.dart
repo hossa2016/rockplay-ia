@@ -163,8 +163,7 @@ extension _HomeSections on _HomeTabState {
               if (favCount == 0) {
                 widget.onNavigate(1);
               } else {
-                widget.onNavigate(2);
-                libraryWantTab.value = 0;
+                AppNavigator.openLibrary(AppNavigator.libraryFavorites);
               }
             },
           ));

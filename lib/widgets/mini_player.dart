@@ -10,10 +10,10 @@ import 'cover_art.dart';
 import 'liquid_glass.dart';
 import 'swipe_change.dart';
 import 'player_route.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../services/music_mode.dart';
 import '../services/radio_now.dart';
-import '../screens/artist_screen.dart';
+import '../core/app_navigator.dart';
 
 /// Etiqueta Hero de la carátula: vuela del mini player al reproductor.
 const String kNowPlayingHero = 'now-playing-cover';
@@ -119,8 +119,7 @@ class _MiniBody extends StatelessWidget {
                     const CustomSemanticsAction(label: 'Canción anterior'):
                         PlaybackService.instance.previous,
                     const CustomSemanticsAction(label: 'Ver artista'): () =>
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => ArtistScreen(name: song.artist))),
+                        AppNavigator.openArtist(context, song.artist),
                   },
           child: InkWell(
           onTap: () {
@@ -132,8 +131,7 @@ class _MiniBody extends StatelessWidget {
               ? null
               : () {
                   HapticFeedback.mediumImpact();
-                  Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => ArtistScreen(name: song.artist)));
+                  AppNavigator.openArtist(context, song.artist);
                 },
           child: Column(
             mainAxisSize: MainAxisSize.min,

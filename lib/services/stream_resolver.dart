@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'app_log.dart';
+import '../core/lru_map.dart';
 
 /// URL de audio lista para reproducir con just_audio.
 class ResolvedStream {
@@ -81,7 +82,7 @@ class StreamResolver {
 
   final YoutubeExplode _yt = YoutubeExplode();
   final http.Client _http = http.Client();
-  final Map<String, ResolvedStream> _cache = <String, ResolvedStream>{};
+  final Map<String, ResolvedStream> _cache = LruMap<String, ResolvedStream>(100);
   final Map<String, Future<ResolvedStream>> _inflight =
       <String, Future<ResolvedStream>>{};
 

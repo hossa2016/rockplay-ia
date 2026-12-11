@@ -6,6 +6,8 @@ import 'ai_client.dart';
 import 'ai_json.dart';
 import 'deezer_service.dart';
 import 'app_log.dart';
+import '../core/lru_map.dart';
+import 'text_norm.dart';
 
 class LyricLine {
   final Duration at;
@@ -25,20 +27,9 @@ class LyricsService {
   LyricsService._();
   static final LyricsService instance = LyricsService._();
 
-  final Map<String, Lyrics?> _cache = <String, Lyrics?>{};
+  final Map<String, Lyrics?> _cache = LruMap<String, Lyrics?>(100);
 
-  static String _clean(String s) {
-    var t = s
-        .replaceAll(RegExp(r'[\[\(][^\]\)]*[\]\)]'), ' ')
-        .replaceAll(
-            RegExp(
-                r'\b(official|oficial|video|vídeo|audio|lyrics?|letra|hd|hq|4k|remaster(ed)?|music|topic|vevo)\b',
-                caseSensitive: false),
-            ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    return t;
-  }
+  static String _clean(String s) => TextNorm.stripVideoNoise(s);
 
   Future<Lyrics?> fetch(String artist, String title, {int? seconds}) async {
     var a = _clean(artist);

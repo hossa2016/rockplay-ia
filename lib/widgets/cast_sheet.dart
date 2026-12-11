@@ -4,7 +4,7 @@ import '../services/cast_service.dart';
 import '../services/download_service.dart';
 import '../services/playback_service.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// Hoja «Mandar a la TV»: Chromecast para la radio y tus canciones
 /// guardadas; para las de YouTube, abrirlas en la app de YouTube de la TV.

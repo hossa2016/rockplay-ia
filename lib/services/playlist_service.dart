@@ -6,6 +6,7 @@ import 'music_mode.dart';
 import 'prefs.dart';
 import 'library_service.dart';
 import 'app_log.dart';
+import 'pref_keys.dart';
 
 class Playlist {
   final String id;
@@ -51,7 +52,7 @@ class PlaylistService {
   PlaylistService._();
   static final PlaylistService instance = PlaylistService._();
 
-  static const String _key = 'playlists_v1';
+  static const String _key = PrefKeys.playlists;
 
   /// Listas que se ven en el modo actual.
   Future<List<Playlist>> all() async => [
@@ -187,12 +188,7 @@ class PlaylistService {
     final i = lists.indexWhere((p) => p.id == id);
     if (i < 0) return 0;
     final p = lists[i];
-    String key(Song s) {
-      final k = LibraryService.keyOf(s);
-      return k.isNotEmpty
-          ? k
-          : '${s.artist.toLowerCase()}|${s.title.toLowerCase()}';
-    }
+    String key(Song s) => s.storageKey.isNotEmpty ? s.storageKey : s.matchKey;
     final have = <String>{for (final s in p.songs) key(s)};
     var n = 0;
     for (final s in songs) {

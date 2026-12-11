@@ -4,10 +4,8 @@ import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import 'radio_screen.dart';
 import '../features/search/search_screen.dart';
+import '../core/app_navigator.dart';
 
-/// Pide abrir un modo de Buscar desde fuera (0 canciones, 1 mix de artista,
-/// 2 radio en vivo).
-final ValueNotifier<int> searchHubWantMode = ValueNotifier<int>(-1);
 
 /// Pestaña Buscar: canciones, mix de artista o radio en vivo.
 class SearchHub extends StatefulWidget {
@@ -23,7 +21,7 @@ class _SearchHubState extends State<SearchHub> {
   @override
   void initState() {
     super.initState();
-    searchHubWantMode.addListener(_wantMode);
+    AppNavigator.searchMode.addListener(_wantMode);
     // La pestaña se construye al abrirla: atiende lo que se pidió antes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _wantMode();
@@ -31,9 +29,9 @@ class _SearchHubState extends State<SearchHub> {
   }
 
   void _wantMode() {
-    final m = searchHubWantMode.value;
+    final m = AppNavigator.searchMode.value;
     if (m < 0) return;
-    searchHubWantMode.value = -1;
+    AppNavigator.searchMode.value = -1;
     // Antes: 0 canciones, 1 por artista, 2 radio. «Por artista» ya no es
     // pestaña: se abre desde «Mix ▸» o desde la página del artista.
     if (mounted) setState(() => _mode = m == 2 ? 1 : 0);
@@ -41,7 +39,7 @@ class _SearchHubState extends State<SearchHub> {
 
   @override
   void dispose() {
-    searchHubWantMode.removeListener(_wantMode);
+    AppNavigator.searchMode.removeListener(_wantMode);
     super.dispose();
   }
 

@@ -10,7 +10,7 @@ import '../services/capture_service.dart';
 import '../services/download_service.dart';
 import '../services/playback_service.dart';
 import '../theme/app_theme.dart';
-import 'playback_ui.dart';
+import '../services/playback_ui.dart';
 
 /// Descarga o quita la descarga de [song]. Si YouTube no deja bajarla
 /// directo, ofrece grabarla mientras suena.

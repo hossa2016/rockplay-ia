@@ -15,7 +15,6 @@ import 'music_mode.dart';
 import 'ai_client.dart';
 import 'app_style.dart';
 import 'embed_bridge.dart';
-import 'playback_service.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 
@@ -140,9 +139,18 @@ class EqService extends ChangeNotifier {
   Timer? _timer;
   bool _inited = false;
 
-  Future<void> init() async {
+  /// La canción que suena y si está sonando los pasa main.dart al
+  /// arrancar: el ecualizador no importa el reproductor (antes armaban un
+  /// ciclo reproductor → ecualizador → reproductor).
+  Stream<Song?> _songs = const Stream<Song?>.empty();
+  bool Function() _isPlaying = () => false;
+
+  Future<void> init(
+      {required Stream<Song?> songs, required bool Function() isPlaying}) async {
     if (_inited) return;
     _inited = true;
+    _songs = songs;
+    _isPlaying = isPlaying;
     try {
       final p = await Prefs.get();
       enabled = p.getBool('eq_on') ?? true;
@@ -185,7 +193,7 @@ class EqService extends ChangeNotifier {
       if (fresh || (_eqTicks++ % 10) == 0) _applyEmbed();
     });
     try {
-      PlaybackService.instance.currentSong.listen(_onSong);
+      _songs.listen(_onSong);
     } catch (e) { AppLog.w('eq_service', e); }
     unawaited(applyAll());
     unawaited(_watchDevices());
@@ -395,7 +403,7 @@ class EqService extends ChangeNotifier {
 
   bool _playingNow() {
     try {
-      return PlaybackService.instance.isPlaying;
+      return _isPlaying();
     } catch (err) {
       AppLog.w('eq_service', err);
       return false;

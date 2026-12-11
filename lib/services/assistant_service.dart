@@ -33,8 +33,7 @@ class AssistantResult {
   const AssistantResult(this.reply, this.title, this.songs, this.source,
       [this.note, this.why = const {}]);
 
-  static String whyKey(Song s) =>
-      '${s.artist.toLowerCase()}|${s.title.toLowerCase()}';
+  static String whyKey(Song s) => s.matchKey;
 }
 
 /// Cerebro del asistente: intenta Groq, luego Gemini y, si ninguno responde,
@@ -581,16 +580,7 @@ Reglas:
   bool _keepOrder = false;
 
   /// Minúsculas y sin tildes, conservando espacios.
-  static String _plain(String s) {
-    const from = 'áàäâãéèëêíìïîóòöôõúùüûñç';
-    const to = 'aaaaaeeeeiiiiooooouuuunc';
-    final b = StringBuffer();
-    for (final ch in s.toLowerCase().split('')) {
-      final i = from.indexOf(ch);
-      b.write(i >= 0 ? to[i] : ch);
-    }
-    return b.toString();
-  }
+  static String _plain(String s) => TextNorm.unaccent(s);
 
   Future<AssistantResult> _rules(String text) async {
     final t = text.toLowerCase();

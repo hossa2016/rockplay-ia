@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../app.dart';
 import '../models/song.dart';
 import '../services/block_service.dart';
 import '../services/app_log.dart';
@@ -15,38 +14,25 @@ import '../theme/app_theme.dart';
 import '../widgets/add_to_playlist.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/mini_player.dart';
-import '../widgets/playback_ui.dart';
+import '../services/playback_ui.dart';
 import '../widgets/music_card.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
-
-/// Tamaño legible: «850 MB», «7,4 GB».
-String sizeLabel(int b) {
-  const mb = 1024 * 1024;
-  if (b >= 1000 * mb) {
-    return '${(b / (1024 * mb)).toStringAsFixed(1).replaceAll('.', ',')} GB';
-  }
-  return '${(b / mb).toStringAsFixed(b > 100 * mb ? 0 : 1).replaceAll('.', ',')} MB';
-}
-
-/// Número con punto de miles: 1885 → «1.885».
-String thousands(int n) {
-  final s = n.toString();
-  final b = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
+import '../core/app_navigator.dart';
+import '../core/back_handle.dart';
+import '../core/format.dart';
 
 /// «Descargadas» (de internet) o «Mis MP3» (archivos propios). Con
 /// [embedded] va dentro de una pestaña de Mi música (sin barra propia).
 class OfflineScreen extends StatefulWidget {
   final bool mp3;
   final bool embedded;
-  const OfflineScreen({super.key, this.mp3 = false, this.embedded = false});
+
+  /// Si viene, la pantalla madre le pasa el «Atrás» del sistema.
+  final BackHandle? back;
+  const OfflineScreen(
+      {super.key, this.mp3 = false, this.embedded = false, this.back});
   @override
   State<OfflineScreen> createState() => OfflineScreenState();
 }
@@ -138,6 +124,7 @@ class OfflineScreenState extends State<OfflineScreen>
   void dispose() {
     _qc.dispose();
     _sc.dispose();
+    widget.back?.detach(handleBack);
     _bubbleHide?.cancel();
     _bubble.dispose();
     super.dispose();
@@ -146,6 +133,7 @@ class OfflineScreenState extends State<OfflineScreen>
   @override
   void initState() {
     super.initState();
+    widget.back?.attach(handleBack);
     _dl.load();
     Prefs.get().then((p) {
       final v = p.getInt(_sortKey) ?? 0;
@@ -179,7 +167,7 @@ class OfflineScreenState extends State<OfflineScreen>
       }
       // Si Android recargó esta pantalla mientras elegías, la hoja se abre
       // igual (antes no aparecía y no se cargaba nada).
-      final ctx = mounted ? context : RockPlayApp.navContext;
+      final ctx = mounted ? context : AppNavigator.context;
       if (ctx == null || !ctx.mounted) {
         AppLog.w('offline_screen', 'Sin pantalla para preguntar dónde guardar');
         return;
@@ -258,7 +246,7 @@ class OfflineScreenState extends State<OfflineScreen>
   }
 
   void _say(String text) {
-    final ctx = mounted ? context : RockPlayApp.navContext;
+    final ctx = mounted ? context : AppNavigator.context;
     if (ctx == null || !ctx.mounted) return;
     ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
         SnackBar(persist: false, content: Text(text)));

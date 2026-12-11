@@ -5,12 +5,20 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import '../models/song.dart';
 import 'block_service.dart';
 import 'app_log.dart';
+import '../core/lru_map.dart';
 
 class MusicApiService {
+  MusicApiService();
+
+  /// Instancia compartida para búsquedas sueltas (Pogo, radio, carro, Live
+  /// mix…). Antes cada una creaba la suya sin cerrarla y quedaban clientes
+  /// HTTP abiertos hasta que el recolector los encontrara. No se cierra.
+  static final MusicApiService shared = MusicApiService();
+
   final YoutubeExplode _yt = YoutubeExplode();
 
   /// Caché de sesión: consulta normalizada -> videoId.
-  static final Map<String, String> _idCache = <String, String>{};
+  static final Map<String, String> _idCache = LruMap<String, String>(500);
   static final Map<String, Future<String?>> _idInflight =
       <String, Future<String?>>{};
 
@@ -270,7 +278,10 @@ class MusicApiService {
     return bestId;
   }
 
+  /// Cierra el cliente. Para instancias propias de corta vida; la
+  /// compartida ([shared]) no se cierra nunca.
   void dispose() {
+    if (identical(this, shared)) return;
     _yt.close();
   }
 }
