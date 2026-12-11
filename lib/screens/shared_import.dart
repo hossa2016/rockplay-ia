@@ -88,7 +88,7 @@ class SharedImport {
             '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}'
             '${songs.isEmpty ? '' : ':\n${songs.take(4).map((s) => '• ${s.artist.isEmpty ? s.title : '${s.artist} - ${s.title}'}').join('\n')}'}'
             '${songs.length > 4 ? '\n…' : ''}',
-            style: TextStyle(color: AppColors.textDim)),
+            style: TextStyle(color: context.palette.textDim)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c),

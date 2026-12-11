@@ -55,7 +55,7 @@ class _StatsScreenState extends State<StatsScreen> {
             'Se borra el registro de lo que has escuchado (Tus números). Tus favoritos y listas no se tocan.'),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           TextButton(
@@ -111,7 +111,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 const SizedBox(width: 12),
                 Text('$count',
                     style: TextStyle(
-                        color: AppColors.textDim,
+                        color: context.palette.textDim,
                         fontFeatures: const [FontFeature.tabularFigures()])),
               ],
             ),
@@ -121,7 +121,7 @@ class _StatsScreenState extends State<StatsScreen> {
               child: LinearProgressIndicator(
                 value: max == 0 ? 0 : count / max,
                 minHeight: 6,
-                color: AppColors.redText,
+                color: context.palette.redText,
                 backgroundColor: const Color.fromRGBO(255, 255, 255, 0.08),
               ),
             ),
@@ -182,17 +182,17 @@ class _StatsScreenState extends State<StatsScreen> {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Material(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+                    color: context.palette.surfaceHigh,
+                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       minVerticalPadding: 12,
                       leading: Icon(Icons.emoji_events_rounded,
-                          color: AppColors.amber),
-                      title: Text(AppLook.title('Tu ${m.month} en rock'),
+                          color: context.palette.amber),
+                      title: Text(context.look.title('Tu ${m.month} en rock'),
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text('${m.plays} escuchas · ver tu año',
-                          style: TextStyle(color: AppColors.textDim)),
+                          style: TextStyle(color: context.palette.textDim)),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -211,17 +211,17 @@ class _StatsScreenState extends State<StatsScreen> {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Material(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+                    color: context.palette.surfaceHigh,
+                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       minVerticalPadding: 12,
                       leading: Icon(Icons.insights_rounded,
-                          color: AppColors.amber),
-                      title: Text(AppLook.title('Tu ${m.month}'),
+                          color: context.palette.amber),
+                      title: Text(context.look.title('Tu ${m.month}'),
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text('${m.plays} escuchas · ver tu resumen',
-                          style: TextStyle(color: AppColors.textDim)),
+                          style: TextStyle(color: context.palette.textDim)),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -265,7 +265,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('${_plays.length}',
-                        style: AppType.oswald(48, height: 1.0)),
+                        style: context.type.oswald(48, height: 1.0)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Padding(
@@ -274,7 +274,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             '${_plays.length == 1 ? 'escucha' : 'escuchas'} ${['esta semana', 'este mes', 'desde siempre'][_range]}',
                             style: TextStyle(
                                 fontSize: AppType.body,
-                                color: AppColors.textDim)),
+                                color: context.palette.textDim)),
                       ),
                     ),
                   ],
@@ -303,7 +303,7 @@ class _StatsScreenState extends State<StatsScreen> {
               title: const Text('Aprender de lo que escucho'),
               subtitle: Text(
                   'Usa tus escuchas para personalizar listas y mixes. No sale de tu teléfono, salvo nombres de artistas al pedir una lista a la IA.',
-                  style: TextStyle(color: AppColors.textDim)),
+                  style: TextStyle(color: context.palette.textDim)),
               value: AiSettings.instance.learn,
               onChanged: (v) async {
                 setState(() => AiSettings.instance.learn = v);
@@ -314,7 +314,7 @@ class _StatsScreenState extends State<StatsScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                 child: Row(children: [
-                  Icon(Icons.schedule_rounded, size: 18, color: AppColors.textDim),
+                  Icon(Icons.schedule_rounded, size: 18, color: context.palette.textDim),
                   const SizedBox(width: 8),
                   Expanded(
                       child: Text(_pattern(),
@@ -328,7 +328,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 child: TextButton(
                   onPressed: _clear,
                   child: Text('Borrar lo aprendido',
-                      style: TextStyle(color: AppColors.redText)),
+                      style: TextStyle(color: context.palette.redText)),
                 ),
               ),
             ),

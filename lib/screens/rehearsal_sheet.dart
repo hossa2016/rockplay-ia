@@ -282,7 +282,7 @@ class _RehearsalState extends State<_Rehearsal> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
                 width: 110,
-                child: Text(k, style: TextStyle(color: AppColors.textDim))),
+                child: Text(k, style: TextStyle(color: context.palette.textDim))),
             Expanded(
                 child: Text(v,
                     style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -318,9 +318,9 @@ class _RehearsalState extends State<_Rehearsal> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Modo ensayo',
-              style: AppType.oswald(22).copyWith(color: AppColors.text)),
+              style: context.type.oswald(22).copyWith(color: AppColors.text)),
           Text('${widget.song.title} — ${widget.song.artist}',
-              style: TextStyle(color: AppColors.textDim)),
+              style: TextStyle(color: context.palette.textDim)),
           const SizedBox(height: 14),
           if (_loading)
             const Padding(
@@ -329,13 +329,13 @@ class _RehearsalState extends State<_Rehearsal> {
             )
           else if (i == null)
             Text('No pude consultar la IA ahora. El metrónomo y el bucle sí funcionan.',
-                style: TextStyle(color: AppColors.textDim))
+                style: TextStyle(color: context.palette.textDim))
           else ...[
             if (i['segura'] == false)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text('La IA no está segura de esta canción: tómalo como punto de partida.',
-                    style: TextStyle(color: AppColors.amber)),
+                    style: TextStyle(color: context.palette.amber)),
               ),
             _fact('Tonalidad', '${i['tonalidad'] ?? ''}'),
             _fact('Tempo', i['bpm'] == null ? null : '${i['bpm']} BPM'),
@@ -353,11 +353,11 @@ class _RehearsalState extends State<_Rehearsal> {
             if ('${i['consejo'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text('${i['consejo']}',
-                  style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                  style: TextStyle(color: context.palette.textDim, height: 1.4)),
             ],
             const SizedBox(height: 4),
             Text('Aproximado por IA: compruébalo de oído.',
-                style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+                style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
           ],
           const Divider(height: 28),
           // Metrónomo
@@ -369,8 +369,8 @@ class _RehearsalState extends State<_Rehearsal> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: _metro && (_beat || _accent)
-                    ? AppColors.amber
-                    : AppColors.surfaceHigh,
+                    ? context.palette.amber
+                    : context.palette.surfaceHigh,
               ),
             ),
             const SizedBox(width: 10),
@@ -389,7 +389,7 @@ class _RehearsalState extends State<_Rehearsal> {
               tooltip: _metro ? 'Detener metrónomo' : 'Iniciar metrónomo',
               onPressed: _toggleMetro,
               icon: Icon(_metro ? Icons.stop_circle_rounded : Icons.play_circle_rounded,
-                  color: AppColors.amber, size: 32),
+                  color: context.palette.amber, size: 32),
             ),
           ]),
           const SizedBox(height: 8),
@@ -417,7 +417,7 @@ class _RehearsalState extends State<_Rehearsal> {
           ]),
           const SizedBox(height: 4),
           Text('Toca A al empezar el pedazo y B al terminar. El bucle, la velocidad y el tono siguen al cerrar esta hoja y se apagan al cambiar de canción.',
-              style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+              style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
           const SizedBox(height: 14),
           const Text('Velocidad y tono', style: TextStyle(fontWeight: FontWeight.w800)),
           if (!_rateOk)
@@ -426,7 +426,7 @@ class _RehearsalState extends State<_Rehearsal> {
               child: Text(
                   'Disponible con canciones guardadas en el teléfono o tus MP3. '
                   'Descarga esta canción para practicarla más lenta.',
-                  style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                  style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
             )
           else ...[
             Row(children: [

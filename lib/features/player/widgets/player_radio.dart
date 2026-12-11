@@ -13,7 +13,7 @@ extension _PlayerRadio on _PlayerScreenState {
                 padding: const EdgeInsets.all(24),
                 child: Text(
                     'Esta emisora todavía no ha dicho qué canciones suenan (no todas lo envían).',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
               )
             : ListView(shrinkWrap: true, children: [
                 Padding(
@@ -65,7 +65,7 @@ extension _PlayerRadio on _PlayerScreenState {
                     title: Text(e.$1, maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
                         '${e.$2.hour.toString().padLeft(2, '0')}:${e.$2.minute.toString().padLeft(2, '0')}',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                     trailing: IconButton(
                       tooltip: 'Guardar en favoritas',
                       icon: const Icon(Icons.favorite_border_rounded),
@@ -153,7 +153,7 @@ extension _PlayerRadio on _PlayerScreenState {
               return Column(children: [
                 if (p != null) ...[
                   Text('AHORA SUENA',
-                      style: AppType.overline.copyWith(color: AppColors.amber)),
+                      style: context.type.overline.copyWith(color: context.palette.amber)),
                   const SizedBox(height: 4),
                   // Canción arriba, artista abajo y los 2 íconos en su propia
                   // fila: antes los íconos le quitaban espacio y se cortaba.
@@ -168,12 +168,12 @@ extension _PlayerRadio on _PlayerScreenState {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: AppType.body, color: AppColors.textDim)),
+                          fontSize: AppType.body, color: context.palette.textDim)),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     IconButton(
                       tooltip: 'Guardar en favoritas',
                       icon: Icon(Icons.favorite_border_rounded,
-                          color: AppColors.textDim),
+                          color: context.palette.textDim),
                       onPressed: () async {
                         final m = ScaffoldMessenger.of(context);
                         final sv = await RadioNow.save(now);
@@ -188,7 +188,7 @@ extension _PlayerRadio on _PlayerScreenState {
                       // Lupa: lleva a Buscar (no se confunde con el play).
                       tooltip: 'Buscar la canción completa',
                       icon: Icon(Icons.manage_search_rounded,
-                          color: AppColors.textDim),
+                          color: context.palette.textDim),
                       onPressed: () {
                         Navigator.of(context).popUntil((r) => r.isFirst);
                         AppNavigator.searchFor('${p.$1} ${p.$2}');
@@ -199,7 +199,7 @@ extension _PlayerRadio on _PlayerScreenState {
                   Text('Esta emisora no dice qué canción suena.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontSize: AppType.label, color: AppColors.textFaint)),
+                          fontSize: AppType.label, color: context.palette.textFaint)),
                 ],
                 const SizedBox(height: 4),
                 Wrap(alignment: WrapAlignment.center, children: [
@@ -231,7 +231,7 @@ extension _PlayerRadio on _PlayerScreenState {
                         : TextButton.icon(
                             style: TextButton.styleFrom(
                                 minimumSize: const Size(0, 48),
-                                foregroundColor: AppColors.amber),
+                                foregroundColor: context.palette.amber),
                             onPressed: SongQueueMemory.resume,
                             icon: const Icon(Icons.undo_rounded, size: 18),
                             label: Text('Volver a tu cola · ${q.length}'),
@@ -280,26 +280,26 @@ extension _PlayerRadio on _PlayerScreenState {
       width: big ? 240 : 300,
       padding: EdgeInsets.symmetric(vertical: big ? 18 : 28, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
-        border: Border.all(color: AppColors.outline),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.xl)),
+        border: Border.all(color: context.palette.outline),
       ),
       child: Column(
         children: [
-          StationLogo(station: st, size: 120, radius: AppLook.r(AppRadius.lg)),
+          StationLogo(station: st, size: 120, radius: context.look.r(AppRadius.lg)),
           const SizedBox(height: 16),
           Text(
-            AppLook.title(song.title),
+            context.look.title(song.title),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppType.oswald(26, height: 1.1),
+            style: context.type.oswald(26, height: 1.1),
           ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.redBtn,
+              color: context.palette.redBtn,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -331,14 +331,14 @@ extension _PlayerRadio on _PlayerScreenState {
             SizedBox(
               width: 96,
               child: InkWell(
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(i,
                         size: 26,
-                        color: on ? AppColors.amber : AppColors.textDim),
+                        color: on ? context.palette.amber : context.palette.textDim),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -347,7 +347,7 @@ extension _PlayerRadio on _PlayerScreenState {
                           maxLines: 1,
                           style: TextStyle(
                               fontSize: AppType.caption,
-                              color: on ? AppColors.amber : AppColors.textDim)),
+                              color: on ? context.palette.amber : context.palette.textDim)),
                     ),
                   ]),
                 ),
@@ -359,7 +359,7 @@ extension _PlayerRadio on _PlayerScreenState {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text('Conectando con la emisora…',
                   style: TextStyle(
-                      fontSize: AppType.caption, color: AppColors.textFaint)),
+                      fontSize: AppType.caption, color: context.palette.textFaint)),
             ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -382,7 +382,7 @@ extension _PlayerRadio on _PlayerScreenState {
                         child: CircularProgressIndicator(strokeWidth: 3),
                       ),
                     Material(
-                      color: AppColors.redBtn,
+                      color: context.palette.redBtn,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),

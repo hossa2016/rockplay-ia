@@ -23,7 +23,7 @@ class LessonsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text('Escucha la historia: cada canción llega con un dato contado por el locutor.',
-              style: TextStyle(color: AppColors.textDim, height: 1.4)),
+              style: TextStyle(color: context.palette.textDim, height: 1.4)),
           const SizedBox(height: 12),
           for (final l in RockHistory.lessons)
             FutureBuilder<int>(
@@ -32,13 +32,13 @@ class LessonsScreen extends StatelessWidget {
                 final done = snap.data ?? 0;
                 return Card(
                   child: ListTile(
-                    leading: Icon(Icons.school_rounded, color: AppColors.amber),
+                    leading: Icon(Icons.school_rounded, color: context.palette.amber),
                     title: Text(l.title,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(
                         '${done == 0 ? 'Sin empezar' : 'Vas en la canción $done'}'
                         '${l.curated ? ' · curada a mano' : ''}',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => LessonScreen(lesson: l))),
@@ -101,7 +101,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text('No pude armar la lección ahora (hace falta la IA).',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                   ),
                 )
               : ListView(
@@ -133,7 +133,7 @@ class _LessonScreenState extends State<LessonScreen> {
                         contentPadding: EdgeInsets.zero,
                         leading: CircleAvatar(
                           backgroundColor:
-                              i < _done ? AppColors.amber : AppColors.surfaceHigh,
+                              i < _done ? context.palette.amber : context.palette.surfaceHigh,
                           child: Text('${i + 1}',
                               style: TextStyle(
                                   color: i < _done ? Colors.black : AppColors.text)),
@@ -141,7 +141,7 @@ class _LessonScreenState extends State<LessonScreen> {
                         title: Text('${s[i].artist} – ${s[i].title}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(s[i].fact,
-                            style: TextStyle(color: AppColors.textDim, height: 1.35)),
+                            style: TextStyle(color: context.palette.textDim, height: 1.35)),
                         onTap: () => _play(i),
                       ),
                     Text(
@@ -149,7 +149,7 @@ class _LessonScreenState extends State<LessonScreen> {
                             ? 'Ruta curada a mano.'
                             : 'Generada por IA. Cada canción se verificó en Deezer; los datos no los revisó una persona.',
                         style: TextStyle(
-                            color: AppColors.textFaint, fontSize: AppType.caption)),
+                            color: context.palette.textFaint, fontSize: AppType.caption)),
                     if (!widget.lesson.curated)
                       Align(
                         alignment: Alignment.centerLeft,

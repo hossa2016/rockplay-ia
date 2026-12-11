@@ -110,7 +110,7 @@ class ModeOption extends StatelessWidget {
       child: Material(
         color: const Color(0xFF15151F),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           side: BorderSide(
               color: selected ? ring : const Color(0xFF2E2E40),
               width: selected ? 2 : 1),
@@ -226,7 +226,7 @@ class _PulseBadge extends StatelessWidget {
 class MusicModeScreen extends StatelessWidget {
   const MusicModeScreen({super.key});
 
-  Widget _preview(MusicMode m, bool active) {
+  Widget _preview(BuildContext context, MusicMode m, bool active) {
     final rock = m == MusicMode.rock;
     final font = rock ? 'Oswald' : 'SpaceGrotesk';
     return Expanded(
@@ -236,12 +236,12 @@ class MusicModeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             // Fondo del estilo elegido (Amplificador, Minimal o Clásico).
-            color: AppLook.amp
+            color: context.look.amp
                 ? const Color(0xFF15120F)
-                : AppLook.minimal
+                : context.look.minimal
                     ? const Color(0xFF0B0B0C)
                     : (rock ? const Color(0xFF0A0A0D) : const Color(0xFF0B0B12)),
-            borderRadius: BorderRadius.circular(AppLook.r(14)),
+            borderRadius: BorderRadius.circular(context.look.r(14)),
             border: Border.all(
                 color: active
                     ? (rock ? const Color(0xFFFFB02E) : const Color(0xFFB8A8FF))
@@ -295,7 +295,7 @@ class MusicModeScreen extends StatelessWidget {
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                color: active ? AppColors.redText : AppColors.textDim)),
+                color: active ? context.palette.redText : context.palette.textDim)),
       ]),
     );
   }
@@ -324,35 +324,35 @@ class MusicModeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Row(children: [
-              _preview(MusicMode.rock, mode == MusicMode.rock),
+              _preview(context, MusicMode.rock, mode == MusicMode.rock),
               const SizedBox(width: 10),
-              _preview(MusicMode.general, mode == MusicMode.general),
+              _preview(context, MusicMode.general, mode == MusicMode.general),
             ]),
             const SizedBox(height: 14),
             Text(
                 'Al cambiar se ajustan los géneros, mixes, asistente, conciertos, ecualizador, tono del despertador y colores. Cada modo guarda su propio historial, escuchas y favoritas; tus listas son de los dos.',
                 style: TextStyle(
-                    fontSize: 13, height: 1.45, color: AppColors.textDim)),
+                    fontSize: 13, height: 1.45, color: context.palette.textDim)),
             if (mode == MusicMode.general) ...[
               const SizedBox(height: 22),
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 10),
-                child: Text('EN MODO TODOS LOS GÉNEROS', style: AppType.overline),
+                child: Text('EN MODO TODOS LOS GÉNEROS', style: context.type.overline),
               ),
-              _card([
+              _card(context, [
                 ValueListenableBuilder<List<String>>(
                   valueListenable: PulsoPrefs.favGenres,
-                  builder: (context, g, _) => _row(
+                  builder: (context, g, _) => _row(context,
                       'Géneros favoritos',
                       g.isEmpty ? 'Ninguno' : g.join(', '),
                       () => _pickGenres(context)),
                 ),
-                _row('Conciertos', 'Filtra por tus géneros en la pantalla de conciertos',
+                _row(context, 'Conciertos', 'Filtra por tus géneros en la pantalla de conciertos',
                     () => Navigator.push(context,
                         MaterialPageRoute(builder: (_) => const ConcertsScreen()))),
                 ValueListenableBuilder<String>(
                   valueListenable: PulsoPrefs.brand,
-                  builder: (context, b, _) => _row('Nombre en pantalla', b,
+                  builder: (context, b, _) => _row(context, 'Nombre en pantalla', b,
                       () => _editText(context, 'Nombre en pantalla', b,
                           PulsoPrefs.setBrand)),
                 ),
@@ -361,12 +361,12 @@ class MusicModeScreen extends StatelessWidget {
             const SizedBox(height: 22),
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 10),
-              child: Text('SALUDO', style: AppType.overline),
+              child: Text('SALUDO', style: context.type.overline),
             ),
-            _card([
+            _card(context, [
               ValueListenableBuilder<String>(
                 valueListenable: PulsoPrefs.userName,
-                builder: (context, n, _) => _row(
+                builder: (context, n, _) => _row(context,
                     'Tu nombre',
                     n.isEmpty ? 'Sin nombre (solo «Buenos días»)' : n,
                     () => _editText(context, 'Tu nombre', n,
@@ -379,29 +379,29 @@ class MusicModeScreen extends StatelessWidget {
     );
   }
 
-  Widget _card(List<Widget> rows) => Container(
+  Widget _card(BuildContext context, List<Widget> rows) => Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-          border: Border.all(color: AppColors.outline),
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+          border: Border.all(color: context.palette.outline),
         ),
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
-              Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.outline),
+              Divider(height: 1, indent: 16, endIndent: 16, color: context.palette.outline),
             rows[i],
           ],
         ]),
       );
 
-  Widget _row(String t, String sub, VoidCallback onTap) => ListTile(
+  Widget _row(BuildContext context, String t, String sub, VoidCallback onTap) => ListTile(
         minVerticalPadding: 12,
         title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(sub,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.textDim)),
-        trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textDim),
+            style: TextStyle(color: context.palette.textDim)),
+        trailing: Icon(Icons.chevron_right_rounded, color: context.palette.textDim),
         onTap: onTap,
       );
 
@@ -418,10 +418,10 @@ class MusicModeScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Géneros favoritos', style: AppType.oswald(AppType.titleSm)),
+                Text('Géneros favoritos', style: context.type.oswald(AppType.titleSm)),
                 const SizedBox(height: 6),
                 Text('Van primero en Inicio y en «Mis géneros».',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final g in PulsoPrefs.allGenres)
@@ -466,7 +466,7 @@ class MusicModeScreen extends StatelessWidget {
         ),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -490,7 +490,7 @@ class MusicModeScreen extends StatelessWidget {
             'La app se recarga con los nuevos colores y géneros y vuelve a Inicio. La música que suena no se detiene.'),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           FilledButton(

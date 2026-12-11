@@ -49,7 +49,7 @@ class _AmpTunerScreenState extends State<AmpTunerScreen> {
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
                       'Apagado, Tu mix se arma como siempre con lo que escuchas.',
-                      style: TextStyle(color: AppColors.textDim)),
+                      style: TextStyle(color: context.palette.textDim)),
                   value: t.enabled,
                   onChanged: (v) => _set(t.copyWith(enabled: v)),
                 ),
@@ -62,7 +62,7 @@ class _AmpTunerScreenState extends State<AmpTunerScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1A1714),
-                        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+                        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
                         border: Border.all(color: const Color(0xFF3A332B), width: 2),
                       ),
                       child: Wrap(
@@ -102,7 +102,7 @@ class _AmpTunerScreenState extends State<AmpTunerScreen> {
                 if (t.enabled)
                   Text(
                     'Ahora suena más a: ${t.nearestGenres(MixService.genre).map((g) => g.title).join(', ')}.',
-                    style: TextStyle(color: AppColors.textDim, height: 1.4),
+                    style: TextStyle(color: context.palette.textDim, height: 1.4),
                   ),
               ],
             ),

@@ -46,25 +46,25 @@ class _PogoScreenState extends State<PogoScreen> {
                     child: Text(
                         'Conéctate a un wifi: Pogo funciona en la red local, así tus amigos agregan canciones desde su teléfono.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                        style: TextStyle(color: context.palette.textDim, height: 1.4)),
                   ),
                 )
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: [
                     Text('Que escaneen este código (mismo wifi). Cada uno puede poner 3 canciones cada 10 minutos.',
-                        style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                        style: TextStyle(color: context.palette.textDim, height: 1.4)),
                     const SizedBox(height: 8),
                     // La página va por http en la red local: en un wifi
                     // público, quien vea el código (o espíe la red) entra.
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Icon(Icons.wifi_lock_rounded, size: 18, color: AppColors.amber),
+                      Icon(Icons.wifi_lock_rounded, size: 18, color: context.palette.amber),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                             'Úsalo en tu casa o en un wifi de confianza. En un wifi público (café, centro comercial) cualquiera en esa red podría entrar y poner canciones.',
                             style: TextStyle(
-                                color: AppColors.textDim,
+                                color: context.palette.textDim,
                                 fontSize: AppType.label,
                                 height: 1.4)),
                       ),
@@ -84,7 +84,7 @@ class _PogoScreenState extends State<PogoScreen> {
                     const SizedBox(height: 8),
                     Center(
                       child: SelectableText(_url!,
-                          style: TextStyle(color: AppColors.textDim)),
+                          style: TextStyle(color: context.palette.textDim)),
                     ),
                     const SizedBox(height: 16),
                     const Text('Lo que han puesto',
@@ -98,7 +98,7 @@ class _PogoScreenState extends State<PogoScreen> {
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text('Todavía nada.',
-                                  style: TextStyle(color: AppColors.textDim)),
+                                  style: TextStyle(color: context.palette.textDim)),
                             ),
                           for (final e in l)
                             Padding(
@@ -119,7 +119,7 @@ class _PogoScreenState extends State<PogoScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text('Puedes salir de esta pantalla: Pogo sigue encendido hasta que lo apagues o pasen 30 minutos sin uso.',
-                        style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+                        style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
                   ],
                 ),
     );

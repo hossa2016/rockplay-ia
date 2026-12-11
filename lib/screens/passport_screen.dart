@@ -38,7 +38,7 @@ class PassportScreen extends StatelessWidget {
                   'Todavía no hay sellos. Después de un concierto, abre «Prepárate» '
                   'de esa banda y toca «Fui: sellar en mi pasaporte».',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textDim, height: 1.4),
+                  style: TextStyle(color: context.palette.textDim, height: 1.4),
                 ),
               ),
             );
@@ -49,7 +49,7 @@ class PassportScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               Text('${l.length} conciertos · $bands bandas · ${venues.length} lugares',
-                  style: AppType.oswald(20).copyWith(color: AppColors.text)),
+                  style: context.type.oswald(20).copyWith(color: AppColors.text)),
               const SizedBox(height: 4),
               TextButton.icon(
                 style: TextButton.styleFrom(alignment: Alignment.centerLeft),
@@ -70,19 +70,19 @@ class PassportScreen extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-                    border: Border.all(color: AppColors.amber.withValues(alpha: 0.5)),
+                    color: context.palette.surface,
+                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+                    border: Border.all(color: context.palette.amber.withValues(alpha: 0.5)),
                   ),
                   child: Row(children: [
-                    Icon(Icons.approval_rounded, color: AppColors.amber, size: 32),
+                    Icon(Icons.approval_rounded, color: context.palette.amber, size: 32),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(s.band, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         Text(
                           [_pretty(s.date), s.venue, s.city].where((e) => e.isNotEmpty).join(' · '),
-                          style: TextStyle(color: AppColors.textDim),
+                          style: TextStyle(color: context.palette.textDim),
                         ),
                         if (s.songs > 0 || s.points >= 0)
                           Text(
@@ -90,7 +90,7 @@ class PassportScreen extends StatelessWidget {
                               if (s.songs > 0) '${s.songs} canciones',
                               if (s.points >= 0) 'quiniela: ${s.points} pts',
                             ].join(' · '),
-                            style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption),
+                            style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption),
                           ),
                       ]),
                     ),

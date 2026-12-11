@@ -104,7 +104,7 @@ class _MonthCardScreenState extends State<MonthCardScreen> {
     final s = widget.summary;
     final g = MusicModeService.general;
     // Colores del estilo y del modo elegidos (no fijos).
-    final colors = [AppColors.redBtn, AppColors.amber, AppColors.bg];
+    final colors = [context.palette.redBtn, context.palette.amber, context.palette.bg];
     return Scaffold(
       appBar: AppBar(
           title: AppTitle(RegExp(r'^\d{4}$').hasMatch(s.month) ? 'Tu año' : 'Tu mes')),
@@ -133,10 +133,10 @@ class _MonthCardScreenState extends State<MonthCardScreen> {
                     Text(g ? 'Tu ${s.month} en Pulso' : 'TU ${s.month.toUpperCase()} EN ROCK',
                         style: g
                             ? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)
-                            : AppType.oswald(26)),
+                            : context.type.oswald(26)),
                     const Spacer(),
                     Text('${s.plays}',
-                        style: AppType.oswald(72, height: 1)),
+                        style: context.type.oswald(72, height: 1)),
                     Text('escuchas · unas ${s.hours} horas',
                         style: const TextStyle(color: Colors.white70, fontSize: 15)),
                     const SizedBox(height: 22),

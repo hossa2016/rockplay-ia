@@ -22,15 +22,15 @@ class ConcertDateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Clásico y Amplificador: fecha con borde perforado, como un boleto.
-    final ticket = !AppLook.minimal;
+    final ticket = !context.look.minimal;
     return CustomPaint(
-      foregroundPainter: ticket ? _TicketEdge(AppColors.bg) : null,
+      foregroundPainter: ticket ? _TicketEdge(context.palette.bg) : null,
       child: Container(
       width: size,
       height: size * 1.15,
       decoration: BoxDecoration(
-        color: AppColors.surfaceWarm,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+        color: context.palette.surfaceWarm,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
       ),
       child: date == null
           ? Center(
@@ -41,7 +41,7 @@ class ConcertDateBox extends StatelessWidget {
                       fontSize: AppType.micro,
                       fontWeight: FontWeight.w800,
                       height: 1.2,
-                      color: AppColors.redSoft)),
+                      color: context.palette.redSoft)),
             )
           : Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -51,11 +51,11 @@ class ConcertDateBox extends StatelessWidget {
               style: TextStyle(
                   fontSize: AppType.caption,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.redSoft)),
+                  color: context.palette.redSoft)),
           Text('${date!.day}',
               textScaler: const TextScaler.linear(1.0),
               style: TextStyle(
-                  fontSize: AppType.title, fontFamily: AppType.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700, height: 1.1)),
+                  fontSize: AppType.title, fontFamily: context.type.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700, height: 1.1)),
         ],
       ),
     ));
@@ -85,9 +85,9 @@ class _TicketEdge extends CustomPainter {
 const String concertTbd = 'Lugar por confirmar';
 
 /// Estilo del lugar: atenuado y en cursiva si está por confirmar.
-TextStyle concertPlaceStyle(String place, TextStyle base) =>
+TextStyle concertPlaceStyle(BuildContext context, String place, TextStyle base) =>
     place == concertTbd || place.endsWith('lugar por confirmar')
-        ? base.copyWith(color: AppColors.textFaint, fontStyle: FontStyle.italic)
+        ? base.copyWith(color: context.palette.textFaint, fontStyle: FontStyle.italic)
         : base;
 
 String concertPlace(Concert c) {
@@ -137,9 +137,9 @@ class ConcertsScreen extends ConsumerWidget {
     final f = v.filters;
     final list = v.list;
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: context.palette.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.bg,
+        backgroundColor: context.palette.bg,
         title: const AppTitle('Conciertos'),
         actions: [
           IconButton(
@@ -178,7 +178,7 @@ class ConcertsScreen extends ConsumerWidget {
                     style: TextStyle(
                         fontSize: AppType.caption,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textFaint)),
+                        color: context.palette.textFaint)),
               ),
             ]),
           ),
@@ -193,7 +193,7 @@ class ConcertsScreen extends ConsumerWidget {
             )
           else ...[
             if (v.showGenres) _genreChips(f.genre, vm.setGenre),
-            _cityChips(f.city, vm.setCity),
+            _cityChips(context, f.city, vm.setCity),
           ],
           const SizedBox(height: 10),
           Expanded(
@@ -204,7 +204,7 @@ class ConcertsScreen extends ConsumerWidget {
                       child: Text(
                         v.emptyText,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.textDim),
+                        style: TextStyle(color: context.palette.textDim),
                       ),
                     ),
                   )
@@ -222,7 +222,7 @@ class ConcertsScreen extends ConsumerWidget {
                                     fontSize: AppType.caption,
                                     letterSpacing: 1.5,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.amber)),
+                                    color: context.palette.amber)),
                           ),
                         _ConcertCard(concert: list[i], mine: v.mineOf(list[i])),
                       ],
@@ -232,7 +232,7 @@ class ConcertsScreen extends ConsumerWidget {
                           title: Text('Detalles de la última búsqueda',
                               style: TextStyle(
                                   fontSize: AppType.label,
-                                  color: AppColors.textDim)),
+                                  color: context.palette.textDim)),
                           children: [
                             Align(
                               alignment: Alignment.centerLeft,
@@ -240,7 +240,7 @@ class ConcertsScreen extends ConsumerWidget {
                                   style: TextStyle(
                                       fontSize: AppType.caption,
                                       height: 1.5,
-                                      color: AppColors.textFaint)),
+                                      color: context.palette.textFaint)),
                             ),
                           ],
                         ),
@@ -251,7 +251,7 @@ class ConcertsScreen extends ConsumerWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               fontSize: AppType.caption,
-                              color: AppColors.textFaint),
+                              color: context.palette.textFaint),
                         ),
                       ),
                     ],
@@ -283,7 +283,7 @@ class ConcertsScreen extends ConsumerWidget {
     );
   }
 
-  static Widget _cityChips(String selected, void Function(String) onPick) {
+  static Widget _cityChips(BuildContext context, String selected, void Function(String) onPick) {
     return SizedBox(
       height: 48,
       child: ListView(
@@ -299,12 +299,12 @@ class ConcertsScreen extends ConsumerWidget {
                     : c),
                 selected: selected == c,
                 showCheckmark: false,
-                selectedColor: AppColors.redBtn,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(color: AppColors.outline),
+                selectedColor: context.palette.redBtn,
+                backgroundColor: context.palette.surface,
+                side: BorderSide(color: context.palette.outline),
                 labelStyle: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: selected == c ? Colors.white : AppColors.textDim),
+                    color: selected == c ? Colors.white : context.palette.textDim),
                 onSelected: (_) => onPick(c),
               ),
             ),
@@ -330,7 +330,7 @@ class ConcertsScreen extends ConsumerWidget {
                 '(o el enlace del perfil).\n'
                 'Ejemplo: ${MusicModeService.profile.exampleBar}\n'
                 'Con el @usuario y el token de Apify, la app lee sus flyers.',
-                style: TextStyle(color: AppColors.textDim, fontSize: AppType.label)),
+                style: TextStyle(color: context.palette.textDim, fontSize: AppType.label)),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
@@ -343,7 +343,7 @@ class ConcertsScreen extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -386,9 +386,9 @@ class _ConcertCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        border: Border.all(color: AppColors.outline),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        border: Border.all(color: context.palette.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,26 +410,26 @@ class _ConcertCard extends StatelessWidget {
                         style: TextStyle(
                             fontSize: AppType.label,
                             fontStyle: FontStyle.italic,
-                            color: AppColors.textDim)),
+                            color: context.palette.textDim)),
                   if (c.lineupUnknown)
                     Text('Cartel por anunciar',
                         style: TextStyle(
-                            fontSize: 13, color: AppColors.textDim)),
+                            fontSize: 13, color: context.palette.textDim)),
                   if (c.genre.isNotEmpty)
                     Text(c.genre.toUpperCase(),
                         style: TextStyle(
                             fontSize: AppType.caption,
                             letterSpacing: 1.2,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.amber)),
+                            color: context.palette.amber)),
                   if (place.isNotEmpty)
                     Text(place,
-                        style: concertPlaceStyle(
+                        style: concertPlaceStyle(context,
                             place,
                             TextStyle(
                                 fontSize: AppType.bodySm,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textDim))),
+                                color: context.palette.textDim))),
                   // «Por confirmar» ya lo dicen la sección y la caja de la
                   // fecha; solo se muestra si hay algo más («Marzo 2027»).
                   if (c.date == null &&
@@ -440,7 +440,7 @@ class _ConcertCard extends StatelessWidget {
                         style: TextStyle(
                             fontSize: AppType.label,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.amber))
+                            color: context.palette.amber))
                   else if (c.time.isNotEmpty)
                     Text(c.time,
                         style: const TextStyle(
@@ -453,7 +453,7 @@ class _ConcertCard extends StatelessWidget {
             if (!c.lineupUnknown && mine == null)
               PopupMenuButton<String>(
                 tooltip: 'Más opciones',
-                icon: Icon(Icons.more_vert_rounded, color: AppColors.textDim),
+                icon: Icon(Icons.more_vert_rounded, color: context.palette.textDim),
                 onSelected: (v) {
                   if (v == 'cal') {
                     unawaited(_calendar(context));
@@ -473,7 +473,7 @@ class _ConcertCard extends StatelessWidget {
           if (mine != null) ...[
             const SizedBox(height: 10),
             Row(children: [
-              Icon(Icons.radar_rounded, size: 18, color: AppColors.amber),
+              Icon(Icons.radar_rounded, size: 18, color: context.palette.amber),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -481,7 +481,7 @@ class _ConcertCard extends StatelessWidget {
                         .where((e) => e.isNotEmpty)
                         .join(' · '),
                     style: TextStyle(
-                        color: AppColors.amber,
+                        color: context.palette.amber,
                         fontWeight: FontWeight.w800,
                         fontSize: AppType.label)),
               ),
@@ -515,7 +515,7 @@ class _ConcertCard extends StatelessWidget {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    backgroundColor: AppColors.redBtn),
+                    backgroundColor: context.palette.redBtn),
                 onPressed: () => openConcertLink(
                     context, hasTickets ? c.tickets : c.ticketSearchUrl),
                 child: FittedBox(fit: BoxFit.scaleDown, child: Text(hasTickets ? 'Boletas · ${Uri.parse(c.tickets).host.replaceFirst('www.', '')}' : 'Buscar boletas', maxLines: 1)),
@@ -537,7 +537,7 @@ class _ConcertCard extends StatelessWidget {
               style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 48),
-                  foregroundColor: AppColors.textFaint),
+                  foregroundColor: context.palette.textFaint),
               onPressed: () => openConcertLink(context, c.source),
               child: Text('Fuente: ${Uri.tryParse(c.source)?.host ?? c.source}',
                   style: const TextStyle(fontSize: AppType.caption)),

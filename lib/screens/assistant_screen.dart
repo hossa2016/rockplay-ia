@@ -398,7 +398,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Widget _body(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppLook.glass ? Colors.transparent : null,
+      backgroundColor: context.look.glass ? Colors.transparent : null,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -415,14 +415,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(AppLook.title('Asistente'),
-                            style: AppType.oswald(20)),
+                        child: Text(context.look.title('Asistente'),
+                            style: context.type.oswald(20)),
                       ),
                       Text(MusicModeService.profile.guideName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: AppColors.textDim, fontSize: AppType.caption)),
+                              color: context.palette.textDim, fontSize: AppType.caption)),
                     ],
                   ),
                 ),
@@ -443,7 +443,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           width: 8,
                           height: 8,
                           decoration: BoxDecoration(
-                              shape: BoxShape.circle, color: AppColors.amber),
+                              shape: BoxShape.circle, color: context.palette.amber),
                         ),
                       ),
                   ]),
@@ -492,7 +492,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           child: Text('Armando tu lista…',
                               style: TextStyle(
                                   fontSize: AppType.caption,
-                                  color: AppColors.textFaint)),
+                                  color: context.palette.textFaint)),
                         ),
                         TextButton.icon(
                           onPressed: _stop,
@@ -507,7 +507,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
             if (_noKeys)
               Material(
-                color: AppColors.surface,
+                color: context.palette.surface,
                 child: InkWell(
                   onTap: _openSettings,
                   child: Container(
@@ -515,17 +515,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                         border: Border(
-                            top: BorderSide(color: AppColors.outline))),
+                            top: BorderSide(color: context.palette.outline))),
                     child: Row(children: [
                       Text('Funciona sin IA. ',
                           style: TextStyle(
                               fontSize: AppType.label,
-                              color: AppColors.textDim)),
+                              color: context.palette.textDim)),
                       Text('Activar IA gratis ›',
                           style: TextStyle(
                               fontSize: AppType.label,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.redText)),
+                              color: context.palette.redText)),
                     ]),
                   ),
                 ),
@@ -546,7 +546,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           ? IconButton(
                               tooltip: 'Pedir por voz',
                               icon: Icon(Icons.mic_rounded,
-                                  color: AppColors.amber),
+                                  color: context.palette.amber),
                               onPressed: () async {
                                 final t = await listenVoice(context,
                                     hint: byMode('Ej: rock en español de los 90', 'Ej: salsa de los 90'));
@@ -555,20 +555,20 @@ class _AssistantScreenState extends State<AssistantScreen> {
                             )
                           : null,
                       filled: true,
-                      fillColor: AppColors.surfaceHigh,
+                      fillColor: context.palette.surfaceHigh,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 18, vertical: 14),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        borderSide: BorderSide(color: AppColors.outline),
+                        borderSide: BorderSide(color: context.palette.outline),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        borderSide: BorderSide(color: AppColors.outline),
+                        borderSide: BorderSide(color: context.palette.outline),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        borderSide: BorderSide(color: AppColors.red),
+                        borderSide: BorderSide(color: context.palette.red),
                       ),
                     ),
                   ),
@@ -585,7 +585,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       height: 50,
                       decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: empty ? AppColors.surfaceHigh : AppColors.redBtn),
+                          color: empty ? context.palette.surfaceHigh : context.palette.redBtn),
                       child: Semantics(
                         button: true,
                         enabled: !empty,
@@ -595,7 +595,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           child: Tooltip(
                             message: 'Enviar',
                             child: Icon(Icons.arrow_forward_rounded,
-                                color: empty ? AppColors.textFaint : Colors.white),
+                                color: empty ? context.palette.textFaint : Colors.white),
                           ),
                         ),
                       ),
@@ -638,9 +638,9 @@ class _TypingDotsState extends State<_TypingDots>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-        border: Border.all(color: AppColors.outline),
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        border: Border.all(color: context.palette.outline),
       ),
       child: AnimatedBuilder(
         animation: _c,
@@ -660,7 +660,7 @@ class _TypingDotsState extends State<_TypingDots>
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                      shape: BoxShape.circle, color: AppColors.textDim),
+                      shape: BoxShape.circle, color: context.palette.textDim),
                 ),
               ),
             ),

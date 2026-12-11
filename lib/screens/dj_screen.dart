@@ -340,12 +340,12 @@ class _DjScreenState extends State<DjScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+            gradient: context.palette.heroGradient,
+            borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           ),
           child: Row(
             children: [
-              Icon(Icons.person_search_rounded, color: AppColors.amber, size: 26),
+              Icon(Icons.person_search_rounded, color: context.palette.amber, size: 26),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -369,7 +369,7 @@ class _DjScreenState extends State<DjScreen> {
             for (final s in _pinned)
               InputChip(
                 avatar: Icon(Icons.push_pin_rounded,
-                    size: 16, color: AppColors.amber),
+                    size: 16, color: context.palette.amber),
                 label: Text(s),
                 onPressed: () => _useSuggestion(s),
                 onDeleted: () async {
@@ -392,7 +392,7 @@ class _DjScreenState extends State<DjScreen> {
           _pinned.isNotEmpty
               ? 'Los fijados (con chincheta) los eliges tú. Los demás salen de lo que más escuchas.'
               : 'Salen de lo que más escuchas. Con «Agregar» fijas los tuyos.',
-          style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
+          style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
         ),
       ],
     );
@@ -419,15 +419,15 @@ class _DjScreenState extends State<DjScreen> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          gradient: AppColors.heroGradient,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.xl)),
+          gradient: context.palette.heroGradient,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.xl)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
               Expanded(
-                child: Text('MIX DE ARTISTA', style: AppType.overline),
+                child: Text('MIX DE ARTISTA', style: context.type.overline),
               ),
               IconButton(
                 tooltip: 'Armar otro mix',

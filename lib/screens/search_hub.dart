@@ -60,8 +60,8 @@ class _SearchHubState extends State<SearchHub> {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? AppColors.redBtn : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+              color: on ? context.palette.redBtn : Colors.transparent,
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
             ),
             // Misma letra en las 3 pestañas; si no cabe, 2 renglones.
             child: Text(label,
@@ -72,7 +72,7 @@ class _SearchHubState extends State<SearchHub> {
                       fontSize: AppType.bodySm,
                       // No solo color: el elegido también va en negrita.
                       fontWeight: on ? FontWeight.w800 : FontWeight.w500,
-                      color: on ? Colors.white : AppColors.textDim)),
+                      color: on ? Colors.white : context.palette.textDim)),
           ),
         ),
       ),
@@ -91,9 +91,9 @@ class _SearchHubState extends State<SearchHub> {
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-                border: Border.all(color: AppColors.outline),
+                color: context.palette.surface,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+                border: Border.all(color: context.palette.outline),
               ),
               child: Dense(child: IntrinsicHeight(child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

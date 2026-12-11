@@ -96,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [AppColors.red, AppColors.redDeep],
+                            colors: [context.palette.red, context.palette.redDeep],
                           ),
                         ),
                         child: Icon(p.icon, size: 68, color: Colors.white),
@@ -105,14 +105,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Text(p.title,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: AppType.headline, fontFamily: AppType.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700)),
+                              fontSize: AppType.headline, fontFamily: context.type.head, fontVariations: [FontVariation('wght', 700)], fontWeight: FontWeight.w700)),
                       const SizedBox(height: 14),
                       Text(p.text,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               fontSize: AppType.body,
                               height: 1.45,
-                              color: AppColors.textDim)),
+                              color: context.palette.textDim)),
                     ],
                   ),
                 );
@@ -129,7 +129,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   width: k == _i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: k == _i ? AppColors.red : AppColors.outline,
+                    color: k == _i ? context.palette.red : context.palette.outline,
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                 ),

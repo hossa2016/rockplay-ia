@@ -84,7 +84,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
                   'Listas de ${LibraryLogic.otherModeName(general)}. «Traer» las muestra en los dos modos.',
-                  style: TextStyle(color: AppColors.textDim, height: 1.4)),
+                  style: TextStyle(color: context.palette.textDim, height: 1.4)),
             ),
             for (final p in others)
               ListTile(
@@ -130,7 +130,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             'Se borrarán todas las canciones que has escuchado. Tus favoritos no se tocan.'),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.textDim),
+              style: TextButton.styleFrom(foregroundColor: context.palette.textDim),
               onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancelar')),
           TextButton(
@@ -162,7 +162,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   // Con etiqueta: antes era solo un ícono y pasaba inadvertido.
                   TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: AppColors.amber),
+                    style: TextButton.styleFrom(foregroundColor: context.palette.amber),
                     icon: const Icon(Icons.insights_rounded),
                     label: const Text('Tus números'),
                     onPressed: () => Navigator.of(context).push(
@@ -176,19 +176,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
-                  border: Border.all(color: AppColors.outline),
+                  color: context.palette.surface,
+                  borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+                  border: Border.all(color: context.palette.outline),
                 ),
                 child: Dense(child: TabBar(
                   dividerColor: Colors.transparent,
                   indicatorSize: TabBarIndicatorSize.tab,
                   indicator: BoxDecoration(
-                    color: AppColors.redBtn,
-                    borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
+                    color: context.palette.redBtn,
+                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
                   ),
                   labelColor: Colors.white,
-                  unselectedLabelColor: AppColors.textDim,
+                  unselectedLabelColor: context.palette.textDim,
                   // 13 sp para las 4: «Guardadas» ya no se ve más chica.
                   labelStyle: const TextStyle(
                       fontWeight: FontWeight.w800, fontSize: 13),
@@ -331,9 +331,9 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                                   ? Container(
                                       width: 40,
                                       height: 40,
-                                      color: AppColors.surfaceHigh,
+                                      color: context.palette.surfaceHigh,
                                       child: Icon(Icons.person_rounded,
-                                          size: 22, color: AppColors.textDim))
+                                          size: 22, color: context.palette.textDim))
                                   : Image.network(pic,
                                       width: 40,
                                       height: 40,
@@ -342,7 +342,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                                       errorBuilder: (_, __, ___) => Container(
                                           width: 40,
                                           height: 40,
-                                          color: AppColors.surfaceHigh)),
+                                          color: context.palette.surfaceHigh)),
                             );
                           },
                         ),

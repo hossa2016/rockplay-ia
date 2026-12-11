@@ -232,16 +232,16 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
+        backgroundColor: context.palette.bg,
         body: DecoratedBox(
           decoration: BoxDecoration(
             gradient: RadialGradient(
               center: Alignment(0, -0.4),
               radius: 1.1,
               colors: [
-                AppColors.redDeep,
-                Color.lerp(AppColors.redDeep, AppColors.bg, 0.7)!,
-                AppColors.bg,
+                context.palette.redDeep,
+                Color.lerp(context.palette.redDeep, context.palette.bg, 0.7)!,
+                context.palette.bg,
               ],
               stops: [0, 0.5, 0.85],
             ),
@@ -251,16 +251,16 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
               child: Column(
                 children: [
-                  Text(greet, style: AppType.overline),
+                  Text(greet, style: context.type.overline),
                   const SizedBox(height: 8),
                   Text(time,
-                      style: AppType.oswald(108, height: 1.0)
+                      style: context.type.oswald(108, height: 1.0)
                           .copyWith(letterSpacing: 1)),
                   const SizedBox(height: 6),
                   Text(
                       '${_wd[_now.weekday]} ${_now.day} de ${_mo[_now.month - 1]}',
                       style: TextStyle(
-                          fontSize: AppType.body, color: AppColors.textDim)),
+                          fontSize: AppType.body, color: context.palette.textDim)),
                   const Spacer(),
                   ValueListenableBuilder<Song?>(
                     valueListenable: pb.song,
@@ -272,7 +272,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.red.withValues(
+                                color: context.palette.red.withValues(
                                     alpha: reduced ? 0.3 : 0.55 * (1 - _pulse.value)),
                                 blurRadius: 0,
                                 spreadRadius: reduced ? 6 : 26 * _pulse.value,
@@ -298,7 +298,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: AppType.oswald(AppType.headline),
+                        style: context.type.oswald(AppType.headline),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -311,7 +311,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: AppType.body, color: AppColors.textDim),
+                            fontSize: AppType.body, color: context.palette.textDim),
                       ),
                     ]),
                   ),
@@ -322,10 +322,10 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.text,
-                        backgroundColor: AppColors.surfaceHigh,
-                        side: BorderSide(color: AppColors.outline),
+                        backgroundColor: context.palette.surfaceHigh,
+                        side: BorderSide(color: context.palette.outline),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
+                            borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg))),
                         textStyle: const TextStyle(
                             fontSize: AppType.body, fontWeight: FontWeight.w800),
                       ),
@@ -340,10 +340,10 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                     height: 64,
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.redBtn,
+                        backgroundColor: context.palette.redBtn,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg))),
+                            borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg))),
                         textStyle: const TextStyle(
                             fontSize: AppType.body, fontWeight: FontWeight.w800),
                       ),
@@ -356,7 +356,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
                   TextButton(
                     style: TextButton.styleFrom(
                         minimumSize: const Size(0, 48),
-                        foregroundColor: AppColors.amber),
+                        foregroundColor: context.palette.amber),
                     onPressed: _musicOn ? () => _dismiss(keepPlaying: true) : null,
                     child: const Text('Apagar y seguir escuchando'),
                   ),

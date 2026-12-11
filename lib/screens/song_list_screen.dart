@@ -111,7 +111,10 @@ class _SongListScreenState extends State<SongListScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [widget.colors.first, AppColors.bg],
+          colors: [
+            (widget._colors ?? context.palette.cardWine).first,
+            context.palette.bg
+          ],
         ),
       ),
       child: SafeArea(
@@ -155,14 +158,14 @@ class _SongListScreenState extends State<SongListScreen> {
             if (widget.subtitle.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(widget.subtitle,
-                  style: TextStyle(color: AppColors.textDim)),
+                  style: TextStyle(color: context.palette.textDim)),
             ],
             const SizedBox(height: 6),
             Text(
               _loading
                   ? '${thousands(_songs.length)} canciones · cargando más…'
                   : '${thousands(_songs.length)} canciones',
-              style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption),
+              style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
             ),
             const SizedBox(height: 14),
             Wrap(
@@ -192,7 +195,7 @@ class _SongListScreenState extends State<SongListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: context.palette.bg,
       bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: ListView.builder(
         padding: const EdgeInsets.only(bottom: 24),
@@ -224,7 +227,7 @@ class _SongListScreenState extends State<SongListScreen> {
                   : IconButton(
                       tooltip: 'Quitar de la lista',
                       icon: Icon(Icons.remove_circle_outline_rounded,
-                          color: AppColors.textFaint),
+                          color: context.palette.textFaint),
                       onPressed: () => _remove(song, idx),
                     ),
             ),

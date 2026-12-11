@@ -104,10 +104,10 @@ class _PrepScreenState extends State<PrepScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Mi quiniela del setlist',
-                    style: AppType.oswald(20).copyWith(color: AppColors.text)),
+                    style: context.type.oswald(20).copyWith(color: AppColors.text)),
                 const SizedBox(height: 4),
                 Text('Primera acertada: 3 puntos. Última: 3. Cada elegida que suene: 1.',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: opener,
@@ -341,19 +341,19 @@ class _PrepScreenState extends State<PrepScreen> {
             margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+              borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: AppPalettes.cards.first),
+                  colors: context.palette.cards.first),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('SETLIST PROBABLE', style: AppType.overlineOnAccent),
+                Text('SETLIST PROBABLE', style: context.type.overlineOnAccent),
                 const SizedBox(height: 6),
                 Text(widget.band,
-                    style: AppType.oswald(AppType.display)),
+                    style: context.type.oswald(AppType.display)),
                 if (cd.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(cd,
@@ -409,12 +409,12 @@ class _PrepScreenState extends State<PrepScreen> {
                   child: Text('${i + 1}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          color: AppColors.textDim, fontWeight: FontWeight.w800)),
+                          color: context.palette.textDim, fontWeight: FontWeight.w800)),
                 ),
                 title: Text(r.songs[i].title,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('${r.songs[i].times} de ${r.shows}',
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
                 trailing: IconButton(
                   tooltip: _known.contains(r.songs[i].title.toLowerCase())
                       ? 'Me la sé (quitar)'
@@ -424,8 +424,8 @@ class _PrepScreenState extends State<PrepScreen> {
                           ? Icons.check_circle_rounded
                           : Icons.radio_button_unchecked_rounded,
                       color: _known.contains(r.songs[i].title.toLowerCase())
-                          ? AppColors.amber
-                          : AppColors.textFaint),
+                          ? context.palette.amber
+                          : context.palette.textFaint),
                   onPressed: () => _toggleKnown(r.songs[i].title),
                 ),
                 onTap: () => playSongs(context,
@@ -435,7 +435,7 @@ class _PrepScreenState extends State<PrepScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text('Datos de setlist.fm. El concierto real puede cambiar.',
                   style: TextStyle(
-                      color: AppColors.textFaint, fontSize: AppType.caption)),
+                      color: context.palette.textFaint, fontSize: AppType.caption)),
             ),
           ],
         ],
@@ -462,14 +462,14 @@ class _PrepScreenState extends State<PrepScreen> {
             child: LinearProgressIndicator(
               value: total == 0 ? 0 : n / total,
               minHeight: 8,
-              color: AppColors.amber,
-              backgroundColor: AppColors.surfaceHigh,
+              color: context.palette.amber,
+              backgroundColor: context.palette.surfaceHigh,
             ),
           ),
         ),
         const SizedBox(height: 4),
         Text('Cuentan las que escuchaste 2 veces o marcaste con ✓.',
-            style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+            style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
       ]),
     );
   }
@@ -494,7 +494,7 @@ class _PrepScreenState extends State<PrepScreen> {
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
           child: Text(
               'Abre con «${_bet!.opener}», cierra con «${_bet!.closer}» · ${_bet!.picks.length} elegidas',
-              style: TextStyle(color: AppColors.textDim)),
+              style: TextStyle(color: context.palette.textDim)),
         ));
         out.add(Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
@@ -531,19 +531,19 @@ class _PrepScreenState extends State<PrepScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text('setlist.fm todavía no tiene el setlist de esa noche. Prueba mañana.',
-                  style: TextStyle(color: AppColors.textDim)),
+                  style: TextStyle(color: context.palette.textDim)),
             ),
           if (_score != null)
             Container(
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+                color: context.palette.surface,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${_score!.points} puntos',
-                    style: AppType.oswald(28).copyWith(color: AppColors.amber)),
+                    style: context.type.oswald(28).copyWith(color: context.palette.amber)),
                 Text(
                     '${_score!.opener ? '✓' : '✗'} Primera · ${_score!.closer ? '✓' : '✗'} Última · '
                     '${_score!.hits} de ${_bet!.picks.length} elegidas',
@@ -553,7 +553,7 @@ class _PrepScreenState extends State<PrepScreen> {
                   for (final e in _ranking())
                     Text('${e.$1}: ${e.$2} pts',
                         style: TextStyle(
-                            color: e.$1 == 'Tú' ? AppColors.amber : AppColors.textDim,
+                            color: e.$1 == 'Tú' ? context.palette.amber : context.palette.textDim,
                             fontWeight: e.$1 == 'Tú' ? FontWeight.w800 : FontWeight.w400)),
                 ],
                 const SizedBox(height: 8),
@@ -569,7 +569,7 @@ class _PrepScreenState extends State<PrepScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             for (var i = 0; i < _actual!.length; i++)
               Text('${i + 1}. ${_actual![i]}',
-                  style: TextStyle(color: AppColors.textDim, height: 1.5)),
+                  style: TextStyle(color: context.palette.textDim, height: 1.5)),
           ],
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -589,7 +589,7 @@ class _PrepScreenState extends State<PrepScreen> {
         child: Column(children: [
           Text(text,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textDim, height: 1.4)),
+              style: TextStyle(color: context.palette.textDim, height: 1.4)),
           if (action != null) ...[
             const SizedBox(height: 12),
             OutlinedButton(onPressed: onTap, child: Text(action)),

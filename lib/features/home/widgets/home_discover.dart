@@ -56,7 +56,7 @@ extension _HomeDiscover on _HomeTabState {
     _openMix(
       'Tu mix',
       'Con tus artistas favoritos',
-      AppPalettes.wine,
+      context.palette.cardWine,
       MixService.buildMix(artists, pick: 30, perArtist: 10),
     );
   }

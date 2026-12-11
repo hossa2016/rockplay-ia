@@ -5,7 +5,7 @@ extension _PlayerQueue on _PlayerScreenState {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       builder: (sheetContext) {
         return DraggableScrollableSheet(
           expand: false,
@@ -24,7 +24,7 @@ extension _PlayerQueue on _PlayerScreenState {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.outline,
+                        color: context.palette.outline,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -59,8 +59,8 @@ extension _PlayerQueue on _PlayerScreenState {
                                     ? 'Repetir la lista'
                                     : 'Repetir esta canción',
                             color: pb.repeat.value == 0
-                                ? AppColors.textDim
-                                : AppColors.amber,
+                                ? context.palette.textDim
+                                : context.palette.amber,
                             icon: Icon(pb.repeat.value == 2
                                 ? Icons.repeat_one_rounded
                                 : Icons.repeat_rounded),
@@ -75,7 +75,7 @@ extension _PlayerQueue on _PlayerScreenState {
                           ? Center(
                               child: Text(
                                 'La cola está vacía',
-                                style: TextStyle(color: AppColors.textDim),
+                                style: TextStyle(color: context.palette.textDim),
                               ),
                             )
                           : _queueBody(sheetContext, scroll, q),
@@ -106,16 +106,16 @@ extension _PlayerQueue on _PlayerScreenState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(AppLook.title(t),
+              Text(context.look.title(t),
                   style: TextStyle(
                       fontSize: AppType.label,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
-                      color: AppColors.amber)),
+                      color: context.palette.amber)),
               if (hint != null)
                 Text(hint,
                     style: TextStyle(
-                        fontSize: AppType.caption, color: AppColors.textFaint)),
+                        fontSize: AppType.caption, color: context.palette.textFaint)),
             ],
           ),
         );
@@ -129,9 +129,9 @@ extension _PlayerQueue on _PlayerScreenState {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(AppLook.r(AppRadius.md)),
-                border: Border.all(color: AppColors.red.withValues(alpha: 0.5)),
+                color: context.palette.surfaceHigh,
+                borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
+                border: Border.all(color: context.palette.red.withValues(alpha: 0.5)),
               ),
               child: MusicCard(song: q[cur], actions: false, onTap: () => Navigator.of(sheetContext).pop()),
             ),
@@ -154,7 +154,7 @@ extension _PlayerQueue on _PlayerScreenState {
                     : AutoContinue.on.value
                         ? 'Al terminar, sigo con música parecida.'
                         : 'No hay más canciones después de esta.',
-                style: TextStyle(color: AppColors.textDim),
+                style: TextStyle(color: context.palette.textDim),
               ),
             ),
           )
@@ -175,7 +175,7 @@ extension _PlayerQueue on _PlayerScreenState {
                   direction: DismissDirection.endToStart,
                   onDismissed: (_) => PlaybackService.instance.queueRemove(i),
                   background: Container(
-                    color: AppColors.red.withValues(alpha: 0.33),
+                    color: context.palette.red.withValues(alpha: 0.33),
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 24),
                     child: const Icon(Icons.delete_outline_rounded),
@@ -198,7 +198,7 @@ extension _PlayerQueue on _PlayerScreenState {
                     style: TextStyle(
                         fontSize: AppType.label,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textDim)),
+                        color: context.palette.textDim)),
                 children: [
                   for (var i = cur - 1; i >= 0; i--)
                     Opacity(

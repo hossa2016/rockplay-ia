@@ -232,11 +232,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       },
       child: _glassShell(Scaffold(
         // Cristal: fondo transparente para que se vea el color en movimiento.
-        backgroundColor: AppLook.glass ? Colors.transparent : null,
+        backgroundColor: context.look.glass ? Colors.transparent : null,
         // Cristal: Inicio se desliza por detrás de la barra y el mini
         // reproductor (el vidrio desenfoca el contenido de verdad). Las
         // demás pestañas guardan su margen para no tapar nada.
-        extendBody: AppLook.glass,
+        extendBody: context.look.glass,
         body: IndexedStack(
           index: _tab,
           children: [
@@ -254,10 +254,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           children: [
             const MiniPlayer(),
-            if (AppLook.glass) _glassNav() else Container(
+            if (context.look.glass) _glassNav() else Container(
               decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(color: AppColors.navLine, width: 1),
+                  top: BorderSide(color: context.palette.navLine, width: 1),
                 ),
               ),
               child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Dense(child: NavigationBar(
@@ -306,16 +306,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// que el contenido que pasa por detrás (y por el hueco entre ambos) no
   /// se lea a través del vidrio.
   Widget _navShade(Widget bar) {
-    if (!AppLook.glass) return bar;
+    if (!context.look.glass) return bar;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            AppColors.bg.withValues(alpha: 0),
-            AppColors.bg.withValues(alpha: 0.9),
-            AppColors.bg,
+            context.palette.bg.withValues(alpha: 0),
+            context.palette.bg.withValues(alpha: 0.9),
+            context.palette.bg,
           ],
           // Opaco abajo: los títulos ya no se transparentan bajo la barra.
           stops: const [0, 0.2, 0.45],
@@ -327,7 +327,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Con la barra encima (Cristal), estas pestañas reservan su espacio.
   Widget _inset(Widget tab) {
-    if (!AppLook.glass) return tab;
+    if (!context.look.glass) return tab;
     return Builder(builder: (c) {
       final b = MediaQuery.paddingOf(c).bottom;
       return Padding(
@@ -340,7 +340,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Cristal: el fondo vivo queda detrás de toda la pantalla principal.
   Widget _glassShell(Widget scaffold) {
-    if (!AppLook.glass) return scaffold;
+    if (!context.look.glass) return scaffold;
     // BackdropGroup: la barra y el mini reproductor comparten una sola
     // captura del fondo (antes cada uno hacía la suya en cada cuadro).
     return Stack(fit: StackFit.expand, children: [

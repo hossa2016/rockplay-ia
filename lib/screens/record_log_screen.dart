@@ -21,7 +21,7 @@ class RecordLogScreen extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const CircularProgressIndicator(),
                 const SizedBox(height: 12),
-                Text('Revisando tus discos…', style: TextStyle(color: AppColors.textDim)),
+                Text('Revisando tus discos…', style: TextStyle(color: context.palette.textDim)),
               ]),
             );
           }
@@ -33,7 +33,7 @@ class RecordLogScreen extends StatelessWidget {
                 child: Text(
                     'Escucha más música (o revisa la conexión) y aquí aparece tu estantería.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textDim)),
+                    style: TextStyle(color: context.palette.textDim)),
               ),
             );
           }
@@ -43,11 +43,11 @@ class RecordLogScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               Text('Estantería: ${shelf.length} ${shelf.length == 1 ? 'disco completo' : 'discos completos'}',
-                  style: AppType.oswald(20).copyWith(color: AppColors.text)),
+                  style: context.type.oswald(20).copyWith(color: AppColors.text)),
               const SizedBox(height: 8),
               if (shelf.isEmpty)
                 Text('Escucha un disco entero y aparece aquí.',
-                    style: TextStyle(color: AppColors.textDim))
+                    style: TextStyle(color: context.palette.textDim))
               else
                 SizedBox(
                   height: 120,
@@ -77,7 +77,7 @@ class RecordLogScreen extends StatelessWidget {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final b in badges)
                     Chip(
-                      avatar: Icon(Icons.military_tech_rounded, color: AppColors.amber),
+                      avatar: Icon(Icons.military_tech_rounded, color: context.palette.amber),
                       label: Text(b),
                     ),
                 ]),
@@ -100,15 +100,15 @@ class RecordLogScreen extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: a.pct,
                           minHeight: 6,
-                          color: a.complete ? AppColors.amber : AppColors.textDim,
-                          backgroundColor: AppColors.surfaceHigh,
+                          color: a.complete ? context.palette.amber : context.palette.textDim,
+                          backgroundColor: context.palette.surfaceHigh,
                           semanticsLabel: '${a.title}',
                           semanticsValue: '${a.heard} de ${a.total} canciones',
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text('${a.heard}/${a.total}',
-                          style: TextStyle(color: AppColors.textDim, fontSize: 12)),
+                          style: TextStyle(color: context.palette.textDim, fontSize: 12)),
                     ]),
                   ),
                 const SizedBox(height: 14),

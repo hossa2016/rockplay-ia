@@ -123,7 +123,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
                   padding: const EdgeInsets.all(24),
                   child: Text(
                       'Necesito saber qué bandas te gustan: elige tus bandas en Ajustes › Mis bandas o escucha un poco de música.',
-                      style: TextStyle(color: AppColors.textDim)),
+                      style: TextStyle(color: context.palette.textDim)),
                 )
               : _i >= _rounds.length
                   ? _end()
@@ -135,7 +135,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
     final r = _rounds[_i];
     return ListView(padding: const EdgeInsets.all(20), children: [
       Text(_daily ? 'RIFF DEL DÍA · ${_i + 1} de ${_rounds.length}' : 'PRÁCTICA · ${_i + 1} de ${_rounds.length}',
-          style: TextStyle(color: AppColors.amber, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          style: TextStyle(color: context.palette.amber, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
       const SizedBox(height: 6),
       Text('¿Qué canción de ${r.artist} es?',
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
@@ -183,12 +183,12 @@ class _TriviaScreenState extends State<TriviaScreen> {
     final shown = _picked != null;
     final right = k == r.answer;
     final color = !shown
-        ? AppColors.surface
+        ? context.palette.surface
         : right
             ? Colors.green.withValues(alpha: 0.35)
             : k == _picked
                 ? Colors.red.withValues(alpha: 0.35)
-                : AppColors.surface;
+                : context.palette.surface;
     return Material(
       color: color,
       borderRadius: BorderRadius.circular(14),
@@ -221,7 +221,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
               : _score >= 3
                   ? 'Bien ahí: conoces tus discos.'
                   : 'Toca escuchar más esos discos.',
-          style: TextStyle(color: AppColors.textDim, fontSize: 16)),
+          style: TextStyle(color: context.palette.textDim, fontSize: 16)),
       const SizedBox(height: 16),
       if (_playedToday)
         Text('Racha: $streak ${streak == 1 ? 'día' : 'días'} · Mejor: ${_stats['best'] ?? 0}',
@@ -254,7 +254,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
       ),
       const SizedBox(height: 8),
       Text('El Riff del día es igual para todos y cambia cada día; la práctica usa tus artistas y no cuenta para la racha.',
-          style: TextStyle(color: AppColors.textFaint, fontSize: AppType.caption)),
+          style: TextStyle(color: context.palette.textFaint, fontSize: AppType.caption)),
     ]);
   }
 }

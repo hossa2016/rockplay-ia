@@ -149,15 +149,15 @@ class _Hub extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(intro, style: TextStyle(color: AppColors.textDim, height: 1.4)),
+          Text(intro, style: TextStyle(color: context.palette.textDim, height: 1.4)),
           const SizedBox(height: 12),
           for (final it in items)
             Card(
               child: ListTile(
                 minVerticalPadding: 12,
-                leading: Icon(it.icon, color: AppColors.amber),
+                leading: Icon(it.icon, color: context.palette.amber),
                 title: Text(it.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(it.subtitle, style: TextStyle(color: AppColors.textDim)),
+                subtitle: Text(it.subtitle, style: TextStyle(color: context.palette.textDim)),
                 trailing: (it.page != null || it.action != null)
                     ? const Icon(Icons.chevron_right_rounded)
                     : null,
@@ -182,8 +182,8 @@ class HomeHubsRow extends StatelessWidget {
   Widget _card(BuildContext context, IconData i, String t, String s, Widget page) =>
       Expanded(
         child: Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppLook.r(AppRadius.lg)),
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => Navigator.of(context)
@@ -191,13 +191,13 @@ class HomeHubsRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(i, color: AppColors.amber),
+                Icon(i, color: context.palette.amber),
                 const SizedBox(height: 8),
                 Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 Text(s,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.textDim, fontSize: AppType.caption)),
+                    style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
               ]),
             ),
           ),

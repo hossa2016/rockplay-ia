@@ -287,7 +287,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   Widget _background(Song? song) {
     // Minimal: fondo liso.
-    if (!AppLook.coverTint) return ColoredBox(color: AppColors.bg);
+    if (!context.look.coverTint) return ColoredBox(color: context.palette.bg);
     final url = song?.image ?? '';
     return Stack(
       fit: StackFit.expand,
@@ -298,8 +298,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           builder: (context, snap) {
             // Color de la carátula oscurecido; sin carátula, el del estilo.
             final base = snap.data == null
-                ? AppLook.backdrop
-                : Color.lerp(snap.data, AppColors.bg, 0.25)!;
+                ? context.look.backdrop
+                : Color.lerp(snap.data, context.palette.bg, 0.25)!;
             return TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: base),
               duration: const Duration(milliseconds: 600),
@@ -308,7 +308,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [c ?? AppLook.backdrop, AppColors.bg],
+                    colors: [c ?? context.look.backdrop, context.palette.bg],
                   ),
                 ),
               ),
@@ -317,7 +317,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         ),
         // Una sola imagen pequeña ya desenfocada y quieta (antes «respiraba»
         // y se redibujaba en cada fotograma).
-        if (url.isNotEmpty && AppLook.blurBackdrop)
+        if (url.isNotEmpty && context.look.blurBackdrop)
           ImageFiltered(
             imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40),
             child: Opacity(
@@ -331,9 +331,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppColors.bg.withValues(alpha: 0.25),
-                AppColors.bg.withValues(alpha: 0.75),
-                AppColors.bg,
+                context.palette.bg.withValues(alpha: 0.25),
+                context.palette.bg.withValues(alpha: 0.75),
+                context.palette.bg,
               ],
               stops: const [0.0, 0.55, 1.0],
             ),
@@ -367,7 +367,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Widget _page(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: context.palette.bg,
       body: GestureDetector(
         // Arrastrar hacia abajo en cualquier zona libre: la pantalla sigue
         // al dedo y se cierra al pasar 120 dp o con un gesto rápido.
@@ -425,7 +425,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     },
                   ),
                 ),
-                if (AppLook.tolex)
+                if (context.look.tolex)
                   const Positioned(
                       top: 0,
                       left: 0,
@@ -460,7 +460,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               child: Text(
                 'No hay nada en reproducción.\nElige una canción para empezar.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textDim, height: 1.4),
+                style: TextStyle(color: context.palette.textDim, height: 1.4),
               ),
             ),
           ),

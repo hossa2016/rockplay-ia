@@ -201,4 +201,32 @@ void main() {
         reason:
             'Pídelo por un repositorio de lib/data/repositories:\n${bad.join('\n')}');
   });
+
+  test('las pantallas leen el estilo del tema, no de clases estáticas', () {
+    // AppColors/AppLook/AppType/AppShadow con valores del estilo solo se
+    // usan donde no hay BuildContext. En pantallas y widgets va
+    // context.palette / context.look / context.type, que se repintan solos.
+    final rx = RegExp(
+        r'AppColors\.(bg|surface|surfaceHigh|outline|red|redBtn|redDeep|amber|primary|secondary|textDim|textFaint|redText|redSoft|surfaceWarm|borderAccent|amberTint|amberLine|navLine|accent|heroGradient)\b'
+        r'|AppLook\.|AppShadow\.|AppPalettes\.'
+        r'|AppType\.(head|brand|oswald|overline|overlineOnAccent)\b');
+    // Datos o estado inicial sin BuildContext (se recalculan al usarse).
+    const allowed = {
+      'lib/features/home/home_viewmodel.dart',
+      'lib/features/player/player_viewmodel.dart',
+      'lib/features/player/player_screen.dart',
+      'lib/screens/song_list_screen.dart',
+    };
+    final bad = <String>[];
+    for (final dir in ['lib/screens', 'lib/features', 'lib/widgets', 'lib/core']) {
+      for (final f in Directory(dir).listSync(recursive: true).whereType<File>()) {
+        if (!f.path.endsWith('.dart') || allowed.contains(f.path)) continue;
+        final lines = f.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          if (rx.hasMatch(lines[i])) bad.add('${f.path}:${i + 1}');
+        }
+      }
+    }
+    expect(bad, isEmpty);
+  });
 }

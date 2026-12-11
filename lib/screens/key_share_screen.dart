@@ -105,7 +105,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
               child: Text(
                   'Todavía no tienes claves guardadas. Pon al menos la de '
                   'Groq o Gemini y vuelve aquí.',
-                  style: TextStyle(color: AppColors.textDim, height: 1.45)),
+                  style: TextStyle(color: context.palette.textDim, height: 1.45)),
             )
           : _all.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -113,7 +113,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
                     Text('Qué claves compartir',
-                        style: TextStyle(color: AppColors.textDim)),
+                        style: TextStyle(color: context.palette.textDim)),
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 4, children: [
                       for (final k in _all.keys)
@@ -131,7 +131,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                         child: Center(
                             child: _sel.isEmpty
                                 ? Text('Marca al menos una.',
-                                    style: TextStyle(color: AppColors.textDim))
+                                    style: TextStyle(color: context.palette.textDim))
                                 : const CircularProgressIndicator()),
                       )
                     else ...[
@@ -139,7 +139,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                       'Tu amigo abre RockPlay IA › Ajustes › Claves del '
                       'asistente › «Recibir claves», escanea este código y '
                       'escribe la clave de abajo.',
-                      style: TextStyle(color: AppColors.textDim, height: 1.45),
+                      style: TextStyle(color: context.palette.textDim, height: 1.45),
                     ),
                     const SizedBox(height: 16),
                     Center(
@@ -156,7 +156,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                     const SizedBox(height: 16),
                     Center(
                       child: Text('Clave para tu amigo',
-                          style: TextStyle(color: AppColors.textDim)),
+                          style: TextStyle(color: context.palette.textDim)),
                     ),
                     Center(
                       child: FittedBox(
@@ -178,7 +178,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                       'sale un código y una clave nuevos.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          color: AppColors.textDim,
+                          color: context.palette.textDim,
                           fontSize: AppType.caption,
                           height: 1.4),
                     ),
@@ -186,7 +186,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                     Text('Incluye: $names.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            color: AppColors.textDim,
+                            color: context.palette.textDim,
                             fontSize: AppType.caption)),
                     const SizedBox(height: 20),
                     OutlinedButton.icon(
@@ -201,7 +201,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                       'Gemini y Groq. Si se agota, el asistente usa reglas '
                       'simples hasta el día siguiente.',
                       style: TextStyle(
-                          color: AppColors.amber,
+                          color: context.palette.amber,
                           fontSize: AppType.caption,
                           height: 1.4),
                     ),
@@ -281,7 +281,7 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
             'Apunta la cámara al QR que te muestra tu amigo en «Compartir mis '
             'claves». Si te lo envió por WhatsApp, copia el mensaje y toca '
             '«Pegar código».',
-            style: TextStyle(color: AppColors.textDim, height: 1.45),
+            style: TextStyle(color: context.palette.textDim, height: 1.45),
           ),
           const SizedBox(height: 16),
           ClipRRect(
@@ -300,7 +300,7 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
                   }
                 },
                 errorBuilder: (context, error) => Container(
-                  color: AppColors.surface,
+                  color: context.palette.surface,
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(16),
                   child: Text(
@@ -309,7 +309,7 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
                             'ajustes de Android, o usar «Pegar código».'
                         : 'No se pudo abrir la cámara. Usa «Pegar código».',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textDim),
+                    style: TextStyle(color: context.palette.textDim),
                   ),
                 ),
               ),
