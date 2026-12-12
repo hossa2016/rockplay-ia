@@ -26,7 +26,7 @@ import '../services/app_style.dart';
 import '../services/intro_day.dart';
 import 'seed_bands_screen.dart';
 import 'log_screen.dart';
-import 'amp_tuner_screen.dart';
+import 'hubs_screen.dart';
 import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
@@ -207,10 +207,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 'Lo que te gusta y lo que no, para el asistente',
                 () => _go(const TasteScreen()),
                 tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
-            _row(Icons.tune_rounded, 'Afinador de distorsión',
-                'Perillas para mover Tu mix',
-                () => _go(const AmpTunerScreen()),
-                tip: 'Ganancia, época, descubrimiento e idioma, como en un amplificador.'),
+            _row(Icons.science_outlined, 'Laboratorio',
+                'Pogo, árbol del riff, afinador de distorsión y bitácora de discos',
+                () => _go(const LabHubScreen()),
+                tip: 'Funciones experimentales que salieron de las pantallas principales.'),
             _row(Icons.filter_alt_outlined, 'Filtros',
                 blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
                 _showFilters,

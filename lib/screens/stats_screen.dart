@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'passport_screen.dart';
-import 'record_log_screen.dart';
 import '../models/song.dart';
 import '../services/stats_service.dart';
 import '../theme/app_theme.dart';
@@ -159,12 +158,6 @@ class _StatsScreenState extends State<StatsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Wrap(spacing: 8, runSpacing: 8, children: [
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const RecordLogScreen())),
-                  icon: const Icon(Icons.album_rounded),
-                  label: const Text('Bitácora de discos'),
-                ),
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const PassportScreen())),
