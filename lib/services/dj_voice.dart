@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -27,6 +28,10 @@ class DjVoice {
   Song? _prev;
   String _lastKey = '';
   int _count = 0;
+  /// Presentaciones hechas: solo 1 de cada [_aiEvery] usa la IA.
+  int _talks = 0;
+  static const int _aiEvery = 3;
+  final Random _rnd = Random();
   bool _speaking = false;
 
   /// Cada cuántas canciones habla (2, 3, 5 u 8).
@@ -116,6 +121,10 @@ class DjVoice {
     unawaited(_talk(prev, s, who: who));
   }
 
+  /// Presentación entre canciones. Casi siempre sale de plantillas con
+  /// datos reales (disco y la primera frase de Wikipedia), sin gastar IA.
+  /// Una de cada [_aiEvery] la escribe la IA, si hay clave y cupo, para
+  /// variar (antes todas usaban IA: hasta 80 llamadas al día).
   Future<String> _line(Song prev, Song next, {String? who}) async {
     final name = station.value;
     final ded = who == null ? '' : ' La pidió $who.';
@@ -125,28 +134,60 @@ class DjVoice {
       bio = (await ArtistInfoService.instance.bio(next.artist)) ?? '';
       if (bio.length > 600) bio = bio.substring(0, 600);
     } catch (e) { AppLog.w('dj_voice', e); }
-    try {
-      final j = await AiJson.ask(feature: AiFeature.locutor,
-          
-        'Eres locutor de una emisora ${GenreProfile.current.stationKind} '
-            '${name.isEmpty ? '' : 'llamada «$name» '}'
-            'en Colombia. Hablas en español neutro, cálido y breve. Respondes SOLO JSON.',
-        'Presenta la transición en máximo 25 palabras. Usa SOLO datos de la '
-            'biografía dada; si no hay biografía, no des datos (nada de fechas '
-            'ni discos inventados).\n'
-            'Biografía de ${next.artist}: ${bio.isEmpty ? '(no hay)' : bio}\n'
-            'Acaba de sonar: "${prev.title}" de ${prev.artist}.\n'
-            'Ahora suena: "${next.title}" de ${next.artist}.\n'
-            '${who == null ? '' : 'Esta canción la pidió $who desde su teléfono: dedícasela.\n'}'
-            '${name.isEmpty ? '' : 'Menciona el nombre de la emisora una vez.\n'}'
-            'Formato: {"texto":"..."}',
-      );
-      if (j is Map && '${j['texto'] ?? ''}'.trim().isNotEmpty) {
-        return '${j['texto']}'.trim();
-      }
-    } catch (e) { AppLog.w('dj_voice', e); }
-    final intro = name.isEmpty ? '' : 'Estás en $name. ';
-    return '${intro}Eso fue ${prev.artist}. Ahora, ${next.title}, de ${next.artist}.$ded';
+    final useAi = who != null || (_talks++ % _aiEvery) == _aiEvery - 1;
+    if (useAi) {
+      try {
+        final j = await AiJson.ask(feature: AiFeature.locutor,
+          'Eres locutor de una emisora ${GenreProfile.current.stationKind} '
+              '${name.isEmpty ? '' : 'llamada «$name» '}'
+              'en Colombia. Hablas en español neutro, cálido y breve. Respondes SOLO JSON.',
+          'Presenta la transición en máximo 25 palabras. Usa SOLO datos de la '
+              'biografía dada; si no hay biografía, no des datos (nada de fechas '
+              'ni discos inventados).\n'
+              'Biografía de ${next.artist}: ${bio.isEmpty ? '(no hay)' : bio}\n'
+              'Acaba de sonar: "${prev.title}" de ${prev.artist}.\n'
+              'Ahora suena: "${next.title}" de ${next.artist}.\n'
+              '${who == null ? '' : 'Esta canción la pidió $who desde su teléfono: dedícasela.\n'}'
+              '${name.isEmpty ? '' : 'Menciona el nombre de la emisora una vez.\n'}'
+              'Formato: {"texto":"..."}',
+        );
+        if (j is Map && '${j['texto'] ?? ''}'.trim().isNotEmpty) {
+          return '${j['texto']}'.trim();
+        }
+      } catch (e) { AppLog.w('dj_voice', e); }
+    }
+    return templateLine(prev, next,
+        station: name, bio: bio, dedication: ded, pick: _rnd.nextInt(1 << 20));
+  }
+
+  /// Plantilla sin IA. Pública para las pruebas: [pick] elige la variante.
+  static String templateLine(Song prev, Song next,
+      {String station = '', String bio = '', String dedication = '', int pick = 0}) {
+    final intro = station.isEmpty ? '' : 'Estás en $station. ';
+    final fact = firstSentence(bio);
+    final album = next.album.trim();
+    final openers = <String>[
+      'Eso fue ${prev.artist}. Ahora, ${next.title}, de ${next.artist}.',
+      'Veníamos con ${prev.title}. Sigue ${next.artist} con ${next.title}.',
+      'Después de ${prev.artist}, suena ${next.artist}: ${next.title}.',
+    ];
+    var t = '$intro${openers[pick % openers.length]}';
+    if (album.isNotEmpty && album.toLowerCase() != next.title.toLowerCase()) {
+      t += ' Viene del disco $album.';
+    } else if (fact.isNotEmpty) {
+      t += ' $fact';
+    }
+    return '$t$dedication';
+  }
+
+  /// Primera frase de la biografía, si es corta (para leerla en voz alta).
+  static String firstSentence(String bio) {
+    final b = bio.trim();
+    if (b.isEmpty) return '';
+    final m = RegExp(r'^(.{20,160}?[.!?])(\s|$)').firstMatch(b);
+    if (m == null) return '';
+    // Sin paréntesis de Wikipedia («(Seattle, 1967)»): se leen mal.
+    return m.group(1)!.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
   }
 
   /// Dice un texto con la voz del locutor (agenda del finde, buenos días

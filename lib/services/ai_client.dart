@@ -17,7 +17,7 @@ class AiBudget {
   AiBudget._();
   static const Map<AiFeature, int> limits = {
     AiFeature.asistente: 120,
-    AiFeature.locutor: 80,
+    AiFeature.locutor: 30,
     AiFeature.letras: 60,
     AiFeature.conciertos: 30,
     AiFeature.ensayo: 30,
@@ -51,7 +51,7 @@ class AiBudget {
   /// Tope de hoy. Con la clave de un amigo el locutor gasta menos: esa
   /// cuota gratis la comparten varios teléfonos.
   static int limitOf(AiFeature f) {
-    if (f == AiFeature.locutor && AiSettings.instance.fromFriend) return 30;
+    if (f == AiFeature.locutor && AiSettings.instance.fromFriend) return 15;
     return limits[f] ?? 40;
   }
 
