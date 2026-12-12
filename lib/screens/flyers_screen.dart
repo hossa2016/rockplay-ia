@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../services/flyer_inbox.dart';
@@ -16,9 +13,7 @@ String _fmtDate(DateTime? d) {
 /// Llega un texto compartido: se lee y se confirma antes de guardarlo.
 class FlyerConfirmScreen extends StatefulWidget {
   final String text;
-  /// Foto del flyer: se lee el texto en el teléfono antes de entender los datos.
-  final String? imagePath;
-  const FlyerConfirmScreen({super.key, required this.text, this.imagePath});
+  const FlyerConfirmScreen({super.key, required this.text});
 
   @override
   State<FlyerConfirmScreen> createState() => _FlyerConfirmScreenState();
@@ -40,9 +35,7 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
   }
 
   Future<void> _read() async {
-    var t = widget.text;
-    final img = widget.imagePath;
-    if (img != null) t = await FlyerInbox.readImage(img);
+    final t = widget.text;
     _text = t;
     if (t.isEmpty) {
       if (mounted) setState(() => _loading = false);
@@ -105,16 +98,9 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Leyendo el texto'))
           : ListView(padding: const EdgeInsets.all(16), children: [
-              if (widget.imagePath != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.file(File(widget.imagePath!), height: 180, fit: BoxFit.cover,
-                      cacheHeight: 540, semanticLabel: 'Flyer'),
-                ),
-              const SizedBox(height: 8),
               Text(
                   _text.isEmpty
-                      ? 'No pude leer texto en la foto. Escribe los datos:'
+                      ? 'Escribe los datos del concierto:'
                       : 'Revisa los datos antes de guardar:',
                   style: TextStyle(color: context.palette.textDim)),
               const SizedBox(height: 12),
@@ -176,20 +162,17 @@ class _FlyersScreenState extends State<FlyersScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
               Text(
-                  'En Instagram, WhatsApp o el navegador, comparte el flyer (foto o texto) y elige «RockPlay IA». La foto se lee en tu teléfono, sin internet. Queda aquí y te aviso la víspera.',
+                  'En Instagram, WhatsApp o el navegador, comparte el texto del flyer y elige «RockPlay IA». Queda aquí y te aviso la víspera.',
                   style: TextStyle(color: context.palette.textDim, height: 1.4)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final r = await FilePicker.platform.pickFiles(type: FileType.image);
-                  final p = r?.files.single.path;
-                  if (p == null || !context.mounted) return;
                   await Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => FlyerConfirmScreen(text: '', imagePath: p)));
+                      builder: (_) => const FlyerConfirmScreen(text: '')));
                   await _load();
                 },
-                icon: const Icon(Icons.photo_camera_back_outlined),
-                label: const Text('Agregar desde una foto del flyer'),
+                icon: const Icon(Icons.edit_calendar_outlined),
+                label: const Text('Escribir un flyer a mano'),
               ),
               const SizedBox(height: 12),
               if (l.isEmpty)

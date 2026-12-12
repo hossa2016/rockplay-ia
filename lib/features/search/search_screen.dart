@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../widgets/recognize_sheet.dart';
 import '../../widgets/tip_card.dart';
+import '../../widgets/cover_art.dart';
 
 import '../../models/song.dart';
 import '../../services/music_mode.dart';
@@ -255,15 +256,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         color: context.palette.surfaceHigh,
                         child: Icon(Icons.person_rounded,
                             color: context.palette.textDim))
-                    : Image.network(a.picture,
+                    : SizedBox(
                         width: 56,
                         height: 56,
-                        cacheWidth: 168,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                            width: 56,
-                            height: 56,
-                            color: context.palette.surfaceHigh)),
+                        child: SavedImage(a.picture,
+                            cacheWidth: 168,
+                            error: ColoredBox(
+                                color: context.palette.surfaceHigh))),
               ),
               const SizedBox(width: 12),
               Expanded(

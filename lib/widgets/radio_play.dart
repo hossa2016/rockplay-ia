@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../services/playback_service.dart';
 import '../services/radio_service.dart';
+import 'cover_art.dart';
 import '../services/playback_ui.dart';
 import 'player_route.dart';
 
@@ -67,15 +68,12 @@ class StationLogo extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: ColoredBox(
         color: Colors.white.withValues(alpha: 0.10),
-        child: Image.network(
-        station.favicon,
-        width: size,
-        height: size,
-        cacheWidth: px,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _placeholder(),
-        loadingBuilder: (c, child, p) => p == null ? child : _placeholder(),
-      ),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: SavedImage(station.favicon,
+              cacheWidth: px, fit: BoxFit.contain, error: _placeholder()),
+        ),
       ),
     );
   }

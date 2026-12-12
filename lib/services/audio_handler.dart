@@ -16,8 +16,6 @@ import 'eq_service.dart';
 import 'library_service.dart';
 import 'music_api_service.dart';
 import 'mix_service.dart';
-import 'stream_resolver.dart';
-import 'data_saver.dart';
 import 'block_service.dart';
 import 'music_mode.dart';
 import 'radio_now.dart';
@@ -96,8 +94,6 @@ class RockPlayAudioHandler extends BaseAudioHandler
   }
   String _normFor = '';
 
-  final MusicApiService _api = MusicApiService.shared;
-  final StreamResolver _resolver = StreamResolver.instance;
 
   /// Cola y posición (lógica pura en QueueManager).
   final QueueManager _q = QueueManager();
@@ -108,11 +104,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   int _gen = 0; // token de la carga vigente
   bool _resolving = false;
   int _recoveredIndex = -1;
-  int _prefetchedFor = -2;
 
   String _stage = '';
-  final DeezerService _deezer = DeezerService();
-  DateTime? _ytDownUntil;
   String _notice = '';
   Timer? _tick;
   static const int _maxConsecutiveFailures = 2;
@@ -423,7 +416,6 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// Carga y reproduce la canción [index]; si falla, avisa y salta a la
   /// siguiente (hasta [_maxConsecutiveFailures] seguidas).
   bool _useEmbed = true;
-  int _audioFails = 0; // fallos seguidos de solo audio en esta sesión
 
   /// Limpia un título de YouTube para buscar otra versión: quita números de
   /// pista, años, paréntesis y palabras como HD / Official / Live.

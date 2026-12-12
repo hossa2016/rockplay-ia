@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_log.dart';
 import '../services/cast_service.dart';
 import '../services/download_service.dart';
 import '../services/playback_service.dart';
@@ -78,13 +79,13 @@ class _CastSheetState extends State<_CastSheet> {
       await PlaybackService.instance.pause();
       if (mounted) setState(() => _busy = false);
     } catch (e) {
-      // Dice en qué paso falló, para poder arreglarlo.
-      final step = _cast.lastStep;
+      // El paso y el detalle técnico van al registro; en pantalla, una frase.
+      AppLog.w('cast_sheet', 'Falló al ${_cast.lastStep}: $e');
       if (mounted) {
         setState(() {
           _busy = false;
           _error =
-              'No pude conectar con «${d.name}». Falló al $step.\nDetalle: ${e.runtimeType}: ${'$e'.split('\n').first}';
+              'No pude conectar con «${d.name}». Revisa que el teléfono y la TV estén en el mismo Wi-Fi e inténtalo de nuevo.';
         });
       }
     }

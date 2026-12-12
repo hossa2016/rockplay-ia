@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copia de Google (Android 11 o menos): sin las claves cifradas, que en
-     otro teléfono no se pueden descifrar. -->
+     otro teléfono no se pueden descifrar, ni la música guardada: Google
+     guarda hasta 25 MB por app y, si se pasa, no guarda NADA (ni favoritos
+     ni listas). Las canciones se vuelven a bajar; Mis MP3 se copian aparte. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="root" path="app_flutter/sin_internet/" />
     <exclude domain="file" path="rockplay_log.txt" />
     <exclude domain="file" path="prefs_big/assistant_chat_v1.json" />
     <exclude domain="file" path="prefs_big/g_assistant_chat_v1.json" />

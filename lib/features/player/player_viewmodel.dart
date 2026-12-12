@@ -10,6 +10,10 @@ import '../../services/music_mode.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cover_art.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/sound_repository.dart';
+import '../../core/sound_style.dart';
+
+export '../../core/sound_style.dart' show SoundStyle;
 
 /// Datos que el reproductor muestra de la canción que suena. El motor de
 /// reproducción (audio, video, pantalla apagada) no pasa por aquí: solo lo
@@ -69,6 +73,15 @@ final playerAccentProvider =
   return peek == null ? null : PlayerLogic.readable(peek, general: general);
 });
 
+/// Aspecto según el sonido de lo que suena (fondo, acento, letra).
+final soundStyleProvider = Provider.autoDispose<SoundStyle>((ref) {
+  final r = ref.watch(soundRepositoryProvider);
+  void changed() => ref.invalidateSelf();
+  r.changes.addListener(changed);
+  ref.onDispose(() => r.changes.removeListener(changed));
+  return SoundStyle.of(r.preset);
+});
+
 /// Reglas del reproductor, sin estado de pantalla.
 class PlayerLogic {
   PlayerLogic._();
@@ -80,6 +93,12 @@ class PlayerLogic {
   /// [c] aclarado para que se lea sobre fondo oscuro. Grises, y en rock los
   /// tonos fríos, quedan en el rojo de la marca; en Pulso se mezcla con el
   /// violeta para no salirse de la paleta.
+  /// [c] con la saturación multiplicada por [k] (aspecto según el género).
+  static Color saturate(Color c, double k) {
+    final h = HSLColor.fromColor(c);
+    return h.withSaturation((h.saturation * k).clamp(0.0, 1.0)).toColor();
+  }
+
   static Color readable(Color? c, {required bool general}) {
     if (c == null) return AppColors.red;
     final h = HSLColor.fromColor(c);

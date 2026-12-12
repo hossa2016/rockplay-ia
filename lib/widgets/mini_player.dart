@@ -273,9 +273,16 @@ class _MiniBody extends StatelessWidget {
                   return LinearProgressIndicator(
                     value: v,
                     minHeight: 2.5,
-                    color: context.look.glow || context.look.amp
-                        ? context.palette.red
-                        : AppColors.text,
+                    // Con portada: la barra toma su color (aclarado para que
+                    // se vea sobre el fondo oscuro), como en el reproductor.
+                    color: context.look.coverTint && snap.data != null
+                        ? HSLColor.fromColor(snap.data!)
+                            .withLightness(0.65)
+                            .withSaturation(0.7)
+                            .toColor()
+                        : (context.look.glow || context.look.amp
+                            ? context.palette.red
+                            : AppColors.text),
                     backgroundColor: context.look.coverTint
                         ? const Color.fromRGBO(255, 255, 255, 0.08)
                         : context.palette.outline,

@@ -11,10 +11,23 @@ class HelpSettings {
   /// Consejos que se muestran una sola vez, con o sin ayudas encendidas.
   static const Set<String> onceTips = {'buscar_resultados'};
 
+  /// Modo para desarrolladores: muestra el registro de errores en Ajustes.
+  /// Se activa tocando 7 veces la versión, al final de Ajustes.
+  static final ValueNotifier<bool> devMode = ValueNotifier<bool>(false);
+
   static Future<void> load() async {
     try {
       final p = await Prefs.get();
       showTips.value = p.getBool('help_tips') ?? false;
+      devMode.value = p.getBool('help_dev') ?? false;
+    } catch (e) { AppLog.w('help_settings', e); }
+  }
+
+  static Future<void> setDevMode(bool v) async {
+    devMode.value = v;
+    try {
+      final p = await Prefs.get();
+      await p.setBool('help_dev', v);
     } catch (e) { AppLog.w('help_settings', e); }
   }
 

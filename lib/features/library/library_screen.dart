@@ -334,15 +334,13 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                                       color: context.palette.surfaceHigh,
                                       child: Icon(Icons.person_rounded,
                                           size: 22, color: context.palette.textDim))
-                                  : Image.network(pic,
+                                  : SizedBox(
                                       width: 40,
                                       height: 40,
-                                      cacheWidth: 120,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(
-                                          width: 40,
-                                          height: 40,
-                                          color: context.palette.surfaceHigh)),
+                                      child: SavedImage(pic,
+                                          cacheWidth: 120,
+                                          error: ColoredBox(
+                                              color: context.palette.surfaceHigh))),
                             );
                           },
                         ),

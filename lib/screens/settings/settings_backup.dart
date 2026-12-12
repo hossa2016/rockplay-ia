@@ -22,6 +22,19 @@ extension _SettingsBackup on _SettingsHubScreenState {
                 Text(
                     'Crea un archivo con tus favoritas, listas, historial, escuchas, emisoras, alarmas y ajustes de los dos modos. Guárdalo en Drive o envíatelo por WhatsApp.',
                     style: TextStyle(color: context.palette.textDim, height: 1.4)),
+                const SizedBox(height: 8),
+                // Copia automática de Android en Google Drive (sin cuenta
+                // propia ni servidor). La música guardada no va: pasaría el
+                // tope de 25 MB y Google no guardaría nada.
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.cloud_done_outlined, size: 18, color: context.palette.textDim),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        'Además, si la copia de Google está activa en tu teléfono (Ajustes de Android › Google › Copia de seguridad), Android guarda esto mismo en tu Google Drive cada día, con Wi-Fi y cargando, y lo devuelve al instalar la app en otro teléfono. Las canciones guardadas no van a la nube: se vuelven a bajar.',
+                        style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption, height: 1.4)),
+                  ),
+                ]),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Incluir las claves de IA'),

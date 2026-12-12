@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/song.dart';
-import 'riff_tree_screen.dart';
 import '../services/artist_info_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/state_views.dart';
@@ -200,8 +199,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             child: a.picture.isEmpty
                                 ? ColoredBox(color: context.palette.surfaceWarm)
                                 // Decodificada al tamaño en pantalla.
-                                : Image.network(a.picture,
-                                    fit: BoxFit.cover,
+                                : SavedImage(a.picture,
                                     cacheWidth: (150 * MediaQuery.devicePixelRatioOf(context)).round()),
                           ),
                         ),
@@ -264,14 +262,6 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             label: 'En vivo',
                             tooltip: 'Presentaciones en vivo',
                             onTap: _openLive,
-                          ),
-                          _labeledIcon(
-                            icon: Icons.account_tree_rounded,
-                            label: 'Raíces',
-                            tooltip: 'Árbol del riff: influencias y herederos',
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) => RiffTreeScreen(artist: a.name))),
                           ),
                         ]),
                       ),

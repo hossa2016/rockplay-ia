@@ -89,15 +89,7 @@ flutter {
     source = "../.."
 }
 
-// Lector de texto de flyers: la versión de los servicios de Google (el
-// modelo lo baja el teléfono) en vez de la que venía dentro de la APK
-// (~4 MB menos). Misma API: el plugin no cambia.
-configurations.all {
-    exclude(group = "com.google.mlkit", module = "text-recognition")
-}
-
 dependencies {
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // Script de inicio en el WebView del video (MainActivity: keepVisible).
     implementation("androidx.webkit:webkit:1.15.0")

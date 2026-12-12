@@ -36,8 +36,6 @@ class LiveHubScreen extends StatelessWidget {
           action: _openQuiniela),
       _HubItem(Icons.inbox_rounded, 'Buzón de flyers',
           'Conciertos que compartiste desde otras apps', () => const FlyersScreen()),
-      _HubItem(Icons.groups_rounded, 'Pogo: escuchar en grupo',
-          'Tus amigos ponen canciones desde su teléfono', () => const PogoScreen()),
       _HubItem(Icons.auto_awesome_rounded, 'Tu año en vivo',
           'Tus conciertos del año en una tarjeta para compartir', () => const YearLiveScreen()),
       _HubItem(Icons.badge_outlined, 'Mi pasaporte', 'Los conciertos a los que fuiste, con sellos',
@@ -105,12 +103,8 @@ class LearnHubScreen extends StatelessWidget {
     return _Hub(title: 'Aprender', intro: 'Escucha la historia, completa discografías y toca tus canciones.', items: [
       _HubItem(Icons.school_rounded, 'Lecciones de historia', 'Rutas escuchables con datos narrados',
           () => const LessonsScreen()),
-      _HubItem(Icons.album_rounded, 'Bitácora de discos', 'Tu estantería de discos completos',
-          () => const RecordLogScreen()),
       _HubItem(Icons.quiz_rounded, 'Trivia del riff',
           'Riff del día, igual para todos: 15 segundos para adivinar', () => const TriviaScreen()),
-      _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
-          () => const AmpTunerScreen()),
       _HubItem(Icons.piano_rounded, 'Modo ensayo',
           'Con la canción que suena: tonalidad, acordes, metrónomo, bucle y velocidad', null,
           action: (c) async {
@@ -118,6 +112,20 @@ class LearnHubScreen extends StatelessWidget {
         if (s == null || s.isRadio) return _needSong(c);
         await showRehearsal(c, s);
       }),
+    ]);
+  }
+}
+
+/// Ajustes › «Laboratorio»: funciones experimentales que salieron de las
+/// pantallas principales para que la app sea más simple. Siguen funcionando.
+class LabHubScreen extends StatelessWidget {
+  const LabHubScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Hub(title: 'Laboratorio', intro: 'Funciones experimentales. Funcionan, pero no están en las pantallas principales.', items: [
+      _HubItem(Icons.groups_rounded, 'Pogo: escuchar en grupo',
+          'Tus amigos ponen canciones desde su teléfono', () => const PogoScreen()),
       _HubItem(Icons.account_tree_rounded, 'Árbol del riff',
           'Las raíces y herederos del artista que suena', null, action: (c) async {
         final s = PlaybackUi.instance.song.value;
@@ -125,6 +133,10 @@ class LearnHubScreen extends StatelessWidget {
         await Navigator.of(c).push(
             MaterialPageRoute<void>(builder: (_) => RiffTreeScreen(artist: s.artist)));
       }),
+      _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
+          () => const AmpTunerScreen()),
+      _HubItem(Icons.album_rounded, 'Bitácora de discos', 'Tu estantería de discos completos',
+          () => const RecordLogScreen()),
     ]);
   }
 }

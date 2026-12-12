@@ -2,12 +2,15 @@ part of '../player_screen.dart';
 
 /// Portada, disco, gesto para cambiar de canción y controles extra.
 extension _PlayerCover on _PlayerScreenState {
-  /// Acciones de abajo: guardar, letra, cola y dormir.
+  /// Acciones de abajo: tres a la vista (añadir, letra, cola). Tocar, voz y
+  /// dormir están en el menú ⋮ (antes eran 6 botones). En la radio, que no
+  /// tiene letra ni cola, se ven voz y dormir.
   Widget _extraControls(BuildContext context, Song song) {
     Widget btn(IconData icon, String label, VoidCallback onTap,
         {bool on = false}) {
+      // Encendido: el color de la carátula (el mismo del botón de play).
       final c = on
-          ? (context.look.minimal ? AppColors.text : context.palette.amber)
+          ? (context.look.minimal ? AppColors.text : _accent)
           : (context.look.minimal ? context.palette.textFaint : context.palette.textDim);
       // Flexible: con letra grande o «Dormir 25 min» la etiqueta se encoge
       // en vez de cortarse («A una li…»).
@@ -65,21 +68,21 @@ extension _PlayerCover on _PlayerScreenState {
                   'Letra', () => _rebuild(() => _lyrics = !_lyrics),
                   on: _lyrics),
               btn(Icons.queue_music_rounded, 'Cola', () => _showQueue(context)),
-              // Modo ensayo: tonalidad, acordes, metrónomo y bucle A–B.
-              btn(Icons.piano_rounded, 'Tocar', () => showRehearsal(context, song)),
             ],
-            // El locutor se enciende aquí mismo (antes solo en Ajustes).
-            btn(
-                DjVoice.instance.on.value
-                    ? Icons.record_voice_over_rounded
-                    : Icons.voice_over_off_rounded,
-                'Voz',
-                () => DjVoice.instance.set(!DjVoice.instance.on.value),
-                on: DjVoice.instance.on.value),
-            btn(Icons.bedtime_outlined,
-                pb.sleepLabel.value == null ? 'Dormir' : pb.sleepLabel.value!,
-                _sleepSheet,
-                on: pb.sleepLabel.value != null),
+            if (song.isRadio) ...[
+              // El locutor se enciende aquí mismo (antes solo en Ajustes).
+              btn(
+                  DjVoice.instance.on.value
+                      ? Icons.record_voice_over_rounded
+                      : Icons.voice_over_off_rounded,
+                  'Voz',
+                  () => DjVoice.instance.set(!DjVoice.instance.on.value),
+                  on: DjVoice.instance.on.value),
+              btn(Icons.bedtime_outlined,
+                  pb.sleepLabel.value == null ? 'Dormir' : pb.sleepLabel.value!,
+                  _sleepSheet,
+                  on: pb.sleepLabel.value != null),
+            ],
           ],
         ),
       ),

@@ -8,7 +8,7 @@ import 'prefs.dart';
 import 'app_log.dart';
 
 /// Para qué se usa cada llamada (cada uso tiene su tope diario).
-enum AiFeature { asistente, locutor, letras, ecualizador, conciertos, ensayo, otros }
+enum AiFeature { asistente, locutor, letras, conciertos, ensayo, otros }
 
 /// Presupuesto diario de llamadas por uso. Las cuotas gratis de Gemini y
 /// Groq se recortan sin aviso: así el locutor (que habla cada 3 canciones)
@@ -17,9 +17,8 @@ class AiBudget {
   AiBudget._();
   static const Map<AiFeature, int> limits = {
     AiFeature.asistente: 120,
-    AiFeature.locutor: 80,
+    AiFeature.locutor: 30,
     AiFeature.letras: 60,
-    AiFeature.ecualizador: 15,
     AiFeature.conciertos: 30,
     AiFeature.ensayo: 30,
     AiFeature.otros: 40,
@@ -52,7 +51,7 @@ class AiBudget {
   /// Tope de hoy. Con la clave de un amigo el locutor gasta menos: esa
   /// cuota gratis la comparten varios teléfonos.
   static int limitOf(AiFeature f) {
-    if (f == AiFeature.locutor && AiSettings.instance.fromFriend) return 30;
+    if (f == AiFeature.locutor && AiSettings.instance.fromFriend) return 15;
     return limits[f] ?? 40;
   }
 
@@ -111,6 +110,10 @@ class AiClient {
     'qwen/qwen3.6-27b',
   ];
 
+  /// Todas las peticiones piden JSON: con 0,45 las respuestas se salen
+  /// menos del formato y se parecen más a lo pedido (antes 0,8).
+  static const double _temperature = 0.45;
+
   /// [budget]: tiempo total para esta petición (con los modelos de
   /// respaldo incluidos). Antes podía tardar más de 2 minutos en fallar.
   Future<String> groq(String system, List<AiMessage> msgs,
@@ -163,7 +166,7 @@ class AiClient {
             },
             body: jsonEncode({
               'model': model,
-              'temperature': 0.8,
+              'temperature': _temperature,
               'max_completion_tokens': 9000,
               'response_format': {'type': 'json_object'},
               if (model.startsWith('openai/gpt-oss')) 'reasoning_effort': 'low',
@@ -245,7 +248,7 @@ class AiClient {
                   },
               ],
               'generationConfig': {
-                'temperature': 0.8,
+                'temperature': _temperature,
                 'responseMimeType': 'application/json',
               },
             }),

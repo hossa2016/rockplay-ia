@@ -149,6 +149,13 @@ extension _PlayerLayout on _PlayerScreenState {
             if (s != null) toggleDownload(context, s);
           case 'dislike':
             _dislike();
+          case 'rehearsal':
+            final s = pb.song.value;
+            if (s != null) showRehearsal(context, s);
+          case 'voice':
+            DjVoice.instance.set(!DjVoice.instance.on.value);
+          case 'sleep':
+            _sleepSheet();
         }
       },
       itemBuilder: (_) => [
@@ -165,6 +172,38 @@ extension _PlayerLayout on _PlayerScreenState {
             checked: view == v,
             child: Text(names[v]!),
           ),
+        const PopupMenuDivider(),
+        // Antes eran botones abajo del reproductor.
+        const PopupMenuItem(
+          value: 'rehearsal',
+          child: ListTile(
+            dense: true,
+            leading: Icon(Icons.piano_rounded),
+            title: Text('Tocar (modo ensayo)'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'voice',
+          child: ListTile(
+            dense: true,
+            leading: Icon(DjVoice.instance.on.value
+                ? Icons.record_voice_over_rounded
+                : Icons.voice_over_off_rounded),
+            title: Text(DjVoice.instance.on.value
+                ? 'Apagar el locutor'
+                : 'Encender el locutor'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'sleep',
+          child: ListTile(
+            dense: true,
+            leading: const Icon(Icons.bedtime_outlined),
+            title: Text(pb.sleepLabel.value == null
+                ? 'Dormir'
+                : 'Dormir · ${pb.sleepLabel.value}'),
+          ),
+        ),
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'eq',

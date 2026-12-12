@@ -38,14 +38,6 @@ extension _PlayerQueue on _PlayerScreenState {
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
-                          // Pogo: que tus amigos agreguen canciones con un QR.
-                          IconButton(
-                            tooltip: 'Pogo: escuchar en grupo',
-                            icon: const Icon(Icons.groups_rounded),
-                            onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) => const PogoScreen())),
-                          ),
                           IconButton(
                             tooltip: 'Aleatorio en lo que sigue',
                             icon: const Icon(Icons.shuffle_rounded),
