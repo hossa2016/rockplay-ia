@@ -12,7 +12,6 @@ import 'dart:io';
 
 import '../models/song.dart';
 import 'music_mode.dart';
-import 'ai_client.dart';
 import 'app_style.dart';
 import 'embed_bridge.dart';
 import 'prefs.dart';
@@ -109,23 +108,6 @@ class EqService extends ChangeNotifier {
 
   final Map<String, EqSuggestion> _cache = {};
 
-  /// Consultas de IA hechas hoy por el ecualizador.
-  int aiToday = 0;
-
-  static String _today() {
-    final d = DateTime.now();
-    return '${d.year}-${d.month}-${d.day}';
-  }
-
-  Future<void> _countAi() async {
-    aiToday++;
-    try {
-      final p = await Prefs.get();
-      await p.setString('eq_ai_day', _today());
-      await p.setInt('eq_ai_count', aiToday);
-    } catch (e) { AppLog.w('eq_service', e); }
-  }
-
   Future<void> _saveCache() async {
     try {
       final entries = _cache.entries.toList();
@@ -173,8 +155,6 @@ class EqService extends ChangeNotifier {
           }
         });
       }
-      final today = _today();
-      aiToday = p.getString('eq_ai_day') == today ? (p.getInt('eq_ai_count') ?? 0) : 0;
       final g = p.getString('eq_gains');
       if (g != null) {
         final l = (jsonDecode(g) as List).map((e) => (e as num).toDouble()).toList();
@@ -591,35 +571,9 @@ class EqService extends ChangeNotifier {
       notifyListeners();
       return out;
     }
-    suggesting = true;
-    notifyListeners();
-    var counted = false;
-    final system =
-        'Eres un ingeniero de sonido experto en ${GenreProfile.current.soundExpertise}. Elige el mejor preajuste de ecualizador '
-        'para escuchar la canción con audífonos inalámbricos. Opciones exactas: '
-        '${visible.where((n) => n != 'Plano').join(', ')}. Responde SOLO JSON: '
-        '{"preset":"<opción>","reason":"<una frase corta en español, máximo 18 palabras>"}';
-    final msgs = [AiMessage(true, 'Canción: "${s.title}" de ${s.artist}.')];
-    for (final entry in <MapEntry<String, Future<String> Function()>>[
-      MapEntry('Gemini', () => AiClient.instance.gemini(system, msgs,
-          feature: AiFeature.ecualizador)),
-      MapEntry('Groq', () => AiClient.instance.groq(system, msgs,
-          feature: AiFeature.ecualizador)),
-    ]) {
-      try {
-        if (!counted) { counted = true; unawaited(_countAi()); }
-        final raw = await entry.value().timeout(const Duration(seconds: 20));
-        final a = raw.indexOf('{');
-        final z = raw.lastIndexOf('}');
-        if (a < 0 || z <= a) continue;
-        final j = jsonDecode(raw.substring(a, z + 1));
-        final p = (j['preset'] ?? '').toString().trim();
-        if (!visible.contains(p)) continue;
-        out = EqSuggestion(p, (j['reason'] ?? '').toString().trim(), entry.key);
-        break;
-      } catch (e) { AppLog.w('eq_service', e); }
-    }
-    out ??= _rules(s)!;
+    // Sin pista clara: la regla por género decide al instante (antes se
+    // preguntaba a la IA; tardaba y gastaba cuota).
+    out = _rules(s)!;
     _cache[key] = out;
     unawaited(_saveCache());
     suggestion = out;

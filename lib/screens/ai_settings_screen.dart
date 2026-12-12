@@ -581,7 +581,6 @@ class _AiUsage extends StatelessWidget {
     AiFeature.asistente: 'Asistente',
     AiFeature.locutor: 'Locutor',
     AiFeature.letras: 'Letras',
-    AiFeature.ecualizador: 'Ecualizador',
     AiFeature.conciertos: 'Conciertos',
     AiFeature.ensayo: 'Modo ensayo',
     AiFeature.otros: 'Otros',

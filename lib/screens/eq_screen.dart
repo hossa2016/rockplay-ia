@@ -212,7 +212,7 @@ class _EqScreenState extends State<EqScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Consultas de IA del ecualizador hoy: ${eq.aiToday}. Los artistas conocidos y las canciones repetidas no gastan IA.',
+                'La sugerencia sale del artista y del género de la canción, al instante y sin gastar IA.',
                 style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint)),
             ),
           ]),

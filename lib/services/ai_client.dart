@@ -8,7 +8,7 @@ import 'prefs.dart';
 import 'app_log.dart';
 
 /// Para qué se usa cada llamada (cada uso tiene su tope diario).
-enum AiFeature { asistente, locutor, letras, ecualizador, conciertos, ensayo, otros }
+enum AiFeature { asistente, locutor, letras, conciertos, ensayo, otros }
 
 /// Presupuesto diario de llamadas por uso. Las cuotas gratis de Gemini y
 /// Groq se recortan sin aviso: así el locutor (que habla cada 3 canciones)
@@ -19,7 +19,6 @@ class AiBudget {
     AiFeature.asistente: 120,
     AiFeature.locutor: 80,
     AiFeature.letras: 60,
-    AiFeature.ecualizador: 15,
     AiFeature.conciertos: 30,
     AiFeature.ensayo: 30,
     AiFeature.otros: 40,
