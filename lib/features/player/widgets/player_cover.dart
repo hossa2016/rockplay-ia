@@ -8,8 +8,9 @@ extension _PlayerCover on _PlayerScreenState {
   Widget _extraControls(BuildContext context, Song song) {
     Widget btn(IconData icon, String label, VoidCallback onTap,
         {bool on = false}) {
+      // Encendido: el color de la carátula (el mismo del botón de play).
       final c = on
-          ? (context.look.minimal ? AppColors.text : context.palette.amber)
+          ? (context.look.minimal ? AppColors.text : _accent)
           : (context.look.minimal ? context.palette.textFaint : context.palette.textDim);
       // Flexible: con letra grande o «Dormir 25 min» la etiqueta se encoge
       // en vez de cortarse («A una li…»).
