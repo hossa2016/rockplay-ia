@@ -13,3 +13,19 @@ linter:
     - cancel_subscriptions
     - empty_catches
     - unawaited_futures
+    # Agregadas en la auditoría (dic. 2026): las de flutter_lints que más
+    # errores atrapan, sin el paquete (el analizador ya las trae). Son
+    # avisos informativos; el workflow «Analizar» impide que su número suba
+    # (ver .github/analyze_baseline.txt).
+    - avoid_print
+    - prefer_final_fields
+    - prefer_is_empty
+    - prefer_is_not_empty
+    - avoid_empty_else
+    - no_duplicate_case_values
+    - unnecessary_null_in_if_null_operators
+    - use_key_in_widget_constructors
+    - sized_box_for_whitespace
+    - avoid_unnecessary_containers
+    - prefer_const_constructors_in_immutables
+    - no_leading_underscores_for_local_identifiers
