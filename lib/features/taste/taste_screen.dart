@@ -1,46 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/ai_settings.dart';
-import '../services/taste_profile.dart';
-import '../theme/app_theme.dart';
-import '../widgets/section_header.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/section_header.dart';
+import 'taste_viewmodel.dart';
 
 /// «Mi gusto musical»: lo que te gusta y lo que no, con tus palabras, y lo
 /// que la app aprendió de lo que escuchas. Lo usa el asistente.
-class TasteScreen extends StatefulWidget {
+class TasteScreen extends ConsumerStatefulWidget {
   const TasteScreen({super.key});
 
   @override
-  State<TasteScreen> createState() => _TasteScreenState();
+  ConsumerState<TasteScreen> createState() => _TasteScreenState();
 }
 
-class _TasteScreenState extends State<TasteScreen> {
+class _TasteScreenState extends ConsumerState<TasteScreen> {
   final TextEditingController _about = TextEditingController();
   final TextEditingController _avoid = TextEditingController();
-  List<String> _long = const [];
-  bool _learn = true;
-  bool _ready = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _init();
-  }
-
-  Future<void> _init() async {
-    final t = TasteProfile.instance;
-    await t.load();
-    await AiSettings.instance.load();
-    _about.text = t.about;
-    _avoid.text = t.avoid;
-    _learn = AiSettings.instance.learn;
-    final l = _learn ? await t.longTerm() : const <String>[];
-    if (!mounted) return;
-    setState(() {
-      _long = l;
-      _ready = true;
-    });
-  }
+  bool _filled = false;
 
   @override
   void dispose() {
@@ -50,7 +27,9 @@ class _TasteScreenState extends State<TasteScreen> {
   }
 
   Future<void> _save() async {
-    await TasteProfile.instance.setText(about: _about.text, avoid: _avoid.text);
+    await ref
+        .read(tasteViewModelProvider.notifier)
+        .save(_about.text, _avoid.text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Guardado. El asistente lo tendrá en cuenta.')));
@@ -60,9 +39,17 @@ class _TasteScreenState extends State<TasteScreen> {
   @override
   Widget build(BuildContext context) {
     final dim = TextStyle(color: context.palette.textDim, height: 1.45);
+    final data = ref.watch(tasteViewModelProvider).value;
+    final max = ref.read(tasteViewModelProvider.notifier).maxText;
+    // Los textos guardados se ponen una sola vez (luego son del usuario).
+    if (data != null && !_filled) {
+      _filled = true;
+      _about.text = data.about;
+      _avoid.text = data.avoid;
+    }
     return Scaffold(
       appBar: AppBar(title: AppTitle('Mi gusto musical')),
-      body: !_ready
+      body: data == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -76,7 +63,7 @@ class _TasteScreenState extends State<TasteScreen> {
                   controller: _about,
                   maxLines: 4,
                   minLines: 2,
-                  maxLength: TasteProfile.maxText,
+                  maxLength: max,
                   decoration: const InputDecoration(
                     labelText: 'Lo que me gusta',
                     hintText:
@@ -89,7 +76,7 @@ class _TasteScreenState extends State<TasteScreen> {
                   controller: _avoid,
                   maxLines: 3,
                   minLines: 2,
-                  maxLength: TasteProfile.maxText,
+                  maxLength: max,
                   decoration: const InputDecoration(
                     labelText: 'Lo que no quiero oír',
                     hintText: 'Ej.: baladas lentas, metal extremo, versiones en vivo',
@@ -99,12 +86,12 @@ class _TasteScreenState extends State<TasteScreen> {
                 const Text('Lo que aprendí de lo que escuchas',
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                if (!_learn)
+                if (!data.learn)
                   Text(
                       'Está apagado «Aprender de lo que escucho» (Claves del '
                       'asistente). Solo se usa lo que escribas arriba.',
                       style: dim)
-                else if (_long.isEmpty)
+                else if (data.longTerm.isEmpty)
                   Text('Todavía no hay suficientes escuchas.', style: dim)
                 else ...[
                   Text('Tus artistas del último año, lo más reciente pesa más:',
@@ -113,7 +100,9 @@ class _TasteScreenState extends State<TasteScreen> {
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: [for (final a in _long) Chip(label: Text(a))],
+                    children: [
+                      for (final a in data.longTerm) Chip(label: Text(a))
+                    ],
                   ),
                 ],
                 const SizedBox(height: 24),
