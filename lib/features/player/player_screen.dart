@@ -148,7 +148,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void _ensureAccent(Song song) {
     // El color sale de la carátula que se ve (la de Deezer si ya llegó).
     final c = ref.watch(playerAccentProvider(PlayerLogic.accentUrl(song, _art)));
-    if (c != null) _accent = c;
+    if (c != null) _accent = _style.saturation == 1 ? c : PlayerLogic.saturate(c, _style.saturation);
+  }
+
+  /// Aspecto según el sonido de lo que suena (metal más oscuro, acústico
+  /// más claro y con la letra abierta).
+  SoundStyle _style = SoundStyle.normal;
+
+  /// Canción para la que ya se abrió la letra sola (una vez por canción).
+  String _lyricsAutoFor = '';
+
+  void _ensureStyle(Song song) {
+    _style = ref.watch(soundStyleProvider);
+    if (!_style.lyricsFirst || song.isRadio) return;
+    final key = '${song.artist}|${song.title}';
+    if (key == _lyricsAutoFor) return;
+    _lyricsAutoFor = key;
+    _lyrics = true;
   }
 
 
@@ -311,7 +327,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             // Color de la carátula oscurecido; sin carátula, el del estilo.
             final base = snap.data == null
                 ? context.look.backdrop
-                : Color.lerp(snap.data, context.palette.bg, 0.25)!;
+                : _style.tint(Color.lerp(snap.data, context.palette.bg, 0.25)!,
+                    context.palette.bg);
             return TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: base),
               duration: const Duration(milliseconds: 600),
@@ -362,6 +379,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final cur = pb.song.value;
     if (cur != null) {
       _ensureInfo(cur);
+      _ensureStyle(cur);
       _ensureAccent(cur);
     }
     // «Atrás» con la letra abierta vuelve a la portada (no cierra todo).
