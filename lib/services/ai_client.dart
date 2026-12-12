@@ -110,6 +110,10 @@ class AiClient {
     'qwen/qwen3.6-27b',
   ];
 
+  /// Todas las peticiones piden JSON: con 0,45 las respuestas se salen
+  /// menos del formato y se parecen más a lo pedido (antes 0,8).
+  static const double _temperature = 0.45;
+
   /// [budget]: tiempo total para esta petición (con los modelos de
   /// respaldo incluidos). Antes podía tardar más de 2 minutos en fallar.
   Future<String> groq(String system, List<AiMessage> msgs,
@@ -162,7 +166,7 @@ class AiClient {
             },
             body: jsonEncode({
               'model': model,
-              'temperature': 0.8,
+              'temperature': _temperature,
               'max_completion_tokens': 9000,
               'response_format': {'type': 'json_object'},
               if (model.startsWith('openai/gpt-oss')) 'reasoning_effort': 'low',
@@ -244,7 +248,7 @@ class AiClient {
                   },
               ],
               'generationConfig': {
-                'temperature': 0.8,
+                'temperature': _temperature,
                 'responseMimeType': 'application/json',
               },
             }),
