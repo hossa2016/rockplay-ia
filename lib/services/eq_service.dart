@@ -166,12 +166,7 @@ class EqService extends ChangeNotifier {
     // YouTube puede cambiar el elemento de video al pasar de canción: se
     // reaplica cada 3 s durante los primeros 15 s de cada canción y después
     // solo cada 30 s (antes era cada 3 s siempre; ahorra batería).
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
-      // Solo mientras suena (en pausa no hace falta reaplicar).
-      if (!EmbedBridge.instance.isActive) return;
-      final fresh = DateTime.now().difference(_songAt).inSeconds < 15;
-      if (fresh || (_eqTicks++ % 10) == 0) _applyEmbed();
-    });
+    _startTimer();
     try {
       _songs.listen(_onSong);
     } catch (e) { AppLog.w('eq_service', e); }
@@ -520,9 +515,31 @@ class EqService extends ChangeNotifier {
 
   Song? _lastSong;
 
+  /// Revisa el ecualizador del video cada 3 s mientras suena. Tras un minuto
+  /// sin sonar se detiene del todo (antes despertaba la app cada 3 s aunque
+  /// no sonara nada) y vuelve a arrancar con la siguiente canción.
+  void _startTimer() {
+    if (_timer != null) return;
+    var idle = 0;
+    _timer = Timer.periodic(const Duration(seconds: 3), (t) {
+      // Solo mientras suena (en pausa no hace falta reaplicar).
+      if (!EmbedBridge.instance.isActive) {
+        if (++idle >= 20) {
+          t.cancel();
+          _timer = null;
+        }
+        return;
+      }
+      idle = 0;
+      final fresh = DateTime.now().difference(_songAt).inSeconds < 15;
+      if (fresh || (_eqTicks++ % 10) == 0) _applyEmbed();
+    });
+  }
+
   void _onSong(Song? s) {
     _lastSong = s;
     _songAt = DateTime.now();
+    _startTimer();
     // El reproductor de radio/audio directo crea su sesión al cargar: reaplicar.
     unawaited(Future<void>.delayed(const Duration(seconds: 2), applyAndroid));
     if (s == null || s.isRadio) return;
