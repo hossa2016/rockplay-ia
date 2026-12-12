@@ -15,10 +15,7 @@ extension _Carga on RockPlayAudioHandler {
     final local = index >= 0 &&
         index < _songs.length &&
         DownloadService.instance.fileFor(_songs[index]) != null;
-    if (!local &&
-        (!DataSaver.instance.audioOnly ||
-            _audioFails >= 2 ||
-            (index >= 0 && index < _songs.length && _songs[index].isRadio))) {
+    if (!local) {
       if (!_useEmbed) {
         // Venía sonando un archivo guardado: se detiene antes del video.
         try {
@@ -46,7 +43,6 @@ extension _Carga on RockPlayAudioHandler {
       _setIndex(i);
       _resolving = true;
       unawaited(_player.pause());
-      StreamResolver.onProgress = (m) {};
       final t0 = DateTime.now();
       _tick?.cancel();
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -69,7 +65,6 @@ extension _Carga on RockPlayAudioHandler {
         if (ok) {
           _resolving = false;
           _s.status.add(null);
-          _audioFails = 0;
           if (_notice.isNotEmpty) {
             _emitError(_notice);
             _notice = '';
@@ -81,13 +76,9 @@ extension _Carga on RockPlayAudioHandler {
           unawaited(LibraryService.instance
               .addToHistory(current)
               .catchError((_) {}));
-          _prefetchNext();
           return;
         }
         failure = 'No se pudo reproducir. $_lastDetail';
-      } on StreamResolveException catch (e) {
-        failure = e.message;
-        AppLog.i('audio', '«${song.title}»: ${e.message}');
       } catch (e, st) {
         failure = 'Error: $e | etapa: $_stage | $_lastDetail';
         AppLog.e('audio', '«${song.title}» ($_stage): $e', st);
@@ -96,7 +87,6 @@ extension _Carga on RockPlayAudioHandler {
       if (gen != _gen) return;
       if (fails == 0 && !_radio) {
         // Solo audio falló: usar el reproductor de YouTube para esta canción.
-        _audioFails++;
         _tick?.cancel();
         _s.error.add(null);
         _s.status.add(null);
@@ -517,90 +507,10 @@ extension _Carga on RockPlayAudioHandler {
         _lastDetail = 'archivo: $e';
       }
     }
-    if (song.videoId.isEmpty) {
-      final q = song.query.isNotEmpty ? song.query : '${song.artist} ${song.title}';
-      _stage = 'buscando';
-      final id = await _api.findVideoId(q);
-      if (gen != _gen) return null;
-      if (id == null) return false;
-      song = song.withVideoId(id);
-      _replaceSong(i, song);
-    }
-    final exclude = <String>{};
-    final down = _ytDownUntil;
-    if (down != null && DateTime.now().isBefore(down)) {
-      return _loadPreview(song, gen);
-    }
-    for (var attempt = 0; attempt < 2; attempt++) {
-      _stage = 'resolviendo';
-      ResolvedStream rs;
-      try {
-        rs = await _resolver.resolve(
-          song.videoId,
-          force: fresh || attempt > 0,
-          exclude: exclude,
-        );
-      } on StreamResolveException {
-        // YouTube bloquea esta conexión: usar vista previa de Deezer (30 s).
-        _ytDownUntil = DateTime.now().add(const Duration(minutes: 3));
-        return _loadPreview(song, gen);
-      }
-      if (gen != _gen) return null;
-      try {
-        _stage = 'cargando ${rs.source}';
-        _lastDetail = 'probó ${rs.source}';
-        await _player
-            .setAudioSource(AudioSource.uri(
-              rs.uri,
-              headers: rs.headers.isEmpty ? null : rs.headers,
-            ))
-            .timeout(const Duration(seconds: 20));
-        if (gen != _gen) return null;
-        return true;
-      } on PlayerInterruptedException {
-        return null;
-      } catch (e) {
-        _lastDetail = '${rs.source}: $e';
-        // Típicamente 403 / URL caducada: descarta y reintenta una vez
-        // evitando la misma fuente.
-        _resolver.invalidate(song.videoId);
-        exclude.add(rs.source);
-        if (attempt == 1) return false;
-      }
-    }
+    // Sin archivo guardado: la canción se toca con el reproductor de YouTube
+    // (ver _startAt). La vía de «solo audio» se retiró porque YouTube la
+    // bloquea.
     return false;
-  }
-
-  /// Respaldo: vista previa de 30 s desde Deezer (sin clave, sin bloqueo).
-  Future<bool?> _loadPreview(Song song, int gen) async {
-    _stage = 'vista previa';
-    final q = song.query.isNotEmpty ? song.query : '${song.artist} ${song.title}';
-    String? url;
-    try {
-      url = await _deezer.previewUrl(q);
-    } catch (e) {
-      _lastDetail = 'deezer: $e';
-      return false;
-    }
-    if (gen != _gen) return null;
-    if (url == null) {
-      _lastDetail = 'deezer: sin vista previa para "$q"';
-      return false;
-    }
-    try {
-      await _player
-          .setAudioSource(AudioSource.uri(Uri.parse(url)))
-          .timeout(const Duration(seconds: 20));
-      if (gen != _gen) return null;
-      _notice =
-          'Vista previa de 30 s: YouTube bloquea el audio completo en esta conexión.';
-      return true;
-    } on PlayerInterruptedException {
-      return null;
-    } catch (e) {
-      _lastDetail = 'preview: $e';
-      return false;
-    }
   }
 
   /// Error durante la reproducción (URL caducada, 403 a mitad de canción):
@@ -627,32 +537,7 @@ extension _Carga on RockPlayAudioHandler {
     }
     _recoveredIndex = _index;
     final pos = _player.position;
-    _resolver.invalidate(song.videoId);
     await _startAt(_index, resumeAt: pos, fresh: true);
-  }
-
-  /// Resuelve en segundo plano la siguiente canción (videoId + URL).
-  void _prefetchNext() {
-    final n = _index + 1;
-    if (n >= _songs.length || _prefetchedFor == n) return;
-    _prefetchedFor = n;
-    final gen = _gen;
-    () async {
-      try {
-        var s = _songs[n];
-        if (s.videoId.isEmpty) {
-          final q = s.query.isNotEmpty ? s.query : '${s.artist} ${s.title}';
-          final id = await _api.findVideoId(q);
-          if (id == null || gen != _gen) return;
-          s = s.withVideoId(id);
-          _replaceSong(n, s);
-        }
-        await _resolver.resolve(s.videoId);
-      } catch (err) {
-        AppLog.w('audio_handler_carga', err);
-        _prefetchedFor = -2; // permitir reintento en la carga real
-      }
-    }();
   }
 
   void _emitError(String msg, {int seconds = 40, String? video}) {

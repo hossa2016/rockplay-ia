@@ -34,7 +34,6 @@ class DataSaver {
   Future<void> checkVideoSize() async {
     smallVideo.value = lowVideoMobile && !await onWifi();
   }
-  bool audioOnly = false;
   static const List<int> mixSongOptions = [50, 100, 200, 300, 500];
   static const List<int> mixArtistOptions = [10, 20, 40, 70, 100];
   int mixSongs = 500;
@@ -60,7 +59,6 @@ class DataSaver {
       lowVideoMobile = sp.getBool('ds_lowvideo') ?? false;
       mixSongs = sp.getInt('ds_mixsongs') ?? 500;
       mixArtists = sp.getInt('ds_mixartists') ?? 100;
-      audioOnly = false; // función retirada (YouTube bloquea la extracción)
     } catch (e) { AppLog.w('data_saver', e); }
     Directory? base;
     try {
