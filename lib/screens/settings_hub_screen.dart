@@ -54,6 +54,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
   void initState() {
     super.initState();
     HelpSettings.showTips.addListener(_refresh);
+    HelpSettings.devMode.addListener(_refresh);
     _load();
   }
 
@@ -61,9 +62,27 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
     if (mounted) setState(() {});
   }
 
+  int _taps = 0;
+  DateTime _lastTap = DateTime(2000);
+
+  void _versionTap() {
+    final now = DateTime.now();
+    _taps = now.difference(_lastTap) < const Duration(seconds: 2) ? _taps + 1 : 1;
+    _lastTap = now;
+    if (_taps < 7) return;
+    _taps = 0;
+    final on = !HelpSettings.devMode.value;
+    unawaited(HelpSettings.setDevMode(on));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(on
+            ? 'Modo para desarrolladores activado: el registro de errores está en Datos.'
+            : 'Modo para desarrolladores apagado.')));
+  }
+
   @override
   void dispose() {
     HelpSettings.showTips.removeListener(_refresh);
+    HelpSettings.devMode.removeListener(_refresh);
     super.dispose();
   }
 
@@ -310,9 +329,10 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
             _row(Icons.info_outline_rounded, 'De dónde sale la música',
                 'YouTube, radio y tus archivos', _showSources),
-            _row(Icons.bug_report_outlined, 'Registro de errores',
-                'Lo que falló, para revisarlo o enviarlo',
-                () => _go(const LogScreen())),
+            if (HelpSettings.devMode.value)
+              _row(Icons.bug_report_outlined, 'Registro de errores',
+                  'Modo para desarrolladores: lo que falló, para revisarlo o enviarlo',
+                  () => _go(const LogScreen())),
           ]),
           // Perillas técnicas, plegadas.
           Padding(
@@ -368,10 +388,18 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             future: PackageInfo.fromPlatform(),
             builder: (context, snap) {
               final p = snap.data;
+              // 7 toques seguidos activan o apagan el modo para desarrolladores.
               return Center(
-                child: Text(
-                  p == null ? MusicModeService.appName : '${MusicModeService.appName} ${p.version} · compilación ${p.buildNumber}',
-                  style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _versionTap,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      p == null ? MusicModeService.appName : '${MusicModeService.appName} ${p.version} · compilación ${p.buildNumber}',
+                      style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint),
+                    ),
+                  ),
                 ),
               );
             },

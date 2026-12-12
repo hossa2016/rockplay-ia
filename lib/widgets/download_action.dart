@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/friendly_error.dart';
 import '../models/song.dart';
 import '../services/capture_service.dart';
 import '../services/download_service.dart';
@@ -120,7 +121,7 @@ Future<void> toggleDownload(BuildContext context, Song song) async {
       }
       return;
     }
-    m.showSnackBar(SnackBar(persist: false, content: Text('$e')));
+    m.showSnackBar(SnackBar(persist: false, content: Text(friendlyError(e))));
   }
 }
 
