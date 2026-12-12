@@ -68,12 +68,6 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   /// revisarlo y guardarlo.
   Future<void> _checkShare() async {
     final nav = AppNavigator.rootKey(MusicModeService.mode.value.name).currentState;
-    final img = await FlyerInbox.takeImage();
-    if (img != null) {
-      await nav?.push(MaterialPageRoute<void>(
-          builder: (_) => FlyerConfirmScreen(text: '', imagePath: img)));
-      return;
-    }
     final t = await FlyerInbox.take();
     if (t == null) return;
     // Claves del asistente que te mandó un amigo por WhatsApp.
