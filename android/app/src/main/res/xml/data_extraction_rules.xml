@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copia en la nube y paso a otro teléfono (Android 12+): sin las claves
      cifradas ni el chat con el asistente. Lo demás (historial, listas,
-     ajustes) sí viaja. -->
+     ajustes) sí viaja. La música guardada no va a la nube (Google guarda
+     hasta 25 MB por app y, si se pasa, no guarda nada); al pasar a otro
+     teléfono por cable o Wi-Fi sí se copia. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="root" path="app_flutter/sin_internet/" />
         <exclude domain="file" path="rockplay_log.txt" />
         <exclude domain="file" path="prefs_big/assistant_chat_v1.json" />
         <exclude domain="file" path="prefs_big/g_assistant_chat_v1.json" />
