@@ -321,8 +321,7 @@ extension _HomeRows on _HomeTabState {
                               ? ColoredBox(color: context.palette.surfaceWarm)
                               // Decodificada al tamaño del círculo, no a la
                               // resolución original de la foto.
-                              : Image.network(a.picture,
-                                  fit: BoxFit.cover,
+                              : SavedImage(a.picture,
                                   cacheWidth: (88 * MediaQuery.devicePixelRatioOf(context)).round()),
                         ),
                       ),

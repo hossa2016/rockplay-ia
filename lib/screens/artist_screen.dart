@@ -200,8 +200,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             child: a.picture.isEmpty
                                 ? ColoredBox(color: context.palette.surfaceWarm)
                                 // Decodificada al tamaño en pantalla.
-                                : Image.network(a.picture,
-                                    fit: BoxFit.cover,
+                                : SavedImage(a.picture,
                                     cacheWidth: (150 * MediaQuery.devicePixelRatioOf(context)).round()),
                           ),
                         ),

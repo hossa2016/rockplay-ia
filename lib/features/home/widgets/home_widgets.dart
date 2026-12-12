@@ -202,10 +202,7 @@ class _ArtistCollageState extends State<_ArtistCollage> {
   Widget build(BuildContext context) {
     if (_pics.isEmpty) return const SizedBox.shrink();
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    Widget cell(String u) => Image.network(u,
-        fit: BoxFit.cover,
-        cacheWidth: (100 * dpr).round(),
-        errorBuilder: (_, __, ___) => const SizedBox.shrink());
+    Widget cell(String u) => SavedImage(u, cacheWidth: (100 * dpr).round());
     final p = _pics;
     // Composición según cuántas fotos hay (sin repetir ninguna).
     final Widget grid = switch (p.length) {
