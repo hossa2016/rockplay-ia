@@ -183,6 +183,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         vsync: this, duration: const Duration(seconds: 14));
     pb.playing.addListener(_onPlaying);
     pb.song.addListener(_onSongVideo);
+    EmbedBridge.instance.videoViewAllowed.addListener(_onVideoAllowed);
     _syncAnim();
     if (_showVideo) _startMeasure();
     // Consejo de una sola vez: el gesto de la cola no se ve.
@@ -218,6 +219,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     Future<void>.delayed(const Duration(milliseconds: 900), () {
       if (mounted && _showVideo) EmbedBridge.instance.reshowVideo();
     });
+  }
+
+  /// Pasaste de Wi-Fi a datos con «Video» a la vista: vuelve a Portada (la
+  /// música sigue).
+  void _onVideoAllowed() {
+    if (!EmbedBridge.instance.videoViewAllowed.value && _showVideo && mounted) {
+      if (EmbedBridge.instance.fullscreen.value) _exitFullscreen();
+      _setVideo(false);
+    }
   }
 
   void _setVideo(bool on) {
@@ -292,6 +302,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _measureTimer?.cancel();
     pb.playing.removeListener(_onPlaying);
     pb.song.removeListener(_onSongVideo);
+    EmbedBridge.instance.videoViewAllowed.removeListener(_onVideoAllowed);
     _spin.dispose();
     _measuring = false;
     EmbedBridge.instance.slot.value = null;
@@ -382,14 +393,39 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _ensureStyle(cur);
       _ensureAccent(cur);
     }
-    // «Atrás» con la letra abierta vuelve a la portada (no cierra todo).
-    return PopScope(
-      canPop: !_lyrics,
-      onPopInvokedWithResult: (did, _) {
-        if (!did && _lyrics) setState(() => _lyrics = false);
-      },
+    // «Atrás» con la letra abierta vuelve a la portada (no cierra todo); con
+    // el video en pantalla completa, sale de la pantalla completa.
+    return ValueListenableBuilder<bool>(
+      valueListenable: EmbedBridge.instance.fullscreen,
+      builder: (context, full, child) => PopScope(
+        canPop: !_lyrics && !full,
+        onPopInvokedWithResult: (did, _) {
+          if (did) return;
+          if (EmbedBridge.instance.fullscreen.value) {
+            _exitFullscreen();
+          } else if (_lyrics) {
+            setState(() => _lyrics = false);
+          }
+        },
+        child: child!,
+      ),
       child: _page(context),
     );
+  }
+
+  /// Video en pantalla completa y horizontal. La música no se corta: es el
+  /// mismo reproductor, solo cambia de tamaño (ver EmbedOverlay).
+  void _enterFullscreen() {
+    EmbedBridge.instance.fullscreen.value = true;
+    SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  void _exitFullscreen() {
+    EmbedBridge.instance.fullscreen.value = false;
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   double _up = 0;

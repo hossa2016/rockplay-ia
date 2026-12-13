@@ -138,26 +138,36 @@ extension _PlayerCover on _PlayerScreenState {
       if (_PlayerScreenState._showVideo) {
         // 16:9 exacto y a todo el ancho: antes el alto mínimo de 200 dp
         // dejaba franjas negras arriba y abajo.
+        // Bajo el video queda el botón de pantalla completa (fuera del
+        // video: encima de él no se vería).
         final vw = math.max(
-            200.0, math.min(box.maxWidth - 16, (box.maxHeight - 12) * 16 / 9));
+            200.0, math.min(box.maxWidth - 16, (box.maxHeight - 56) * 16 / 9));
         final vh = vw * 9 / 16;
         return Center(
-          child: SizedBox(
-            key: _slotKey,
-            width: vw,
-            height: vh,
-            // Mientras el video aparece se ve la miniatura (antes un
-            // recuadro negro que parecía que no funcionaba).
-            child: ColoredBox(
-              color: Colors.black,
-              child: thumb.isEmpty
-                  ? null
-                  : Opacity(
-                      opacity: 0.6,
-                      child: CoverArt(url: thumb, radius: 0, seed: song.artist),
-                    ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              key: _slotKey,
+              width: vw,
+              height: vh,
+              // Mientras el video aparece se ve la miniatura (antes un
+              // recuadro negro que parecía que no funcionaba).
+              child: ColoredBox(
+                color: Colors.black,
+                child: thumb.isEmpty
+                    ? null
+                    : Opacity(
+                        opacity: 0.6,
+                        child: CoverArt(url: thumb, radius: 0, seed: song.artist),
+                      ),
+              ),
             ),
-          ),
+            if (!song.isRadio)
+              TextButton.icon(
+                onPressed: _enterFullscreen,
+                icon: const Icon(Icons.fullscreen_rounded),
+                label: const Text('Pantalla completa'),
+              ),
+          ]),
         );
       }
       final radius = context.look.r(context.look.minimal ? 16 : AppRadius.md);

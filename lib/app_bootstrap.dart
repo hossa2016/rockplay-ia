@@ -40,7 +40,7 @@ import 'services/play_history.dart';
 ///    de AppNavigator). Va primero porque no toca disco ni red.
 /// 2. Lo que define cómo se ve todo: registro de errores, modo de música,
 ///    estilo, intro del día. Se espera.
-/// 3. Limpiezas de datos entre versiones (ModeCleanup). Se espera.
+/// 3. Arreglo de títulos dudosos (ModeCleanup.fixTitles), sin esperar.
 /// 4. Caché, reproductor y alarmas, a la vez (Future.wait). Cada init()
 ///    tiene su guarda: llamarlo dos veces no hace nada.
 /// 5. Lo que puede esperar (bloqueados, novedades, avisos) va sin esperar.
@@ -65,7 +65,6 @@ abstract final class AppBootstrap {
     unawaited(SourceConfig.init());
     unawaited(
         Future<void>.delayed(const Duration(seconds: 20), ReleaseWatch.check));
-    await ModeCleanup.run();
     unawaited(ModeCleanup.fixTitles());
     // Barras del sistema: en Cristal la de navegación es transparente (se ve
     // el vidrio de abajo); se actualiza al cambiar de modo o de estilo.

@@ -26,31 +26,34 @@ extension _AssistantWidgets on _AssistantScreenState {
   /// Aviso claro cuando la IA no respondió (cuota gratis agotada o error)
   /// y la lista salió con reglas simples.
   Widget _quotaBanner(String detail) {
-    final quota = detail.contains('límite');
-    return Container(
-      margin: const EdgeInsets.only(top: AppSpace.sm),
-      padding: const EdgeInsets.fromLTRB(
-          AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.md),
-      decoration: BoxDecoration(
-        color: context.palette.amberTint,
-        borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
-        border: Border.all(color: context.palette.amberLine),
-      ),
+    final limit = AiFailure.limitIn(detail);
+    // Por minuto: la app reintenta sola en 60 s (ver _retryLater).
+    final String text = switch (limit) {
+      AiLimit.minute =>
+        'La IA está ocupada (límite por minuto), así que usé reglas simples. Lo intento de nuevo solo en un minuto.',
+      AiLimit.day => AiSettings.instance.fromFriend
+          ? 'Se acabó por hoy la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
+          : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.',
+      _ => 'La IA no respondió ahora, así que usé reglas simples. Prueba de nuevo en un rato.',
+    };
+    // Una línea discreta bajo la lista (antes un recuadro ámbar grande): la
+    // lista ya dice «Hecha sin IA».
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.sm, left: 2, right: 2),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.info_outline_rounded,
-            color: context.palette.amber, size: 20),
-        const SizedBox(width: AppSpace.sm),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(Icons.info_outline_rounded,
+              color: context.palette.textDim, size: 15),
+        ),
+        const SizedBox(width: 6),
         Expanded(
           child: Text(
-            quota
-                ? (AiSettings.instance.fromFriend
-                    ? 'Se acabó la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
-                    : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.')
-                : 'La IA no respondió esta vez, así que usé reglas simples. Prueba de nuevo en un rato.',
+            text,
             style: TextStyle(
-                fontSize: AppType.label,
+                fontSize: AppType.caption,
                 height: 1.35,
-                color: context.palette.amber),
+                color: context.palette.textDim),
           ),
         ),
       ]),
@@ -157,6 +160,9 @@ extension _AssistantWidgets on _AssistantScreenState {
                     child: Dense(
                       max: 1.15,
                       child: Wrap(spacing: 8, runSpacing: 8, children: [
+                        // Lista repetida del día: pedir una nueva (gasta IA).
+                        if (_reused[r] != null)
+                          _chip('Otra lista', () => _send(_reused[r]!, fresh: true)),
                         _chip('Ampliar a ${AiSettings.instance.maxSongs}', () => _expand(r)),
                         for (final t in _AssistantScreenState._tweaks) _chip(t, () => _send(t)),
                       ]),

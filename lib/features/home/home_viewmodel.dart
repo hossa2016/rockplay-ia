@@ -49,6 +49,20 @@ int homeMixDay([DateTime? now]) =>
 
 /// 2 a 4 mixes diarios. El argumento es [homeMixDay]: al cambiar el día se
 /// arman otros.
+/// Los 3 artistas en los que se basa «Tu mix» (favoritas, historial y
+/// escuchas del último mes), para decirlo en la tarjeta.
+final mixBasisProvider =
+    FutureProvider.autoDispose<List<String>>((ref) async {
+  ref.watch(musicModeProvider);
+  try {
+    final l = await ref.watch(catalogRepositoryProvider).personalArtists();
+    return l.toSet().take(3).toList();
+  } catch (e) {
+    AppLog.w('home_vm', e);
+    return const [];
+  }
+});
+
 final dailyMixesProvider =
     FutureProvider.autoDispose.family<List<MixDef>, int>((ref, day) {
   ref.watch(musicModeProvider);

@@ -278,6 +278,8 @@ extension _HomeSections on _HomeTabState {
 
   Widget _personalMix() {
     final r = context.look.r(AppRadius.xl);
+    // De dónde sale: los 3 artistas que más pesan.
+    final basis = ref.watch(mixBasisProvider).value ?? const <String>[];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Material(
@@ -361,6 +363,17 @@ extension _HomeSections on _HomeTabState {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.type.oswald(22, height: 1.1)),
+                            // De dónde sale: los 3 artistas que más pesan.
+                            if (basis.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                    'Basado en lo que más escuchas: ${basis.length == 1 ? basis.first : '${basis.take(basis.length - 1).join(', ')} y ${basis.last}'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.type.overlineOnAccent
+                                        .copyWith(letterSpacing: 0)),
+                              ),
                           ],
                         ),
                       ),

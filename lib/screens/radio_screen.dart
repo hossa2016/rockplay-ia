@@ -379,7 +379,7 @@ class _RadioScreenState extends State<RadioScreen> {
             ),
           ],
           _label(_lastQuery.isEmpty
-              ? (_colombia ? 'Populares en Colombia' : byMode('Rock en el mundo', 'Populares en el mundo'))
+              ? (_colombia ? byMode('Rock en Colombia', 'Populares en Colombia') : byMode('Rock en el mundo', 'Populares en el mundo'))
               : context.look.title('Resultados')),
           if (_loading)
             const SkeletonList(count: 5, shrinkWrap: true)

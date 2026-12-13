@@ -24,6 +24,12 @@ class EmbedBridge {
   final ValueNotifier<Rect?> slot = ValueNotifier<Rect?>(null);
   final ValueNotifier<bool> fullscreen = ValueNotifier<bool>(false);
 
+  /// Si la vista «Video» del reproductor se puede elegir ahora. Con datos
+  /// móviles se oculta (a la vista, YouTube sube la calidad y se salta el
+  /// ahorro), salvo que se permita en Ajustes › Almacenamiento. Lo
+  /// actualiza DataSaver.checkVideoSize.
+  final ValueNotifier<bool> videoViewAllowed = ValueNotifier<bool>(true);
+
   void Function()? onEnded;
   void Function(String message)? onError;
   void Function(bool playing)? onPlaying;

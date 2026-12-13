@@ -387,16 +387,33 @@ class RadioService {
   }
 
   /// [query] vacío con [colombiaOnly] = populares de Colombia.
+  ///
+  /// En Solo rock, la lista sin búsqueda trae solo emisoras con la etiqueta
+  /// «rock» (rock, rock clásico, rock en español…), también en Colombia;
+  /// antes ahí salían noticias, salsa o popular. Buscar por nombre no se
+  /// filtra: «Tropicana» se encuentra igual.
   Future<List<RadioStation>> search(String query,
       {bool colombiaOnly = true}) async {
     final q = Uri.encodeQueryComponent(query.trim());
+    final rockList = q.isEmpty && MusicModeService.rock;
     final params = StringBuffer('limit=40&hidebroken=true&order=votes&reverse=true');
     if (q.isNotEmpty) params.write('&name=$q');
     if (colombiaOnly) params.write('&countrycode=CO');
-    if (q.isEmpty && !colombiaOnly && MusicModeService.rock) {
-      params.write('&tag=rock');
+    if (rockList) params.write('&tag=rock');
+    final out = _parse(await _get('/json/stations/search?$params'));
+    // Colombia tiene pocas emisoras de rock: si salen menos de 8, se
+    // completa con rock en español de otros países.
+    if (rockList && colombiaOnly && out.length < 8) {
+      try {
+        final more = _parse(await _get('/json/stations/search?'
+            'limit=30&hidebroken=true&order=votes&reverse=true'
+            '&tag=rock&language=spanish'));
+        final ids = {for (final s in out) s.id};
+        out.addAll(more.where((s) => ids.add(s.id)));
+      } catch (e) {
+        AppLog.w('radio_service', e);
+      }
     }
-    final j = await _get('/json/stations/search?$params');
-    return _parse(j);
+    return out;
   }
 }

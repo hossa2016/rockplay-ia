@@ -96,7 +96,42 @@ class AiFailure implements Exception {
   const AiFailure(this.provider, this.reason);
   @override
   String toString() => '$provider: $reason';
+
+  /// Razones de un 429. Gemini y Groq tienen límite por minuto (se libera
+  /// en segundos) y por día (hasta mañana): antes se decía siempre «por
+  /// hoy».
+  static const String perMinute = 'límite por minuto alcanzado';
+  static const String perDay = 'límite diario alcanzado';
+  static const String unknownLimit = 'límite diario o por minuto alcanzado';
+
+  /// Qué límite dice [text] (una razón o varias notas juntas). Si alguno
+  /// es por minuto, gana: vale la pena reintentar pronto.
+  static AiLimit limitIn(String? text) {
+    final t = text ?? '';
+    if (t.contains(perMinute)) return AiLimit.minute;
+    if (t.contains(perDay)) return AiLimit.day;
+    if (t.contains(unknownLimit)) return AiLimit.unknown;
+    return AiLimit.none;
+  }
+
+  /// Lee el cuerpo y las cabeceras de un 429 para saber qué límite fue.
+  static String reason429(String body, Map<String, String> headers) {
+    final b = body.toLowerCase();
+    // Gemini: «…PerDay…» / «…PerMinute…» en quotaId. Groq: «requests per
+    // day (RPD)», «tokens per minute (TPM)».
+    if (RegExp(r'perday|per day|\(rpd\)|\(tpd\)').hasMatch(b)) return perDay;
+    if (RegExp(r'perminute|per minute|\(rpm\)|\(tpm\)').hasMatch(b)) {
+      return perMinute;
+    }
+    // Sin pista en el texto: una espera corta en «retry-after» es por minuto.
+    final wait = int.tryParse((headers['retry-after'] ?? '').trim());
+    if (wait != null && wait <= 120) return perMinute;
+    return unknownLimit;
+  }
 }
+
+/// Límite de la IA que se alcanzó (para el aviso del asistente).
+enum AiLimit { none, minute, day, unknown }
 
 /// Llama a Groq o a Gemini (planes gratuitos). Devuelve el texto de la
 /// respuesta (JSON) o lanza [AiFailure].
@@ -145,7 +180,7 @@ class AiClient {
         // Prueba otro modelo si este no existe, fue retirado o agotó su
         // cupo (en Groq los límites son por modelo).
         if (e.reason != 'modelo no encontrado' &&
-            e.reason != _why(429)) {
+            AiFailure.limitIn(e.reason) == AiLimit.none) {
           rethrow;
         }
       }
@@ -179,7 +214,11 @@ class AiClient {
           )
           .timeout(timeout);
       if (r.statusCode != 200) {
-        throw AiFailure('Groq', _why(r.statusCode));
+        throw AiFailure(
+            'Groq',
+            r.statusCode == 429
+                ? AiFailure.reason429(utf8.decode(r.bodyBytes), r.headers)
+                : _why(r.statusCode));
       }
       final j = jsonDecode(utf8.decode(r.bodyBytes));
       final t = j['choices'][0]['message']['content'];
@@ -255,7 +294,11 @@ class AiClient {
           )
           .timeout(timeout);
       if (r.statusCode != 200) {
-        throw AiFailure('Gemini', _why(r.statusCode));
+        throw AiFailure(
+            'Gemini',
+            r.statusCode == 429
+                ? AiFailure.reason429(utf8.decode(r.bodyBytes), r.headers)
+                : _why(r.statusCode));
       }
       final j = jsonDecode(utf8.decode(r.bodyBytes));
       final t = j['candidates'][0]['content']['parts'][0]['text'];
@@ -272,7 +315,7 @@ class AiClient {
   }
 
   static String _why(int code) {
-    if (code == 429) return 'límite diario o por minuto alcanzado';
+    if (code == 429) return AiFailure.unknownLimit;
     if (code == 401 || code == 403) return 'clave rechazada';
     if (code == 404) return 'modelo no encontrado';
     // 400 es una petición mal formada (antes se confundía con un modelo
