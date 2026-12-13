@@ -26,7 +26,16 @@ extension _AssistantWidgets on _AssistantScreenState {
   /// Aviso claro cuando la IA no respondió (cuota gratis agotada o error)
   /// y la lista salió con reglas simples.
   Widget _quotaBanner(String detail) {
-    final quota = detail.contains('límite');
+    final limit = AiFailure.limitIn(detail);
+    // Por minuto: la app reintenta sola en 60 s (ver _retryLater).
+    final String text = switch (limit) {
+      AiLimit.minute =>
+        'La IA está ocupada (límite por minuto), así que usé reglas simples. Lo intento de nuevo solo en un minuto.',
+      AiLimit.day => AiSettings.instance.fromFriend
+          ? 'Se acabó por hoy la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
+          : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.',
+      _ => 'La IA no respondió ahora, así que usé reglas simples. Prueba de nuevo en un rato.',
+    };
     return Container(
       margin: const EdgeInsets.only(top: AppSpace.sm),
       padding: const EdgeInsets.fromLTRB(
@@ -42,11 +51,7 @@ extension _AssistantWidgets on _AssistantScreenState {
         const SizedBox(width: AppSpace.sm),
         Expanded(
           child: Text(
-            quota
-                ? (AiSettings.instance.fromFriend
-                    ? 'Se acabó la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
-                    : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.')
-                : 'La IA no respondió esta vez, así que usé reglas simples. Prueba de nuevo en un rato.',
+            text,
             style: TextStyle(
                 fontSize: AppType.label,
                 height: 1.35,

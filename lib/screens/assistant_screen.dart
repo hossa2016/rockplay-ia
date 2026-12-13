@@ -237,6 +237,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           const Duration(milliseconds: 120), HapticFeedback.lightImpact);
     }
     unawaited(_loadCovers(r));
+    _retryLater(t, history, r);
     // Si la IA trajo bastante menos del máximo, pide un lote más.
     final mx = AiSettings.instance.maxSongs;
     if ((r.source == 'Gemini' || r.source == 'Groq') &&
@@ -248,6 +249,36 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   void _persist() => _ChatStore.save(_msgs);
+
+  /// Si la lista salió con reglas por un límite POR MINUTO de la IA, se
+  /// vuelve a pedir sola una vez a los 60 s y, si ahora responde la IA, la
+  /// lista con reglas se reemplaza por la nueva. No pasa si mientras tanto
+  /// escribiste otra cosa o saliste de la pantalla.
+  void _retryLater(String text, List<AiMessage> history, AssistantResult r) {
+    if (r.source != 'Reglas simples' ||
+        AiFailure.limitIn(r.note) != AiLimit.minute) {
+      return;
+    }
+    final turn = _turn;
+    Future<void>.delayed(const Duration(seconds: 60), () async {
+      if (!mounted || turn != _turn || _busy) return;
+      final i = _msgs.indexWhere((m) => identical(m.result, r));
+      if (i < 0) return;
+      AssistantResult again;
+      try {
+        again = await AssistantService.instance.ask(text, history);
+      } catch (e) {
+        AppLog.w('asistente', e);
+        return;
+      }
+      if (!mounted || turn != _turn || again.source == 'Reglas simples') return;
+      final j = _msgs.indexWhere((m) => identical(m.result, r));
+      if (j < 0) return;
+      setState(() => _msgs[j] = _Msg(false, again.reply, again));
+      _persist();
+      unawaited(_loadCovers(again));
+    });
+  }
 
   final Set<AssistantResult> _covering = {};
 
