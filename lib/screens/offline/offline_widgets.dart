@@ -82,9 +82,9 @@ extension _OfflineWidgets on OfflineScreenState {
 
   Widget _menu() {
     return ValueListenableBuilder<int>(
-      valueListenable: _dl.revision,
+      valueListenable: _vm.repo.revision,
       builder: (context, _, __) {
-        final shared = _dl.sharedCount(mp3: widget.mp3);
+        final shared = _vm.sharedCount;
         // Lo que no se usa a diario va en un solo menú.
         return PopupMenuButton<String>(
           tooltip: 'Más opciones',
@@ -109,7 +109,7 @@ extension _OfflineWidgets on OfflineScreenState {
               enabled: false,
               height: 36,
               child: Text(
-                  '${thousands(_dl.itemsOf(mp3: widget.mp3).length)} canciones · ${sizeLabel(_dl.totalBytesOf(mp3: widget.mp3))}',
+                  '${thousands(_vm.all.length)} canciones · ${sizeLabel(_vm.totalBytes)}',
                   style: TextStyle(
                       color: context.palette.textDim, fontSize: AppType.caption)),
             ),
@@ -130,7 +130,7 @@ extension _OfflineWidgets on OfflineScreenState {
                   title: Text('Agregar MP3'),
                 ),
               ),
-            if (widget.mp3 && _dl.itemsOf(mp3: true).isNotEmpty)
+            if (widget.mp3 && _vm.all.isNotEmpty)
               const PopupMenuItem(
                 value: 'tolist',
                 child: ListTile(
@@ -166,16 +166,13 @@ extension _OfflineWidgets on OfflineScreenState {
 
   void _pickView(String v) {
     const groups = {
-      'artist': _Group.artist,
-      'album': _Group.album,
-      'year': _Group.year,
+      'artist': OfflineGroup.artist,
+      'album': OfflineGroup.album,
+      'year': OfflineGroup.year,
     };
     final g = groups[v];
     if (g != null) {
-      _rebuild(() {
-        _group = g;
-        _open = null;
-      });
+      _vm.setGroup(g);
       if (_sc.hasClients) _sc.jumpTo(0);
     } else {
       _setSort(int.parse(v));
@@ -208,13 +205,13 @@ extension _OfflineWidgets on OfflineScreenState {
               mainAxisSize: MainAxisSize.min,
               children: [
                 head('ORDENAR CANCIONES POR'),
-                for (var i = 0; i < OfflineScreenState._sortNames.length; i++)
-                  opt('$i', OfflineScreenState._sortNames[i], _sort == i),
+                for (var i = 0; i < OfflineViewModel.sortNames.length; i++)
+                  opt('$i', OfflineViewModel.sortNames[i], _sort == i),
                 head('AGRUPAR EN CARPETAS'),
-                opt('none', 'Sin agrupar', _group == _Group.none),
-                opt('artist', 'Por artista', _group == _Group.artist),
-                opt('album', 'Por álbum', _group == _Group.album),
-                opt('year', 'Por año', _group == _Group.year),
+                opt('none', 'Sin agrupar', _group == OfflineGroup.none),
+                opt('artist', 'Por artista', _group == OfflineGroup.artist),
+                opt('album', 'Por álbum', _group == OfflineGroup.album),
+                opt('year', 'Por año', _group == OfflineGroup.year),
                 const SizedBox(height: 8),
               ],
             ),
@@ -224,39 +221,18 @@ extension _OfflineWidgets on OfflineScreenState {
     );
     if (v == null || !mounted) return;
     if (v == 'none') {
-      _rebuild(() {
-        _group = _Group.none;
-        _open = null;
-      });
+      _vm.setGroup(OfflineGroup.none);
       return;
     }
     _pickView(v);
   }
 
   /// Lista de artistas o años, con inicial e índice de letras.
-  Widget _groupList(List<OfflineEntry> all) {
-    final byYear = _group == _Group.year;
-    final byAlbum = _group == _Group.album;
+  Widget _groupList() {
+    final byYear = _group == OfflineGroup.year;
+    final byAlbum = _group == OfflineGroup.album;
     // «AC/DC» y «Ac/Dc» son el mismo artista.
-    final count = <String, int>{};
-    final shown = <String, String>{};
-    final cover = <String, Song>{};
-    for (final o in all) {
-      final k = _groupKey(o.song);
-      count[k] = (count[k] ?? 0) + 1;
-      shown.putIfAbsent(
-          k,
-          () => byYear
-              ? k
-              : (byAlbum ? '${o.song.album} — ${o.song.artist}' : o.song.artist));
-      if (byAlbum && !cover.containsKey(k) && o.song.image.isNotEmpty) {
-        cover[k] = o.song;
-      }
-    }
-    final names = count.keys.toList()
-      ..sort(byYear
-          ? (a, b) => (a.isEmpty ? '9999' : a).compareTo(b.isEmpty ? '9999' : b)
-          : (a, b) => (a.isEmpty ? '\uffff' : a).compareTo(b.isEmpty ? '\uffff' : b));
+    final names = _vm.groups();
     const rowH = 64.0;
     final list = ListView.builder(
       controller: _sc,
@@ -264,16 +240,14 @@ extension _OfflineWidgets on OfflineScreenState {
       padding: const EdgeInsets.only(bottom: 24),
       itemCount: names.length,
       itemBuilder: (context, i) {
-        final n = names[i];
-        final label = n.isEmpty
-            ? (byYear ? 'Sin año' : (byAlbum ? 'Sin álbum' : 'Sin artista'))
-            : shown[n] ?? n;
+        final g = names[i];
+        final label = g.label;
         return ListTile(
           minTileHeight: rowH,
           // Álbumes con su portada (sacada del MP3 o de internet).
           leading: byAlbum
-              ? (cover[n] != null
-                  ? SongCover(cover[n]!, size: 44, radius: 6)
+              ? (g.cover != null
+                  ? SongCover(g.cover!, size: 44, radius: 6)
                   : Container(
                       width: 44,
                       height: 44,
@@ -286,24 +260,18 @@ extension _OfflineWidgets on OfflineScreenState {
                     ))
               : CircleAvatar(
             backgroundColor: context.palette.surfaceHigh,
-            child: Text(
-                byYear
-                    ? (n.isEmpty ? '?' : "'${n.substring(2)}")
-                    : OfflineScreenState._first(shown[n] ?? n),
+            child: Text(g.badge,
                 style: TextStyle(
                     color: context.palette.amber, fontWeight: FontWeight.w800)),
           ),
           title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: Padding(
             padding: EdgeInsets.only(right: byYear ? 0 : 20),
-            child: Text(thousands(count[n]!),
+            child: Text(thousands(g.count),
                 style: TextStyle(color: context.palette.textDim)),
           ),
           onTap: () {
-            _rebuild(() {
-              _open = n;
-              _openLabel = label;
-            });
+            _vm.openGroup(g.key, label);
             if (_sc.hasClients) _sc.jumpTo(0);
           },
         );
@@ -333,7 +301,7 @@ extension _OfflineWidgets on OfflineScreenState {
             right: 0,
             top: 8,
             bottom: 8,
-            child: _index([for (final n in names) OfflineScreenState._first(n)], (i) {
+            child: _index([for (final g in names) OfflineViewModel.first(g.key)], (i) {
               if (!_sc.hasClients) return;
               _sc.jumpTo((i * rowH).clamp(0.0, _sc.position.maxScrollExtent));
             }),

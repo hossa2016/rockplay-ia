@@ -86,7 +86,10 @@ class OfflineViewModel extends Notifier<OfflineState> {
   OfflineViewModel(this.mp3);
   final bool mp3;
 
-  DownloadsRepository get repo => ref.read(downloadsRepositoryProvider);
+  /// Se guarda al crear: sigue sirviendo si la pantalla se cierra a mitad
+  /// de una carga.
+  late DownloadsRepository _repo;
+  DownloadsRepository get repo => _repo;
 
   static const List<String> sortNames = [
     'Recientes',
@@ -97,7 +100,7 @@ class OfflineViewModel extends Notifier<OfflineState> {
 
   @override
   OfflineState build() {
-    final r = ref.watch(downloadsRepositoryProvider);
+    final r = _repo = ref.watch(downloadsRepositoryProvider);
     void changed() => state = state.copyWith(rev: r.revision.value);
     r.revision.addListener(changed);
     ref.onDispose(() => r.revision.removeListener(changed));
@@ -281,7 +284,7 @@ class OfflineViewModel extends Notifier<OfflineState> {
   /// Un archivo dañado no frena a los demás.
   Future<ImportResult> importFiles(
       List<(String path, String name)> files, String? listId) async {
-    state = state.copyWith(importing: true);
+    if (ref.mounted) state = state.copyWith(importing: true);
     final songs = <Song>[];
     var failed = 0;
     try {
@@ -318,13 +321,23 @@ class OfflineViewModel extends Notifier<OfflineState> {
     }
   }
 
-  Future<void> confirmDelete(OfflineEntry o) async {
-    try {
-      await repo.remove(o.song);
-    } finally {
-      undoDelete(o);
-    }
+  Future<void> confirmDelete(OfflineEntry o) => deleteLater(o)();
+
+  /// Prepara el borrado ahora (sirve aunque luego se cierre la pantalla).
+  Future<void> Function() deleteLater(OfflineEntry o) {
+    final r = repo;
+    return () async {
+      try {
+        await r.remove(o.song);
+      } finally {
+        undoDelete(o);
+      }
+    };
   }
+
+  /// Registro de lo que pasa al cargar MP3.
+  void log(String msg) => AppLog.i('mp3', msg);
+  void warn(Object e) => AppLog.w('offline_screen', e);
 
   Future<void> clear() => repo.clear(mp3: mp3);
   Future<void> claimShared() => repo.claimShared(mp3: mp3);
