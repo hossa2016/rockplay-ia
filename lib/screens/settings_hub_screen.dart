@@ -1,15 +1,12 @@
 import 'dart:async';
-import '../services/auto_save.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
 
 import '../services/auto_continue.dart';
-import '../services/auto_browse.dart';
-import '../services/loudness_service.dart';
 import '../services/backup_service.dart';
 import '../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../services/eq_service.dart';
 import 'eq_screen.dart';
 
 import '../services/ai_settings.dart';
@@ -31,48 +28,31 @@ import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
 import '../services/dj_voice.dart';
-import '../services/habit_reminders.dart';
-import '../services/pocket_mode.dart';
 import '../features/taste/taste_screen.dart';
 import '../widgets/dispose_with.dart';
+import '../features/settings/settings_viewmodel.dart';
 
 part 'settings/settings_backup.dart';
 part 'settings/settings_pickers.dart';
 
-/// Un solo lugar para todos los ajustes (agrupados).
-class SettingsHubScreen extends StatefulWidget {
+/// Un solo lugar para todos los ajustes (agrupados). Lo que se muestra y
+/// cada cambio pasan por [SettingsViewModel].
+class SettingsHubScreen extends ConsumerStatefulWidget {
   const SettingsHubScreen({super.key});
 
   @override
-  State<SettingsHubScreen> createState() => _SettingsHubScreenState();
+  ConsumerState<SettingsHubScreen> createState() => _SettingsHubScreenState();
 }
 
-class _SettingsHubScreenState extends State<SettingsHubScreen> {
-  int _bytes = 0;
+class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
+  SettingsViewModel get _vm => ref.read(settingsViewModelProvider.notifier);
 
-  @override
-  void initState() {
-    super.initState();
-    HelpSettings.showTips.addListener(_refresh);
-    HelpSettings.devMode.addListener(_refresh);
-    _load();
-  }
-
-  void _refresh() {
-    if (mounted) setState(() {});
-  }
-
-  int _taps = 0;
-  DateTime _lastTap = DateTime(2000);
+  /// Vuelve a leer caché, copia y claves (al volver de otra pantalla).
+  Future<void> _load() => _vm.refresh();
 
   void _versionTap() {
-    final now = DateTime.now();
-    _taps = now.difference(_lastTap) < const Duration(seconds: 2) ? _taps + 1 : 1;
-    _lastTap = now;
-    if (_taps < 7) return;
-    _taps = 0;
-    final on = !HelpSettings.devMode.value;
-    unawaited(HelpSettings.setDevMode(on));
+    final on = _vm.versionTap();
+    if (on == null) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(on
             ? 'Modo para desarrolladores activado: el registro de errores está en Datos.'
@@ -80,52 +60,8 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
   }
 
   @override
-  void dispose() {
-    HelpSettings.showTips.removeListener(_refresh);
-    HelpSettings.devMode.removeListener(_refresh);
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    await AiSettings.instance.load();
-    await DataSaver.instance.load();
-    await BlockService.instance.ensureLoaded();
-    await BadVideos.load();
-    final b = await DataSaver.instance.sizeBytes();
-    final lb = await BackupService.lastBackup();
-    final due = await BackupService.due();
-    if (mounted) {
-      setState(() {
-        _lastBackup = lb;
-        _backupDue = due;
-        _bytes = b;
-      });
-    }
-  }
-
-  DateTime? _lastBackup;
-  bool _backupDue = false;
-
-  String _backupLabel() {
-    final l = _lastBackup;
-    if (l == null) return 'Nunca la has hecho';
-    final d = DateTime.now().difference(l).inDays;
-    return d == 0 ? 'Última: hoy' : 'Última: hace $d ${d == 1 ? 'día' : 'días'}';
-  }
-
-
-
-  @override
   Widget build(BuildContext context) {
-    final ai = AiSettings.instance;
-    final ds = DataSaver.instance;
-    final aiOn = ai.groqKey.trim().isNotEmpty || ai.geminiKey.trim().isNotEmpty;
-    final aiLabel = ai.geminiKey.trim().isNotEmpty
-        ? 'Gemini activa'
-        : ai.groqKey.trim().isNotEmpty
-            ? 'Groq activa'
-            : 'Sin claves · usa reglas simples';
-    final blocked = BlockService.instance.names.length;
+    final st = ref.watch(settingsViewModelProvider);
     return Scaffold(
       appBar: AppBar(title: AppTitle('Ajustes')),
       body: ListView(
@@ -134,72 +70,58 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           _group('GENERAL'),
           _box([
             _row(
-                MusicModeService.general
+                st.general
                     ? Icons.graphic_eq_rounded
                     : Icons.bolt_rounded,
                 'Modo de música',
-                MusicModeService.general
+                st.general
                     ? 'Todos los géneros · Pulso'
                     : 'Solo rock · RockPlay',
                 () => _go(const MusicModeScreen()),
                 tip: 'Decide si la app es solo de rock o de todos los géneros. Cambia colores, textos, mixes, asistente y conciertos.'),
             _row(Icons.palette_outlined, 'Estilo',
-                AppStyleService.label(AppStyleService.style.value),
+                st.styleLabel,
                 _pickStyle,
                 tip: 'Cambia el aspecto de toda la app: Cristal, Clásico, Amplificador o Minimal. Tu música y tus listas no cambian.'),
-            _row(Icons.vpn_key_rounded, 'Inteligencia artificial', aiLabel,
+            _row(Icons.vpn_key_rounded, 'Inteligencia artificial', st.aiLabel,
                 () => _go(const AiSettingsScreen()),
-                badge: aiOn ? null : '!',
+                badge: st.aiOn ? null : '!',
                 tip: 'Pega aquí tus claves gratis de Gemini o Groq para que el asistente piense con IA.'),
           ]),
           _group('SONIDO'),
           _box([
             _row(Icons.equalizer_rounded, 'Ecualizador',
-                EqService.instance.enabled ? 'Activo · ${EqService.instance.preset}' : 'Apagado',
+                st.eqLabel,
                 () => _go(const EqScreen()),
                 tip: 'Ajusta graves y agudos con preajustes; el asistente sugiere el mejor para cada canción.'),
-            ValueListenableBuilder<bool>(
-              valueListenable: LoudnessService.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.volume_up_rounded,
-                  'Volumen parejo',
-                  'Iguala canciones fuertes y bajitas',
-                  on,
-                  (v) => LoudnessService.instance.set(v)),
-            ),
-            ValueListenableBuilder<int>(
-              valueListenable: FadePrefs.mode,
-              builder: (context, m, _) => _row(
-                  Icons.swap_calls_rounded,
-                  'Paso entre canciones',
-                  FadePrefs.labels[m],
-                  _pickFade,
-                  tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente.'),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: DjVoice.instance.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.record_voice_over_rounded,
-                  'Locutor IA',
-                  'Te cuenta qué suena entre canciones',
-                  on,
-                  (v) => DjVoice.instance.set(v)),
-            ),
-            ListenableBuilder(
-              listenable: Listenable.merge(
-                  [DjVoice.instance.every, DjVoice.instance.station, DjVoice.instance.on]),
-              builder: (context, _) => _row(
-                  Icons.radio_rounded,
-                  'Tu emisora',
-                  '${DjVoice.instance.station.value.isEmpty ? 'Sin nombre' : DjVoice.instance.station.value}'
-                      '${DjVoice.instance.on.value ? ' · habla cada ${DjVoice.instance.every.value} canciones' : ' · el Locutor IA está apagado'}',
-                  _pickStation,
-                  tip: 'Ponle nombre a tu emisora y elige qué tan seguido habla el locutor.'),
-            ),
+            _switchRow(
+                Icons.volume_up_rounded,
+                'Volumen parejo',
+                'Iguala canciones fuertes y bajitas',
+                st.loudness,
+                _vm.setLoudness),
+            _row(
+                Icons.swap_calls_rounded,
+                'Paso entre canciones',
+                st.fadeLabel,
+                _pickFade,
+                tip: 'Baja el volumen al final de una canción y lo sube al empezar la siguiente.'),
+            _switchRow(
+                Icons.record_voice_over_rounded,
+                'Locutor IA',
+                'Te cuenta qué suena entre canciones',
+                st.djOn,
+                _vm.setDj),
+            _row(
+                Icons.radio_rounded,
+                'Tu emisora',
+                st.stationLabel,
+                _pickStation,
+                tip: 'Ponle nombre a tu emisora y elige qué tan seguido habla el locutor.'),
           ]),
           _group('TU GUSTO'),
           _box([
-            _row(Icons.favorite_border_rounded, MusicModeService.profile.myArtists,
+            _row(Icons.favorite_border_rounded, st.myArtistsLabel,
                 'Las que eliges para Tu mix',
                 () => SeedBandsScreen.open(context),
                 tip: 'Bandas que cuentan como favoritas desde el primer día.'),
@@ -212,106 +134,71 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                 () => _go(const LabHubScreen()),
                 tip: 'Funciones experimentales que salieron de las pantallas principales.'),
             _row(Icons.filter_alt_outlined, 'Filtros',
-                blocked == 0 ? 'Ningún artista bloqueado' : '$blocked ${blocked == 1 ? 'artista bloqueado' : 'artistas bloqueados'}',
+                st.blockedLabel,
                 _showFilters,
                 tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
           ]),
           _group('REPRODUCCIÓN'),
           _box([
-            ValueListenableBuilder<bool>(
-              valueListenable: AutoContinue.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.all_inclusive_rounded,
-                  'Seguir con música parecida',
-                  'Al acabar la cola, la música no se detiene',
-                  on,
-                  (v) => AutoContinue.set(v)),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: AutoSave.instance.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.download_for_offline_outlined,
-                  'Guardar lo que escucho',
-                  'Lo que suena completo queda sin internet',
-                  on, (v) async {
-                final m = ScaffoldMessenger.of(context);
-                if (!v) {
-                  await AutoSave.instance.disable();
-                  return;
-                }
-                final err = await AutoSave.instance.enable();
-                if (err != null) {
-                  m.showSnackBar(SnackBar(persist: false, content: Text(err)));
-                }
-              }),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: PocketMode.instance.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.phonelink_lock_rounded,
-                  'Modo bolsillo',
-                  'Pantalla apagada: descargas o radio en vez de YouTube',
-                  on,
-                  (v) => PocketMode.instance.set(v)),
-            ),
+            _switchRow(
+                Icons.all_inclusive_rounded,
+                'Seguir con música parecida',
+                'Al acabar la cola, la música no se detiene',
+                st.autoContinue,
+                _vm.setAutoContinue),
+            _switchRow(
+                Icons.download_for_offline_outlined,
+                'Guardar lo que escucho',
+                'Lo que suena completo queda sin internet',
+                st.autoSave, (v) async {
+              final m = ScaffoldMessenger.of(context);
+              final err = await _vm.setAutoSave(v);
+              if (err != null) {
+                m.showSnackBar(SnackBar(persist: false, content: Text(err)));
+              }
+            }),
+            _switchRow(
+                Icons.phonelink_lock_rounded,
+                'Modo bolsillo',
+                'Pantalla apagada: descargas o radio en vez de YouTube',
+                st.pocketMode,
+                _vm.setPocketMode),
           ]),
           _group('BATERÍA Y AVISOS'),
           _box([
-            ListenableBuilder(
-              listenable: Listenable.merge(
-                  [AppStyleService.saverManual, AppStyleService.systemSaver]),
-              builder: (context, _) => _switchRow(
-                  Icons.battery_saver_rounded,
-                  'Ahorro de batería',
-                  AppStyleService.systemSaver.value
-                      ? 'Activo por el ahorro del teléfono'
-                      : 'Sin animaciones ni desenfoque',
-                  AppStyleService.batterySaver.value,
-                  (v) {
-                    if (AppStyleService.systemSaver.value) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Se apaga solo al quitar el ahorro de batería del teléfono.')));
-                      return;
-                    }
-                    if (!v && AppStyleService.concertNight.value != null &&
-                        AppStyleService.concertNightOn.value) {
-                      AppStyleService.setConcertNightOn(false);
-                    }
-                    AppStyleService.setSaver(v);
-                  }),
-            ),
-            ListenableBuilder(
-              listenable: Listenable.merge(
-                  [AppStyleService.concertNightOn, AppStyleService.concertNight]),
-              builder: (context, _) => _switchRow(
-                  Icons.nightlife_rounded,
-                  'Modo noche de concierto',
-                  AppStyleService.concertNight.value != null
-                      ? 'Hoy toca ${AppStyleService.concertNight.value}: ahorro desde las 5 p. m.'
-                      : 'Ahorro desde las 5 p. m. el día de tu concierto',
-                  AppStyleService.concertNightOn.value,
-                  (v) => AppStyleService.setConcertNightOn(v)),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: HabitReminders.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.notifications_active_outlined,
-                  'Avisos de conciertos',
-                  'La víspera y el día después (quiniela y flyers)',
-                  on,
-                  (v) => HabitReminders.setEnabled(v)),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: AutoBrowse.on,
-              builder: (context, on, _) => _switchRow(
-                  Icons.directions_car_outlined,
-                  'Mis listas en el carro',
-                  on
-                      ? 'Android Auto muestra favoritos, historial y emisoras'
-                      : 'Apagado: ninguna otra app puede leer tus listas',
-                  on,
-                  (v) => AutoBrowse.setEnabled(v)),
-            ),
+            _switchRow(
+                Icons.battery_saver_rounded,
+                'Ahorro de batería',
+                st.systemSaver
+                    ? 'Activo por el ahorro del teléfono'
+                    : 'Sin animaciones ni desenfoque',
+                st.batterySaver, (v) async {
+              final m = ScaffoldMessenger.of(context);
+              final msg = await _vm.setBatterySaver(v);
+              if (msg != null) m.showSnackBar(SnackBar(content: Text(msg)));
+            }),
+            _switchRow(
+                Icons.nightlife_rounded,
+                'Modo noche de concierto',
+                st.concertNight != null
+                    ? 'Hoy toca ${st.concertNight}: ahorro desde las 5 p. m.'
+                    : 'Ahorro desde las 5 p. m. el día de tu concierto',
+                st.concertNightOn,
+                _vm.setConcertNightOn),
+            _switchRow(
+                Icons.notifications_active_outlined,
+                'Avisos de conciertos',
+                'La víspera y el día después (quiniela y flyers)',
+                st.habitReminders,
+                _vm.setHabitReminders),
+            _switchRow(
+                Icons.directions_car_outlined,
+                'Mis listas en el carro',
+                st.autoBrowse
+                    ? 'Android Auto muestra favoritos, historial y emisoras'
+                    : 'Apagado: ninguna otra app puede leer tus listas',
+                st.autoBrowse,
+                _vm.setAutoBrowse),
             _row(Icons.alarm_rounded, 'Despertador',
                 'Despierta con Tu mix, una lista o la radio',
                 () => showSleepWakeSheet(context, showTimer: false),
@@ -320,16 +207,16 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           _group('DATOS'),
           _box([
             _row(Icons.backup_rounded, 'Copia de seguridad',
-                _backupLabel(), _showBackup,
-                badge: _backupDue ? '!' : null,
+                st.backupLabel(DateTime.now()), _showBackup,
+                badge: st.backupDue ? '!' : null,
                 tip: 'Guarda tus favoritas, listas, historial y ajustes en un archivo para no perderlos si reinstalas.'),
             _row(Icons.storage_rounded, 'Almacenamiento',
-                '${_size(_bytes)} en uso',
+                '${_size(st.cacheBytes)} en uso',
                 () => _go(const DataSettingsScreen()),
                 tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
             _row(Icons.info_outline_rounded, 'De dónde sale la música',
                 'YouTube, radio y tus archivos', _showSources),
-            if (HelpSettings.devMode.value)
+            if (st.devMode)
               _row(Icons.bug_report_outlined, 'Registro de errores',
                   'Modo para desarrolladores: lo que falló, para revisarlo o enviarlo',
                   () => _go(const LogScreen())),
@@ -357,11 +244,11 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   children: [
                     Divider(height: 1, color: context.palette.outline),
                     _row(Icons.format_list_numbered_rounded, 'Listas del asistente',
-                        '${ai.maxSongs} canciones como máximo', _pickListSize,
+                        '${st.maxSongs} canciones como máximo', _pickListSize,
                         tip: 'Cuántas canciones como máximo trae el asistente. Menos es más rápido.'),
                     Divider(height: 1, color: context.palette.outline),
                     _row(Icons.tune_rounded, 'Mixes',
-                        'Hasta ${ds.mixSongs} canciones y ${ds.mixArtists} artistas',
+                        'Hasta ${st.mixSongs} canciones y ${st.mixArtists} artistas',
                         _pickMixSize,
                         tip: 'Cuántas canciones y artistas usan Tu mix, los géneros y el Mix de artista.'),
                   ],
@@ -373,7 +260,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
           _box([
             _row(Icons.slideshow_rounded, 'Ver la guía de bienvenida',
                 'Repasa para qué sirve cada parte', () async {
-              await HelpSettings.resetTips();
+              await _vm.resetTips();
               if (!context.mounted) return;
               await Navigator.of(context).push(MaterialPageRoute<void>(
                   fullscreenDialog: true,
@@ -381,7 +268,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
             }),
             _switchRow(Icons.lightbulb_outline_rounded, 'Mostrar explicaciones',
                 'Textos de ayuda bajo cada opción y consejos',
-                HelpSettings.showTips.value, HelpSettings.setShowTips),
+                st.showTips, _vm.setShowTips),
           ]),
           const SizedBox(height: 18),
           FutureBuilder<PackageInfo>(
@@ -396,7 +283,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: Text(
-                      p == null ? MusicModeService.appName : '${MusicModeService.appName} ${p.version} · compilación ${p.buildNumber}',
+                      p == null ? st.appName : '${st.appName} ${p.version} · compilación ${p.buildNumber}',
                       style: TextStyle(fontSize: AppType.caption, color: context.palette.textFaint),
                     ),
                   ),
