@@ -1,9 +1,10 @@
-part of '../settings_hub_screen.dart';
+part of '../settings_screen.dart';
 
 /// Selectores y diálogos de Ajustes (estilo, tamaños, filtros, emisora, fundido).
 extension _SettingsPickers on _SettingsHubScreenState {
   Future<void> _pickStyle() async {
-    final cur = AppStyleService.style.value;
+    final repo = _vm.repo;
+    final cur = repo.style;
     final picked = await showModalBottomSheet<AppStyle>(
       context: context,
       showDragHandle: true,
@@ -45,6 +46,8 @@ extension _SettingsPickers on _SettingsHubScreenState {
                               style: st,
                               selected: st == cur,
                               onTap: () => Navigator.pop(ctx, st),
+                              general: repo.generalMode,
+                              label: repo.styleLabel(st),
                             ),
                           ),
                         ),
@@ -54,7 +57,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(AppStyleService.describe(cur),
+                child: Text(repo.styleDescription(cur),
                     style: TextStyle(
                         fontSize: AppType.label, color: context.palette.textDim)),
               ),
@@ -66,9 +69,9 @@ extension _SettingsPickers on _SettingsHubScreenState {
                     subtitle: Text('La primera vez que abres la app cada día.',
                         style: TextStyle(
                             color: context.palette.textDim, fontSize: AppType.caption)),
-                    value: IntroDay.enabled,
+                    value: repo.introEnabled,
                     onChanged: (v) async {
-                      await IntroDay.setEnabled(v);
+                      await repo.setIntroEnabled(v);
                       set(() {});
                     },
                   ),
@@ -77,14 +80,14 @@ extension _SettingsPickers on _SettingsHubScreenState {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       title: const Text('Reducir transparencia'),
                       subtitle: Text(
-                          AppStyleService.lowEnd
+                          repo.lowEnd
                               ? 'Este teléfono ya usa el vidrio liviano para cuidar la batería.'
                               : 'Vidrio sin desenfoque y fondo quieto: más contraste y menos batería.',
                           style: TextStyle(
                               color: context.palette.textDim, fontSize: AppType.caption)),
-                      value: AppStyleService.reduceGlass.value,
+                      value: repo.reduceGlass,
                       onChanged: (v) async {
-                        await AppStyleService.setReduceGlass(v);
+                        await repo.setReduceGlass(v);
                         set(() {});
                       },
                     ),
@@ -97,7 +100,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
       ),
     );
     if (picked == null || picked == cur) return;
-    await AppStyleService.set(picked);
+    await _vm.setStyle(picked);
   }
 
   /// Caja de ícono común (la misma de cada fila de Ajustes).
@@ -203,7 +206,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                   Text(value,
                       style: TextStyle(
                           fontSize: AppType.label, color: context.palette.textDim)),
-                  if (tip != null && HelpSettings.showTips.value) ...[
+                  if (tip != null && ref.read(settingsViewModelProvider).showTips) ...[
                     const SizedBox(height: 4),
                     Text(tip,
                         style: TextStyle(
@@ -247,7 +250,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
     showDialog<void>(
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, set) {
-        final ai = AiSettings.instance;
+        final repo = _vm.repo;
         return AlertDialog(
           title: const Text('Canciones por lista'),
           content: Column(
@@ -258,9 +261,9 @@ extension _SettingsPickers on _SettingsHubScreenState {
                   'Máximo de canciones que trae el asistente. Menos canciones = respuesta más rápida y menos gasto de tu cuota gratis.',
                   style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
               const SizedBox(height: 12),
-              _chips(AiSettings.maxOptions, ai.maxSongs, (n) {
-                set(() => ai.maxSongs = n);
-                ai.save();
+              _chips(repo.maxSongOptions, repo.maxSongs, (n) async {
+                await _vm.setMaxSongs(n);
+                set(() {});
               }),
             ],
           ),
@@ -278,7 +281,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
     showDialog<void>(
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, set) {
-        final ds = DataSaver.instance;
+        final repo = _vm.repo;
         return AlertDialog(
           title: const Text('Tamaño de los mixes'),
           content: SingleChildScrollView(
@@ -294,17 +297,17 @@ extension _SettingsPickers on _SettingsHubScreenState {
                 const Text('Canciones (máximo)',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                _chips(DataSaver.mixSongOptions, ds.mixSongs, (n) {
-                  set(() => ds.mixSongs = n);
-                  ds.save();
+                _chips(repo.mixSongOptions, repo.mixSongs, (n) async {
+                  await _vm.setMixSize(songs: n);
+                  set(() {});
                 }),
                 const SizedBox(height: 12),
                 const Text('Artistas (máximo)',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                _chips(DataSaver.mixArtistOptions, ds.mixArtists, (n) {
-                  set(() => ds.mixArtists = n);
-                  ds.save();
+                _chips(repo.mixArtistOptions, repo.mixArtists, (n) async {
+                  await _vm.setMixSize(artists: n);
+                  set(() {});
                 }),
               ],
             ),
@@ -342,7 +345,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
             leading: const Icon(Icons.block_rounded),
             title: const Text('Bloqueados y en descanso'),
             subtitle: Text(
-                '${BlockService.instance.names.length} artistas, ${BlockService.instance.songs.length} canciones y ${BlockService.instance.rested.length} en descanso',
+                '${_vm.repo.blockedNames.length} artistas, ${_vm.repo.blockedSongs.length} canciones y ${_vm.repo.rested.length} en descanso',
                 style: TextStyle(color: context.palette.textDim)),
             onTap: () {
               Navigator.pop(c);
@@ -354,7 +357,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
             leading: const Icon(Icons.bug_report_outlined),
             title: const Text('Versiones reemplazadas'),
             subtitle: Text(
-                '${BadVideos.ids.length} que YouTube no deja reproducir',
+                '${_vm.repo.badVideoCount} que YouTube no deja reproducir',
                 style: TextStyle(color: context.palette.textDim)),
             onTap: () {
               Navigator.pop(c);
@@ -368,9 +371,9 @@ extension _SettingsPickers on _SettingsHubScreenState {
   }
 
   Future<void> _pickStation() async {
-    final dj = DjVoice.instance;
-    final ctrl = TextEditingController(text: dj.station.value);
-    var every = dj.every.value;
+    final repo = _vm.repo;
+    final ctrl = TextEditingController(text: repo.station);
+    var every = repo.djEvery;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => DisposeWith([ctrl], child: StatefulBuilder(
@@ -389,7 +392,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                 child: Text('El locutor habla cada…')),
             const SizedBox(height: 6),
             Wrap(spacing: 8, children: [
-              for (final n in DjVoice.everyOptions)
+              for (final n in repo.djEveryOptions)
                 ChoiceChip(
                   label: Text('$n canciones'),
                   selected: every == n,
@@ -404,27 +407,26 @@ extension _SettingsPickers on _SettingsHubScreenState {
         ),
       )),
     );
-    if (ok == true) {
-      await dj.setStation(ctrl.text);
-      await dj.setEvery(every);
-    }
+    if (ok == true) await _vm.setStation(ctrl.text, every);
   }
 
   Future<void> _pickFade() async {
+    final cur = _vm.repo.fadeMode;
+    final n = _vm.repo.fadeLabels.length;
     final v = await showDialog<int>(
       context: context,
       builder: (c) => SimpleDialog(
         title: const Text('Paso entre canciones'),
         children: [
-          for (var i = 0; i < FadePrefs.labels.length; i++)
+          for (var i = 0; i < n; i++)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(c, i),
               child: Row(children: [
                 Icon(
-                    FadePrefs.mode.value == i
+                    cur == i
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    color: FadePrefs.mode.value == i
+                    color: cur == i
                         ? context.palette.amber
                         : context.palette.textDim),
                 const SizedBox(width: 12),
@@ -440,16 +442,17 @@ extension _SettingsPickers on _SettingsHubScreenState {
         ],
       ),
     );
-    if (v != null) await FadePrefs.set(v);
+    if (v != null) await _vm.setFade(v);
   }
 
   void _showBlocked() {
     showDialog<void>(
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, set) {
-        final names = BlockService.instance.names;
-        final songs = BlockService.instance.songs;
-        final rest = BlockService.instance.rested;
+        final repo = _vm.repo;
+        final names = repo.blockedNames;
+        final songs = repo.blockedSongs;
+        final rest = repo.rested;
         return AlertDialog(
           title: const Text('Bloqueados y en descanso'),
           content: SizedBox(
@@ -473,7 +476,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                               style: TextStyle(color: context.palette.textDim)),
                           trailing: TextButton(
                             onPressed: () async {
-                              await BlockService.instance.unrestKey(r.$1);
+                              await repo.unrest(r.$1);
                               set(() {});
                             },
                             child: const Text('Quitar'),
@@ -493,7 +496,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                         title: Text(n),
                         trailing: TextButton(
                           onPressed: () async {
-                            await BlockService.instance.remove(n);
+                            await repo.unblock(n);
                             set(() {});
                           },
                           child: const Text('Desbloquear'),
@@ -512,7 +515,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
                           title: Text(n),
                           trailing: TextButton(
                             onPressed: () async {
-                              await BlockService.instance.removeSong(n);
+                              await repo.unblockSong(n);
                               set(() {});
                             },
                             child: const Text('Desbloquear'),
