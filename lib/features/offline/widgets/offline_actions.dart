@@ -6,6 +6,8 @@ extension _OfflineActions on OfflineScreenState {
   Future<void> _import() async {
     if (_picking) return;
     _picking = true;
+    // Se toma ya: Android puede recargar la pantalla mientras eliges.
+    final vm = _vm;
     List<PlatformFile> files;
     ImportTarget? target;
     try {
@@ -16,7 +18,7 @@ extension _OfflineActions on OfflineScreenState {
           if (f.path != null) f
       ];
       final noPath = (r?.files.length ?? 0) - files.length;
-      AppLog.i('mp3', 'Elegidos ${r?.files.length ?? 0} archivos'
+      vm.log('Elegidos ${r?.files.length ?? 0} archivos'
           '${noPath > 0 ? ' ($noPath sin ruta)' : ''}');
       if (files.isEmpty) {
         if (noPath > 0) _say('Android no me dio acceso a esos archivos. Prueba elegirlos desde «Archivos» o «Descargas».');
@@ -26,46 +28,33 @@ extension _OfflineActions on OfflineScreenState {
       // igual (antes no aparecía y no se cargaba nada).
       final ctx = mounted ? context : AppNavigator.context;
       if (ctx == null || !ctx.mounted) {
-        AppLog.w('offline_screen', 'Sin pantalla para preguntar dónde guardar');
+        vm.warn('Sin pantalla para preguntar dónde guardar');
         return;
       }
       // Se pregunta antes de copiar: cancelar no carga nada.
       target = await pickImportTarget(ctx, files.length);
-      AppLog.i('mp3', target == null
+      vm.log(target == null
           ? 'Carga cancelada'
           : 'Guardar en ${target.list?.name ?? 'Mis MP3'}');
       if (target == null) return;
     } catch (e) {
-      AppLog.w('offline_screen', e);
+      vm.warn(e);
       _say('No pude abrir esos archivos.');
       return;
     } finally {
       _picking = false;
     }
-    await _copy(files, target);
+    await _copy(vm, files, target);
   }
 
-  Future<void> _copy(List<PlatformFile> files, ImportTarget target) async {
-    if (mounted) _rebuild(() => _importing = true);
+  Future<void> _copy(
+      OfflineViewModel vm, List<PlatformFile> files, ImportTarget target) async {
     try {
-      final songs = <Song>[];
-      var failed = 0;
-      for (final f in files) {
-        // Un archivo dañado no frena a los demás.
-        try {
-          songs.add(await _dl.importFile(f.path!, f.name));
-        } catch (e) {
-          failed++;
-          AppLog.w('offline_screen', e);
-        }
-      }
       final list = target.list;
-      if (list != null && songs.isNotEmpty) {
-        await PlaylistService.instance.addMany(list.id, songs);
-        PlaybackUi.instance.bumpLibrary();
-      }
-      AppLog.i('mp3', 'Cargadas ${songs.length}, fallaron $failed');
-      final n = songs.length;
+      final r = await vm.importFiles(
+          [for (final f in files) (f.path!, f.name)], list?.id);
+      final failed = r.failed;
+      final n = r.added;
       final what = n == 1
           ? 'Se agregó 1 canción'
           : 'Se agregaron ${thousands(n)} canciones';
@@ -78,23 +67,21 @@ extension _OfflineActions on OfflineScreenState {
           ? 'No pude abrir esos archivos.'
           : (list == null ? '$what.' : '$what a «${list.name}».') + bad);
     } catch (e) {
-      AppLog.w('offline_screen', e);
+      vm.warn(e);
       _say('No pude abrir esos archivos.');
-    } finally {
-      if (mounted) _rebuild(() => _importing = false);
     }
   }
 
   /// Los MP3 que ya tienes van a una lista (nueva o existente) sin volver a
   /// copiarlos.
   Future<void> _allToList() async {
-    final songs = [for (final o in _dl.itemsOf(mp3: true)) o.song];
+    final vm = _vm;
+    final songs = [for (final o in vm.all) o.song];
     if (songs.isEmpty) return;
     final target = await pickImportTarget(context, songs.length, existing: true);
     final list = target?.list;
     if (list == null) return;
-    final n = await PlaylistService.instance.addMany(list.id, songs);
-    PlaybackUi.instance.bumpLibrary();
+    final n = await vm.addAllTo(list.id, songs);
     final rest = songs.length - n;
     _say(n == 0
         ? 'Ya estaban todas en «${list.name}».'
@@ -110,6 +97,7 @@ extension _OfflineActions on OfflineScreenState {
   }
 
   Future<void> _confirmClear() async {
+    final vm = _vm;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -127,12 +115,13 @@ extension _OfflineActions on OfflineScreenState {
         ],
       ),
     );
-    if (ok == true) await _dl.clear(mp3: widget.mp3);
+    if (ok == true) await vm.clear();
   }
 
   Future<void> _claim(int n) async {
-    final here = MusicModeService.general ? 'Pulso' : 'RockPlay IA';
-    final other = MusicModeService.general ? 'RockPlay IA' : 'Pulso';
+    final vm = _vm;
+    final here = vm.generalMode ? 'Pulso' : 'RockPlay IA';
+    final other = vm.generalMode ? 'RockPlay IA' : 'Pulso';
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -149,13 +138,16 @@ extension _OfflineActions on OfflineScreenState {
         ],
       ),
     );
-    if (ok == true) await _dl.claimShared(mp3: widget.mp3);
+    if (ok == true) await vm.claimShared();
   }
 
   /// Borrar deslizando: se esconde ya, pero el archivo se borra solo si
   /// no se toca «Deshacer».
   void _swipeDelete(OfflineEntry o) {
-    _rebuild(() => _pendingDel.add(o.path));
+    final vm = _vm;
+    vm.hide(o);
+    // Se prepara ya: borra aunque se salga de la pantalla antes.
+    final delete = vm.deleteLater(o);
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
     m
@@ -169,9 +161,9 @@ extension _OfflineActions on OfflineScreenState {
         .closed
         .then((r) {
       if (r == SnackBarClosedReason.action) {
-        if (mounted) _rebuild(() => _pendingDel.remove(o.path));
+        vm.undoDelete(o);
       } else {
-        _dl.remove(o.song).whenComplete(() => _pendingDel.remove(o.path));
+        unawaited(delete());
       }
     });
   }

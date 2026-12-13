@@ -1,5 +1,5 @@
 /// Formatos de números para mostrar (sin dependencias de pantallas: antes
-/// vivían en offline_screen.dart y 8 archivos la importaban solo por esto).
+/// vivían en la pantalla de descargas y 8 archivos la importaban solo por esto).
 library;
 
 /// Tamaño legible: «850 MB», «7,4 GB».

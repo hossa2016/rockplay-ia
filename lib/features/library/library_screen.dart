@@ -1,5 +1,5 @@
 import 'dart:async';
-import '../../screens/offline_screen.dart';
+import '../offline/offline_screen.dart';
 import '../../services/download_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

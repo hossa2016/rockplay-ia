@@ -2,33 +2,29 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/song.dart';
-import '../services/block_service.dart';
-import '../services/app_log.dart';
-import '../services/download_service.dart';
-import '../services/music_mode.dart';
-import '../services/playlist_service.dart';
-import '../services/prefs.dart';
-import '../theme/app_theme.dart';
-import '../widgets/add_to_playlist.dart';
-import '../widgets/cover_art.dart';
-import '../widgets/mini_player.dart';
-import '../services/playback_ui.dart';
-import '../widgets/music_card.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import '../widgets/state_views.dart';
-import '../core/app_navigator.dart';
-import '../core/back_handle.dart';
-import '../core/format.dart';
+import 'offline_viewmodel.dart';
 
-part 'offline/offline_actions.dart';
-part 'offline/offline_widgets.dart';
+import '../../models/song.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/add_to_playlist.dart';
+import '../../widgets/cover_art.dart';
+import '../../widgets/mini_player.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
+import '../../core/app_navigator.dart';
+import '../../core/back_handle.dart';
+import '../../core/format.dart';
+
+part 'widgets/offline_actions.dart';
+part 'widgets/offline_widgets.dart';
 
 /// «Descargadas» (de internet) o «Mis MP3» (archivos propios). Con
 /// [embedded] va dentro de una pestaña de Mi música (sin barra propia).
-class OfflineScreen extends StatefulWidget {
+class OfflineScreen extends ConsumerStatefulWidget {
   final bool mp3;
   final bool embedded;
 
@@ -37,16 +33,20 @@ class OfflineScreen extends StatefulWidget {
   const OfflineScreen(
       {super.key, this.mp3 = false, this.embedded = false, this.back});
   @override
-  State<OfflineScreen> createState() => OfflineScreenState();
+  ConsumerState<OfflineScreen> createState() => OfflineScreenState();
 }
 
-/// Cómo agrupar: canciones sueltas, por artista o por año.
-enum _Group { none, artist, year, album }
-
-class OfflineScreenState extends State<OfflineScreen>
+class OfflineScreenState extends ConsumerState<OfflineScreen>
     with AutomaticKeepAliveClientMixin {
-  /// setState para las extensiones de offline/ (no pueden llamarlo directo).
-  void _rebuild(VoidCallback f) => setState(f);
+  OfflineViewModel get _vm =>
+      ref.read(offlineViewModelProvider(widget.mp3).notifier);
+  OfflineState get _st => ref.read(offlineViewModelProvider(widget.mp3));
+  int get _sort => _st.sort;
+  OfflineGroup get _group => _st.group;
+  String? get _open => _st.open;
+  String get _openLabel => _st.openLabel;
+  String get _q => _st.query;
+  bool get _importing => _st.importing;
 
   // En una pestaña conserva el artista abierto, la búsqueda y la posición.
   @override
@@ -59,44 +59,18 @@ class OfflineScreenState extends State<OfflineScreen>
       setState(() {
         _searchOpen = false;
         _qc.clear();
-        _q = '';
       });
+      _vm.setQuery('');
       return true;
     }
     if (_open == null) return false;
-    setState(() => _open = null);
+    _vm.closeGroup();
     return true;
   }
 
-  /// Clave del grupo de una canción (artista, año o álbum).
-  String _groupKey(Song s) {
-    switch (_group) {
-      case _Group.year:
-        return _yearOf(s);
-      case _Group.album:
-        // Álbum + artista: los «Grandes éxitos» de cada banda van aparte.
-        return s.album.trim().isEmpty
-            ? ''
-            : '${BlockService.norm(s.album)}|${BlockService.normName(s.artist)}';
-      default:
-        return BlockService.normName(s.artist);
-    }
-  }
-
-  final DownloadService _dl = DownloadService.instance;
-  bool _importing = false;
   final TextEditingController _qc = TextEditingController();
-  String _q = '';
   final ScrollController _sc = ScrollController();
   final GlobalKey _headKey = GlobalKey();
-
-  /// 0 recientes, 1 A-Z, 2 artista, 3 álbum.
-  int _sort = 0;
-  _Group _group = _Group.none;
-
-  /// Grupo abierto (un artista o un año).
-  String? _open;
-  String _openLabel = '';
 
   /// Letra del índice mientras se arrastra (solo se redibuja la burbuja).
   final ValueNotifier<String?> _bubble = ValueNotifier<String?>(null);
@@ -105,8 +79,6 @@ class OfflineScreenState extends State<OfflineScreen>
   /// (antes un Future.delayed tocaba _bubble ya liberado).
   Timer? _bubbleHide;
 
-  /// Filas borradas que esperan el «Deshacer».
-  final Set<String> _pendingDel = <String>{};
   bool _searchOpen = false;
 
   /// Botones con menos relleno: «Reproducir» y «Aleatorio» caben enteros.
@@ -117,14 +89,6 @@ class OfflineScreenState extends State<OfflineScreen>
     iconSize: const WidgetStatePropertyAll(18),
   );
   bool _justOpened = false;
-
-  static const List<String> _sortNames = [
-    'Recientes',
-    'Título (A-Z)',
-    'Artista',
-    'Álbum',
-  ];
-  String get _sortKey => 'offline_sort_${widget.mp3 ? 'mp3' : 'web'}';
 
   @override
   void dispose() {
@@ -140,11 +104,6 @@ class OfflineScreenState extends State<OfflineScreen>
   void initState() {
     super.initState();
     widget.back?.attach(handleBack);
-    _dl.load();
-    Prefs.get().then((p) {
-      final v = p.getInt(_sortKey) ?? 0;
-      if (mounted && v != _sort) setState(() => _sort = v);
-    });
   }
 
   /// Selector de archivos u hoja abiertos (evita abrir dos a la vez). Se
@@ -153,95 +112,17 @@ class OfflineScreenState extends State<OfflineScreen>
   bool _picking = false;
 
   void _setSort(int v) {
-    setState(() => _sort = v);
-    Prefs.get().then((p) => p.setInt(_sortKey, v));
+    _vm.setSort(v);
     if (_sc.hasClients) _sc.jumpTo(0);
-  }
-
-  static String _first(String s) {
-    final t = BlockService.norm(s);
-    if (t.isEmpty) return '#';
-    final c = t[0].toUpperCase();
-    return RegExp(r'[A-Z]').hasMatch(c) ? c : '#';
-  }
-
-  static final RegExp _yearEnd = RegExp(r'\((\d{4})\)\s*$');
-  static String _yearOf(Song s) => _yearEnd.firstMatch(s.title)?.group(1) ?? '';
-
-  String _letterOf(OfflineEntry o) {
-    switch (_sort) {
-      case 2:
-        return _first(o.song.artist);
-      case 3:
-        // Sin álbum: van al final, bajo «#».
-        return o.song.album.isEmpty ? '#' : _first(o.song.album);
-      default:
-        return _first(o.song.title);
-    }
-  }
-
-  // Orden guardado: no se vuelve a calcular en cada redibujo.
-  String _cacheKey = '';
-  List<OfflineEntry> _cache = const [];
-
-  List<OfflineEntry> _items(List<OfflineEntry> all) {
-    final q = BlockService.norm(_q);
-    final key =
-        '${_dl.revision.value}|$_sort|$q|$_group|$_open|${MusicModeService.mode.value}|${_pendingDel.length}';
-    if (key == _cacheKey) return _cache;
-    var l = [
-      for (final o in all)
-        if (!_pendingDel.contains(o.path)) o
-    ];
-    if (_open != null) {
-      l = [
-        for (final o in l)
-          if (_groupKey(o.song) == _open)
-            o
-      ];
-    }
-    if (q.isNotEmpty) {
-      l = [
-        for (final o in l)
-          if (BlockService.norm(
-                  '${o.song.title} ${o.song.artist} ${o.song.album}')
-              .contains(q))
-            o
-      ];
-    }
-    if (_sort != 0) {
-      String k(OfflineEntry o) {
-        final t = BlockService.norm(o.song.title);
-        switch (_sort) {
-          case 2:
-            return '${BlockService.norm(o.song.artist)}|$t';
-          case 3:
-            return o.song.album.isEmpty
-                ? '￿|$t'
-                : '${BlockService.norm(o.song.album)}|$t';
-          default:
-            return t;
-        }
-      }
-
-      final keyed = [for (final o in l) (k(o), o)]
-        ..sort((a, b) => a.$1.compareTo(b.$1));
-      l = [for (final e in keyed) e.$2];
-    }
-    _cacheKey = key;
-    _cache = l;
-    return l;
   }
 
   Widget _body(BuildContext context) {
     return ValueListenableBuilder<int>(
-      valueListenable: _dl.revision,
+      valueListenable: _vm.repo.revision,
       builder: (context, _, __) {
-        final all = _dl.itemsOf(mp3: widget.mp3);
-        if (_group != _Group.none && _open == null && _q.trim().isEmpty) {
-          return _groupList(all);
-        }
-        final items = _items(all);
+        final all = _vm.all;
+        if (_vm.showGroups) return _groupList();
+        final items = _vm.items();
         final songs = [for (final o in items) o.song];
         final src = widget.mp3 ? 'Mis MP3' : 'Descargadas';
         final showIndex =
@@ -254,7 +135,7 @@ class OfflineScreenState extends State<OfflineScreen>
                 IconButton(
                   tooltip: 'Volver',
                   icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => setState(() => _open = null),
+                  onPressed: _vm.closeGroup,
                 ),
                 Expanded(
                   child: Text(
@@ -305,14 +186,14 @@ class OfflineScreenState extends State<OfflineScreen>
                 IconButton(
                   tooltip: 'Buscar',
                   isSelected: _searchOpen,
-                  onPressed: () => setState(() {
-                    _searchOpen = !_searchOpen;
-                    _justOpened = _searchOpen;
-                    if (!_searchOpen) {
-                      _qc.clear();
-                      _q = '';
-                    }
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      _searchOpen = !_searchOpen;
+                      _justOpened = _searchOpen;
+                      if (!_searchOpen) _qc.clear();
+                    });
+                    if (!_searchOpen) _vm.setQuery('');
+                  },
                   icon: const Icon(Icons.search_rounded),
                   selectedIcon: Icon(Icons.search_off_rounded,
                       color: context.palette.amber),
@@ -326,7 +207,7 @@ class OfflineScreenState extends State<OfflineScreen>
               child: LinearProgressIndicator(),
             ),
           ValueListenableBuilder<Map<String, double>>(
-            valueListenable: _dl.progress,
+            valueListenable: _vm.repo.progress,
             builder: (context, p, _) => p.isEmpty
                 ? const SizedBox.shrink()
                 : Padding(
@@ -353,10 +234,10 @@ class OfflineScreenState extends State<OfflineScreen>
                 // El teclado sale solo al abrir la lupa, no en cada redibujo.
                 autofocus: _justOpened,
                 controller: _qc,
-                onChanged: (v) => setState(() {
-                  _q = v;
+                onChanged: (v) {
                   _justOpened = false;
-                }),
+                  _vm.setQuery(v);
+                },
                 decoration: InputDecoration(
                   hintText:
                       'Buscar en ${widget.mp3 ? 'mis MP3' : 'descargadas'}',
@@ -366,10 +247,10 @@ class OfflineScreenState extends State<OfflineScreen>
                       : IconButton(
                           tooltip: 'Borrar búsqueda',
                           icon: const Icon(Icons.close_rounded),
-                          onPressed: () => setState(() {
-                                _qc.clear();
-                                _q = '';
-                              })),
+                          onPressed: () {
+                            _qc.clear();
+                            _vm.setQuery('');
+                          }),
                 ),
               ),
             ),
@@ -443,7 +324,7 @@ class OfflineScreenState extends State<OfflineScreen>
         return Stack(children: [
           Row(children: [
             Expanded(child: list),
-            _index([for (final o in items) _letterOf(o)], (i) {
+            _index([for (final o in items) _vm.letterOf(o)], (i) {
               if (!_sc.hasClients) return;
               final pos = _sc.position;
               final hb =
@@ -465,6 +346,7 @@ class OfflineScreenState extends State<OfflineScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.watch(offlineViewModelProvider(widget.mp3));
     // En una pestaña, el atrás lo maneja la pantalla principal (handleBack).
     if (widget.embedded) return _body(context);
     // Atrás del sistema dentro de un artista/año: vuelve a la lista de
