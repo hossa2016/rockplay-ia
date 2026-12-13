@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/block_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/undo.dart';
 
 /// Lista de canciones que la app saltó (videos que YouTube no deja
 /// reproducir). Se abre desde Ajustes y desde el reproductor.
