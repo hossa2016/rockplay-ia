@@ -91,7 +91,10 @@ extension _HomeHeader on _HomeTabState {
               title: Text(o == MusicMode.rock
                   ? 'Solo rock'
                   : 'Todos los géneros'),
-              subtitle: const Text('La música que suena no se detiene'),
+              // Dice qué cambia: nombre, color, géneros, radio y asistente.
+              subtitle: Text(o == MusicMode.rock
+                  ? 'RockPlay en rojo: géneros, radio y asistente solo de rock. La música que suena no se detiene.'
+                  : 'Pulso en morado: pop, salsa, reguetón y más, con su propia radio y asistente. La música que suena no se detiene.'),
               trailing: MusicModeService.mode.value == o
                   ? Icon(Icons.check_rounded, color: context.palette.amber)
                   : null,
