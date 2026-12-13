@@ -665,6 +665,53 @@ Reglas:
         keepOrder: keep)) {
       songs = l;
     }
-    return AssistantResult(reply, title, songs, 'Reglas simples');
+    return AssistantResult(reply, title, songs, 'Reglas simples', null,
+        await rulesWhy(songs, title: title, named: named));
+  }
+
+  /// Por qué va cada canción en una lista sin IA, con datos reales: si
+  /// nombraste al artista, cuántas veces lo escuchaste esta semana, o qué
+  /// pediste. No gasta IA.
+  static Future<Map<String, String>> rulesWhy(List<Song> songs,
+      {required String title, List<String> named = const []}) async {
+    final week = <String, int>{};
+    try {
+      for (final p in await StatsService.instance.plays(days: 7)) {
+        final k = p.artist.toLowerCase().trim();
+        if (k.isNotEmpty) week[k] = (week[k] ?? 0) + 1;
+      }
+    } catch (e) {
+      AppLog.w('asistente', e);
+    }
+    return whyFor(songs, title: title, named: named, week: week);
+  }
+
+  /// La parte sin disco de [rulesWhy] (para las pruebas).
+  static Map<String, String> whyFor(List<Song> songs,
+      {required String title,
+      List<String> named = const [],
+      Map<String, int> week = const {}}) {
+    final namedK = {for (final n in named) n.toLowerCase()};
+    final out = <String, String>{};
+    for (final s in songs) {
+      final k = s.artist.toLowerCase().trim();
+      final n = week[k] ?? 0;
+      final String why;
+      if (namedK.contains(k)) {
+        why = 'Nombraste a ${s.artist}.';
+      } else if (n >= 2) {
+        why = 'Escuchaste a ${s.artist} $n veces esta semana.';
+      } else if (title == 'Para descubrir') {
+        why = 'Para descubrir: no lo has escuchado.';
+      } else if (title.startsWith('Parecido a')) {
+        why = '${title.replaceFirst('Parecido a', 'Suena parecido a')}.';
+      } else if (title != 'Mix del asistente') {
+        why = 'Encaja con «$title», lo que pediste.';
+      } else {
+        why = 'De tus artistas o de lo que más suena.';
+      }
+      out[AssistantResult.whyKey(s)] = why;
+    }
+    return out;
   }
 }
