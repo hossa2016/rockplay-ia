@@ -3,27 +3,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
 
-import '../widgets/app_button.dart';
+import '../../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'eq_screen.dart';
+import '../../screens/eq_screen.dart';
 
-import '../theme/app_theme.dart';
-import 'ai_settings_screen.dart';
-import 'data_settings_screen.dart';
-import '../widgets/sleep_wake_sheet.dart';
-import 'onboarding_screen.dart';
-import 'seed_bands_screen.dart';
-import 'log_screen.dart';
-import 'skipped_dialog.dart';
-import 'hubs_screen.dart';
-import 'mode_pick_screen.dart';
-import '../widgets/section_header.dart';
-import '../features/taste/taste_screen.dart';
-import '../widgets/dispose_with.dart';
-import '../features/settings/settings_viewmodel.dart';
+import '../../theme/app_theme.dart';
+import '../../screens/ai_settings_screen.dart';
+import '../../screens/data_settings_screen.dart';
+import '../../widgets/sleep_wake_sheet.dart';
+import '../../screens/onboarding_screen.dart';
+import '../../screens/seed_bands_screen.dart';
+import '../../screens/log_screen.dart';
+import '../../screens/skipped_dialog.dart';
+import '../../screens/hubs_screen.dart';
+import '../../screens/mode_pick_screen.dart';
+import '../../widgets/section_header.dart';
+import '../taste/taste_screen.dart';
+import '../../widgets/dispose_with.dart';
+import 'settings_viewmodel.dart';
 
-part 'settings/settings_backup.dart';
-part 'settings/settings_pickers.dart';
+part 'widgets/settings_backup.dart';
+part 'widgets/settings_pickers.dart';
 
 /// Un solo lugar para todos los ajustes (agrupados). Lo que se muestra y
 /// cada cambio pasan por [SettingsViewModel].

@@ -23,7 +23,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import '../../screens/artist_screen.dart';
 import '../../widgets/pressable.dart';
-import '../../screens/settings_hub_screen.dart';
+import '../settings/settings_screen.dart';
 import '../../services/data_saver.dart';
 import '../../services/radio_service.dart';
 import '../../widgets/liquid_intro.dart';

@@ -1,4 +1,4 @@
-part of '../settings_hub_screen.dart';
+part of '../settings_screen.dart';
 
 /// Copias de seguridad, fuentes de búsqueda y navegación de Ajustes.
 extension _SettingsBackup on _SettingsHubScreenState {

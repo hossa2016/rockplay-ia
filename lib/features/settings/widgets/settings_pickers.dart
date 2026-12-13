@@ -1,4 +1,4 @@
-part of '../settings_hub_screen.dart';
+part of '../settings_screen.dart';
 
 /// Selectores y diálogos de Ajustes (estilo, tamaños, filtros, emisora, fundido).
 extension _SettingsPickers on _SettingsHubScreenState {
