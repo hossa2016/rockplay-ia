@@ -4,23 +4,23 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/offline/offline_viewmodel.dart';
+import 'offline_viewmodel.dart';
 
-import '../models/song.dart';
-import '../theme/app_theme.dart';
-import '../widgets/add_to_playlist.dart';
-import '../widgets/cover_art.dart';
-import '../widgets/mini_player.dart';
-import '../widgets/music_card.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import '../widgets/state_views.dart';
-import '../core/app_navigator.dart';
-import '../core/back_handle.dart';
-import '../core/format.dart';
+import '../../models/song.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/add_to_playlist.dart';
+import '../../widgets/cover_art.dart';
+import '../../widgets/mini_player.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
+import '../../core/app_navigator.dart';
+import '../../core/back_handle.dart';
+import '../../core/format.dart';
 
-part 'offline/offline_actions.dart';
-part 'offline/offline_widgets.dart';
+part 'widgets/offline_actions.dart';
+part 'widgets/offline_widgets.dart';
 
 /// «Descargadas» (de internet) o «Mis MP3» (archivos propios). Con
 /// [embedded] va dentro de una pestaña de Mi música (sin barra propia).
