@@ -183,6 +183,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         vsync: this, duration: const Duration(seconds: 14));
     pb.playing.addListener(_onPlaying);
     pb.song.addListener(_onSongVideo);
+    EmbedBridge.instance.videoViewAllowed.addListener(_onVideoAllowed);
     _syncAnim();
     if (_showVideo) _startMeasure();
     // Consejo de una sola vez: el gesto de la cola no se ve.
@@ -218,6 +219,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     Future<void>.delayed(const Duration(milliseconds: 900), () {
       if (mounted && _showVideo) EmbedBridge.instance.reshowVideo();
     });
+  }
+
+  /// Pasaste de Wi-Fi a datos con «Video» a la vista: vuelve a Portada (la
+  /// música sigue).
+  void _onVideoAllowed() {
+    if (!EmbedBridge.instance.videoViewAllowed.value && _showVideo && mounted) {
+      _setVideo(false);
+    }
   }
 
   void _setVideo(bool on) {
@@ -292,6 +301,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _measureTimer?.cancel();
     pb.playing.removeListener(_onPlaying);
     pb.song.removeListener(_onSongVideo);
+    EmbedBridge.instance.videoViewAllowed.removeListener(_onVideoAllowed);
     _spin.dispose();
     _measuring = false;
     EmbedBridge.instance.slot.value = null;

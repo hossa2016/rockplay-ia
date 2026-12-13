@@ -8,6 +8,7 @@ import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'embed_bridge.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 
@@ -30,9 +31,16 @@ class DataSaver {
   /// true mientras toca el video pequeño (lo lee EmbedOverlay).
   final ValueNotifier<bool> smallVideo = ValueNotifier<bool>(false);
 
-  /// Recalcula [smallVideo] (al cambiar de canción o de ajuste).
+  /// Permitir la vista «Video» del reproductor con datos móviles (gasta
+  /// más mientras se ve). Apagado: con datos solo Portada y Disco.
+  bool videoOnMobile = false;
+
+  /// Recalcula [smallVideo] y si se puede elegir la vista «Video» (al
+  /// cambiar de canción o de ajuste).
   Future<void> checkVideoSize() async {
-    smallVideo.value = lowVideoMobile && !await onWifi();
+    final wifi = await onWifi();
+    smallVideo.value = lowVideoMobile && !wifi;
+    EmbedBridge.instance.videoViewAllowed.value = wifi || videoOnMobile;
   }
   static const List<int> mixSongOptions = [50, 100, 200, 300, 500];
   static const List<int> mixArtistOptions = [10, 20, 40, 70, 100];
@@ -60,6 +68,7 @@ class DataSaver {
       // escondido gastaba unos 170 MB al día. Clave nueva para que llegue
       // también a quien ya tenía guardado el ajuste viejo (apagado).
       lowVideoMobile = sp.getBool('ds_lowvideo2') ?? true;
+      videoOnMobile = sp.getBool('ds_video_mobile') ?? false;
       mixSongs = sp.getInt('ds_mixsongs') ?? 500;
       mixArtists = sp.getInt('ds_mixartists') ?? 100;
     } catch (e) { AppLog.w('data_saver', e); }
@@ -94,6 +103,7 @@ class DataSaver {
       await sp.setInt('ds_limit', limitMb);
       await sp.setBool('ds_nomobile', noMobileImages);
       await sp.setBool('ds_lowvideo2', lowVideoMobile);
+      await sp.setBool('ds_video_mobile', videoOnMobile);
       await sp.setInt('ds_mixsongs', mixSongs);
       await sp.setInt('ds_mixartists', mixArtists);
     } catch (e) { AppLog.w('data_saver', e); }

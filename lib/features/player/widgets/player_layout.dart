@@ -166,7 +166,14 @@ extension _PlayerLayout on _PlayerScreenState {
           child: Text('VISTA',
               style: context.type.overline.copyWith(color: context.palette.textDim)),
         ),
-        for (final v in const ['cover', 'disc', 'video'])
+        // Con datos móviles «Video» se oculta (salvo que se permita en
+        // Ajustes › Almacenamiento).
+        for (final v in [
+          'cover',
+          'disc',
+          if (EmbedBridge.instance.videoViewAllowed.value || view == 'video')
+            'video'
+        ])
           CheckedPopupMenuItem<String>(
             value: 'v_$v',
             checked: view == v,

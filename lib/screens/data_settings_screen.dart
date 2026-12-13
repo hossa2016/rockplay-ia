@@ -154,6 +154,21 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
               _ds.checkVideoSize();
             },
           ),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: const Text('Permitir la vista Video con datos móviles',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+                'Apagado, con datos solo se ven Portada y Disco. Encendido, '
+                'también Video: gasta bastante más mientras lo ves.',
+                style: TextStyle(color: context.palette.textDim)),
+            value: _ds.videoOnMobile,
+            onChanged: (v) {
+              setState(() => _ds.videoOnMobile = v);
+              _apply();
+              _ds.checkVideoSize();
+            },
+          ),
           const SizedBox(height: 10),
           ListTile(
             contentPadding: EdgeInsets.zero,
