@@ -225,6 +225,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// música sigue).
   void _onVideoAllowed() {
     if (!EmbedBridge.instance.videoViewAllowed.value && _showVideo && mounted) {
+      if (EmbedBridge.instance.fullscreen.value) _exitFullscreen();
       _setVideo(false);
     }
   }
@@ -392,14 +393,39 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _ensureStyle(cur);
       _ensureAccent(cur);
     }
-    // «Atrás» con la letra abierta vuelve a la portada (no cierra todo).
-    return PopScope(
-      canPop: !_lyrics,
-      onPopInvokedWithResult: (did, _) {
-        if (!did && _lyrics) setState(() => _lyrics = false);
-      },
+    // «Atrás» con la letra abierta vuelve a la portada (no cierra todo); con
+    // el video en pantalla completa, sale de la pantalla completa.
+    return ValueListenableBuilder<bool>(
+      valueListenable: EmbedBridge.instance.fullscreen,
+      builder: (context, full, child) => PopScope(
+        canPop: !_lyrics && !full,
+        onPopInvokedWithResult: (did, _) {
+          if (did) return;
+          if (EmbedBridge.instance.fullscreen.value) {
+            _exitFullscreen();
+          } else if (_lyrics) {
+            setState(() => _lyrics = false);
+          }
+        },
+        child: child!,
+      ),
       child: _page(context),
     );
+  }
+
+  /// Video en pantalla completa y horizontal. La música no se corta: es el
+  /// mismo reproductor, solo cambia de tamaño (ver EmbedOverlay).
+  void _enterFullscreen() {
+    EmbedBridge.instance.fullscreen.value = true;
+    SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  void _exitFullscreen() {
+    EmbedBridge.instance.fullscreen.value = false;
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   double _up = 0;
