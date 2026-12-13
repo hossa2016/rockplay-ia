@@ -3,23 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
 
-import '../services/backup_service.dart';
 import '../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'eq_screen.dart';
 
-import '../services/block_service.dart';
 import '../theme/app_theme.dart';
 import 'ai_settings_screen.dart';
 import 'data_settings_screen.dart';
 import '../widgets/undo.dart';
 import '../widgets/sleep_wake_sheet.dart';
 import 'onboarding_screen.dart';
-import '../services/app_style.dart';
 import 'seed_bands_screen.dart';
 import 'log_screen.dart';
+import 'skipped_dialog.dart';
 import 'hubs_screen.dart';
-import '../services/music_mode.dart';
 import 'mode_pick_screen.dart';
 import '../widgets/section_header.dart';
 import '../features/taste/taste_screen.dart';
@@ -291,92 +288,24 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
   }
 }
 
-Future<void> showSkippedDialog(BuildContext context) {
-  return showDialog<void>(
-    context: context,
-      builder: (c) => StatefulBuilder(builder: (c, set) {
-        final counts = <String, int>{};
-        for (final v in BadVideos.names.values.toList().reversed) {
-          counts[v] = (counts[v] ?? 0) + 1;
-        }
-        final saved = [
-          for (final e in counts.entries)
-            e.value > 1 ? '${e.key}  (${e.value} versiones)' : e.key
-        ];
-        final unnamed = BadVideos.ids.length - BadVideos.names.length;
-        return AlertDialog(
-          title: const Text('Versiones reemplazadas'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: BadVideos.ids.isEmpty && SkipLog.entries.isEmpty
-                ? const Text('Todavía no se ha saltado ninguna.')
-                : ListView(shrinkWrap: true, children: [
-                    Text(
-                        '${BadVideos.ids.length} versiones de YouTube no se pueden reproducir en apps. La app ya las cambia por otra versión de la misma canción; no tienes que hacer nada.',
-                        style: TextStyle(
-                            color: context.palette.textDim, fontSize: AppType.caption)),
-                    const SizedBox(height: 10),
-                    for (final e in saved)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(e, style: const TextStyle(fontSize: AppType.bodySm)),
-                      ),
-                    if (unnamed > 0)
-                      Text('Y $unnamed más guardadas antes, sin nombre.',
-                          style: TextStyle(
-                              color: context.palette.textDim, fontSize: AppType.caption)),
-                    if (SkipLog.entries.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      const Text('De esta sesión (motivo técnico)',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 6),
-                      for (final e in SkipLog.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(e,
-                              style: const TextStyle(fontSize: AppType.caption)),
-                        ),
-                    ],
-                  ]),
-          ),
-          actions: [
-            if (BadVideos.ids.isNotEmpty)
-              TextButton(
-                onPressed: () async {
-                  final ok = await confirmAction(c,
-                      title: '¿Olvidar todas?',
-                      message:
-                          'Volverán a salir en tus búsquedas y la app intentará reproducirlas otra vez.',
-                      confirmLabel: 'Olvidar');
-                  if (!ok) return;
-                  await BadVideos.clear();
-                  set(() {});
-                },
-                child: const Text('Olvidar todas'),
-              ),
-            TextButton(
-                onPressed: () => Navigator.pop(c),
-                child: const Text('Cerrar')),
-          ],
-        );
-      }),
-  );
-}
-
-
-
 /// Vista previa de un estilo: una tarjeta *Tu mix* y un botón de play
 /// dibujados con sus colores (M10).
 class _StylePreview extends StatelessWidget {
   final AppStyle style;
   final bool selected;
   final VoidCallback onTap;
+  final bool general;
+  final String label;
   const _StylePreview(
-      {required this.style, required this.selected, required this.onTap});
+      {required this.style,
+      required this.selected,
+      required this.onTap,
+      required this.general,
+      required this.label});
 
   @override
   Widget build(BuildContext context) {
-    final g = MusicModeService.general;
+    final g = general;
     late Color bg, playBg, playIcon, line;
     late List<Color> card;
     late double r;
@@ -421,7 +350,7 @@ class _StylePreview extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Estilo ${AppStyleService.label(style)}',
+      label: 'Estilo $label',
       child: InkWell(
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         onTap: onTap,
@@ -502,7 +431,7 @@ class _StylePreview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(AppStyleService.label(style),
+            Text(label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: AppType.label,

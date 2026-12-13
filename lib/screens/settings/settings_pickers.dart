@@ -46,6 +46,8 @@ extension _SettingsPickers on _SettingsHubScreenState {
                               style: st,
                               selected: st == cur,
                               onTap: () => Navigator.pop(ctx, st),
+                              general: repo.generalMode,
+                              label: repo.styleLabel(st),
                             ),
                           ),
                         ),

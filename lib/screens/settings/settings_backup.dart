@@ -61,7 +61,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
                     final pw = pass.text;
                     Navigator.of(ctx).pop();
                     try {
-                      await BackupService.export(keys: keys, password: pw);
+                      await _vm.repo.exportBackup(keys: keys, password: pw);
                     } catch (_) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -92,7 +92,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
   Future<void> _importBackup() async {
     Map<String, dynamic>? j;
     try {
-      j = await BackupService.pick();
+      j = await _vm.repo.pickBackup();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -126,14 +126,14 @@ extension _SettingsBackup on _SettingsHubScreenState {
     if (merge == null || !mounted) return;
     // Claves cifradas: se pide la contraseña antes de tocar nada.
     Map<String, dynamic>? sealed;
-    if (BackupService.hasSealedKeys(j)) {
+    if (_vm.repo.hasSealedKeys(j)) {
       sealed = await _askBackupPassword(j);
       if (!mounted) return;
     }
     // Copias viejas: las claves venían sin cifrar. Solo se usan si el
     // usuario lo confirma (podría ser la copia de otra persona).
     var legacyKeys = false;
-    if (sealed == null && BackupService.hasLegacyKeys(j)) {
+    if (sealed == null && _vm.repo.hasLegacyKeys(j)) {
       legacyKeys = await showDialog<bool>(
             context: context,
             builder: (c) => AlertDialog(
@@ -169,7 +169,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
       ),
     ));
     try {
-      await BackupService.restore(j,
+      await _vm.repo.restoreBackup(j,
           merge: merge, keys: sealed, legacyKeys: legacyKeys);
     } catch (_) {
       // Copia dañada: se cierra el aviso y se explica; la app no se cierra.
@@ -244,7 +244,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
         )),
       );
       if (pw == null) return null;
-      final keys = await BackupService.openKeys(j, pw);
+      final keys = await _vm.repo.openKeys(j, pw);
       if (keys != null) return keys;
       error = 'Contraseña incorrecta';
     }
