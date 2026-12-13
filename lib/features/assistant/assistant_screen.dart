@@ -5,22 +5,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/assistant/assistant_viewmodel.dart';
+import 'assistant_viewmodel.dart';
 
-import '../widgets/undo.dart';
-import '../widgets/section_header.dart';
+import '../../widgets/undo.dart';
+import '../../widgets/section_header.dart';
 
-import '../models/song.dart';
-import '../widgets/cover_art.dart';
-import '../theme/app_theme.dart';
-import '../widgets/player_route.dart';
-import 'ai_settings_screen.dart';
-import 'song_list_screen.dart';
-import '../widgets/voice_input.dart';
-import '../core/format.dart';
-import '../core/app_navigator.dart';
+import '../../models/song.dart';
+import '../../widgets/cover_art.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/player_route.dart';
+import '../../screens/ai_settings_screen.dart';
+import '../../screens/song_list_screen.dart';
+import '../../widgets/voice_input.dart';
+import '../../core/format.dart';
+import '../../core/app_navigator.dart';
 
-part 'assistant/assistant_widgets.dart';
+part 'widgets/assistant_widgets.dart';
 
 /// Chat con el asistente: pide listas por ánimo o con tus propias palabras.
 class AssistantScreen extends ConsumerStatefulWidget {

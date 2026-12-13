@@ -6,7 +6,7 @@ import '../../services/stats_service.dart';
 import '../../services/mix_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/mini_player.dart';
-import '../../screens/assistant_screen.dart';
+import '../assistant/assistant_screen.dart';
 import '../../screens/alarm_ring_screen.dart';
 import '../../services/alarm_service.dart';
 import '../library/library_screen.dart';
