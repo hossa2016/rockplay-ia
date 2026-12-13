@@ -74,7 +74,7 @@ GitHub compila y corre las pruebas, pero no puede probar la app en un teléfono.
 3. **Anota** si hubo cortes, cuánta batería gastó RockPlay (Ajustes › Batería) y cuántos datos (Ajustes › Redes móviles › Uso de datos).
 4. **Prueba lo nuevo de esa versión** (sale en el título de cada PR). Para la de diciembre de 2026, por ejemplo: radio en Solo rock, «Otra lista» en el asistente, «Pantalla completa» en la vista Video y la vista Video con datos.
 
-Lo esperado: ningún corte en la hora, y con datos móviles menos de unos 70 MB por hora de música.
+Lo esperado: ningún corte en la hora. Con datos móviles, el gasto por hora sirve para comparar entre versiones: si sube mucho de una a otra, algo cambió.
 
 | Compilación | Fecha | Cortes (Wi-Fi / datos) | Batería en 1 h | Datos en 1 h | Notas |
 | --- | --- | --- | --- | --- | --- |
