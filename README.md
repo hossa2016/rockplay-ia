@@ -64,3 +64,18 @@ APK debe activar una vez la opción de «apps de desarrolladores sin verificar»
 Para evitar esa espera, el dueño del repo puede registrar una cuenta gratuita
 de distribución limitada (hasta 20 dispositivos) en la consola de Android
 Developer y verificarla con su documento.
+
+## Prueba en el teléfono después de cada APK
+
+GitHub compila y corre las pruebas, pero no puede probar la app en un teléfono. Después de instalar cada APK nuevo, haz esta prueba en el Xiaomi:
+
+1. **Pantalla apagada con Wi-Fi.** Pon un mix, bloquea el teléfono y déjalo 1 hora.
+2. **Pantalla apagada con datos móviles.** Apaga el Wi-Fi y repite el paso 1.
+3. **Anota** si hubo cortes, cuánta batería gastó RockPlay (Ajustes › Batería) y cuántos datos (Ajustes › Redes móviles › Uso de datos).
+4. **Prueba lo nuevo de esa versión** (sale en el título de cada PR). Para la de diciembre de 2026, por ejemplo: radio en Solo rock, «Otra lista» en el asistente, «Pantalla completa» en la vista Video y la vista Video con datos.
+
+Lo esperado: ningún corte en la hora, y con datos móviles menos de unos 70 MB por hora de música.
+
+| Compilación | Fecha | Cortes (Wi-Fi / datos) | Batería en 1 h | Datos en 1 h | Notas |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
