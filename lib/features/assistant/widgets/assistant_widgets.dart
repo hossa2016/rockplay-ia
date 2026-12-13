@@ -26,12 +26,12 @@ extension _AssistantWidgets on _AssistantScreenState {
   /// Aviso claro cuando la IA no respondió (cuota gratis agotada o error)
   /// y la lista salió con reglas simples.
   Widget _quotaBanner(String detail) {
-    final limit = AiFailure.limitIn(detail);
+    final limit = _vm.limitIn(detail);
     // Por minuto: la app reintenta sola en 60 s (ver _retryLater).
     final String text = switch (limit) {
       AiLimit.minute =>
         'La IA está ocupada (límite por minuto), así que usé reglas simples. Lo intento de nuevo solo en un minuto.',
-      AiLimit.day => AiSettings.instance.fromFriend
+      AiLimit.day => _vm.fromFriend
           ? 'Se acabó por hoy la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
           : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.',
       _ => 'La IA no respondió ahora, así que usé reglas simples. Prueba de nuevo en un rato.',
@@ -84,12 +84,9 @@ extension _AssistantWidgets on _AssistantScreenState {
       );
 
   void _clearChat() {
-    final old = List<_Msg>.of(_msgs);
-    _rebuild(() => _msgs.clear());
-    _persist();
+    final old = _vm.clear();
     showUndo(context, 'Conversación borrada', () {
-      if (mounted) _rebuild(() => _msgs..clear()..addAll(old));
-      _persist();
+      if (mounted) _vm.restore(old);
     });
   }
 
@@ -102,7 +99,7 @@ extension _AssistantWidgets on _AssistantScreenState {
             color: Colors.white, size: size * 0.5),
       );
 
-  Widget _bubble(_Msg m, bool last) {
+  Widget _bubble(ChatMsg m, bool last) {
     final r = m.result;
     final user = m.fromUser;
     final box = Container(
@@ -163,8 +160,8 @@ extension _AssistantWidgets on _AssistantScreenState {
                         // Lista repetida del día: pedir una nueva (gasta IA).
                         if (_reused[r] != null)
                           _chip('Otra lista', () => _send(_reused[r]!, fresh: true)),
-                        _chip('Ampliar a ${AiSettings.instance.maxSongs}', () => _expand(r)),
-                        for (final t in _AssistantScreenState._tweaks) _chip(t, () => _send(t)),
+                        _chip('Ampliar a ${_vm.maxSongs}', () => _expand(r)),
+                        for (final t in _vm.tweaks) _chip(t, () => _send(t)),
                       ]),
                     ),
                   ),
@@ -470,7 +467,7 @@ extension _AssistantWidgets on _AssistantScreenState {
     ['Para concentrarme', context.palette.cardSteel],
     ['De carretera', context.palette.cardRust],
     ['Quiero algo nuevo', context.palette.cardAmber],
-    MusicModeService.general
+    _vm.generalMode
         ? ['Para bailar', context.palette.cardBurgundy]
         : ['Para entrenar', context.palette.cardBurgundy],
   ];
