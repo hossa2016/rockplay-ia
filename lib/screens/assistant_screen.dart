@@ -74,6 +74,62 @@ class _Msg {
   }
 }
 
+/// Listas de los botones de ánimo, guardadas por día (una por modo): tocar
+/// el mismo ánimo el mismo día no vuelve a gastar cuota de IA. Solo se
+/// guardan las que hizo la IA; las de reglas simples no.
+class _MoodCache {
+  /// «Quiero algo nuevo» no se guarda: pide novedades cada vez.
+  static const Set<String> moods = {
+    'Con energía', 'Melancólico', 'Para concentrarme', 'De carretera',
+    'Para bailar', 'Para entrenar',
+  };
+
+  static String get _key => modeKey('assistant_mood_cache_v1');
+
+  static String _today() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  static Future<AssistantResult?> get(String mood) async {
+    if (!moods.contains(mood)) return null;
+    try {
+      final sp = await Prefs.get();
+      final raw = sp.getString(_key);
+      if (raw == null) return null;
+      final all = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final e = all[mood];
+      if (e is! Map || e['day'] != _today()) return null;
+      return _Msg.fromJson({'u': false, 't': '', 'r': e['r']}).result;
+    } catch (e) {
+      AppLog.w('assistant_screen', e);
+      return null;
+    }
+  }
+
+  static Future<void> put(String mood, AssistantResult r) async {
+    if (!moods.contains(mood) ||
+        r.source == 'Reglas simples' ||
+        r.songs.isEmpty) {
+      return;
+    }
+    try {
+      final sp = await Prefs.get();
+      final raw = sp.getString(_key);
+      final today = _today();
+      final all = raw == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      // Solo las de hoy: las de días anteriores ya no sirven.
+      all.removeWhere((_, v) => v is! Map || v['day'] != today);
+      all[mood] = {'day': today, 'r': _Msg(false, '', r).toJson()['r']};
+      await sp.setString(_key, jsonEncode(all));
+    } catch (e) {
+      AppLog.w('assistant_screen', e);
+    }
+  }
+}
+
 /// La conversación se guarda (una por modo): sobrevive a cerrar la app y a
 /// cambiar de estilo o de modo.
 class _ChatStore {
@@ -198,9 +254,30 @@ class _AssistantScreenState extends State<AssistantScreen> {
     });
   }
 
-  Future<void> _send(String text) async {
+  /// Listas repetidas del día (salieron de [_MoodCache]): muestran «Otra
+  /// lista». Clave: la lista; valor: el ánimo.
+  final Map<AssistantResult, String> _reused = {};
+
+  Future<void> _send(String text, {bool fresh = false}) async {
     final t = text.trim();
     if (t.isEmpty || _busy) return;
+    // Mismo ánimo el mismo día: la lista de antes, al instante y sin IA.
+    if (!fresh) {
+      final cached = await _MoodCache.get(t);
+      if (cached != null && mounted && !_busy) {
+        FocusScope.of(context).unfocus();
+        setState(() {
+          _msgs.add(_Msg(true, t));
+          _msgs.add(_Msg(false, cached.reply, cached));
+          _reused[cached] = t;
+          _input.clear();
+        });
+        _persist();
+        _toBottom();
+        unawaited(_loadCovers(cached));
+        return;
+      }
+    }
     FocusScope.of(context).unfocus();
     final history = [
       for (final m in _msgs)
@@ -237,6 +314,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           const Duration(milliseconds: 120), HapticFeedback.lightImpact);
     }
     unawaited(_loadCovers(r));
+    unawaited(_MoodCache.put(t, r));
     _retryLater(t, history, r);
     // Si la IA trajo bastante menos del máximo, pide un lote más.
     final mx = AiSettings.instance.maxSongs;
@@ -276,6 +354,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       if (j < 0) return;
       setState(() => _msgs[j] = _Msg(false, again.reply, again));
       _persist();
+      unawaited(_MoodCache.put(text, again));
       unawaited(_loadCovers(again));
     });
   }

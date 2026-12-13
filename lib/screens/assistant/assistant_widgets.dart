@@ -162,6 +162,9 @@ extension _AssistantWidgets on _AssistantScreenState {
                     child: Dense(
                       max: 1.15,
                       child: Wrap(spacing: 8, runSpacing: 8, children: [
+                        // Lista repetida del día: pedir una nueva (gasta IA).
+                        if (_reused[r] != null)
+                          _chip('Otra lista', () => _send(_reused[r]!, fresh: true)),
                         _chip('Ampliar a ${AiSettings.instance.maxSongs}', () => _expand(r)),
                         for (final t in _AssistantScreenState._tweaks) _chip(t, () => _send(t)),
                       ]),
