@@ -264,7 +264,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     // Mismo ánimo el mismo día: la lista de antes, al instante y sin IA.
     if (!fresh) {
       final cached = await _MoodCache.get(t);
-      if (cached != null && mounted && !_busy) {
+      if (!mounted) return;
+      if (cached != null && !_busy) {
         FocusScope.of(context).unfocus();
         setState(() {
           _msgs.add(_Msg(true, t));
