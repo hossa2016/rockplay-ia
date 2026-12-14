@@ -20,7 +20,7 @@ import '../../screens/seed_bands_screen.dart';
 import '../../services/pocket_mode.dart';
 import '../../screens/pogo_screen.dart';
 import '../../services/radar_service.dart';
-import '../../screens/prep_screen.dart';
+import '../prep/prep_screen.dart';
 import '../../screens/flyers_screen.dart';
 import 'dart:async';
 import 'package:home_widget/home_widget.dart';

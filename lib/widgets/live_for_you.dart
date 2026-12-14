@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/prep_screen.dart';
+import '../features/prep/prep_screen.dart';
 import '../services/concert_service.dart';
 import '../services/radar_service.dart';
 import '../theme/app_theme.dart';

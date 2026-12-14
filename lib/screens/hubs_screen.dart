@@ -15,7 +15,7 @@ import 'flyers_screen.dart';
 import 'lessons_screen.dart';
 import 'passport_screen.dart';
 import 'pogo_screen.dart';
-import 'prep_screen.dart';
+import '../features/prep/prep_screen.dart';
 import 'record_log_screen.dart';
 import 'rehearsal_sheet.dart';
 import 'riff_tree_screen.dart';

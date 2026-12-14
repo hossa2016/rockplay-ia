@@ -8,7 +8,7 @@ import '../../services/music_mode.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import '../../services/radar_service.dart';
-import '../../screens/prep_screen.dart';
+import '../prep/prep_screen.dart';
 import '../../screens/passport_screen.dart';
 import 'concerts_viewmodel.dart';
 import '../../widgets/dispose_with.dart';
