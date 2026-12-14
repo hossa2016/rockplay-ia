@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/song.dart';
 import 'block_service.dart';
+import 'download/chunked_fetch.dart';
 import 'music_api_service.dart';
 import 'stream_resolver.dart';
 import 'prefs.dart';
