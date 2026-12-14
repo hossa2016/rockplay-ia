@@ -206,10 +206,6 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 tip: 'Guarda portadas y datos para no bajarlos otra vez. Aquí puedes borrarlo.'),
             _row(Icons.info_outline_rounded, 'De dónde sale la música',
                 'YouTube, radio y tus archivos', _showSources),
-            if (st.devMode)
-              _row(Icons.bug_report_outlined, 'Registro de errores',
-                  'Modo para desarrolladores: lo que falló, para revisarlo o enviarlo',
-                  () => _go(const LogScreen())),
           ]),
           // Perillas técnicas, plegadas.
           Padding(
@@ -248,6 +244,10 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
           ),
           _group('AYUDA'),
           _box([
+            _row(Icons.bug_report_outlined, 'Reportar un problema',
+                'Envía el registro de lo que falló (por WhatsApp o correo)',
+                () => _go(const LogScreen()),
+                tip: 'Abre el registro de errores del teléfono. Lo ves antes de mandarlo y solo sale si tocas «Enviar».'),
             _row(Icons.slideshow_rounded, 'Ver la guía de bienvenida',
                 'Repasa para qué sirve cada parte', () async {
               await _vm.resetTips();
