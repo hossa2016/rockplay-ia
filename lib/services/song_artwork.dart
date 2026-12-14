@@ -7,6 +7,7 @@ import 'deezer_service.dart';
 import 'file_store.dart';
 import 'prefs.dart';
 import 'track_info_service.dart';
+import 'json_bg.dart';
 
 /// Carátula de una canción resuelta como en el reproductor: la de
 /// TrackInfoService (Deezer/iTunes) si la canción no trae una buena
@@ -47,7 +48,8 @@ class SongArtwork {
           if (sp.containsKey('art_cache_v2')) await sp.remove('art_cache_v2');
           final raw = await FileStore.read(_prefKey);
           if (raw != null) {
-            (jsonDecode(raw) as Map).forEach((k, v) {
+            // Unas 1.500 portadas: se leen fuera del hilo de la pantalla.
+            (await JsonBg.decode(raw) as Map).forEach((k, v) {
               if (v is List && v.length == 2) _cache['$k'] = v;
             });
           }
