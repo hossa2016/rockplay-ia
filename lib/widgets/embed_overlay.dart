@@ -4,6 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../models/song.dart';
 import '../services/data_saver.dart';
 import '../services/embed_bridge.dart';
 import '../services/playback_ui.dart';
@@ -125,6 +126,14 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
                         Positioned.fill(
                           child: _videoView(_c!),
                         ),
+                        // Video bloqueado: se tapa la página de error de
+                        // YouTube mientras se busca otra versión.
+                        ValueListenableBuilder<bool>(
+                          valueListenable: eb.blocked,
+                          builder: (context, b, _) => b
+                              ? const Positioned.fill(child: _BlockedCover())
+                              : const SizedBox.shrink(),
+                        ),
                         if (full)
                           Positioned(
                             top: 12,
@@ -160,6 +169,58 @@ class _EmbedOverlayState extends State<EmbedOverlay> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Lo que se ve en lugar de la página de error de YouTube: la portada
+/// atenuada y un aviso en español.
+class _BlockedCover extends StatelessWidget {
+  const _BlockedCover();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black,
+      child: ValueListenableBuilder<Song?>(
+        valueListenable: PlaybackUi.instance.song,
+        builder: (context, song, _) {
+          final img = song?.image ?? '';
+          return Stack(fit: StackFit.expand, children: [
+            if (img.startsWith('http'))
+              Opacity(
+                opacity: 0.3,
+                child: Image.network(img,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              ),
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white70),
+                  ),
+                  SizedBox(height: 10),
+                  Text('YouTube bloqueó esta versión',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600)),
+                  SizedBox(height: 4),
+                  Text('Buscando otra o pasando a la siguiente…',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                ]),
+              ),
+            ),
+          ]);
+        },
+      ),
     );
   }
 }
