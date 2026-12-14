@@ -132,9 +132,7 @@ extension _AssistantRules on AssistantService {
         }
       }
     }
-    final pools = MusicModeService.general
-        ? GeneralCatalog.pools
-        : kMixArtistPools;
+    final pools = ModeCatalog.pools;
     final named = <String>[];
     // Nombres escritos de otra forma.
     const alias = {
@@ -201,9 +199,7 @@ extension _AssistantRules on AssistantService {
       final mine = {
         for (final a in await MixService.personalArtists()) a.toLowerCase()
       };
-      final pools = MusicModeService.general
-          ? GeneralCatalog.pools.values
-          : kMixArtistPools.values;
+      final pools = ModeCatalog.pools.values;
       final fresh = <String>{
         for (final l in pools)
           for (final a in l)
@@ -218,9 +214,7 @@ extension _AssistantRules on AssistantService {
     if (artists.isEmpty) {
       final personal = await MixService.personalArtists();
       artists.addAll(personal);
-      artists.addAll(MusicModeService.general
-          ? (GeneralCatalog.pools['Pop latino'] ?? const <String>[])
-          : (kMixArtistPools['Rock clásico'] ?? const <String>[]));
+      artists.addAll(ModeCatalog.fallback);
       title = 'Mix del asistente';
     }
     final uniq = <String>{...artists}.toList();

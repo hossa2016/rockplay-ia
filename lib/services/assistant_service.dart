@@ -10,6 +10,7 @@ import 'artist_pools.dart';
 import 'general_catalog.dart';
 import 'music_mode.dart';
 import 'mix_service.dart';
+import 'mode_catalog.dart';
 import 'stats_service.dart';
 import 'taste_profile.dart';
 import 'deezer_service.dart';
