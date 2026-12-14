@@ -93,10 +93,14 @@ class PrepViewModel extends Notifier<PrepState> {
   PrepViewModel(this.args);
   final PrepArgs args;
 
-  PrepRepository get repo => ref.read(prepRepositoryProvider);
+  /// Se guarda al crear: sigue sirviendo si la pantalla se cierra a mitad
+  /// de una carga.
+  late PrepRepository _repo;
+  PrepRepository get repo => _repo;
 
   @override
   PrepState build() {
+    _repo = ref.watch(prepRepositoryProvider);
     unawaited(Future<void>.microtask(load));
     return const PrepState();
   }
