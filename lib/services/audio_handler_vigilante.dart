@@ -68,7 +68,7 @@ extension _Vigilante on RockPlayAudioHandler {
         _interrupted = false;
         _callWait = false;
         _interruptedAt = null;
-        _wantPlay = false;
+        _stopWanting('llamada de más de 45 minutos', explicit: true);
         _broadcast();
       } else if (_callWait && _wantPlay) {
         unawaited(_resumeAfterCall());

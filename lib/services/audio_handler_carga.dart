@@ -182,7 +182,7 @@ extension _Carga on RockPlayAudioHandler {
       _chainSkips = 0;
       _resolving = false;
       _s.status.add(null);
-      _wantPlay = false;
+      _stopWanting('varias canciones seguidas bloqueadas');
       _broadcast();
       unawaited(StopLog.record(
           'Se detuvo: varias canciones seguidas están bloqueadas por YouTube.'));
@@ -350,7 +350,7 @@ extension _Carga on RockPlayAudioHandler {
               if (gen == _gen) _startAt(index + 1);
             });
           } else {
-            _wantPlay = false;
+            _stopWanting('no se encontró la canción en YouTube');
           }
           return;
         }
@@ -365,7 +365,7 @@ extension _Carga on RockPlayAudioHandler {
       SkipLog.add('Buscando «${song.title}» en YouTube: $e');
       // Sin red: no se queda «sonando» sin sonido (el vigilante reintentaba
       // para siempre y mantenía el servicio en primer plano).
-      _wantPlay = false;
+      _stopWanting('sin conexión al buscar la canción');
       _emitError('Se cortó la conexión. Toca ▶ para reintentar.');
       _broadcast();
       return;
@@ -394,6 +394,7 @@ extension _Carga on RockPlayAudioHandler {
     _resumeIdx = -1;
     _applyLoudness(song, file: false);
     // Pausaste mientras buscaba («Cargando…»): se deja lista, sin sonar.
+    if (!_wantPlay) _keepGoingAfterEnd();
     EmbedBridge.instance.load(song.videoId,
         start: rs == null ? 0 : rs.inMilliseconds / 1000.0,
         autoplay: _wantPlay);
