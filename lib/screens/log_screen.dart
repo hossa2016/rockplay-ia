@@ -8,7 +8,7 @@ import '../services/app_log.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 
-/// Ajustes › Registro de errores: lo que falló, para revisarlo o enviarlo.
+/// Ajustes › Ayuda › Reportar un problema: lo que falló, para revisarlo o enviarlo.
 ///
 /// «E» son errores; «W», avisos (algo falló pero la app siguió, por ejemplo
 /// sin conexión). «Enviar» abre el menú de compartir (WhatsApp, correo...)

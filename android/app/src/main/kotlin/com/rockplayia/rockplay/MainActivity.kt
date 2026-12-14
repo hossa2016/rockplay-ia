@@ -194,6 +194,8 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
+                    // Marca del teléfono (guía de Xiaomi: inicio automático).
+                    "maker" -> result.success(Build.MANUFACTURER ?: "")
                     // ¿La conexión activa es WiFi (o cable)? Más fiable que
                     // adivinar por el nombre de la interfaz (con el hotspot
                     // encendido «wlan» existe aunque uses datos).

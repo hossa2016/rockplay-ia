@@ -48,6 +48,15 @@ Sin esos dos secrets la compilación se detiene con un aviso. Guarda una copia
 de la clave fuera de GitHub: si se pierde, las actualizaciones obligan a
 desinstalar la app.
 
+## Leer un error de un amigo
+
+La APK sale ofuscada: en el registro de errores los nombres del código salen cambiados. Cada versión publica en la release «ultima» un archivo `simbolos-<compilación>.zip` (se guardan las últimas 10). Con el número de compilación que trae el registro:
+
+```
+unzip simbolos-256.zip
+flutter symbolize -i error.txt -d symbols/app.android-arm64.symbols
+```
+
 ## Instalar el APK desde 2027 (verificación de desarrolladores de Android)
 
 Desde enero de 2027 Android exige que las apps vengan de un desarrollador
