@@ -123,6 +123,11 @@ class DataSaver {
 
   /// ¿Hay WiFi? Pregunta a Android por la conexión activa; si no puede,
   /// busca una interfaz wlan con dirección (aproximado).
+  /// Canciones que se preparan por adelantado: 3 con Wi-Fi, 1 con datos
+  /// móviles (cada una es una consulta a YouTube y, si el video está
+  /// bloqueado, hasta 4 búsquedas).
+  static int aheadFor({required bool wifi}) => wifi ? 3 : 1;
+
   Future<bool> onWifi() async {
     try {
       final w = await const MethodChannel('rockplay/capture')

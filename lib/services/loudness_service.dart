@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'data_saver.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 
@@ -67,6 +68,10 @@ class LoudnessService {
   }
 
   Future<double?> _fetch(String id) async {
+    // Con datos móviles no se pide: es una respuesta grande de YouTube solo
+    // para leer un número. Se calcula cuando haya Wi-Fi (lo guardado sirve
+    // siempre).
+    if (!await DataSaver.instance.onWifi()) return null;
     const clients = <Map<String, dynamic>>[
       {
         'name': 'ANDROID_VR',
