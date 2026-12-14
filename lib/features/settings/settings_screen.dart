@@ -14,6 +14,7 @@ import '../../widgets/sleep_wake_sheet.dart';
 import '../../screens/onboarding_screen.dart';
 import '../../screens/seed_bands_screen.dart';
 import '../../screens/log_screen.dart';
+import '../../screens/phone_guide_screen.dart';
 import '../../screens/skipped_dialog.dart';
 import '../../screens/hubs_screen.dart';
 import '../../screens/mode_pick_screen.dart';
@@ -244,6 +245,10 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
           ),
           _group('AYUDA'),
           _box([
+            _row(Icons.phone_android_rounded, 'Si la música se corta',
+                'Inicio automático y batería (Xiaomi y otros)',
+                () => _go(const PhoneGuideScreen()),
+                tip: 'Pasos para que el teléfono no cierre la app con la pantalla apagada.'),
             _row(Icons.bug_report_outlined, 'Reportar un problema',
                 'Envía el registro de lo que falló (por WhatsApp o correo)',
                 () => _go(const LogScreen()),
