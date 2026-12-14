@@ -5,7 +5,7 @@ import 'dart:io';
 
 import '../../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../../screens/eq_screen.dart';
+import '../eq/eq_screen.dart';
 
 import '../../theme/app_theme.dart';
 import '../ai_keys/ai_keys_screen.dart';
