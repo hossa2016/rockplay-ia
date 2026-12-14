@@ -62,14 +62,27 @@ jobs:
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk RockPlayIA.apk
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          TMP="b${{ github.run_number }}"
-          # Primero se publica la nueva y solo después se quita la anterior.
-          gh release create "$TMP" RockPlayIA.apk --target "${{ github.sha }}" --prerelease \
-            --title "RockPlay IA v$VER (compilación ${{ github.run_number }})" \
-            --notes "Compilado automáticamente del commit ${{ github.sha }}"
-          gh release delete ultima --yes --cleanup-tag || true
-          gh release edit "$TMP" --tag ultima
-          git push origin --delete "refs/tags/$TMP" || true
+          TITLE="RockPlay IA v$VER (compilación ${{ github.run_number }})"
+          NOTES="Compilado automáticamente del commit ${{ github.sha }}"
+          REPO="${{ github.repository }}"
+          if ! gh release view ultima >/dev/null 2>&1; then
+            gh release create ultima RockPlayIA.apk --target "${{ github.sha }}" \
+              --latest --title "$TITLE" --notes "$NOTES"
+            exit 0
+          fi
+          # La versión «ultima» ya no se borra (el enlace de descarga dejaba
+          # de funcionar unos segundos): se sube la APK nueva con otro
+          # nombre, se quita la vieja y se renombra la nueva.
+          git tag -f ultima "${{ github.sha }}"
+          git push -f origin refs/tags/ultima
+          cp RockPlayIA.apk RockPlayIA-nueva.apk
+          gh release upload ultima RockPlayIA-nueva.apk --clobber
+          OLD=$(gh api "repos/$REPO/releases/tags/ultima" --jq '.assets[] | select(.name=="RockPlayIA.apk") | .id')
+          NEW=$(gh api "repos/$REPO/releases/tags/ultima" --jq '.assets[] | select(.name=="RockPlayIA-nueva.apk") | .id')
+          if [ -n "$OLD" ]; then gh api -X DELETE "repos/$REPO/releases/assets/$OLD"; fi
+          gh api -X PATCH "repos/$REPO/releases/assets/$NEW" -f name=RockPlayIA.apk
+          # Versión normal (no «de prueba») y la más reciente del repo.
+          gh release edit ultima --title "$TITLE" --notes "$NOTES" --prerelease=false --latest
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         continue-on-error: true
         with:

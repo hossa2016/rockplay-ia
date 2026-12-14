@@ -41,6 +41,7 @@ import '../../services/app_log.dart';
 import 'home_viewmodel.dart';
 import '../../core/app_navigator.dart';
 import '../../widgets/radio_play.dart';
+import '../../widgets/update_banner.dart';
 
 part 'widgets/home_widgets.dart';
 part 'widgets/home_sections.dart';
@@ -216,6 +217,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _stopNotice(),
+                  const UpdateBanner(),
                   _backupNotice(),
                   // Primero lo que se usa para poner música ya: seguir
                   // escuchando, tu mix y los conciertos de tus bandas.
