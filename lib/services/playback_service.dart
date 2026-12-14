@@ -91,7 +91,7 @@ class PlaybackService {
   Future<void> playQueue(List<Song> songs, int index) async =>
       (await _h()).playQueue(songs, index);
   Future<void> play() async => (await _h()).play();
-  Future<void> pause() async => (await _h()).pause();
+  Future<void> pause() async => (await _h()).pauseFromApp();
   Future<void> next() async => (await _h()).skipToNext();
   Future<void> previous() async => (await _h()).skipToPrevious();
   Future<void> seek(Duration position) async => (await _h()).seek(position);

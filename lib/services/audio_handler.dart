@@ -129,6 +129,42 @@ class RockPlayAudioHandler extends BaseAudioHandler
   /// El usuario quiere que suene (se apaga al pausar, detener, dormir o
   /// terminar la cola).
   bool _wantPlayV = false;
+
+  /// Por qué se dejó de querer que suene (para el registro) y si fue a
+  /// propósito (botón de la app, detener, temporizador de dormir).
+  DateTime? _stopAt;
+  bool _stopExplicit = false;
+
+  /// Cuándo terminó sola la última canción (paso a la siguiente).
+  DateTime? _endedAt;
+
+  /// La pausa la pidió un botón de la app (no Android ni Bluetooth).
+  bool _pauseFromApp = false;
+
+  void _stopWanting(String why, {bool explicit = false}) {
+    if (_wantPlayV) AppLog.i('audio', 'Pausa: $why');
+    _stopAt = DateTime.now();
+    _stopExplicit = explicit;
+    _wantPlay = false;
+  }
+
+  /// Red de seguridad: la canción terminó sola y, al cargar la siguiente,
+  /// quedó en pausa sin que la pausaras tú. Sigue sonando.
+  bool _keepGoingAfterEnd() {
+    final e = _endedAt;
+    final st = _stopAt;
+    if (_wantPlayV || e == null || st == null || _stopExplicit) return false;
+    final now = DateTime.now();
+    if (now.difference(e) > const Duration(seconds: 6) ||
+        st.isBefore(e.subtract(const Duration(seconds: 2)))) {
+      return false;
+    }
+    AppLog.i('audio',
+        'Red de seguridad: la siguiente canción quedó en pausa sin que la pausaras; sigue sonando.');
+    _wantPlay = true;
+    return true;
+  }
+
   bool get _wantPlay => _wantPlayV;
   set _wantPlay(bool v) {
     _wantPlayV = v;
@@ -295,9 +331,21 @@ class RockPlayAudioHandler extends BaseAudioHandler
     unawaited(_player.play());
   }
 
+  /// Pausa desde un botón de la app (cuenta como pausa tuya).
+  Future<void> pauseFromApp() {
+    _pauseFromApp = true;
+    return pause();
+  }
+
   @override
   Future<void> pause() async {
-    _wantPlay = false;
+    final app = _pauseFromApp;
+    _pauseFromApp = false;
+    _stopWanting(
+        app
+            ? 'botón de la app'
+            : 'la pidió Android (notificación, audífono, reloj o carro)',
+        explicit: app);
     _interrupted = false;
     _callWait = false;
     if (_radio) return _player.pause();
@@ -311,7 +359,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> stop() async {
-    _wantPlay = false;
+    _stopWanting('detener', explicit: true);
     _gen++;
     _resolving = false;
     _s.status.add(null);

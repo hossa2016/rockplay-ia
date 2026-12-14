@@ -30,7 +30,7 @@ extension _Inicio on RockPlayAudioHandler {
           eb.state == yt.PlayerState.paused &&
           !_interrupted &&
           (life == null || life == AppLifecycleState.resumed)) {
-        _wantPlay = false;
+        _stopWanting('el video se pausó con la app abierta', explicit: true);
       }
       _embedPlaying = p;
       _s.playing.add(p);
@@ -75,7 +75,7 @@ extension _Inicio on RockPlayAudioHandler {
       if (_resolving || !_useEmbed || _radio) return;
       if (_sleep.endOfSong) {
         _clearSleep();
-        _wantPlay = false;
+        _stopWanting('temporizador de dormir', explicit: true);
         unawaited(StopLog.record(
             'El temporizador de dormir apagó la música (al terminar la canción).'));
         EmbedBridge.instance.pause();
@@ -87,6 +87,7 @@ extension _Inicio on RockPlayAudioHandler {
         EmbedBridge.instance.seek(Duration.zero);
         EmbedBridge.instance.play();
       } else if (hasNextTrack) {
+        _endedAt = DateTime.now();
         _startAt(_index + 1);
       } else if (rep == 1 && _songs.isNotEmpty) {
         _startAt(0);
@@ -94,7 +95,7 @@ extension _Inicio on RockPlayAudioHandler {
         // Terminó la cola: si se puede, sigue con música parecida.
         _tryContinue().then((ok) {
           if (ok) return;
-          _wantPlay = false;
+          _stopWanting('terminó la cola', explicit: true);
           _embedPlaying = false;
           _s.playing.add(false);
           _broadcast();
@@ -140,6 +141,7 @@ extension _Inicio on RockPlayAudioHandler {
       });
       // Audífonos desconectados: pausar (no seguir por el parlante).
       session.becomingNoisyEventStream.listen((_) {
+        if (_wantPlay) AppLog.i('audio', 'Se desconectaron los audífonos');
         if (_wantPlay) unawaited(pause());
       });
     } catch (e) { AppLog.w('audio_handler', e); }
@@ -174,7 +176,7 @@ extension _Inicio on RockPlayAudioHandler {
         // Igual que con YouTube: «dormir al terminar» y «repetir canción».
         if (_sleep.endOfSong) {
           _clearSleep();
-          _wantPlay = false;
+          _stopWanting('temporizador de dormir', explicit: true);
           unawaited(StopLog.record(
               'El temporizador de dormir apagó la música (al terminar la canción).'));
           unawaited(_player.pause());
