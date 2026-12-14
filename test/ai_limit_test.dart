@@ -44,4 +44,13 @@ void main() {
     expect(AiFailure.limitIn('Groq: sin conexión'), AiLimit.none);
     expect(AiFailure.limitIn(null), AiLimit.none);
   });
+
+  test('qué fallos vale la pena reintentar', () {
+    expect(AiFailure.retryable('Groq: ${AiFailure.perMinute}'), isTrue);
+    expect(AiFailure.retryable('Gemini: sin conexión o tardó demasiado'), isTrue);
+    expect(AiFailure.retryable('Groq: respuesta vacía'), isTrue);
+    expect(AiFailure.retryable('Gemini: ${AiFailure.perDay}'), isFalse);
+    expect(AiFailure.retryable('Groq: sin clave'), isFalse);
+    expect(AiFailure.retryable(null), isFalse);
+  });
 }

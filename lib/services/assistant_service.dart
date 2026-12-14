@@ -216,7 +216,11 @@ Reglas:
     if (quick != null) return quick;
     await AiSettings.instance.load();
     final ctx = await _context();
-    final mx = AiSettings.instance.maxSongs;
+    // Como máximo 40 por pedido: 100 canciones con su explicación de una
+    // vez tardaban más de lo que la IA alcanza a responder. El resto lo
+    // agrega «Ampliar» (solo, si la lista quedó corta).
+    final all = AiSettings.instance.maxSongs;
+    final mx = all > maxPerAsk ? maxPerAsk : all;
     final base = _system
         .replaceAll('__MAX__', '$mx')
         .replaceAll('__MIN__', '${mx >= 40 ? mx - 10 : mx - 5}');
@@ -441,6 +445,9 @@ Reglas:
   };
 
   bool _keepOrder = false;
+
+  /// Canciones que se le piden a la IA en cada pedido.
+  static const int maxPerAsk = 40;
 
   /// Botones de ánimo del asistente: si se tocó uno, la lista lleva ese
   /// nombre aunque use los artistas de otro mix.

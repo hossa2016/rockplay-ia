@@ -162,4 +162,27 @@ void main() {
     expect(vm().wantsMore(few), isTrue);
     expect(vm().wantsMore(rules), isFalse);
   });
+
+  test('si la IA tardó demasiado, reintenta sola una vez', () async {
+    fake.answers.add(AssistantResult('Con reglas', '', [_s('A', 'x')],
+        'Reglas simples', 'Groq: sin conexión o tardó demasiado'));
+    fake.answers.add(AssistantResult('Con IA', '', [_s('B', 'y')], 'Gemini'));
+    await vm().send('otro');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(st().msgs.last.text, 'Con IA');
+  });
+
+  test('«Reintentar con IA» reemplaza la lista si ahora responde', () async {
+    fake.answers.add(AssistantResult(
+        'Con reglas', '', [_s('A', 'x')], 'Reglas simples', null));
+    await vm().send('Melancólico');
+    final m = st().msgs.last;
+    fake.answers.add(AssistantResult('Sigue sin IA', '', [], 'Reglas simples'));
+    expect(await vm().retryWithAi(m), isFalse);
+    expect(st().msgs.last, same(m));
+    fake.answers.add(AssistantResult('Con IA', '', [_s('B', 'y')], 'Groq'));
+    expect(await vm().retryWithAi(m), isTrue);
+    expect(st().msgs.map((x) => x.text), ['Melancólico', 'Con IA']);
+    expect(fake.asked, ['Melancólico', 'Melancólico', 'Melancólico']);
+  });
 }
