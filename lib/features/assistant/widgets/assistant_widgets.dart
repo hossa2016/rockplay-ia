@@ -25,7 +25,7 @@ extension _AssistantWidgets on _AssistantScreenState {
 
   /// Aviso claro cuando la IA no respondió (cuota gratis agotada o error)
   /// y la lista salió con reglas simples.
-  Widget _quotaBanner(String detail) {
+  Widget _quotaBanner(ChatMsg m, String detail) {
     final limit = _vm.limitIn(detail);
     // Por minuto: la app reintenta sola en 60 s (ver _retryLater).
     final String text = switch (limit) {
@@ -34,8 +34,11 @@ extension _AssistantWidgets on _AssistantScreenState {
       AiLimit.day => _vm.fromFriend
           ? 'Se acabó por hoy la cuota gratis de la clave que te compartieron (la usan varios teléfonos), así que usé reglas simples. Saca tu propia clave gratis de Gemini en Ajustes › Inteligencia artificial: toma 2 minutos.'
           : 'Se acabó tu cuota gratis de IA por hoy, así que usé reglas simples. Mañana vuelve a pensar con IA.',
-      _ => 'La IA no respondió ahora, así que usé reglas simples. Prueba de nuevo en un rato.',
+      _ => detail.contains(AiFailure.slow)
+          ? 'La IA tardó demasiado, así que usé reglas simples. Lo intento de nuevo solo en un minuto.'
+          : 'La IA no respondió ahora, así que usé reglas simples.',
     };
+    final canRetry = limit != AiLimit.day;
     // Una línea discreta bajo la lista (antes un recuadro ámbar grande): la
     // lista ya dice «Hecha sin IA».
     return Padding(
@@ -48,16 +51,39 @@ extension _AssistantWidgets on _AssistantScreenState {
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-                fontSize: AppType.caption,
-                height: 1.35,
-                color: context.palette.textDim),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                text,
+                style: TextStyle(
+                    fontSize: AppType.caption,
+                    height: 1.35,
+                    color: context.palette.textDim),
+              ),
+              if (canRetry)
+                TextButton.icon(
+                  onPressed: _busy ? null : () => _retryAi(m),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Reintentar con IA'),
+                ),
+            ],
           ),
         ),
       ]),
     );
+  }
+
+  Future<void> _retryAi(ChatMsg m) async {
+    final ok = await _vm.retryWithAi(m);
+    if (!mounted) return;
+    final mm = ScaffoldMessenger.of(context);
+    mm.clearSnackBars();
+    mm.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 3),
+        content: Text(ok
+            ? 'Listo: la IA armó la lista.'
+            : 'La IA sigue sin responder. Intenta más tarde.')));
   }
 
 
@@ -144,7 +170,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                 // Por qué eligió cada canción (transparencia del asistente).
                 if (r != null && r.why.isNotEmpty) _whyList(r),
                 if (r != null && r.source == 'Reglas simples' && !_noKeys)
-                  _quotaBanner(r.note ?? ''),
+                  _quotaBanner(m, r.note ?? ''),
                 // Si la lista salió con IA (aunque fuera con el segundo
                 // servicio), no se habla de servicios: solo lo que le
                 // importa al usuario (p. ej. lanzamientos no consultados).

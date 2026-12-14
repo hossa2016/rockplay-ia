@@ -4,6 +4,7 @@ import 'package:rockplay/services/player/queue_manager.dart';
 import 'package:rockplay/services/player/sleep_timer.dart';
 import 'package:rockplay/services/player/stall_watchdog.dart';
 import 'package:rockplay/services/player/volume_mixer.dart';
+import 'package:rockplay/services/player/watchdog_switch.dart';
 
 Song s(String t) => Song(title: t, artist: 'A');
 
@@ -201,6 +202,42 @@ void main() {
           const Duration(minutes: 3),
           inMs: 2000, outMs: 4000, canFadeOut: false);
       expect(v.edge, 1);
+    });
+  });
+
+  group('WatchdogSwitch', () {
+    test('solo corre si debe sonar o hay una llamada', () async {
+      var ticks = 0;
+      final w = WatchdogSwitch(const Duration(milliseconds: 10), () => ticks++);
+      w.sync(wantPlay: false, interrupted: false);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(w.running, isFalse);
+      expect(ticks, 0);
+
+      w.sync(wantPlay: true, interrupted: false);
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+      expect(w.running, isTrue);
+      expect(ticks, greaterThanOrEqualTo(2));
+
+      // En pausa por llamada sigue vigilando para retomar al colgar.
+      w.sync(wantPlay: false, interrupted: true);
+      expect(w.running, isTrue);
+
+      w.sync(wantPlay: false, interrupted: false);
+      final before = ticks;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(w.running, isFalse);
+      expect(ticks, before);
+    });
+
+    test('encenderlo dos veces no crea dos relojes', () async {
+      var ticks = 0;
+      final w = WatchdogSwitch(const Duration(milliseconds: 20), () => ticks++);
+      w.sync(wantPlay: true, interrupted: false);
+      w.sync(wantPlay: true, interrupted: true);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      w.sync(wantPlay: false, interrupted: false);
+      expect(ticks, lessThanOrEqualTo(3));
     });
   });
 }

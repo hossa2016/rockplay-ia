@@ -392,6 +392,24 @@ class RadioService {
   /// «rock» (rock, rock clásico, rock en español…), también en Colombia;
   /// antes ahí salían noticias, salsa o popular. Buscar por nombre no se
   /// filtra: «Tropicana» se encuentra igual.
+  /// Etiquetas de otros géneros: una emisora que tenga alguna no va en la
+  /// lista de Solo rock aunque también diga «rock» (LOS40, La Mega o W
+  /// Radio tienen «rock» entre muchas). «pop rock» o «rock clásico» no
+  /// cuentan: solo se compara la etiqueta completa.
+  static const Set<String> _notRockTags = {
+    'pop', 'top 40', 'top40', 'hits', 'adult contemporary', 'latin pop',
+    'pop latino', 'news', 'noticias', 'talk', 'news talk', 'deportes',
+    'sports', 'reggaeton', 'urbano', 'salsa', 'vallenato', 'cumbia',
+    'tropical', 'merengue', 'bachata', 'popular', 'religious', 'cristiana',
+  };
+
+  /// ¿La emisora es de otro género aunque tenga la etiqueta «rock»?
+  static bool notRock(String tags) => tags
+      .toLowerCase()
+      .split(',')
+      .map((t) => t.trim())
+      .any(_notRockTags.contains);
+
   Future<List<RadioStation>> search(String query,
       {bool colombiaOnly = true}) async {
     final q = Uri.encodeQueryComponent(query.trim());
@@ -401,6 +419,7 @@ class RadioService {
     if (colombiaOnly) params.write('&countrycode=CO');
     if (rockList) params.write('&tag=rock');
     final out = _parse(await _get('/json/stations/search?$params'));
+    if (rockList) out.removeWhere((s) => notRock(s.tags));
     // Colombia tiene pocas emisoras de rock: si salen menos de 8, se
     // completa con rock en español de otros países.
     if (rockList && colombiaOnly && out.length < 8) {
@@ -409,7 +428,7 @@ class RadioService {
             'limit=30&hidebroken=true&order=votes&reverse=true'
             '&tag=rock&language=spanish'));
         final ids = {for (final s in out) s.id};
-        out.addAll(more.where((s) => ids.add(s.id)));
+        out.addAll(more.where((s) => !notRock(s.tags) && ids.add(s.id)));
       } catch (e) {
         AppLog.w('radio_service', e);
       }

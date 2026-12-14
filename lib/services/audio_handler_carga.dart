@@ -462,16 +462,19 @@ extension _Carga on RockPlayAudioHandler {
     return true;
   }
 
-  /// Mientras suena la actual, prepara las 3 siguientes. Las que no se pueden
-  /// reproducir en la app se quitan de la cola sin que se note el salto.
+  /// Mientras suena la actual, prepara las siguientes (3 con Wi-Fi, 1 con
+  /// datos móviles). Las que no se pueden reproducir en la app se quitan de
+  /// la cola sin que se note el salto.
   void _prefetchAhead(int gen) {
     if (_prefBusy) return;
     _prefBusy = true;
     () async {
       try {
+        final ahead =
+            DataSaver.aheadFor(wifi: await DataSaver.instance.onWifi());
         var n = _index + 1;
         var done = 0;
-        while (done < 3 && n < _songs.length && gen == _gen) {
+        while (done < ahead && n < _songs.length && gen == _gen) {
           final title = _songs[n].title;
           final r = await _prepare(n, gen);
           if (r == null) break;

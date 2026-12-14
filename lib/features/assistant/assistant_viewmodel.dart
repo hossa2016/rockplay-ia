@@ -7,7 +7,7 @@ import '../../models/song.dart';
 import '../../services/app_log.dart';
 
 export '../../data/repositories/assistant_repository.dart'
-    show AssistantRepository, AssistantResult, ChatMsg, AiLimit;
+    show AssistantRepository, AssistantResult, ChatMsg, AiLimit, AiFailure;
 
 /// Foto de la pantalla del Asistente.
 class AssistantState {
@@ -202,8 +202,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
   /// reglas se reemplaza por la nueva. No pasa si mientras tanto se pidió
   /// otra cosa o se salió de la pantalla.
   void _retryLater(String text, List<AiMessage> history, AssistantResult r) {
-    if (r.source != 'Reglas simples' ||
-        AiFailure.limitIn(r.note) != AiLimit.minute) {
+    if (r.source != 'Reglas simples' || !AiFailure.retryable(r.note)) {
       return;
     }
     final turn = _turn;
@@ -226,6 +225,39 @@ class AssistantViewModel extends Notifier<AssistantState> {
       unawaited(_repo.keepMood(text, again));
       unawaited(loadCovers(again));
     });
+  }
+
+  /// «Reintentar con IA» en una lista hecha con reglas: vuelve a pedirla y,
+  /// si ahora responde la IA, la reemplaza en su sitio. false si la IA
+  /// sigue sin responder (la lista con reglas se queda).
+  Future<bool> retryWithAi(ChatMsg m) async {
+    if (state.busy) return false;
+    final i = state.msgs.indexOf(m);
+    if (i < 1 || !state.msgs[i - 1].fromUser) return false;
+    final q = state.msgs[i - 1].text;
+    final history = [
+      for (final x in state.msgs.take(i - 1))
+        AiMessage(x.fromUser, x.fromUser ? x.text : summary(x)),
+    ];
+    state = state.copyWith(busy: true);
+    final turn = ++_turn;
+    AssistantResult r;
+    try {
+      r = await _repo.ask(q, history);
+    } catch (e) {
+      AppLog.w('asistente', e);
+      if (ref.mounted && turn == _turn) state = state.copyWith(busy: false);
+      return false;
+    }
+    if (!ref.mounted || turn != _turn) return false;
+    state = state.copyWith(busy: false);
+    if (r.source == 'Reglas simples') return false;
+    final j = state.msgs.indexWhere((x) => identical(x, m));
+    if (j < 0) return false;
+    _set([...state.msgs]..[j] = ChatMsg(false, r.reply, r));
+    unawaited(_repo.keepMood(q, r));
+    unawaited(loadCovers(r));
+    return true;
   }
 
   /// Busca las portadas reales de toda la lista, una por una (Deezer limita
@@ -277,7 +309,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
     state = state.copyWith(busy: true, expanding: true);
     try {
       final r = await _repo.ask(
-          'Amplía la lista "${cur.title}" con ${room > 50 ? 50 : room} canciones más, distintas a las '
+          'Amplía la lista "${cur.title}" con ${room > 40 ? 40 : room} canciones más, distintas a las '
               'que ya tienes: ${cur.songs.take(40).map((s) => '${s.artist} - ${s.title}').join('; ')}',
           const <AiMessage>[]);
       final seen = {

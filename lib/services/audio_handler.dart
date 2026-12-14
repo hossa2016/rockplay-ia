@@ -24,6 +24,7 @@ import 'song_fix.dart';
 import 'auto_continue.dart';
 import 'auto_browse.dart';
 import 'radio_service.dart';
+import 'data_saver.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
 import 'prefs.dart';
@@ -31,6 +32,7 @@ import 'pref_keys.dart';
 import 'player/queue_manager.dart';
 import 'player/sleep_timer.dart';
 import 'player/stall_watchdog.dart';
+import 'player/watchdog_switch.dart';
 import 'player/volume_mixer.dart';
 
 part 'audio_handler_carga.dart';
@@ -126,9 +128,19 @@ class RockPlayAudioHandler extends BaseAudioHandler
   // ---- Vigilante: la música debe sonar (fuera de la app / pantalla apagada).
   /// El usuario quiere que suene (se apaga al pausar, detener, dormir o
   /// terminar la cola).
-  bool _wantPlay = false;
+  bool _wantPlayV = false;
+  bool get _wantPlay => _wantPlayV;
+  set _wantPlay(bool v) {
+    _wantPlayV = v;
+    _syncWatchdog();
+  }
   /// Llamada u otra app con audio: no pelear por el sonido.
-  bool _interrupted = false;
+  bool _interruptedV = false;
+  bool get _interrupted => _interruptedV;
+  set _interrupted(bool v) {
+    _interruptedV = v;
+    _syncWatchdog();
+  }
   /// Cuándo empezó la interrupción (para no esperar para siempre).
   DateTime? _interruptedAt;
   /// La interrupción parece una llamada: se sondea si ya terminó.
@@ -136,7 +148,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
   bool _probing = false;
   final StallWatchdog _wd = StallWatchdog();
   // ignore: unused_field
-  Timer? _watchdog; // mantiene vivo el vigilante de atascos
+  /// Vigilante de atascos: corre solo mientras debe sonar o hay una llamada.
+  late final WatchdogSwitch _watchdog =
+      WatchdogSwitch(const Duration(seconds: 4), () => _checkStall());
+  void _syncWatchdog() =>
+      _watchdog.sync(wantPlay: _wantPlayV, interrupted: _interruptedV);
   bool _radio = false; // sonando una emisora en vivo con just_audio
 
   // ---- Volumen suave: fundido entre canciones y al apagar con el temporizador.

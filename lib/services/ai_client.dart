@@ -104,6 +104,19 @@ class AiFailure implements Exception {
   static const String perDay = 'límite diario alcanzado';
   static const String unknownLimit = 'límite diario o por minuto alcanzado';
 
+  /// La IA tardó demasiado (o se cortó la conexión).
+  static const String slow = 'tardó demasiado';
+
+  /// ¿Vale la pena volver a pedirle a la IA en un rato? Límite por minuto,
+  /// demora o respuesta vacía o rota. El límite del día no: hasta mañana.
+  static bool retryable(String? text) {
+    final t = text ?? '';
+    return limitIn(t) == AiLimit.minute ||
+        t.contains(slow) ||
+        t.contains('respuesta vacía') ||
+        t.contains('respuesta no válida');
+  }
+
   /// Qué límite dice [text] (una razón o varias notas juntas). Si alguno
   /// es por minuto, gana: vale la pena reintentar pronto.
   static AiLimit limitIn(String? text) {

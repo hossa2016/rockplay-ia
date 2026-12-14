@@ -216,7 +216,11 @@ Reglas:
     if (quick != null) return quick;
     await AiSettings.instance.load();
     final ctx = await _context();
-    final mx = AiSettings.instance.maxSongs;
+    // Como máximo 40 por pedido: 100 canciones con su explicación de una
+    // vez tardaban más de lo que la IA alcanza a responder. El resto lo
+    // agrega «Ampliar» (solo, si la lista quedó corta).
+    final all = AiSettings.instance.maxSongs;
+    final mx = all > maxPerAsk ? maxPerAsk : all;
     final base = _system
         .replaceAll('__MAX__', '$mx')
         .replaceAll('__MIN__', '${mx >= 40 ? mx - 10 : mx - 5}');
@@ -442,6 +446,24 @@ Reglas:
 
   bool _keepOrder = false;
 
+  /// Canciones que se le piden a la IA en cada pedido.
+  static const int maxPerAsk = 40;
+
+  /// Botones de ánimo del asistente: si se tocó uno, la lista lleva ese
+  /// nombre aunque use los artistas de otro mix.
+  static const List<String> _moodLabels = [
+    'Con energía', 'Melancólico', 'Para concentrarme', 'De carretera',
+    'Para bailar', 'Para entrenar',
+  ];
+
+  static String? _askedMood(String text) {
+    final t = _plain(text.trim().toLowerCase());
+    for (final l in _moodLabels) {
+      if (_plain(l.toLowerCase()) == t) return l;
+    }
+    return null;
+  }
+
   /// Minúsculas y sin tildes, conservando espacios.
   static String _plain(String s) => TextNorm.unaccent(s);
 
@@ -449,7 +471,9 @@ Reglas:
   /// nombraste al artista, cuántas veces lo escuchaste esta semana, o qué
   /// pediste. No gasta IA.
   static Future<Map<String, String>> rulesWhy(List<Song> songs,
-      {required String title, List<String> named = const []}) async {
+      {required String title,
+      List<String> named = const [],
+      Map<String, String> from = const {}}) async {
     final week = <String, int>{};
     try {
       for (final p in await StatsService.instance.plays(days: 7)) {
@@ -459,14 +483,15 @@ Reglas:
     } catch (e) {
       AppLog.w('asistente', e);
     }
-    return whyFor(songs, title: title, named: named, week: week);
+    return whyFor(songs, title: title, named: named, week: week, from: from);
   }
 
   /// La parte sin disco de [rulesWhy] (para las pruebas).
   static Map<String, String> whyFor(List<Song> songs,
       {required String title,
       List<String> named = const [],
-      Map<String, int> week = const {}}) {
+      Map<String, int> week = const {},
+      Map<String, String> from = const {}}) {
     final namedK = {for (final n in named) n.toLowerCase()};
     final out = <String, String>{};
     for (final s in songs) {
@@ -481,6 +506,8 @@ Reglas:
         why = 'Para descubrir: no lo has escuchado.';
       } else if (title.startsWith('Parecido a')) {
         why = '${title.replaceFirst('Parecido a', 'Suena parecido a')}.';
+      } else if (from[k] != null && from[k] != title) {
+        why = 'Artista de ${from[k]}, cercano a «$title».';
       } else if (title != 'Mix del asistente') {
         why = 'Encaja con «$title», lo que pediste.';
       } else {

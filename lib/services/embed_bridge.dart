@@ -30,6 +30,11 @@ class EmbedBridge {
   /// actualiza DataSaver.checkVideoSize.
   final ValueNotifier<bool> videoViewAllowed = ValueNotifier<bool>(true);
 
+  /// YouTube bloqueó el video que está cargado. Mientras sea true, el
+  /// reproductor tapa la página de error de YouTube (en inglés y con
+  /// código) con un aviso propio. Vuelve a false al cargar otro video.
+  final ValueNotifier<bool> blocked = ValueNotifier<bool>(false);
+
   void Function()? onEnded;
   void Function(String message)? onError;
   void Function(bool playing)? onPlaying;
@@ -55,6 +60,7 @@ class EmbedBridge {
     _left = 999;
     _at = start;
     _errReported = false;
+    blocked.value = false;
     if (autoplay) {
       _startNudge();
     } else {
@@ -126,9 +132,11 @@ class EmbedBridge {
   void _onValue(YoutubePlayerValue v) {
     if (v.error == YoutubeError.none) {
       _errReported = false;
+      if (blocked.value) blocked.value = false;
     } else if (!_errReported) {
       // Una sola vez por error (cada evento posterior lo repite).
       _errReported = true;
+      blocked.value = true;
       onError?.call('YouTube no permite reproducir este video aquí (${v.error.name}).');
     }
     if (v.playerState != _last) {

@@ -41,15 +41,22 @@ extension _AssistantRules on AssistantService {
     final artists = <String>[];
     String title = 'Mix del asistente';
     String reply = 'Sin IA disponible, armé esta lista con mis reglas simples.';
+    // De qué lista vecina viene cada artista (para explicarlo sin mentir).
+    var from = <String, String>{};
 
     for (final e in AssistantService._keywords.entries) {
       if (e.value.any(t.contains)) {
         final found = MixService.mood.where((x) => x.title == e.key);
         if (found.isEmpty) continue;
         final m = found.first;
-        artists.addAll(MixService.pool(m));
-        title = m.title;
-        reply = 'Armé una lista "${m.title}" para ti (modo reglas simples).';
+        final p = MixService.moodPool(m);
+        artists.addAll(p.artists);
+        from = p.from;
+        // Primero los del ánimo; los vecinos solo completan.
+        _keepOrder = true;
+        // La lista se llama como lo pediste («Melancólico», no «Tranquilo»).
+        title = AssistantService._askedMood(text) ?? m.title;
+        reply = 'Armé una lista "$title" para ti (modo reglas simples).';
         break;
       }
     }
@@ -60,6 +67,8 @@ extension _AssistantRules on AssistantService {
         if (RegExp('(^|[^a-záéíóúñ])${RegExp.escape(k)}(\$|[^a-záéíóúñ])').hasMatch(t) ||
             (k == 'reguetón' && (t.contains('regueton') || t.contains('urbano')))) {
           // El género manda sobre el ánimo.
+          from = {};
+          _keepOrder = false;
           artists
             ..clear()
             ..addAll(MixService.pool(g));
@@ -225,6 +234,7 @@ extension _AssistantRules on AssistantService {
       songs = l;
     }
     return AssistantResult(reply, title, songs, 'Reglas simples', null,
-        await AssistantService.rulesWhy(songs, title: title, named: named));
+        await AssistantService.rulesWhy(songs,
+            title: title, named: named, from: from));
   }
 }
