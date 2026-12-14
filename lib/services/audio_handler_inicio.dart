@@ -102,7 +102,7 @@ extension _Inicio on RockPlayAudioHandler {
       }
     };
     eb.onError = (m) => _onEmbedError(m);
-    _watchdog = Timer.periodic(const Duration(seconds: 4), (_) => _checkStall());
+    _syncWatchdog();
     try {
       final session = await AudioSession.instance;
       await session.configure(AudioSessionConfiguration.music());
