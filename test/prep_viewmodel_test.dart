@@ -8,7 +8,7 @@ class _FakePrep extends Fake implements PrepRepository {
   final Set<String> marked = {};
   SetlistBet? saved;
   final List<(String, SetlistBet)> fr = [];
-  Stamp? stamped;
+  Stamp? lastStamp;
   List<String>? real = ['Go With the Flow', 'No One Knows', 'A Song'];
 
   @override
@@ -40,7 +40,7 @@ class _FakePrep extends Fake implements PrepRepository {
   @override
   String day(DateTime d) => '2027-03-10';
   @override
-  Future<void> stamp(Stamp s) async => stamped = s;
+  Future<void> stamp(Stamp s) async => lastStamp = s;
   @override
   (String, SetlistBet)? parseCode(String code) => code == 'RP1.bueno'
       ? ('Ana', const SetlistBet('A Song', 'A Song', [], 0))
@@ -104,8 +104,8 @@ void main() {
     await loaded();
     await vm(withDate).check();
     expect(await vm(withDate).stamp(), isTrue);
-    expect(fake.stamped!.venue, 'Movistar Arena');
-    expect(fake.stamped!.songs, 3);
+    expect(fake.lastStamp!.venue, 'Movistar Arena');
+    expect(fake.lastStamp!.songs, 3);
     expect(st(withDate).stamped, isTrue);
   });
 
