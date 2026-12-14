@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/song.dart';
 import '../../services/concert_night.dart';
-import '../../services/concert_service.dart';
 import '../../services/habit_reminders.dart';
 import '../../services/setlist_service.dart';
 
