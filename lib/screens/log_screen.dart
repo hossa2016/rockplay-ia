@@ -14,6 +14,12 @@ import '../theme/app_theme.dart';
 /// sin conexión). «Enviar» abre el menú de compartir (WhatsApp, correo...)
 /// con la versión de la app y del teléfono arriba, para poder ayudarte.
 class LogScreen extends StatefulWidget {
+  /// Lo que va en el reporte: las últimas [max] líneas, la más reciente
+  /// primero. Si WhatsApp o el pegado cortan el texto, se pierde lo viejo y
+  /// no lo que acaba de pasar.
+  static List<String> forReport(List<String> lines, {int max = 150}) =>
+      lines.reversed.take(max).toList();
+
   const LogScreen({super.key});
 
   @override
@@ -42,7 +48,8 @@ class _LogScreenState extends State<LogScreen> {
   }
 
   Future<void> _send(List<String> lines) async {
-    final text = '${await _header()}\n${lines.join('\n')}';
+    final text = '${await _header()}\n(lo más reciente primero)\n'
+        '${LogScreen.forReport(lines).join('\n')}';
     await Share.share(text, subject: 'Registro de RockPlay IA');
   }
 
