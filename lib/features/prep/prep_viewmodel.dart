@@ -102,6 +102,8 @@ class PrepViewModel extends Notifier<PrepState> {
   }
 
   Future<void> load() async {
+    // Se pudo cerrar la pantalla antes de empezar a cargar.
+    if (!ref.mounted) return;
     state = state.copyWith(loading: true);
     final r = await repo.probable(args.band);
     final known = await repo.mastered(args.band, r.songs);
