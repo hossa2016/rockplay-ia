@@ -442,6 +442,21 @@ Reglas:
 
   bool _keepOrder = false;
 
+  /// Botones de ánimo del asistente: si se tocó uno, la lista lleva ese
+  /// nombre aunque use los artistas de otro mix.
+  static const List<String> _moodLabels = [
+    'Con energía', 'Melancólico', 'Para concentrarme', 'De carretera',
+    'Para bailar', 'Para entrenar',
+  ];
+
+  static String? _askedMood(String text) {
+    final t = _plain(text.trim().toLowerCase());
+    for (final l in _moodLabels) {
+      if (_plain(l.toLowerCase()) == t) return l;
+    }
+    return null;
+  }
+
   /// Minúsculas y sin tildes, conservando espacios.
   static String _plain(String s) => TextNorm.unaccent(s);
 
@@ -449,7 +464,9 @@ Reglas:
   /// nombraste al artista, cuántas veces lo escuchaste esta semana, o qué
   /// pediste. No gasta IA.
   static Future<Map<String, String>> rulesWhy(List<Song> songs,
-      {required String title, List<String> named = const []}) async {
+      {required String title,
+      List<String> named = const [],
+      Map<String, String> from = const {}}) async {
     final week = <String, int>{};
     try {
       for (final p in await StatsService.instance.plays(days: 7)) {
@@ -459,14 +476,15 @@ Reglas:
     } catch (e) {
       AppLog.w('asistente', e);
     }
-    return whyFor(songs, title: title, named: named, week: week);
+    return whyFor(songs, title: title, named: named, week: week, from: from);
   }
 
   /// La parte sin disco de [rulesWhy] (para las pruebas).
   static Map<String, String> whyFor(List<Song> songs,
       {required String title,
       List<String> named = const [],
-      Map<String, int> week = const {}}) {
+      Map<String, int> week = const {},
+      Map<String, String> from = const {}}) {
     final namedK = {for (final n in named) n.toLowerCase()};
     final out = <String, String>{};
     for (final s in songs) {
@@ -481,6 +499,8 @@ Reglas:
         why = 'Para descubrir: no lo has escuchado.';
       } else if (title.startsWith('Parecido a')) {
         why = '${title.replaceFirst('Parecido a', 'Suena parecido a')}.';
+      } else if (from[k] != null && from[k] != title) {
+        why = 'Artista de ${from[k]}, cercano a «$title».';
       } else if (title != 'Mix del asistente') {
         why = 'Encaja con «$title», lo que pediste.';
       } else {

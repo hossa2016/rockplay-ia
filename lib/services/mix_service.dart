@@ -195,6 +195,41 @@ class MixService {
     return [...own, ...extra];
   }
 
+  /// Artistas para una lista por ánimo hecha sin IA: primero los propios
+  /// del ánimo y, al final, los de listas vecinas como máximo [extraShare]
+  /// del total (antes se revolvían todos y ganaban los vecinos). [from] dice
+  /// de qué lista vecina viene cada uno (clave: artista en minúsculas).
+  static ({List<String> artists, Map<String, String> from}) moodPool(MixDef m,
+      {double extraShare = 0.25}) {
+    final own = _own(m)..shuffle();
+    final seen = <String>{...own};
+    final extra = <(String, String)>[];
+    final nb = MusicModeService.general ? GeneralCatalog.neighbors : _neighbors;
+    for (final t in nb[m.title] ?? const <String>[]) {
+      final def = [...genre, ...mood].where((d) => d.title == t);
+      if (def.isEmpty) continue;
+      for (final a in _own(def.first)) {
+        if (seen.add(a)) extra.add((a, t));
+      }
+    }
+    extra.shuffle();
+    return moodMix(own, extra, extraShare: extraShare);
+  }
+
+  /// La parte sin catálogos de [moodPool] (para las pruebas).
+  static ({List<String> artists, Map<String, String> from}) moodMix(
+      List<String> own, List<(String, String)> extra,
+      {double extraShare = 0.25}) {
+    final room = extraShare >= 1
+        ? extra.length
+        : (own.length * extraShare / (1 - extraShare)).floor();
+    final take = extra.take(room).toList();
+    return (
+      artists: [...own, for (final e in take) e.$1],
+      from: {for (final e in take) e.$1.toLowerCase(): e.$2},
+    );
+  }
+
   static String _cleanArtist(String a) => SongMeta.cleanChannel(a);
 
   /// Artistas de arranque de cada modo (cuando aún hay pocos datos).
