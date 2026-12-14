@@ -24,6 +24,7 @@ import 'song_fix.dart';
 import 'auto_continue.dart';
 import 'auto_browse.dart';
 import 'radio_service.dart';
+import 'data_saver.dart';
 import 'download_service.dart';
 import 'loudness_service.dart';
 import 'prefs.dart';
