@@ -11,6 +11,7 @@ import 'general_catalog.dart';
 import 'music_mode.dart';
 import 'mix_service.dart';
 import 'mode_catalog.dart';
+import 'mood_mine.dart';
 import 'stats_service.dart';
 import 'taste_profile.dart';
 import 'deezer_service.dart';
@@ -195,12 +196,38 @@ Reglas:
   /// Pide la lista y la recorta al máximo configurado.
   Future<AssistantResult> ask(String text, List<AiMessage> history) async {
     await BlockService.instance.ensureLoaded();
-    final r = await _ask(text, history);
     final mx = AiSettings.instance.maxSongs;
+    final r = await _withYours(text, await _ask(text, history), mx);
     final songs = BlockService.instance.filter(r.songs);
     if (songs.length <= mx && songs.length == r.songs.length) return r;
     return AssistantResult(r.reply, r.title, songs.take(mx).toList(),
         r.source, r.note, r.why);
+  }
+
+  /// Botón de ánimo: primero canciones tuyas con ese ritmo (hasta un
+  /// tercio de la lista), luego lo que armó la IA o las reglas.
+  Future<AssistantResult> _withYours(
+      String text, AssistantResult r, int mx) async {
+    final mood = _askedMood(text);
+    if (mood == null || r.songs.isEmpty) return r;
+    final mine = await MoodMine.pick(mood, max: (mx / 3).round().clamp(5, 20));
+    return mergeYours(r, mine, mx);
+  }
+
+  /// Une tus canciones (al principio) con la lista, sin repetir.
+  static AssistantResult mergeYours(AssistantResult r, List<Song> mine, int mx) {
+    if (mine.isEmpty) return r;
+    final keys = {for (final s in mine) s.matchKey};
+    final songs = [
+      ...mine,
+      for (final s in r.songs)
+        if (!keys.contains(s.matchKey)) s
+    ].take(mx).toList();
+    return AssistantResult(r.reply, r.title, songs, r.source, r.note, {
+      ...r.why,
+      for (final s in mine)
+        AssistantResult.whyKey(s): 'De tu música: tiene el ritmo de «${r.title}».',
+    });
   }
 
   Future<AssistantResult> _ask(String text, List<AiMessage> history) async {
