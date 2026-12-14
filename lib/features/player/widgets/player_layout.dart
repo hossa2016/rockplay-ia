@@ -393,7 +393,7 @@ extension _PlayerLayout on _PlayerScreenState {
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         onTap: _openArtist,
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 32),
+                          constraints: const BoxConstraints(minHeight: 48),
                           child: Align(
                             alignment: Alignment.centerLeft,
                             widthFactor: 1,

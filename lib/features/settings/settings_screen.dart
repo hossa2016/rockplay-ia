@@ -58,7 +58,7 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
-          _group('GENERAL'),
+          _group('MÚSICA Y MODO'),
           _box([
             _row(
                 st.general
@@ -78,6 +78,22 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 () => _go(const AiSettingsScreen()),
                 badge: st.aiOn ? null : '!',
                 tip: 'Pega aquí tus claves gratis de Gemini o Groq para que el asistente piense con IA.'),
+            _row(Icons.favorite_border_rounded, st.myArtistsLabel,
+                'Las que eliges para Tu mix',
+                () => SeedBandsScreen.open(context),
+                tip: 'Bandas que cuentan como favoritas desde el primer día.'),
+            _row(Icons.psychology_alt_outlined, 'Mi gusto musical',
+                'Lo que te gusta y lo que no, para el asistente',
+                () => _go(const TasteScreen()),
+                tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
+            _row(Icons.science_outlined, 'Laboratorio',
+                'Pogo, árbol del riff, afinador de distorsión y bitácora de discos',
+                () => _go(const LabHubScreen()),
+                tip: 'Funciones experimentales que salieron de las pantallas principales.'),
+            _row(Icons.filter_alt_outlined, 'Filtros',
+                st.blockedLabel,
+                _showFilters,
+                tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
           ]),
           _group('SONIDO'),
           _box([
@@ -110,25 +126,6 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 _pickStation,
                 tip: 'Ponle nombre a tu emisora y elige qué tan seguido habla el locutor.'),
           ]),
-          _group('TU GUSTO'),
-          _box([
-            _row(Icons.favorite_border_rounded, st.myArtistsLabel,
-                'Las que eliges para Tu mix',
-                () => SeedBandsScreen.open(context),
-                tip: 'Bandas que cuentan como favoritas desde el primer día.'),
-            _row(Icons.psychology_alt_outlined, 'Mi gusto musical',
-                'Lo que te gusta y lo que no, para el asistente',
-                () => _go(const TasteScreen()),
-                tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
-            _row(Icons.science_outlined, 'Laboratorio',
-                'Pogo, árbol del riff, afinador de distorsión y bitácora de discos',
-                () => _go(const LabHubScreen()),
-                tip: 'Funciones experimentales que salieron de las pantallas principales.'),
-            _row(Icons.filter_alt_outlined, 'Filtros',
-                st.blockedLabel,
-                _showFilters,
-                tip: 'Artistas que bloqueaste. Si YouTube no deja sonar una versión en apps, la app busca otra sola; no tienes que hacer nada.'),
-          ]),
           _group('REPRODUCCIÓN'),
           _box([
             _switchRow(
@@ -154,9 +151,6 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 'Pantalla apagada: descargas o radio en vez de YouTube',
                 st.pocketMode,
                 _vm.setPocketMode),
-          ]),
-          _group('BATERÍA Y AVISOS'),
-          _box([
             _switchRow(
                 Icons.battery_saver_rounded,
                 'Ahorro de batería',
@@ -208,6 +202,28 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
             _row(Icons.info_outline_rounded, 'De dónde sale la música',
                 'YouTube, radio y tus archivos', _showSources),
           ]),
+          _group('AYUDA'),
+          _box([
+            _row(Icons.phone_android_rounded, 'Si la música se corta',
+                'Inicio automático y batería (Xiaomi y otros)',
+                () => _go(const PhoneGuideScreen()),
+                tip: 'Pasos para que el teléfono no cierre la app con la pantalla apagada.'),
+            _row(Icons.bug_report_outlined, 'Reportar un problema',
+                'Envía el registro de lo que falló (por WhatsApp o correo)',
+                () => _go(const LogScreen()),
+                tip: 'Abre el registro de errores del teléfono. Lo ves antes de mandarlo y solo sale si tocas «Enviar».'),
+            _row(Icons.slideshow_rounded, 'Ver la guía de bienvenida',
+                'Repasa para qué sirve cada parte', () async {
+              await _vm.resetTips();
+              if (!context.mounted) return;
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                  fullscreenDialog: true,
+                  builder: (_) => const OnboardingScreen()));
+            }),
+            _switchRow(Icons.lightbulb_outline_rounded, 'Mostrar explicaciones',
+                'Textos de ayuda bajo cada opción y consejos',
+                st.showTips, _vm.setShowTips),
+          ]),
           // Perillas técnicas, plegadas.
           Padding(
             padding: const EdgeInsets.only(top: 20),
@@ -243,28 +259,6 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
               ),
             ),
           ),
-          _group('AYUDA'),
-          _box([
-            _row(Icons.phone_android_rounded, 'Si la música se corta',
-                'Inicio automático y batería (Xiaomi y otros)',
-                () => _go(const PhoneGuideScreen()),
-                tip: 'Pasos para que el teléfono no cierre la app con la pantalla apagada.'),
-            _row(Icons.bug_report_outlined, 'Reportar un problema',
-                'Envía el registro de lo que falló (por WhatsApp o correo)',
-                () => _go(const LogScreen()),
-                tip: 'Abre el registro de errores del teléfono. Lo ves antes de mandarlo y solo sale si tocas «Enviar».'),
-            _row(Icons.slideshow_rounded, 'Ver la guía de bienvenida',
-                'Repasa para qué sirve cada parte', () async {
-              await _vm.resetTips();
-              if (!context.mounted) return;
-              await Navigator.of(context).push(MaterialPageRoute<void>(
-                  fullscreenDialog: true,
-                  builder: (_) => const OnboardingScreen()));
-            }),
-            _switchRow(Icons.lightbulb_outline_rounded, 'Mostrar explicaciones',
-                'Textos de ayuda bajo cada opción y consejos',
-                st.showTips, _vm.setShowTips),
-          ]),
           const SizedBox(height: 18),
           FutureBuilder<PackageInfo>(
             future: PackageInfo.fromPlatform(),
