@@ -14,7 +14,7 @@ import '../../models/song.dart';
 import '../../widgets/cover_art.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
-import '../../screens/ai_settings_screen.dart';
+import '../ai_keys/ai_keys_screen.dart';
 import '../../screens/song_list_screen.dart';
 import '../../widgets/voice_input.dart';
 import '../../core/format.dart';

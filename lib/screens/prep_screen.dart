@@ -12,7 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
-import 'ai_settings_screen.dart';
+import '../features/ai_keys/ai_keys_screen.dart';
 import 'passport_screen.dart';
 import '../services/app_log.dart';
 import '../widgets/dispose_with.dart';
