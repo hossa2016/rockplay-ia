@@ -29,7 +29,8 @@ extension _Carga on RockPlayAudioHandler {
       _useEmbed = false;
       _embedPlaying = false;
       try {
-        unawaited(EmbedBridge.instance.pause());
+        // Suena un archivo: se suelta el video (deja de bajar datos).
+        unawaited(EmbedBridge.instance.release());
       } catch (e) { AppLog.w('audio_handler', e); }
     }
     final gen = ++_gen;
@@ -211,7 +212,8 @@ extension _Carga on RockPlayAudioHandler {
     _s.error.add(null);
     _s.status.add(null);
     _embedPlaying = false;
-    unawaited(EmbedBridge.instance.pause());
+    // Suena la radio: se suelta el video (deja de bajar datos).
+    unawaited(EmbedBridge.instance.release());
     _radio = true;
     _resolving = true;
     _s.playing.add(false);

@@ -364,7 +364,6 @@ extension _AssistantWidgets on _AssistantScreenState {
             ),
             IconButton(
               tooltip: 'Cerrar lista',
-              visualDensity: VisualDensity.compact,
               onPressed: onClose,
               icon: Icon(Icons.close_rounded,
                   color: context.palette.textDim, size: 22),

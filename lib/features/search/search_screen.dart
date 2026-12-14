@@ -237,7 +237,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         TextButton.icon(
                           style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
-                              minimumSize: const Size(0, 40)),
+                              minimumSize: const Size(0, 48)),
                           onPressed: _byLyric,
                           icon: const Icon(Icons.lyrics_outlined, size: 18),
                           label: const Text(

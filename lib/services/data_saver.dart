@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'embed_bridge.dart';
+import 'json_bg.dart';
 import 'prefs.dart';
 import 'app_log.dart';
 
@@ -213,9 +214,10 @@ class DataSaver {
     final File? f = cacheOn ? File('${_dir!.path}/${_name(url)}.json') : null;
     try {
       if (f != null &&
-          f.existsSync() &&
-          DateTime.now().difference(f.lastModifiedSync()) < ttl) {
-        final c = jsonDecode(f.readAsStringSync());
+          await f.exists() &&
+          DateTime.now().difference(await f.lastModified()) < ttl) {
+        // Sin bloquear la pantalla (antes se leía de forma síncrona).
+        final c = await JsonBg.decode(await f.readAsString());
         // Una respuesta de error guardada antes no sirve: se pide de nuevo.
         if (!(c is Map && c['error'] != null)) return c;
       }

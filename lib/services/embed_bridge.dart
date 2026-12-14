@@ -61,6 +61,10 @@ class EmbedBridge {
     _at = start;
     _errReported = false;
     blocked.value = false;
+    if (_idle) {
+      _idle = false;
+      if (controller != null) _schedulePoll();
+    }
     if (autoplay) {
       _startNudge();
     } else {
@@ -199,14 +203,46 @@ class EmbedBridge {
   /// - sonando y alguien mira, en un fundido o con bucle de ensayo: 0,5 s;
   /// - sonando con la pantalla apagada: 2 s;
   /// - en pausa: 3 s.
-  Duration _nextDelay() {
-    final bg = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+  /// - suena radio o un MP3 (video soltado): 60 s.
+  Duration _nextDelay() => delayFor(
+        idle: _idle,
+        active: isActive,
+        background:
+            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed,
+        fading: _left <= fadeOutSecs + 3 || _at <= fadeInSecs + 3,
+        keepFast: keepFast,
+      );
+
+  /// La parte sin estado de [_nextDelay] (para las pruebas).
+  static Duration delayFor({
+    required bool idle,
+    required bool active,
+    required bool background,
+    required bool fading,
+    required bool keepFast,
+  }) {
+    if (idle) return const Duration(seconds: 60);
     // En pausa fuera de la app: los cambios de estado igual llegan por
     // eventos; consultar cada 3 s solo gastaba batería.
-    if (!isActive) return Duration(seconds: bg ? 20 : 3);
-    final fading = _left <= fadeOutSecs + 3 || _at <= fadeInSecs + 3;
-    if (bg && !fading && !keepFast) return const Duration(seconds: 2);
+    if (!active) return Duration(seconds: background ? 20 : 3);
+    if (background && !fading && !keepFast) return const Duration(seconds: 2);
     return const Duration(milliseconds: 500);
+  }
+
+  /// Suena radio o un MP3: el video se detiene del todo (deja de bajar y
+  /// de llenar su búfer) y las consultas pasan a una por minuto. Al cargar
+  /// otro video ([load]) vuelve a lo normal.
+  bool _idle = false;
+  Future<void> release() async {
+    _idle = true;
+    _pausedAt = DateTime.now();
+    stopNudge();
+    try {
+      await controller?.stopVideo();
+    } catch (e) {
+      AppLog.w('embed_bridge', e);
+    }
+    if (controller != null) _schedulePoll();
   }
 
   void _schedulePoll() {

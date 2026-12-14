@@ -182,7 +182,7 @@ extension _SearchSections on _SearchScreenState {
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 48),
                   foregroundColor: context.palette.redText,
                   side: BorderSide(color: context.palette.outline),
                   shape: const StadiumBorder(),
