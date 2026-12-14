@@ -5,10 +5,10 @@ import 'dart:io';
 
 import '../../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../../screens/eq_screen.dart';
+import '../eq/eq_screen.dart';
 
 import '../../theme/app_theme.dart';
-import '../../screens/ai_settings_screen.dart';
+import '../ai_keys/ai_keys_screen.dart';
 import '../../screens/data_settings_screen.dart';
 import '../../widgets/sleep_wake_sheet.dart';
 import '../../screens/onboarding_screen.dart';

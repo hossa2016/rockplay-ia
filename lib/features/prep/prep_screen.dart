@@ -2,85 +2,55 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/concert_night.dart';
-import '../services/habit_reminders.dart';
-import '../services/concert_service.dart';
-import '../widgets/card_share.dart';
-import '../services/setlist_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/app_button.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import 'ai_settings_screen.dart';
-import 'passport_screen.dart';
-import '../services/app_log.dart';
-import '../widgets/dispose_with.dart';
+import '../../screens/passport_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/card_share.dart';
+import '../../widgets/dispose_with.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../ai_keys/ai_keys_screen.dart';
+import 'prep_viewmodel.dart';
 
 /// «Prepárate»: el setlist probable de la banda (setlist.fm) para llegar al
 /// concierto sabiéndote las canciones, con la cuenta regresiva.
-class PrepScreen extends StatefulWidget {
+class PrepScreen extends ConsumerStatefulWidget {
   final String band;
   final Concert? concert;
   const PrepScreen({super.key, required this.band, this.concert});
 
   @override
-  State<PrepScreen> createState() => _PrepScreenState();
+  ConsumerState<PrepScreen> createState() => _PrepScreenState();
 }
 
-class _PrepScreenState extends State<PrepScreen> {
-  SetlistResult? _r;
-  bool _loading = true;
-  Set<String> _known = {};
-  SetlistBet? _bet;
-  BetScore? _score;
-  List<String>? _actual;
-  bool _checking = false;
-  bool _stamped = false;
+class _PrepScreenState extends ConsumerState<PrepScreen> {
+  PrepArgs get _args => PrepArgs(widget.band,
+      date: widget.concert?.date,
+      city: widget.concert?.city ?? '',
+      venue: widget.concert?.venue ?? '',
+      time: widget.concert?.time ?? '');
+  PrepViewModel get _vm => ref.read(prepViewModelProvider(_args).notifier);
+  PrepState get _st => ref.read(prepViewModelProvider(_args));
+  SetlistResult? get _r => _st.result;
+  bool get _loading => _st.loading;
+  Set<String> get _known => _st.known;
+  SetlistBet? get _bet => _st.bet;
+  BetScore? get _score => _st.score;
+  List<String>? get _actual => _st.actual;
+  bool get _checking => _st.checking;
+  bool get _stamped => _st.stamped;
+  List<(String, SetlistBet)> get _friends => _st.friends;
 
   DateTime? get _date => widget.concert?.date;
 
   /// Días hasta el concierto (negativo si ya pasó; null sin fecha).
-  int? get _days {
-    final d = _date;
-    if (d == null) return null;
-    final now = DateTime.now();
-    return DateTime(d.year, d.month, d.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-  }
+  int? get _days => PrepViewModel.daysUntil(_date, DateTime.now());
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  Future<void> _load() => _vm.load();
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    final r = await SetlistService.probable(widget.band);
-    final known = await ConcertNight.mastered(widget.band, r.songs);
-    final d = _date;
-    final bet = d == null ? null : await ConcertNight.bet(widget.band, d);
-    final stamped =
-        d != null && await ConcertNight.stamped(widget.band, d);
-    if (!mounted) return;
-    unawaited(_loadFriends());
-    setState(() {
-      _r = r;
-      _known = known;
-      _bet = bet;
-      _stamped = stamped;
-      _loading = false;
-    });
-  }
-
-  Future<void> _toggleKnown(String title) async {
-    final k = title.toLowerCase();
-    final v = !_known.contains(k);
-    await ConcertNight.setMarked(widget.band, title, v);
-    setState(() => v ? _known.add(k) : _known.remove(k));
-  }
+  Future<void> _toggleKnown(String title) => _vm.toggleKnown(title);
 
   /// La quiniela: primera canción, última y 5 que crees que van a sonar.
   Future<void> _makeBet() async {
@@ -161,48 +131,17 @@ class _PrepScreenState extends State<PrepScreen> {
       ),
     );
     if (ok != true) return;
-    final b = SetlistBet(opener, closer, picks.toList(),
-        DateTime.now().millisecondsSinceEpoch);
-    await ConcertNight.saveBet(widget.band, d, b);
-    unawaited(HabitReminders.schedule());
-    if (mounted) setState(() => _bet = b);
+    await _vm.saveBet(opener, closer, picks.toList());
   }
 
   /// Después del concierto: setlist real y puntaje.
-  Future<void> _check() async {
-    final d = _date;
-    if (d == null) return;
-    setState(() => _checking = true);
-    final actual = await ConcertNight.actualSetlist(widget.band, d,
-        city: widget.concert?.city ?? '');
-    if (!mounted) return;
-    setState(() {
-      _checking = false;
-      _actual = actual;
-      _score = (actual != null && actual.isNotEmpty && _bet != null)
-          ? ConcertNight.score(_bet!, actual)
-          : null;
-    });
-  }
+  Future<void> _check() => _vm.check();
 
   Future<void> _stamp() async {
-    final c = widget.concert, d = _date;
-    if (c == null || d == null) return;
-    await ConcertNight.stamp(Stamp(widget.band, c.venue, c.city,
-        ConcertNight.day(d), _actual?.length ?? 0, _score?.points ?? -1));
-    if (!mounted) return;
-    setState(() => _stamped = true);
+    if (widget.concert == null) return;
+    if (!await _vm.stamp() || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Sellado en tu pasaporte de conciertos')));
-  }
-
-  List<(String, SetlistBet)> _friends = [];
-
-  Future<void> _loadFriends() async {
-    final d = _date;
-    if (d == null) return;
-    final f = await ConcertNight.friends(widget.band, d);
-    if (mounted) setState(() => _friends = f);
   }
 
   void _shareScore() {
@@ -215,7 +154,7 @@ class _PrepScreenState extends State<PrepScreen> {
           '${s.opener ? '✓' : '✗'} Primera canción',
           '${s.closer ? '✓' : '✗'} Última canción',
           '${s.hits} de ${_bet?.picks.length ?? 0} elegidas sonaron',
-          if (_friends.isNotEmpty) 'Ranking: ${_ranking().map((e) => '${e.$1} ${e.$2}').join(' · ')}',
+          if (_friends.isNotEmpty) 'Ranking: ${_vm.ranking().map((e) => '${e.$1} ${e.$2}').join(' · ')}',
         ],
         text: 'Mi quiniela de ${widget.band}: ${s.points} puntos. Hecho con RockPlay IA.');
   }
@@ -226,7 +165,7 @@ class _PrepScreenState extends State<PrepScreen> {
     if (b == null) return;
     final name = await _askName();
     if (name == null || !mounted) return;
-    final code = ConcertNight.betCode(b, name, band: widget.band, date: _date);
+    final code = _vm.betCode(name);
     await showCardShare(context,
         kicker: 'Mi quiniela · ${widget.band}',
         title: 'Abre con «${b.opener}»',
@@ -266,7 +205,9 @@ class _PrepScreenState extends State<PrepScreen> {
     try {
       final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
       if (clip.contains('RP1.')) c.text = clip;
-    } catch (e) { AppLog.w('prep_screen', e); }
+    } catch (_) {
+      // Portapapeles no disponible: se pega a mano.
+    }
     if (!mounted) return;
     final code = await showDialog<String>(
       context: context,
@@ -285,44 +226,20 @@ class _PrepScreenState extends State<PrepScreen> {
       )),
     );
     if (code == null || !mounted) return;
-    final f = ConcertNight.parseCode(code);
-    if (f == null) {
+    if (!await _vm.addFriend(code) && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Ese código no es válido.')));
-      return;
     }
-    await ConcertNight.addFriend(widget.band, d, f.$1, f.$2);
-    await _loadFriends();
   }
 
-  /// Puntos de todos (tú y tus amigos) con el setlist real.
-  List<(String, int)> _ranking() {
-    final a = _actual;
-    if (a == null || a.isEmpty) return const [];
-    final out = [
-      if (_bet != null) ('Tú', ConcertNight.score(_bet!, a).points),
-      for (final f in _friends) (f.$1, ConcertNight.score(f.$2, a).points),
-    ]..sort((x, y) => y.$2.compareTo(x.$2));
-    return out;
-  }
+  List<(String, int)> _ranking() => _vm.ranking();
 
-  String _countdown() {
-    final d = widget.concert?.date;
-    if (d == null) return '';
-    final now = DateTime.now();
-    final days = DateTime(d.year, d.month, d.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-    if (days < 0) return '';
-    if (days == 0) {
-      final t = widget.concert!.time;
-      return t.isEmpty ? 'Hoy es el concierto' : 'Hoy, $t';
-    }
-    return days == 1 ? 'Mañana' : 'Faltan $days días';
-  }
+  String _countdown() => PrepViewModel.countdown(
+      widget.concert?.date, widget.concert?.time ?? '', DateTime.now());
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(prepViewModelProvider(_args));
     final r = _r;
     final cd = _countdown();
     return Scaffold(
@@ -374,7 +291,7 @@ class _PrepScreenState extends State<PrepScreen> {
                     icon: Icons.play_arrow_rounded,
                     onColor: true,
                     onPressed: () => playSongs(context,
-                        SetlistService.toSongs(widget.band, r.songs), 0),
+                        _vm.songs(), 0),
                   ),
               ],
             ),
@@ -429,7 +346,7 @@ class _PrepScreenState extends State<PrepScreen> {
                   onPressed: () => _toggleKnown(r.songs[i].title),
                 ),
                 onTap: () => playSongs(context,
-                    SetlistService.toSongs(widget.band, r.songs), i),
+                    _vm.songs(), i),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),

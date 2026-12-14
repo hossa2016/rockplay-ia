@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../services/ai_client.dart';
-import '../services/ai_settings.dart';
-import '../services/key_tester.dart';
-import '../theme/app_theme.dart';
-import '../widgets/section_header.dart';
-import '../services/lastfm_service.dart';
-import '../services/app_log.dart';
-import 'key_share_screen.dart';
-import '../widgets/dispose_with.dart';
+import '../../screens/key_share_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/dispose_with.dart';
+import '../../widgets/section_header.dart';
+import 'ai_keys_viewmodel.dart';
 
 /// Claves gratuitas de Groq y Gemini. Se guardan solo en este teléfono.
-class AiSettingsScreen extends StatefulWidget {
+class AiSettingsScreen extends ConsumerStatefulWidget {
   const AiSettingsScreen({super.key});
 
   @override
-  State<AiSettingsScreen> createState() => _AiSettingsScreenState();
+  ConsumerState<AiSettingsScreen> createState() => _AiSettingsScreenState();
 }
 
-class _AiSettingsScreenState extends State<AiSettingsScreen> {
-  final AiSettings _s = AiSettings.instance;
+class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
+  AiKeysViewModel get _vm => ref.read(aiKeysViewModelProvider.notifier);
   final TextEditingController _groq = TextEditingController();
   final TextEditingController _gemini = TextEditingController();
   final TextEditingController _tavily = TextEditingController();
@@ -36,26 +33,38 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   bool _hideGemini = true;
   bool _hideTavily = true;
   bool _hideApify = true;
-  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    _init();
+    // Los campos se llenan con lo guardado: al abrir y tras recibir claves.
+    ref.listenManual<AiKeysState>(aiKeysViewModelProvider, (prev, next) {
+      if (next.ready && !identical(prev?.saved, next.saved)) _fill(next.saved);
+    }, fireImmediately: true);
   }
 
-  Future<void> _init() async {
-    await _s.load();
-    _groq.text = _s.groqKey;
-    _gemini.text = _s.geminiKey;
-    _tavily.text = _s.tavilyKey;
-    _setlist.text = _s.setlistKey;
-    _audd.text = _s.auddKey;
-    _apify.text = _s.apifyKey;
-    _groqModel.text = _s.groqModel;
-    _geminiModel.text = _s.geminiModel;
-    if (mounted) setState(() => _ready = true);
+  void _fill(AiKeys k) {
+    _groq.text = k.groq;
+    _gemini.text = k.gemini;
+    _tavily.text = k.tavily;
+    _setlist.text = k.setlist;
+    _audd.text = k.audd;
+    _apify.text = k.apify;
+    _groqModel.text = k.groqModel;
+    _geminiModel.text = k.geminiModel;
   }
+
+  /// Lo que hay escrito en los campos.
+  AiKeys get _typed => AiKeys(
+        groq: _groq.text,
+        gemini: _gemini.text,
+        tavily: _tavily.text,
+        setlist: _setlist.text,
+        audd: _audd.text,
+        apify: _apify.text,
+        groqModel: _groqModel.text,
+        geminiModel: _geminiModel.text,
+      );
 
   @override
   void dispose() {
@@ -71,20 +80,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   }
 
   Future<void> _save() async {
-    // Escribiste una clave propia: ya no es la compartida de un amigo.
-    if ((_gemini.text.isNotEmpty && _gemini.text != _s.geminiKey) ||
-        (_groq.text.isNotEmpty && _groq.text != _s.groqKey)) {
-      await _s.markFromFriend(false);
-    }
-    _s.groqKey = _groq.text;
-    _s.geminiKey = _gemini.text;
-    _s.tavilyKey = _tavily.text;
-    _s.setlistKey = _setlist.text;
-    _s.auddKey = _audd.text;
-    _s.apifyKey = _apify.text;
-    _s.groqModel = _groqModel.text;
-    _s.geminiModel = _geminiModel.text;
-    await _s.save();
+    // Si escribiste una clave propia, deja de ser la compartida de un amigo.
+    await _vm.save(_typed);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Guardado en tu teléfono.')));
@@ -94,7 +91,9 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   Future<void> _open(String url) async {
     try {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (e) { AppLog.w('ai_settings_screen', e); }
+    } catch (_) {
+      // Sin navegador: no hay nada más que hacer.
+    }
   }
 
   /// Tarjetas abiertas con «Cambiar».
@@ -106,35 +105,20 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       final t = (d?.text ?? '').trim();
       if (t.isEmpty) return;
       setState(() => c.text = t);
-    } catch (e) { AppLog.w('ai_settings_screen', e); }
+    } catch (_) {
+      // Portapapeles no disponible: se pega a mano.
+    }
   }
 
   /// Tarjeta de una clave: estado, pasos, abrir página, pegar y campo.
   /// Prueba la clave con una llamada mínima al servicio.
   Future<void> _probar(String name, String key) async {
     final m = ScaffoldMessenger.of(context);
-    final n = name.toLowerCase();
-    final service = n.startsWith('gemini')
-        ? 'gemini'
-        : n.startsWith('groq')
-            ? 'groq'
-            : n.startsWith('tavily')
-                ? 'tavily'
-                : n.startsWith('setlist')
-                    ? 'setlist'
-                    : n.startsWith('audd')
-                        ? 'audd'
-                        : 'apify';
     m.showSnackBar(SnackBar(content: Text('Probando $name…')));
-    final err = await KeyTester.test(service, key);
+    final msg = await _vm.test(name, key);
     m
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-          content: Text(err == null
-              ? (service == 'audd'
-                  ? '$name: el formato se ve bien. Para no gastar saldo, se comprueba de verdad la primera vez que reconozcas una canción.'
-                  : '$name: funciona ✓')
-              : '$name: $err')));
+      ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Widget _keyCard({
@@ -303,8 +287,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       )),
     );
     if (ok == true) {
-      final err = await LastFmService.instance
-          .connect(key.text, sec.text, user.text, pass.text);
+      final err =
+          await _vm.connectLastFm(key.text, sec.text, user.text, pass.text);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(err == null ? 'Last.fm conectado.' : 'Last.fm: $err')));
@@ -345,7 +329,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   final got = await Navigator.of(context).push<bool>(
                       MaterialPageRoute(
                           builder: (_) => const KeyShareReceiveScreen()));
-                  if (got == true && mounted) _fill();
+                  if (got == true && mounted) _vm.refresh();
                 },
                 icon: const Icon(Icons.qr_code_scanner_rounded),
                 label: const Text('Recibir claves'),
@@ -353,8 +337,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               OutlinedButton.icon(
                 onPressed: () async {
                   // Primero se guarda lo que haya en los campos.
-                  _copyToSettings();
-                  await _s.save();
+                  await _vm.save(_typed);
                   if (!mounted) return;
                   await Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const KeyShareSendScreen()));
@@ -369,32 +352,13 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     );
   }
 
-  /// Campos desde AiSettings (después de recibir claves).
-  void _fill() {
-    setState(() {
-      _groq.text = _s.groqKey;
-      _gemini.text = _s.geminiKey;
-      _tavily.text = _s.tavilyKey;
-      _setlist.text = _s.setlistKey;
-      _audd.text = _s.auddKey;
-      _apify.text = _s.apifyKey;
-    });
-  }
-
-  void _copyToSettings() {
-    _s.groqKey = _groq.text;
-    _s.geminiKey = _gemini.text;
-    _s.tavilyKey = _tavily.text;
-    _s.setlistKey = _setlist.text;
-    _s.auddKey = _audd.text;
-    _s.apifyKey = _apify.text;
-  }
-
   @override
   Widget build(BuildContext context) {
+    final ready = ref.watch(aiKeysViewModelProvider).ready;
+    final repo = _vm.repo;
     return Scaffold(
       appBar: AppBar(title: AppTitle('Claves del asistente')),
-      body: !_ready
+      body: !ready
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -414,7 +378,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   'lee el Instagram de tus bares. Sin ninguna, la app usa reglas simples.',
                   style: TextStyle(color: context.palette.textDim, height: 1.45, fontSize: AppType.caption),
                 ),
-                if (AiSettings.secureFailed) ...[
+                if (repo.secureFailed) ...[
                   const SizedBox(height: 12),
                   Text(
                     'El almacenamiento cifrado de este teléfono no respondió. '
@@ -424,7 +388,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                const _AiUsage(),
+                _AiUsage(vm: _vm),
                 const SizedBox(height: 16),
                 _shareCard(),
                 const SizedBox(height: 16),
@@ -510,23 +474,23 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                 const SizedBox(height: 12),
                 // Last.fm: registro opcional de lo que escuchas.
                 ValueListenableBuilder<bool>(
-                  valueListenable: LastFmService.instance.connected,
+                  valueListenable: repo.lastFmConnected,
                   builder: (context, on, _) => Card(
                     child: ListTile(
                       leading: const Icon(Icons.graphic_eq_rounded),
                       title: const Text('Last.fm (opcional)',
                           style: TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: ValueListenableBuilder<String>(
-                        valueListenable: LastFmService.instance.lastError,
+                        valueListenable: repo.lastFmError,
                         builder: (context, err, _) => Text(err.isNotEmpty
                             ? err
                             : on
-                                ? 'Conectado como ${LastFmService.instance.user}. Registra lo que escuchas.'
+                                ? 'Conectado como ${repo.lastFmUser}. Registra lo que escuchas.'
                                 : 'Registra lo que escuchas en tu perfil de Last.fm.'),
                       ),
                       trailing: TextButton(
                         onPressed: on
-                            ? () => LastFmService.instance.disconnect()
+                            ? repo.disconnectLastFm
                             : _connectLastFm,
                         child: Text(on ? 'Desconectar' : 'Conectar'),
                       ),
@@ -575,7 +539,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
 
 /// Uso de la IA hoy, por función, frente a su tope diario.
 class _AiUsage extends StatelessWidget {
-  const _AiUsage();
+  const _AiUsage({required this.vm});
+  final AiKeysViewModel vm;
 
   static const _names = {
     AiFeature.asistente: 'Asistente',
@@ -589,7 +554,7 @@ class _AiUsage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<AiFeature, int>>(
-      future: AiBudget.usage(),
+      future: vm.usage(),
       builder: (context, snap) {
         final u = snap.data;
         if (u == null) return const SizedBox.shrink();
@@ -610,8 +575,7 @@ class _AiUsage extends StatelessWidget {
                   'la cuota gratis de las demás. Se reinicia a medianoche.',
                   style: TextStyle(
                       color: context.palette.textDim, fontSize: AppType.caption)),
-              if (AiSettings.instance.groqKey.trim().isEmpty &&
-                  AiSettings.instance.geminiKey.trim().isNotEmpty)
+              if (vm.onlyGemini)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
@@ -625,7 +589,7 @@ class _AiUsage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(children: [
                     Expanded(child: Text(_names[f] ?? f.name)),
-                    Text('${u[f] ?? 0} de ${AiBudget.limitOf(f)}',
+                    Text('${u[f] ?? 0} de ${vm.limitOf(f)}',
                         style: TextStyle(color: context.palette.textDim)),
                   ]),
                 ),

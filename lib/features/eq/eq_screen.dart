@@ -4,70 +4,34 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/eq_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/section_header.dart';
-import '../widgets/app_button.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../theme/app_theme.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/section_header.dart';
+import 'eq_viewmodel.dart';
 
 /// Ecualizador de 10 bandas con preajustes de rock y sugerencia del asistente.
-class EqScreen extends StatefulWidget {
+class EqScreen extends ConsumerStatefulWidget {
   const EqScreen({super.key});
 
   @override
-  State<EqScreen> createState() => _EqScreenState();
+  ConsumerState<EqScreen> createState() => _EqScreenState();
 }
 
-class _EqScreenState extends State<EqScreen> {
-  final EqService eq = EqService.instance;
+class _EqScreenState extends ConsumerState<EqScreen> {
+  EqViewModel get _vm => ref.read(eqViewModelProvider.notifier);
+
+  /// Lo último que se leyó del ecualizador (se actualiza en cada build).
+  EqSnapshot eq = const EqSnapshot();
 
   Color get rockRed => context.palette.redBtn;
 
-  @override
-  void initState() {
-    super.initState();
-    eq.addListener(_up);
-    // Sin sugerencia, o una que no es de este modo: se pide de nuevo.
-    final sg = eq.suggestion;
-    if ((sg == null || !EqService.visible.contains(sg.preset)) && !eq.suggesting) {
-      eq.suggestCurrent();
-    }
-  }
-
-  @override
-  void dispose() {
-    eq.removeListener(_up);
-    super.dispose();
-  }
-
-  void _up() {
-    if (mounted) setState(() {});
-  }
-
-  String get _statusText {
-    switch (eq.embedStatus) {
-      case 'activo':
-        return 'Activo en las canciones de YouTube y en la radio';
-      case 'plano':
-        return 'Activo y plano: el sonido pasa directo (ahorra batería)';
-      case 'apagado':
-        return 'Ecualizador apagado';
-      case 'esperando':
-      case 'sin-video':
-      case 'sin-reproductor':
-      case '':
-        return 'Se aplica cuando empiece a sonar una canción';
-      case 'bloqueado':
-      case 'sin-webaudio':
-        return 'En las canciones de YouTube este celular no lo permite; en la radio sí funciona';
-      default:
-        return eq.embedStatus.startsWith('error')
-            ? 'No se pudo aplicar en YouTube (${eq.embedStatus.substring(6).trim()})'
-            : eq.embedStatus;
-    }
-  }
+  String get _statusText => EqViewModel.statusText(eq.embedStatus);
 
   @override
   Widget build(BuildContext context) {
+    eq = ref.watch(eqViewModelProvider);
     final on = eq.enabled;
     return Scaffold(
       backgroundColor: context.palette.bg,
@@ -91,7 +55,7 @@ class _EqScreenState extends State<EqScreen> {
               activeTrackColor: rockRed,
               onChanged: (v) {
                 HapticFeedback.mediumImpact();
-                eq.setEnabled(v);
+                _vm.setEnabled(v);
               },
             ),
           ),
@@ -111,7 +75,7 @@ class _EqScreenState extends State<EqScreen> {
             subtitle: Text('Ahora: ${eq.device}',
                 style: TextStyle(color: context.palette.textDim)),
             value: eq.perDevice,
-            onChanged: (v) => eq.setPerDevice(v),
+            onChanged: (v) => _vm.setPerDevice(v),
           ),
           // Compensa el ruido de alrededor (bus, calle) con el micrófono.
           ListTile(
@@ -128,15 +92,12 @@ class _EqScreenState extends State<EqScreen> {
                 ? TextButton(
                     onPressed: () async {
                       final m = ScaffoldMessenger.of(context);
-                      final db = await eq.measureNoise();
-                      m.showSnackBar(SnackBar(
-                          content: Text(db == null
-                              ? 'No pude usar el micrófono.'
-                              : 'Listo: ruido de ${db.round()} dB, compensación ${(eq.noiseLevel * 100).round()} %.')));
+                      final msg = await _vm.measureNoise();
+                      m.showSnackBar(SnackBar(content: Text(msg)));
                     },
                     child: const Text('Medir'))
                 : TextButton(
-                    onPressed: eq.clearNoise, child: const Text('Quitar')),
+                    onPressed: _vm.clearNoise, child: const Text('Quitar')),
           ),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -146,7 +107,7 @@ class _EqScreenState extends State<EqScreen> {
             subtitle: Text('Con la app abierta y audífonos puestos. El audio no se guarda.',
                 style: TextStyle(color: context.palette.textDim)),
             value: eq.autoNoise,
-            onChanged: (v) => eq.setAutoNoise(v),
+            onChanged: (v) => _vm.setAutoNoise(v),
           ),
           const SizedBox(height: 12),
           Text('PREAJUSTES',
@@ -157,7 +118,7 @@ class _EqScreenState extends State<EqScreen> {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
-                for (final p in EqService.visible)
+                for (final p in _vm.presets)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
@@ -173,7 +134,7 @@ class _EqScreenState extends State<EqScreen> {
                       onSelected: on
                           ? (_) {
                               HapticFeedback.selectionClick();
-                              eq.applyPreset(p);
+                              _vm.applyPreset(p);
                             }
                           : null,
                     ),
@@ -288,9 +249,9 @@ class _EqScreenState extends State<EqScreen> {
                   ? null
                   : () {
                       if (s != null) {
-                        eq.applyPreset(s.preset);
+                        _vm.applyPreset(s.preset);
                       } else {
-                        eq.suggestCurrent();
+                        _vm.suggestCurrent();
                       }
                     },
             ),
@@ -305,7 +266,7 @@ class _EqScreenState extends State<EqScreen> {
               value: eq.auto,
               activeThumbColor: Colors.white,
               activeTrackColor: rockRed,
-              onChanged: eq.enabled ? eq.setAuto : null,
+              onChanged: eq.enabled ? _vm.setAuto : null,
             ),
           ]),
         ],
@@ -361,14 +322,14 @@ class _EqScreenState extends State<EqScreen> {
                                 onChanged: eq.enabled
                                     ? (v) {
                                         if (v != eq.gains[i]) HapticFeedback.selectionClick();
-                                        eq.setGain(i, v);
+                                        _vm.setGain(i, v);
                                       }
                                     : null,
                               ),
                             ),
                           ),
                         ),
-                        Text(EqService.labels[i],
+                        Text(_vm.labels[i],
                             style: TextStyle(fontSize: AppType.micro, color: context.palette.textDim)),
                       ],
                     ),
@@ -404,11 +365,11 @@ extension on _EqScreenState {
                 Expanded(
                   child: AmpKnob(
                     value: eq.gains[i],
-                    label: EqService.labels[i],
+                    label: _vm.labels[i],
                     enabled: eq.enabled,
                     onChanged: (v) {
                       if (v != eq.gains[i]) HapticFeedback.selectionClick();
-                      eq.setGain(i, v);
+                      _vm.setGain(i, v);
                     },
                   ),
                 ),

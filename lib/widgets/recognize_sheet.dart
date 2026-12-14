@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/ai_settings_screen.dart';
+import '../features/ai_keys/ai_keys_screen.dart';
 import '../services/playback_service.dart';
 import '../services/recognizer.dart';
 import '../services/radio_now.dart';
