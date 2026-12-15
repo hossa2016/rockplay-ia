@@ -5,6 +5,8 @@ extension _SettingsPickers on _SettingsHubScreenState {
   Future<void> _pickStyle() async {
     final repo = _vm.repo;
     final cur = repo.style;
+    var icon = await repo.appIcon();
+    if (!mounted) return;
     final picked = await showModalBottomSheet<AppStyle>(
       context: context,
       showDragHandle: true,
@@ -91,6 +93,73 @@ extension _SettingsPickers on _SettingsHubScreenState {
                         set(() {});
                       },
                     ),
+                  // Ícono del escritorio (5 opciones de la misma púa).
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Ícono de la app',
+                          style: TextStyle(
+                              fontSize: AppType.body, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  Row(children: [
+                    for (final o in repo.appIcons)
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: o.$1 == icon,
+                          label: 'Ícono ${o.$2}',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: o.$1 == icon
+                                ? null
+                                : () async {
+                                    final ok = await _confirmIcon(ctx, o.$2);
+                                    if (!ok) return;
+                                    final done = await repo.setAppIcon(o.$1);
+                                    if (done) set(() => icon = o.$1);
+                                    if (!ctx.mounted) return;
+                                    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                                        persist: false,
+                                        content: Text(done
+                                            ? 'Listo: el ícono cambia en unos segundos.'
+                                            : 'No se pudo cambiar el ícono.')));
+                                  },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Column(children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                        width: 2,
+                                        color: o.$1 == icon
+                                            ? context.palette.amber
+                                            : Colors.transparent),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.asset(o.$3,
+                                        width: 48, height: 48, cacheWidth: 96),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(o.$2,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                        fontSize: AppType.caption,
+                                        color: o.$1 == icon
+                                            ? context.palette.text
+                                            : context.palette.textDim)),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ]),
                 ]),
               ),
             ],
@@ -102,6 +171,28 @@ extension _SettingsPickers on _SettingsHubScreenState {
     if (picked == null || picked == cur) return;
     await _vm.setStyle(picked);
   }
+
+  /// Aviso antes de cambiar el ícono (en Xiaomi la app puede cerrarse).
+  Future<bool> _confirmIcon(BuildContext ctx, String name) async =>
+      await showDialog<bool>(
+        context: ctx,
+        builder: (d) => AlertDialog(
+          title: Text('Cambiar al ícono $name'),
+          content: const Text(
+              'Android tarda unos segundos en cambiarlo. En algunos teléfonos '
+              '(como Xiaomi) la app puede cerrarse una vez o el ícono puede '
+              'moverse a otro lugar del escritorio.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: const Text('Cancelar')),
+            FilledButton(
+                onPressed: () => Navigator.pop(d, true),
+                child: const Text('Cambiar')),
+          ],
+        ),
+      ) ??
+      false;
 
   /// Caja de ícono común (la misma de cada fila de Ajustes).
   Widget _iconBox(IconData icon) => Container(

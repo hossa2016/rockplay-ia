@@ -240,6 +240,39 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "supported" -> result.success(Build.VERSION.SDK_INT >= 29)
+                    // Ícono de la app: se activa un alias y se apagan los demás.
+                    "setIcon" -> {
+                        val want = call.argument<String>("name") ?: "Original"
+                        if (want !in ICONS) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val pm = packageManager
+                            // Primero el nuevo: nunca queda la app sin ícono.
+                            pm.setComponentEnabledSetting(
+                                android.content.ComponentName(this, "$packageName.Icon$want"),
+                                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                                android.content.pm.PackageManager.DONT_KILL_APP)
+                            for (n in ICONS) if (n != want) pm.setComponentEnabledSetting(
+                                android.content.ComponentName(this, "$packageName.Icon$n"),
+                                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                android.content.pm.PackageManager.DONT_KILL_APP)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "getIcon" -> {
+                        val pm = packageManager
+                        val on = ICONS.firstOrNull { n ->
+                            val st = pm.getComponentEnabledSetting(
+                                android.content.ComponentName(this, "$packageName.Icon$n"))
+                            st == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                                (st == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && n == "Original")
+                        }
+                        result.success(on ?: "Original")
+                    }
                     // Marca del teléfono (guía de Xiaomi: inicio automático).
                     "maker" -> result.success(Build.MANUFACTURER ?: "")
                     // ¿La conexión activa es WiFi (o cable)? Más fiable que
@@ -411,6 +444,7 @@ class MainActivity : AudioServiceActivity() {
 
     companion object {
         const val REQ = 4711
+        private val ICONS = listOf("Original", "Rojo", "Dorado", "Bn", "Cristal")
         private const val KEEP_VISIBLE_JS = """
 (function(){try{
   var d=document;

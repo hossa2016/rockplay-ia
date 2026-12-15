@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/ai_settings.dart';
+import '../../services/app_icon.dart';
 import '../../services/app_style.dart';
 import '../../services/auto_browse.dart';
 import '../../services/auto_continue.dart';
@@ -42,6 +43,10 @@ abstract interface class SettingsRepository {
   bool get reduceGlass;
   bool get lowEnd;
   Future<void> setReduceGlass(bool v);
+  /// Ícono del escritorio: (id, nombre, imagen).
+  List<(String, String, String)> get appIcons;
+  Future<String> appIcon();
+  Future<bool> setAppIcon(String id);
   String get geminiKey;
   String get groqKey;
 
@@ -188,6 +193,12 @@ class AppSettingsRepository implements SettingsRepository {
   bool get lowEnd => AppStyleService.lowEnd;
   @override
   Future<void> setReduceGlass(bool v) => AppStyleService.setReduceGlass(v);
+  @override
+  List<(String, String, String)> get appIcons => AppIcon.options;
+  @override
+  Future<String> appIcon() => AppIcon.current();
+  @override
+  Future<bool> setAppIcon(String id) => AppIcon.set(id);
   @override
   String get geminiKey => _ai.geminiKey;
   @override
