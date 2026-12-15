@@ -290,14 +290,18 @@ extension _HomeSections on _HomeTabState {
           onTap: _playMix,
           child: Container(
             constraints: const BoxConstraints(minHeight: 88),
-            decoration: BoxDecoration(
-              gradient: context.palette.heroGradient,
-              borderRadius: BorderRadius.circular(r),
-              border: Border.all(
-                  color: context.look.minimal
-                      ? context.palette.outline
-                      : context.palette.borderAccent),
-            ),
+            // Cristal: tarjeta translúcida; el color de la canción se ve
+            // a través.
+            decoration: context.look.glass
+                ? GlassCard.of(r, hero: true)
+                : BoxDecoration(
+                    gradient: context.palette.heroGradient,
+                    borderRadius: BorderRadius.circular(r),
+                    border: Border.all(
+                        color: context.look.minimal
+                            ? context.palette.outline
+                            : context.palette.borderAccent),
+                  ),
             child: Stack(
               children: [
                 // Decoración según el estilo: tolex y casete (Amplificador),
@@ -321,7 +325,7 @@ extension _HomeSections on _HomeTabState {
                       ),
                     ),
                   )
-                else if (!context.look.minimal)
+                else if (!context.look.minimal && !context.look.glass)
                   Positioned(
                     right: 0,
                     bottom: 0,
