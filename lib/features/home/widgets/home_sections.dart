@@ -290,12 +290,16 @@ extension _HomeSections on _HomeTabState {
           onTap: _playMix,
           child: GlassSheen(
             radius: r,
+            child: _GlassIf(
+            on: context.look.glass,
+            radius: r,
+            hero: true,
             child: Container(
             constraints: const BoxConstraints(minHeight: 88),
             // Cristal: tarjeta translúcida; el color de la canción se ve
             // a través.
             decoration: context.look.glass
-                ? GlassCard.of(r, hero: true)
+                ? null
                 : BoxDecoration(
                     gradient: context.palette.heroGradient,
                     borderRadius: BorderRadius.circular(r),
@@ -414,6 +418,7 @@ extension _HomeSections on _HomeTabState {
                 ),
               ],
             ),
+          ),
           ),
           ),
         ),

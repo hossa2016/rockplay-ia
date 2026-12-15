@@ -316,6 +316,24 @@ class GlassCard {
   }
 }
 
+/// [GlassCard] que se actualiza al momento si cambia «Reducir
+/// transparencia» (antes quedaba la versión vieja hasta reiniciar).
+class GlassCardBox extends StatelessWidget {
+  final double radius;
+  final bool hero;
+  final Widget child;
+  const GlassCardBox(
+      {super.key, required this.radius, required this.child, this.hero = false});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: AppStyleService.reduceGlass,
+        builder: (context, _, c) => DecoratedBox(
+            decoration: GlassCard.of(radius, hero: hero), child: c),
+        child: child,
+      );
+}
+
 /// Brillo del vidrio (estilo Cristal): una franja de luz que se mueve al
 /// inclinar el teléfono. [above]: encima del contenido (paneles oscuros);
 /// si no, detrás de una tarjeta translúcida. Apagado con «Reducir
@@ -435,6 +453,9 @@ class GlassPanel extends StatelessWidget {
   /// de listas que se desplazan, usan la lámina translúcida sin desenfoque.
   final bool realBlur;
 
+  /// Casi opaca (la isla de abajo): lo que pasa por detrás no se lee.
+  final bool solid;
+
   const GlassPanel({
     super.key,
     required this.child,
@@ -445,6 +466,7 @@ class GlassPanel extends StatelessWidget {
     this.shadow = true,
     this.grouped = false,
     this.realBlur = false,
+    this.solid = false,
   });
 
   @override
@@ -456,7 +478,8 @@ class GlassPanel extends StatelessWidget {
     final real = realBlur && AppStyleService.realBlur;
     // Sin desenfoque real la lámina debe tapar casi todo: con 0.55 el
     // contenido de detrás se leía a través de la barra y el mini reproductor.
-    final base = Colors.black.withValues(alpha: real ? 0.28 : 0.86);
+    final base =
+        Colors.black.withValues(alpha: real ? 0.28 : (solid ? 0.95 : 0.86));
     final body = Stack(children: [
       Container(
         padding: padding,

@@ -347,9 +347,10 @@ class _QuickGridTile extends StatelessWidget {
     return Pressable(
       child: GlassSheen(
       radius: r,
-      child: DecoratedBox(
       // Cristal: tarjeta translúcida en vez del gris sólido.
-      decoration: glass ? GlassCard.of(r) : const BoxDecoration(),
+      child: _GlassIf(
+      on: glass,
+      radius: r,
       child: Material(
         color: glass ? Colors.transparent : context.palette.surfaceHigh,
         borderRadius: BorderRadius.circular(r),
@@ -471,4 +472,21 @@ String _tileStationName(String n) {
       .toList();
   final out = words.join(' ').trim();
   return out.isEmpty ? n : out;
+}
+
+/// Tarjeta de cristal solo en el estilo Cristal.
+class _GlassIf extends StatelessWidget {
+  final bool on;
+  final double radius;
+  final bool hero;
+  final Widget child;
+  const _GlassIf(
+      {required this.on,
+      required this.radius,
+      required this.child,
+      this.hero = false});
+
+  @override
+  Widget build(BuildContext context) =>
+      on ? GlassCardBox(radius: radius, hero: hero, child: child) : child;
 }
