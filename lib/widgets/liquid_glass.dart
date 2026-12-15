@@ -5,7 +5,11 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../models/song.dart';
 import '../services/app_style.dart';
+import '../services/cover_color.dart';
+import '../services/playback_ui.dart';
+import '../services/song_artwork.dart';
 import '../theme/app_theme.dart';
 
 /// Manchas de color suaves (estilo Cristal). Se pintan con degradados
@@ -42,7 +46,8 @@ class LiquidBlobsPainter extends CustomPainter {
     final p = phase * 2 * math.pi;
     void blob(Color col, double alpha, double cx, double cy, double r,
         double dx, double dy, double k) {
-      final al = alpha * strength;
+      // Con la intensidad alta del color de la canción puede pasar de 1.
+      final al = (alpha * strength).clamp(0.0, 1.0);
       final center = Offset(
         s.width * cx + math.sin(p * k) * dx,
         s.height * cy + math.cos(p * k * 0.8) * dy,
@@ -113,6 +118,47 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
 
   AppLifecycleListener? _life;
 
+  // Colores de la carátula que suena (null: los de la app).
+  CoverPalette? _pal;
+  // Para el cambio suave de una canción a otra.
+  CoverPalette? _from;
+  String _songKey = '';
+
+  void _onSong() {
+    final s = PlaybackUi.instance.song.value;
+    final k = s == null ? '' : '${s.artist}|${s.title}|${s.image}';
+    if (k == _songKey) return;
+    _songKey = k;
+    if (s == null) return _setPal(null);
+    final peek = CoverColor.palettePeek(SongArtwork.peek(s));
+    if (peek != null) _setPal(peek);
+    _load(s, k);
+  }
+
+  Future<void> _load(Song s, String k) async {
+    final url = await SongArtwork.of(s);
+    final p = await CoverColor.paletteOf(url);
+    // Si mientras tanto cambió la canción, no pisa la nueva.
+    if (!mounted || k != _songKey) return;
+    // Sin color (portada gris o sin imágenes con datos): se queda el
+    // anterior si había uno, para no saltar al rojo entre canciones.
+    if (p != null) _setPal(p);
+  }
+
+  void _setPal(CoverPalette? p) {
+    if (!mounted || p == _pal) return;
+    setState(() {
+      _from = _shown;
+      _fromLevel = _shownLevel;
+      _pal = p;
+    });
+  }
+
+  // Lo que se ve ahora (a mitad de un cambio, el color intermedio).
+  CoverPalette? _shown;
+  // Intensidad y velo, también con cambio suave.
+  (double, double)? _fromLevel, _shownLevel;
+
   void _start() {
     if (_t != null) return;
     _t = Timer.periodic(const Duration(milliseconds: 1000 ~/ _fps), (_) {
@@ -133,6 +179,8 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
     // Con la app en fondo o la pantalla apagada el temporizador se detiene
     // de verdad (antes seguía despertando la app 15 veces por segundo).
     _life = AppLifecycleListener(onStateChange: (_) => _sync());
+    PlaybackUi.instance.song.addListener(_onSong);
+    _onSong();
   }
 
   bool get _still =>
@@ -166,6 +214,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   void dispose() {
     AppStyleService.reduceGlass.removeListener(_sync);
     AppStyleService.batterySaver.removeListener(_sync);
+    PlaybackUi.instance.song.removeListener(_onSong);
     _mode?.removeListener(_sync);
     _life?.dispose();
     _stop();
@@ -176,21 +225,44 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   @override
   Widget build(BuildContext context) {
     final reduce = AppStyleService.reduceGlass.value;
+    final brand = CoverPalette(
+        context.palette.red, context.palette.amber, context.palette.redDeep);
+    final target = _pal ?? brand;
+    final from = _from ?? target;
+    // Con color de la canción se ve más (prototipo aprobado: 125 % y velo 4 %).
+    final song = _pal != null;
+    final level = song
+        ? (reduce ? 0.6 : 1.25, reduce ? 0.3 : 0.04)
+        : (reduce ? 0.35 : 0.55, reduce ? 0.35 : 0.22);
+    final fromLevel = _fromLevel ?? level;
     return RepaintBoundary(
-      child: ValueListenableBuilder<int>(
-        valueListenable: _frame,
-        builder: (context, f, _) => CustomPaint(
-          size: Size.infinite,
-          painter: LiquidBlobsPainter(
-            phase: f / (_period * _fps),
-            a: context.palette.red,
-            b: context.palette.amber,
-            c: context.palette.redDeep,
-            bg: context.palette.bg,
-            strength: reduce ? 0.35 : 0.55,
-            veil: reduce ? 0.35 : 0.22,
-          ),
-        ),
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey((target, level)),
+        tween: Tween(begin: 0, end: 1),
+        duration: _still ? Duration.zero : const Duration(milliseconds: 1200),
+        curve: Curves.easeInOut,
+        builder: (context, t, _) {
+          final pal = CoverPalette.lerp(from, target, t);
+          _shown = pal;
+          final strength = fromLevel.$1 + (level.$1 - fromLevel.$1) * t;
+          final veil = fromLevel.$2 + (level.$2 - fromLevel.$2) * t;
+          _shownLevel = (strength, veil);
+          return ValueListenableBuilder<int>(
+            valueListenable: _frame,
+            builder: (context, f, _) => CustomPaint(
+              size: Size.infinite,
+              painter: LiquidBlobsPainter(
+                phase: f / (_period * _fps),
+                a: pal.a,
+                b: pal.b,
+                c: pal.c,
+                bg: context.palette.bg,
+                strength: strength,
+                veil: veil,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
