@@ -288,7 +288,9 @@ extension _HomeSections on _HomeTabState {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _playMix,
-          child: Container(
+          child: GlassSheen(
+            radius: r,
+            child: Container(
             constraints: const BoxConstraints(minHeight: 88),
             // Cristal: tarjeta translúcida; el color de la canción se ve
             // a través.
@@ -412,6 +414,7 @@ extension _HomeSections on _HomeTabState {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

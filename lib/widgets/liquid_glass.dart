@@ -10,6 +10,7 @@ import '../services/app_style.dart';
 import '../services/cover_color.dart';
 import '../services/playback_ui.dart';
 import '../services/song_artwork.dart';
+import '../services/tilt.dart';
 import '../theme/app_theme.dart';
 
 /// Manchas de color suaves (estilo Cristal). Se pintan con degradados
@@ -311,6 +312,103 @@ class GlassCard {
             blurRadius: 24,
             offset: const Offset(0, 8)),
       ],
+    );
+  }
+}
+
+/// Brillo del vidrio (estilo Cristal): una franja de luz que se mueve al
+/// inclinar el teléfono. [above]: encima del contenido (paneles oscuros);
+/// si no, detrás de una tarjeta translúcida. Apagado con «Reducir
+/// movimiento», «Reducir transparencia», ahorro de batería o gama baja.
+class GlassSheen extends StatefulWidget {
+  final Widget child;
+  final double radius;
+  final bool above;
+  const GlassSheen(
+      {super.key, required this.child, required this.radius, this.above = false});
+
+  /// Degradado para una inclinación [x] (-1 a 1). Prototipo aprobado:
+  /// franja al 45 %, de ±16 %, que va del 0 % al 70 % del ancho.
+  static LinearGradient gradientFor(double x) {
+    final t = (x * 2.5).clamp(-1.0, 1.0);
+    final p = 0.35 + 0.35 * t;
+    final angle = (25 + 20 * t) * math.pi / 180;
+    double c(double v) => v.clamp(0.0, 1.0);
+    return LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      transform: GradientRotation(angle),
+      colors: [
+        Colors.white.withValues(alpha: 0),
+        Colors.white.withValues(alpha: 0.45),
+        Colors.white.withValues(alpha: 0),
+      ],
+      stops: [c(p - 0.16), c(p), c(p + 0.16)],
+    );
+  }
+
+  @override
+  State<GlassSheen> createState() => _GlassSheenState();
+}
+
+class _GlassSheenState extends State<GlassSheen> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppStyleService.reduceGlass.addListener(_check);
+    AppStyleService.batterySaver.addListener(_check);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _check();
+  }
+
+  void _check() {
+    if (!mounted) return;
+    final on = context.look.glass &&
+        !AppMotion.reduced(context) &&
+        !AppStyleService.reduceGlass.value &&
+        !AppStyleService.batterySaver.value &&
+        !AppStyleService.lowEnd;
+    if (on == _on) return;
+    on ? Tilt.acquire() : Tilt.release();
+    setState(() => _on = on);
+  }
+
+  @override
+  void dispose() {
+    AppStyleService.reduceGlass.removeListener(_check);
+    AppStyleService.batterySaver.removeListener(_check);
+    if (_on) Tilt.release();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_on) return widget.child;
+    final sheen = Positioned.fill(
+      child: IgnorePointer(
+        child: RepaintBoundary(
+          child: ValueListenableBuilder<double>(
+            valueListenable: Tilt.value,
+            builder: (context, x, _) => DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(widget.radius),
+                gradient: GlassSheen.gradientFor(x),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      children: widget.above
+          ? [widget.child, sheen]
+          : [sheen, widget.child],
     );
   }
 }
