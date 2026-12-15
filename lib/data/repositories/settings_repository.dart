@@ -93,6 +93,8 @@ abstract interface class SettingsRepository {
 
   // --- Datos
   Future<int> cacheBytes();
+  /// «Permitir la vista Video con datos móviles».
+  bool get videoOnMobile;
   Future<DateTime?> lastBackup();
   Future<bool> backupDue();
   Future<int> exportBackup({bool keys = false, String? password});
@@ -280,6 +282,8 @@ class AppSettingsRepository implements SettingsRepository {
 
   @override
   Future<int> cacheBytes() => _ds.sizeBytes();
+  @override
+  bool get videoOnMobile => _ds.videoOnMobile;
   @override
   Future<DateTime?> lastBackup() => BackupService.lastBackup();
   @override

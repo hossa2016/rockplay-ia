@@ -34,6 +34,7 @@ class SettingsState {
   final bool habitReminders;
   final bool autoBrowse;
   final int cacheBytes;
+  final bool videoOnMobile;
   final DateTime? lastBackup;
   final bool backupDue;
   final bool devMode;
@@ -68,6 +69,7 @@ class SettingsState {
     required this.habitReminders,
     required this.autoBrowse,
     required this.cacheBytes,
+    required this.videoOnMobile,
     required this.lastBackup,
     required this.backupDue,
     required this.devMode,
@@ -148,6 +150,7 @@ class SettingsViewModel extends Notifier<SettingsState> {
       habitReminders: r.habitReminders,
       autoBrowse: r.autoBrowse,
       cacheBytes: _bytes,
+      videoOnMobile: r.videoOnMobile,
       lastBackup: _lastBackup,
       backupDue: _backupDue,
       devMode: r.devMode,

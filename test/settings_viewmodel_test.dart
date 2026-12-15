@@ -74,6 +74,8 @@ class _FakeSettings extends Fake implements SettingsRepository {
   @override
   Future<int> cacheBytes() async => 1024;
   @override
+  bool get videoOnMobile => true;
+  @override
   Future<DateTime?> lastBackup() async => null;
   @override
   Future<bool> backupDue() async => true;

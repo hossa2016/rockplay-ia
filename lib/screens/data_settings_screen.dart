@@ -43,7 +43,7 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: AppTitle('Almacenamiento')),
+      appBar: AppBar(title: AppTitle('Almacenamiento y datos móviles')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
