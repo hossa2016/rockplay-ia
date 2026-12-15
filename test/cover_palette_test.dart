@@ -44,6 +44,12 @@ void main() {
     expect(d, inInclusiveRange(15, 35));
   });
 
+  test('portada apagada (beige): el color principal igual se nota', () {
+    final p = CoverColor.pickPalette(
+        _px(const Color(0xFFB8A98A), 200, const Color(0xFF6E6650)))!;
+    expect(HSLColor.fromColor(p.a).saturation, greaterThanOrEqualTo(0.54));
+  });
+
   test('lerp va de una paleta a otra', () {
     const x = CoverPalette(Color(0xFF000000), Color(0xFF000000), Color(0xFF000000));
     const y = CoverPalette(Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF));
