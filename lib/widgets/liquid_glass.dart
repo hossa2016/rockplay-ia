@@ -93,7 +93,9 @@ class LiquidBlobsPainter extends CustomPainter {
 /// pasa a segundo plano. Las manchas van atenuadas y con un velo para que el
 /// texto encima tenga buen contraste.
 class LiquidBackdrop extends StatefulWidget {
-  const LiquidBackdrop({super.key});
+  /// Tamaño de las manchas (el reproductor las usa más grandes).
+  final double bloom;
+  const LiquidBackdrop({super.key, this.bloom = 1});
 
   @override
   State<LiquidBackdrop> createState() => _LiquidBackdropState();
@@ -253,6 +255,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
               size: Size.infinite,
               painter: LiquidBlobsPainter(
                 phase: f / (_period * _fps),
+                bloom: widget.bloom,
                 a: pal.a,
                 b: pal.b,
                 c: pal.c,
