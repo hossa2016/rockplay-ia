@@ -253,7 +253,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         bottomNavigationBar: _navShade(Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const MiniPlayer(),
+            // Cristal: el mini reproductor va dentro de la isla (_glassNav).
+            if (!context.look.glass) const MiniPlayer(),
             if (context.look.glass) _glassNav() else Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -349,14 +350,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ]);
   }
 
-  /// Cristal: barra de pestañas flotante de vidrio.
+  /// Cristal: una sola isla de vidrio con el mini reproductor arriba, una
+  /// línea fina y las secciones abajo (antes eran dos cápsulas).
   Widget _glassNav() {
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         child: GlassPanel(
-          radius: 34,
+          radius: 30,
           grouped: true,
           // Sin el margen de arriba: NavigationBar lo sumaba por dentro (el
           // alto de la barra de estado) y la barra quedaba con un hueco
@@ -365,14 +367,22 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             context: context,
             removeBottom: true,
             removeTop: true,
-            child: Dense(
-              child: NavigationBar(
-                selectedIndex: _tab,
-                onDestinationSelected: _go,
-                height: 64,
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                destinations: _destinations,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const MiniPlayer(inIsland: true),
+                Dense(
+                  child: NavigationBar(
+                    selectedIndex: _tab,
+                    onDestinationSelected: _go,
+                    height: 62,
+                    backgroundColor: Colors.transparent,
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.alwaysShow,
+                    destinations: _destinations,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
