@@ -268,6 +268,50 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   }
 }
 
+/// Tarjeta de cristal del estilo Cristal (TU MIX y los accesos de Inicio):
+/// lámina blanca translúcida con borde claro, más luz arriba y sombra.
+/// Sin desenfoque: detrás solo están las manchas del fondo, que ya son
+/// suaves, así que se ve igual y no cuesta nada al desplazar.
+/// Con «Reducir transparencia», una lámina oscura casi opaca.
+class GlassCard {
+  const GlassCard._();
+
+  static BoxDecoration of(double radius, {bool hero = false}) {
+    final br = BorderRadius.circular(radius);
+    if (AppStyleService.reduceGlass.value) {
+      return BoxDecoration(
+        borderRadius: br,
+        color: const Color(0xFF1C1D22).withValues(alpha: 0.9),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      );
+    }
+    // Prototipo aprobado: 10 % de blanco (TU MIX, del 16 % al 4 %).
+    return BoxDecoration(
+      borderRadius: br,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: hero
+            ? [
+                Colors.white.withValues(alpha: 0.16),
+                Colors.white.withValues(alpha: 0.04),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.13),
+                Colors.white.withValues(alpha: 0.08),
+              ],
+      ),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      boxShadow: [
+        BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 24,
+            offset: const Offset(0, 8)),
+      ],
+    );
+  }
+}
+
 /// Panel de vidrio: desenfoca lo que hay detrás, con borde claro y un
 /// brillo arriba, como una lámina de cristal.
 ///

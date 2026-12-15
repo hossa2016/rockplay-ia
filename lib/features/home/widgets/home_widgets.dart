@@ -343,9 +343,13 @@ class _QuickGridTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.look.r(AppRadius.sm);
+    final glass = context.look.glass;
     return Pressable(
+      child: DecoratedBox(
+      // Cristal: tarjeta translúcida en vez del gris sólido.
+      decoration: glass ? GlassCard.of(r) : const BoxDecoration(),
       child: Material(
-        color: context.palette.surfaceHigh,
+        color: glass ? Colors.transparent : context.palette.surfaceHigh,
         borderRadius: BorderRadius.circular(r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -416,6 +420,7 @@ class _QuickGridTile extends StatelessWidget {
               const SizedBox(width: 6),
           ]),
         ),
+      ),
       ),
     );
   }
