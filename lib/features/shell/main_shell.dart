@@ -363,6 +363,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           child: GlassPanel(
           radius: 30,
           grouped: true,
+          solid: true,
           // Sin el margen de arriba: NavigationBar lo sumaba por dentro (el
           // alto de la barra de estado) y la barra quedaba con un hueco
           // vacío encima de los íconos.
