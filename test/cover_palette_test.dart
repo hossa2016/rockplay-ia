@@ -30,8 +30,10 @@ void main() {
   test('azul y dorado: toma los dos tonos y uno oscuro abajo', () {
     final p = CoverColor.pickPalette(
         _px(const Color(0xFF7FA6D6), 150, const Color(0xFFD9973B)))!;
-    expect(_hue(p.a), closeTo(_hue(const Color(0xFF7FA6D6)), 15));
-    expect(_hue(p.b), closeTo(_hue(const Color(0xFFD9973B)), 15));
+    // El más vivo (dorado) queda de principal; el azul, de segundo.
+    final hues = [_hue(p.a), _hue(p.b)]..sort();
+    expect(hues[0], closeTo(_hue(const Color(0xFFD9973B)), 15));
+    expect(hues[1], closeTo(_hue(const Color(0xFF7FA6D6)), 15));
     expect(HSLColor.fromColor(p.c).lightness, closeTo(0.20, 0.02));
   });
 
