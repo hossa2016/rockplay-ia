@@ -104,7 +104,9 @@ class CoverColor {
     HSLColor tone(Color c, double light) {
       final h = HSLColor.fromColor(c);
       return h
-          .withSaturation(h.saturation.clamp(0.35, 0.85))
+          // Mínimo 55 %: con portadas apagadas (beige, sepia) el fondo
+          // casi no se notaba.
+          .withSaturation(h.saturation.clamp(0.55, 0.85))
           .withLightness(light);
     }
 
