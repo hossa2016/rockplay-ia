@@ -20,7 +20,10 @@ const String kNowPlayingHero = 'now-playing-cover';
 
 /// Mini-reproductor persistente; aparece solo si hay canción.
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key});
+  /// Cristal: va dentro de la misma isla que la barra de secciones (sin
+  /// vidrio propio y con una línea fina debajo).
+  final bool inIsland;
+  const MiniPlayer({super.key, this.inIsland = false});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +38,7 @@ class MiniPlayer extends StatelessWidget {
           alignment: Alignment.bottomCenter,
           child: song == null
               ? const SizedBox(width: double.infinity)
-              : Dense(child: _MiniBody(song: song)),
+              : Dense(child: _MiniBody(song: song, inIsland: inIsland)),
         );
       },
     );
@@ -47,18 +50,21 @@ double _miniUp = 0;
 
 class _MiniBody extends StatelessWidget {
   final Song song;
-  const _MiniBody({required this.song});
+  final bool inIsland;
+  const _MiniBody({required this.song, this.inIsland = false});
 
   @override
   Widget build(BuildContext context) {
     final pb = PlaybackUi.instance;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      padding: inIsland
+          ? const EdgeInsets.fromLTRB(4, 4, 4, 0)
+          : const EdgeInsets.fromLTRB(10, 6, 10, 6),
       child: FutureBuilder<Color?>(
         // El color sale de la misma carátula que se muestra.
         future: _tintFor(song),
         initialData: CoverColor.peek(SongArtwork.peek(song)),
-        builder: (context, snap) => _glassWrap(context, snap.data, AnimatedContainer(
+        builder: (context, snap) => _glassWrap(context, snap.data, inIsland, AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           // Cristal: el vidrio (GlassPanel) pone el fondo y el borde.
           decoration: context.look.glass
@@ -304,11 +310,25 @@ class _MiniBody extends StatelessWidget {
 
 /// Cristal: el mini reproductor es una lámina de vidrio teñida con el
 /// color de la carátula. Los demás estilos quedan como estaban.
-Widget _glassWrap(BuildContext context, Color? cover, Widget child) =>
-    context.look.glass
-    ? GlassPanel(
-        radius: context.look.r(AppRadius.xl), tint: cover, grouped: true, child: child)
-    : child;
+/// En la isla (cambio 3) el vidrio lo pone la isla y aquí va la línea fina
+/// que separa la canción de las secciones.
+Widget _glassWrap(
+        BuildContext context, Color? cover, bool inIsland, Widget child) =>
+    !context.look.glass
+    ? child
+    : inIsland
+    ? Column(mainAxisSize: MainAxisSize.min, children: [
+        child,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+          child: Divider(
+              height: 1,
+              thickness: 1,
+              color: Colors.white.withValues(alpha: 0.12)),
+        ),
+      ])
+    : GlassPanel(
+        radius: context.look.r(AppRadius.xl), tint: cover, grouped: true, child: child);
 
 /// El color de cada carátula se pide una sola vez (antes, en cada
 /// reconstrucción del mini reproductor).
