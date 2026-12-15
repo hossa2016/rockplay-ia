@@ -325,6 +325,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   Widget _background(Song? song) {
+    // Cristal: las mismas manchas con el color de la carátula que en Inicio,
+    // más grandes detrás de la portada (siguen solas a la canción).
+    if (context.look.glass) return const LiquidBackdrop(bloom: 1.3);
     // Minimal: fondo liso.
     if (!context.look.coverTint) return ColoredBox(color: context.palette.bg);
     final url = song?.image ?? '';
@@ -484,7 +487,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             ? Duration.zero
                             : const Duration(milliseconds: 500),
                         child: KeyedSubtree(
-                          key: ValueKey<String>(s?.image ?? ''),
+                          // Cristal: el fondo cambia de color solo, sin
+                          // rehacerse en cada canción.
+                          key: ValueKey<String>(
+                              context.look.glass ? 'cristal' : s?.image ?? ''),
                           child: _background(s),
                         ),
                       );
