@@ -7,6 +7,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.webviewflutter.WebViewFlutterAndroidExternalApi
 import androidx.webkit.WebViewCompat
@@ -24,6 +25,46 @@ class MainActivity : AudioServiceActivity() {
     private var sharedImage: String? = null
     private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
     @Volatile private var imageJob: java.util.concurrent.Future<String?>? = null
+
+    // Estilo Cristal: inclinación del teléfono para el brillo del vidrio.
+    private var tiltSink: EventChannel.EventSink? = null
+    private var tiltListener: android.hardware.SensorEventListener? = null
+    private var lastTilt = 0L
+
+    private fun startTilt(sink: EventChannel.EventSink) {
+        stopTilt()
+        val sm = getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        val s = sm.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY)
+            ?: sm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        if (s == null) {
+            sink.endOfStream()
+            return
+        }
+        tiltSink = sink
+        val l = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                // Unas 15 lecturas por segundo bastan para un brillo suave.
+                val now = android.os.SystemClock.uptimeMillis()
+                if (now - lastTilt < 66) return
+                lastTilt = now
+                // Inclinar a la derecha: positivo (-1 a 1).
+                val x = (-e.values[0] / 9.81f).coerceIn(-1f, 1f)
+                tiltSink?.success(x.toDouble())
+            }
+            override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+        }
+        tiltListener = l
+        sm.registerListener(l, s, android.hardware.SensorManager.SENSOR_DELAY_UI)
+    }
+
+    private fun stopTilt() {
+        tiltListener?.let {
+            (getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager)
+                .unregisterListener(it)
+        }
+        tiltListener = null
+        tiltSink = null
+    }
 
     private fun takeShare(i: Intent?) {
         if (i == null) return
@@ -170,6 +211,11 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "rockplay/tilt")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(args: Any?, sink: EventChannel.EventSink) = startTilt(sink)
+                override fun onCancel(args: Any?) = stopTilt()
+            })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rockplay/capture")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

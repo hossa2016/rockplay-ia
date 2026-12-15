@@ -357,7 +357,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-        child: GlassPanel(
+        child: GlassSheen(
+          radius: 30,
+          above: true,
+          child: GlassPanel(
           radius: 30,
           grouped: true,
           // Sin el margen de arriba: NavigationBar lo sumaba por dentro (el
@@ -384,6 +387,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
