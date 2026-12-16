@@ -38,6 +38,11 @@ class AppStyleService {
   static final ValueNotifier<bool> reduceGlass = ValueNotifier(false);
   static const _reduceKey = 'reduce_glass_v1';
 
+  /// Cristal oscuro: fondo casi negro con el color de la canción de
+  /// resplandor, y vidrio ahumado (Ajustes › Estilo › «Más oscuro»).
+  static final ValueNotifier<bool> darkGlass = ValueNotifier(false);
+  static const _darkKey = 'dark_glass_v1';
+
   /// Teléfono de gama baja (poca RAM): el vidrio va sin desenfoque aunque
   /// no se haya pedido.
   static bool lowEnd = false;
@@ -106,6 +111,7 @@ class AppStyleService {
       style.value = AppStyle.values.firstWhere((s) => s.name == v,
           orElse: () => AppStyle.clasico);
       reduceGlass.value = sp.getBool(_reduceKey) ?? false;
+      darkGlass.value = sp.getBool(_darkKey) ?? false;
       saverManual.value = sp.getBool(_saverKey) ?? false;
       concertNightOn.value = sp.getBool(_nightKey) ?? false;
     } catch (e) { AppLog.w('app_style', e); }
@@ -122,6 +128,14 @@ class AppStyleService {
     try {
       final sp = await Prefs.get();
       await sp.setBool(_reduceKey, v);
+    } catch (e) { AppLog.w('app_style', e); }
+  }
+
+  static Future<void> setDarkGlass(bool v) async {
+    darkGlass.value = v;
+    try {
+      final sp = await Prefs.get();
+      await sp.setBool(_darkKey, v);
     } catch (e) { AppLog.w('app_style', e); }
   }
 

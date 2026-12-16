@@ -8,10 +8,10 @@ extension _SearchSections on _SearchScreenState {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-          side: BorderSide(color: context.palette.outline),
+          side: BorderSide(color: glassEdge(context, context.palette.outline)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -58,6 +58,54 @@ extension _SearchSections on _SearchScreenState {
 
   Widget _genreTile(String name, int i) {
     final c = context.palette.cards[i % context.palette.cards.length];
+    final r = context.look.r(AppRadius.lg);
+    // Cristal: tarjeta de vidrio con el color del género en una esquina.
+    if (glassOn(context)) {
+      return GlassCardBox(
+        radius: r,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(r),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openGenre(name),
+            child: Stack(children: [
+              Positioned(
+                right: -16,
+                bottom: -16,
+                child: Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: c),
+                  ),
+                ),
+              ),
+              Container(
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(14),
+                child: Text(name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: AppType.body,
+                        height: 1.1)),
+              ),
+              if (SearchLogic.mixFor(name) != null)
+                const Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: Icon(Icons.play_arrow_rounded,
+                      size: 20, color: Colors.white),
+                ),
+            ]),
+          ),
+        ),
+      );
+    }
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
@@ -132,7 +180,7 @@ extension _SearchSections on _SearchScreenState {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Material(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -142,7 +190,7 @@ extension _SearchSections on _SearchScreenState {
             constraints: const BoxConstraints(minHeight: 80),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              border: Border.all(color: context.palette.outline),
+              border: Border.all(color: glassEdge(context, context.palette.outline)),
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
             ),
             child: Row(children: [
@@ -151,7 +199,7 @@ extension _SearchSections on _SearchScreenState {
                     ? Container(
                         width: 56,
                         height: 56,
-                        color: context.palette.surfaceHigh,
+                        color: glassFill(context, context.palette.surfaceHigh),
                         child: Icon(Icons.person_rounded,
                             color: context.palette.textDim))
                     : SizedBox(
@@ -160,7 +208,7 @@ extension _SearchSections on _SearchScreenState {
                         child: SavedImage(a.picture,
                             cacheWidth: 168,
                             error: ColoredBox(
-                                color: context.palette.surfaceHigh))),
+                                color: glassFill(context, context.palette.surfaceHigh)))),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -184,7 +232,7 @@ extension _SearchSections on _SearchScreenState {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 48),
                   foregroundColor: context.palette.redText,
-                  side: BorderSide(color: context.palette.outline),
+                  side: BorderSide(color: glassEdge(context, context.palette.outline)),
                   shape: const StadiumBorder(),
                 ),
                 onPressed: () => openArtistMix(context, a.name),
@@ -269,9 +317,9 @@ extension _SearchSections on _SearchScreenState {
             children: [
               for (final h in s.history)
                 Material(
-                  color: context.palette.surfaceHigh,
+                  color: glassFill(context, context.palette.surfaceHigh),
                   shape: StadiumBorder(
-                      side: BorderSide(color: context.palette.outline)),
+                      side: BorderSide(color: glassEdge(context, context.palette.outline))),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: () => _useSuggestion(h),

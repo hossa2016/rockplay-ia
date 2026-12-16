@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assistant_viewmodel.dart';
 
+import '../../widgets/liquid_glass.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/section_header.dart';
 
@@ -265,7 +266,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             if (_noKeys)
               Material(
-                color: context.palette.surface,
+                color: glassFill(context, context.palette.surface),
                 child: InkWell(
                   onTap: _openSettings,
                   child: Container(
@@ -273,7 +274,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                         border: Border(
-                            top: BorderSide(color: context.palette.outline))),
+                            top: BorderSide(color: glassEdge(context, context.palette.outline)))),
                     child: Row(children: [
                       Text('Funciona sin IA. ',
                           style: TextStyle(
@@ -313,16 +314,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             )
                           : null,
                       filled: true,
-                      fillColor: context.palette.surfaceHigh,
+                      fillColor: glassFill(context, context.palette.surfaceHigh),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 18, vertical: 14),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        borderSide: BorderSide(color: context.palette.outline),
+                        borderSide: BorderSide(color: glassEdge(context, context.palette.outline)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        borderSide: BorderSide(color: context.palette.outline),
+                        borderSide: BorderSide(color: glassEdge(context, context.palette.outline)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -343,7 +344,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       height: 50,
                       decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: empty ? context.palette.surfaceHigh : context.palette.redBtn),
+                          color: empty ? glassFill(context, context.palette.surfaceHigh) : context.palette.redBtn),
                       child: Semantics(
                         button: true,
                         enabled: !empty,
@@ -396,9 +397,9 @@ class _TypingDotsState extends State<_TypingDots>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-        border: Border.all(color: context.palette.outline),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
       ),
       child: AnimatedBuilder(
         animation: _c,

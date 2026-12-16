@@ -3,8 +3,8 @@ part of '../assistant_screen.dart';
 /// Burbujas, tarjetas de lista y avisos del asistente.
 extension _AssistantWidgets on _AssistantScreenState {
   Widget _chip(String label, VoidCallback onTap) => Material(
-        color: context.palette.surfaceHigh,
-        shape: StadiumBorder(side: BorderSide(color: context.palette.outline)),
+        color: glassFill(context, context.palette.surfaceHigh),
+        shape: StadiumBorder(side: BorderSide(color: glassEdge(context, context.palette.outline))),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: _busy ? null : onTap,
@@ -133,8 +133,13 @@ extension _AssistantWidgets on _AssistantScreenState {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         // Rojo sólido (≥4,5:1 con texto blanco), sin degradado.
-        color: user ? context.palette.redBtn : context.palette.surface,
-        border: user ? null : Border.all(color: context.palette.outline),
+        // Cristal: tus mensajes en vidrio dorado, los del asistente en vidrio.
+        color: user
+            ? (glassOn(context)
+                ? const Color(0xFFF0B04B).withValues(alpha: 0.30)
+                : context.palette.redBtn)
+            : glassFill(context, context.palette.surface),
+        border: user ? null : Border.all(color: glassEdge(context, context.palette.outline)),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(context.look.r(AppRadius.lg)),
           topRight: Radius.circular(context.look.r(AppRadius.lg)),
@@ -293,8 +298,8 @@ extension _AssistantWidgets on _AssistantScreenState {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.surface,
-        border: Border.all(color: context.palette.outline),
+        color: glassFill(context, context.palette.surface),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
       ),
       child: Column(
@@ -333,9 +338,9 @@ extension _AssistantWidgets on _AssistantScreenState {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: context.palette.surfaceHigh,
+                          color: glassFill(context, context.palette.surfaceHigh),
                           border: Border.all(
-                              color: ai ? context.palette.amberLine : context.palette.outline),
+                              color: ai ? context.palette.amberLine : glassEdge(context, context.palette.outline)),
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -446,7 +451,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        side: BorderSide(color: context.palette.outline),
+                        side: BorderSide(color: glassEdge(context, context.palette.outline)),
                         shape: const StadiumBorder()),
                     onPressed: () {
                       final mix = List<Song>.of(r.songs)..shuffle();
@@ -460,7 +465,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        side: BorderSide(color: context.palette.outline),
+                        side: BorderSide(color: glassEdge(context, context.palette.outline)),
                         shape: const StadiumBorder()),
                     onPressed: () => _save(r),
                     icon: const Icon(Icons.add_rounded, size: 20),

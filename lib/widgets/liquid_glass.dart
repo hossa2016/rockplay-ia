@@ -178,6 +178,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   void initState() {
     super.initState();
     AppStyleService.reduceGlass.addListener(_sync);
+    AppStyleService.darkGlass.addListener(_sync);
     AppStyleService.batterySaver.addListener(_sync);
     // Con la app en fondo o la pantalla apagada el temporizador se detiene
     // de verdad (antes seguía despertando la app 15 veces por segundo).
@@ -217,6 +218,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
   void dispose() {
     AppStyleService.reduceGlass.removeListener(_sync);
     AppStyleService.batterySaver.removeListener(_sync);
+    AppStyleService.darkGlass.removeListener(_sync);
     PlaybackUi.instance.song.removeListener(_onSong);
     _mode?.removeListener(_sync);
     _life?.dispose();
@@ -234,9 +236,13 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
     final from = _from ?? target;
     // Con color de la canción se ve más (prototipo aprobado: 125 % y velo 4 %).
     final song = _pal != null;
-    final level = song
-        ? (reduce ? 0.6 : 1.25, reduce ? 0.3 : 0.04)
-        : (reduce ? 0.35 : 0.55, reduce ? 0.35 : 0.22);
+    final dark = AppStyleService.darkGlass.value;
+    final level = dark
+        // Cristal oscuro: el color queda de resplandor sobre casi negro.
+        ? (reduce ? 0.45 : 0.75, reduce ? 0.6 : 0.5)
+        : song
+            ? (reduce ? 0.6 : 1.25, reduce ? 0.3 : 0.04)
+            : (reduce ? 0.35 : 0.55, reduce ? 0.35 : 0.22);
     final fromLevel = _fromLevel ?? level;
     return RepaintBoundary(
       child: TweenAnimationBuilder<double>(
@@ -292,6 +298,27 @@ class GlassCard {
         border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       );
     }
+    if (AppStyleService.darkGlass.value) {
+      // Cristal oscuro: vidrio ahumado, borde más marcado para distinguirlo.
+      return BoxDecoration(
+        borderRadius: br,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF28282E).withValues(alpha: hero ? 0.78 : 0.72),
+            const Color(0xFF0A0A0C).withValues(alpha: 0.78),
+          ],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.5),
+              blurRadius: 26,
+              offset: const Offset(0, 10)),
+        ],
+      );
+    }
     // Prototipo aprobado: 10 % de blanco (TU MIX, del 16 % al 4 %).
     return BoxDecoration(
       borderRadius: br,
@@ -319,6 +346,28 @@ class GlassCard {
   }
 }
 
+/// true si se dibuja el vidrio del estilo Cristal (no con «Reducir
+/// transparencia»).
+bool glassOn(BuildContext context) =>
+    context.look.glass && !AppStyleService.reduceGlass.value;
+
+/// Relleno de una superficie: en Cristal, vidrio translúcido (ahumado en
+/// el Cristal oscuro); en los demás estilos, [solid]. Para unificar las
+/// tarjetas de Buscar, Asistente y el resto con las de Inicio.
+Color glassFill(BuildContext context, Color solid) {
+  if (!glassOn(context)) return solid;
+  return AppStyleService.darkGlass.value
+      ? const Color(0xB8121216)
+      : Colors.white.withValues(alpha: 0.10);
+}
+
+/// Borde de una superficie: en Cristal, el borde claro del vidrio.
+Color glassEdge(BuildContext context, Color solid) {
+  if (!glassOn(context)) return solid;
+  return Colors.white
+      .withValues(alpha: AppStyleService.darkGlass.value ? 0.22 : 0.18);
+}
+
 /// [GlassCard] que se actualiza al momento si cambia «Reducir
 /// transparencia» (antes quedaba la versión vieja hasta reiniciar).
 class GlassCardBox extends StatelessWidget {
@@ -329,9 +378,10 @@ class GlassCardBox extends StatelessWidget {
       {super.key, required this.radius, required this.child, this.hero = false});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: AppStyleService.reduceGlass,
-        builder: (context, _, c) => DecoratedBox(
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge(
+            [AppStyleService.reduceGlass, AppStyleService.darkGlass]),
+        builder: (context, c) => DecoratedBox(
             decoration: GlassCard.of(radius, hero: hero),
             child: Stack(children: [
               Positioned.fill(child: GlassGrain(radius: radius)),
@@ -479,7 +529,8 @@ class GlassSheen extends StatefulWidget {
       transform: GradientRotation(angle),
       colors: [
         Colors.white.withValues(alpha: 0),
-        Colors.white.withValues(alpha: 0.45),
+        // Antes 45 %: se notaba demasiado al mover el teléfono.
+        Colors.white.withValues(alpha: 0.30),
         Colors.white.withValues(alpha: 0),
       ],
       stops: [c(p - 0.16), c(p), c(p + 0.16)],

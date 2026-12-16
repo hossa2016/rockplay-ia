@@ -80,6 +80,20 @@ extension _SettingsPickers on _SettingsHubScreenState {
                   if (cur == AppStyle.cristal)
                     SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      title: const Text('Más oscuro'),
+                      subtitle: Text(
+                          'Fondo casi negro y vidrio ahumado: mejor de noche y gasta menos batería.',
+                          style: TextStyle(
+                              color: context.palette.textDim, fontSize: AppType.caption)),
+                      value: repo.darkGlass,
+                      onChanged: (v) async {
+                        await repo.setDarkGlass(v);
+                        set(() {});
+                      },
+                    ),
+                  if (cur == AppStyle.cristal)
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       title: const Text('Reducir transparencia'),
                       subtitle: Text(
                           repo.lowEnd

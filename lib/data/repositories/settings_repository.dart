@@ -43,6 +43,8 @@ abstract interface class SettingsRepository {
   bool get reduceGlass;
   bool get lowEnd;
   Future<void> setReduceGlass(bool v);
+  bool get darkGlass;
+  Future<void> setDarkGlass(bool v);
   /// Ícono del escritorio: (id, nombre, imagen).
   List<(String, String, String)> get appIcons;
   Future<String> appIcon();
@@ -193,6 +195,10 @@ class AppSettingsRepository implements SettingsRepository {
   bool get lowEnd => AppStyleService.lowEnd;
   @override
   Future<void> setReduceGlass(bool v) => AppStyleService.setReduceGlass(v);
+  @override
+  bool get darkGlass => AppStyleService.darkGlass.value;
+  @override
+  Future<void> setDarkGlass(bool v) => AppStyleService.setDarkGlass(v);
   @override
   List<(String, String, String)> get appIcons => AppIcon.options;
   @override

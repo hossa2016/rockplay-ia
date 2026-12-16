@@ -127,7 +127,12 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
     // (EmbedOverlay) queda fuera de esa parte, así la música no se corta.
     return AnimatedBuilder(
       animation: Listenable.merge(
-          [MusicModeService.mode, AppStyleService.style]),
+          [
+            MusicModeService.mode,
+            AppStyleService.style,
+            AppStyleService.darkGlass,
+            AppStyleService.reduceGlass,
+          ]),
       builder: (context, _) => MaterialApp(
         navigatorKey: AppNavigator.rootKey(
             AppNavigator.currentMode = MusicModeService.mode.value.name),

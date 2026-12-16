@@ -204,8 +204,27 @@ class AppTheme {
       ),
     );
 
+    // Cristal: tarjetas, chips y campos de vidrio en toda la app (no solo
+    // en Inicio). Ahumado en el Cristal oscuro.
+    final glassUi = AppLook.glass && !AppStyleService.reduceGlass.value;
+    final dark = AppStyleService.darkGlass.value;
+    final glassFill = dark
+        ? const Color(0xB8121216)
+        : Colors.white.withValues(alpha: 0.10);
+    final glassEdge = Colors.white.withValues(alpha: dark ? 0.22 : 0.18);
     return ThemeData(
       extensions: [currentPalette()],
+      cardTheme: glassUi
+          ? CardThemeData(
+              color: glassFill,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                side: BorderSide(color: glassEdge),
+              ),
+            )
+          : null,
       // Onda simple en vez del destello de Material 3 (se repetía mucho).
       splashFactory: InkRipple.splashFactory,
       // Cristal: la onda es luz blanca que se abre como en el agua, sin
@@ -259,7 +278,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceHigh,
+        fillColor: glassUi ? glassFill : AppColors.surfaceHigh,
         hintStyle: TextStyle(color: AppColors.textFaint),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -311,10 +330,10 @@ class AppTheme {
         indicatorColor: AppColors.red,
       ),
             chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: glassUi ? glassFill : AppColors.surfaceHigh,
         selectedColor: AppColors.amber,
         checkmarkColor: const Color(0xFF14110A),
-        side: BorderSide(color: AppColors.outline),
+        side: BorderSide(color: glassUi ? glassEdge : AppColors.outline),
         shape: const StadiumBorder(),
         labelStyle: TextStyle(
           color: WidgetStateColor.resolveWith((st) =>
