@@ -346,6 +346,28 @@ class GlassCard {
   }
 }
 
+/// true si se dibuja el vidrio del estilo Cristal (no con «Reducir
+/// transparencia»).
+bool glassOn(BuildContext context) =>
+    context.look.glass && !AppStyleService.reduceGlass.value;
+
+/// Relleno de una superficie: en Cristal, vidrio translúcido (ahumado en
+/// el Cristal oscuro); en los demás estilos, [solid]. Para unificar las
+/// tarjetas de Buscar, Asistente y el resto con las de Inicio.
+Color glassFill(BuildContext context, Color solid) {
+  if (!glassOn(context)) return solid;
+  return AppStyleService.darkGlass.value
+      ? const Color(0xB8121216)
+      : Colors.white.withValues(alpha: 0.10);
+}
+
+/// Borde de una superficie: en Cristal, el borde claro del vidrio.
+Color glassEdge(BuildContext context, Color solid) {
+  if (!glassOn(context)) return solid;
+  return Colors.white
+      .withValues(alpha: AppStyleService.darkGlass.value ? 0.22 : 0.18);
+}
+
 /// [GlassCard] que se actualiza al momento si cambia «Reducir
 /// transparencia» (antes quedaba la versión vieja hasta reiniciar).
 class GlassCardBox extends StatelessWidget {
