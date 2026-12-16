@@ -111,7 +111,7 @@ class _MiniBody extends StatelessWidget {
           onVerticalDragStart: (_) => _miniUp = 0,
           onVerticalDragEnd: (d) {
             if ((d.primaryVelocity ?? 0) < -250 || _miniUp < -40) {
-              openPlayer(context);
+              openPlayer(context, fromMini: true);
             }
             _miniUp = 0;
           },
@@ -130,7 +130,7 @@ class _MiniBody extends StatelessWidget {
           child: InkWell(
           onTap: () {
             HapticFeedback.selectionClick();
-            openPlayer(context);
+            openPlayer(context, fromMini: true);
           },
           // Mantener pulsado: ver el artista.
           onLongPress: song.isRadio
