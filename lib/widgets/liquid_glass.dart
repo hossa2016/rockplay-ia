@@ -332,9 +332,107 @@ class GlassCardBox extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: AppStyleService.reduceGlass,
         builder: (context, _, c) => DecoratedBox(
-            decoration: GlassCard.of(radius, hero: hero), child: c),
+            decoration: GlassCard.of(radius, hero: hero),
+            child: Stack(children: [
+              c!,
+              Positioned.fill(child: GlassFinish(radius: radius)),
+            ])),
         child: child,
       );
+}
+
+/// Acabado del vidrio (estilo Cristal) encima de tarjetas y paneles:
+/// grano muy fino de vidrio esmerilado y un borde que dobla la luz como
+/// una lente (refracción aproximada: arista de arriba brillante, laterales
+/// con luz suave y sombra adentro abajo). Con «Reducir transparencia» no
+/// se dibuja.
+class GlassFinish extends StatelessWidget {
+  final double radius;
+  const GlassFinish({super.key, required this.radius});
+
+  static const grain = AssetImage('assets/glass/grain.png');
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppStyleService.reduceGlass.value) return const SizedBox.shrink();
+    final br = BorderRadius.circular(radius);
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: ClipRRect(
+          borderRadius: br,
+          child: Stack(fit: StackFit.expand, children: [
+            // Esmerilado: textura de 128 px repetida, casi invisible.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                    image: grain, repeat: ImageRepeat.repeat, opacity: 0.55),
+              ),
+            ),
+            CustomPaint(painter: _RimPainter(radius)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _RimPainter extends CustomPainter {
+  final double radius;
+  const _RimPainter(this.radius);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(r.deflate(0.75), Radius.circular(radius));
+    // Borde de la lente: más claro arriba a la izquierda, tenue abajo.
+    canvas.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.55),
+              Colors.white.withValues(alpha: 0.12),
+              Colors.white.withValues(alpha: 0.28),
+            ],
+            stops: const [0, 0.55, 1],
+          ).createShader(r));
+    // Luz que entra por los lados y sombra adentro abajo (grosor del vidrio).
+    final side = math.min(18.0, size.width * 0.08);
+    canvas.drawRect(
+        Rect.fromLTWH(0, 0, side, size.height),
+        Paint()
+          ..shader = LinearGradient(colors: [
+            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0),
+          ]).createShader(Rect.fromLTWH(0, 0, side, size.height)));
+    canvas.drawRect(
+        Rect.fromLTWH(size.width - side, 0, side, size.height),
+        Paint()
+          ..shader = LinearGradient(colors: [
+            Colors.white.withValues(alpha: 0),
+            Colors.white.withValues(alpha: 0.10),
+          ]).createShader(Rect.fromLTWH(size.width - side, 0, side, size.height)));
+    final bottom = math.min(26.0, size.height * 0.35);
+    canvas.drawRect(
+        Rect.fromLTWH(0, size.height - bottom, size.width, bottom),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.black.withValues(alpha: 0),
+              Colors.black.withValues(alpha: 0.20),
+            ],
+          ).createShader(
+              Rect.fromLTWH(0, size.height - bottom, size.width, bottom)));
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) => old.radius != radius;
 }
 
 /// Brillo del vidrio (estilo Cristal): una franja de luz que se mueve al
@@ -505,6 +603,7 @@ class GlassPanel extends StatelessWidget {
         ),
         child: child,
       ),
+      Positioned.fill(child: GlassFinish(radius: radius)),
       // Brillo de la arista superior.
       Positioned(
         top: 0,
