@@ -296,14 +296,22 @@ extension _PlayerControls on _PlayerScreenState {
                         color: iconColor,
                       ),
                     )
-                  : Icon(
-                      playing
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      key: ValueKey<bool>(playing),
-                      size: minimal ? 36 : 44,
-                      color: iconColor,
-                    ),
+                  : context.look.glass && !AppMotion.reduced(context)
+                      // Cristal: el símbolo se funde de play a pausa.
+                      ? MeltPlayIcon(
+                          key: const ValueKey<String>('melt'),
+                          playing: playing,
+                          size: 44,
+                          color: iconColor,
+                        )
+                      : Icon(
+                          playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          key: ValueKey<bool>(playing),
+                          size: minimal ? 36 : 44,
+                          color: iconColor,
+                        ),
             ),
           ),
         ),

@@ -8,6 +8,7 @@ import '../services/cover_color.dart';
 import '../theme/app_theme.dart';
 import 'cover_art.dart';
 import 'liquid_glass.dart';
+import 'melt_play_icon.dart';
 import 'swipe_change.dart';
 import 'player_route.dart';
 import '../services/playback_ui.dart';
@@ -233,12 +234,20 @@ class _MiniBody extends StatelessWidget {
                                   duration: AppMotion.of(context, AppMotion.fast),
                                   transitionBuilder: (c, a) =>
                                       ScaleTransition(scale: a, child: c),
-                                  child: Icon(
-                                    pb.playing.value
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    key: ValueKey<bool>(pb.playing.value),
-                                  ),
+                                  child: context.look.glass &&
+                                          !AppMotion.reduced(context)
+                                      ? MeltPlayIcon(
+                                          key: const ValueKey<String>('melt'),
+                                          playing: pb.playing.value,
+                                          size: 32,
+                                          color: Colors.white,
+                                        )
+                                      : Icon(
+                                          pb.playing.value
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                          key: ValueKey<bool>(pb.playing.value),
+                                        ),
                                 ),
                                 onPressed: () {
                                   HapticFeedback.lightImpact();
