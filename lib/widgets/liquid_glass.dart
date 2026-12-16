@@ -334,6 +334,7 @@ class GlassCardBox extends StatelessWidget {
         builder: (context, _, c) => DecoratedBox(
             decoration: GlassCard.of(radius, hero: hero),
             child: Stack(children: [
+              Positioned.fill(child: GlassGrain(radius: radius)),
               c!,
               Positioned.fill(child: GlassFinish(radius: radius)),
             ])),
@@ -341,9 +342,8 @@ class GlassCardBox extends StatelessWidget {
       );
 }
 
-/// Acabado del vidrio (estilo Cristal) encima de tarjetas y paneles:
-/// grano muy fino de vidrio esmerilado y un borde que dobla la luz como
-/// una lente (refracción aproximada: arista de arriba brillante, laterales
+/// Acabado del vidrio (estilo Cristal) encima de tarjetas y paneles: un
+/// borde que dobla la luz como una lente (refracción aproximada: arista de arriba brillante, laterales
 /// con luz suave y sombra adentro abajo). Con «Reducir transparencia» no
 /// se dibuja.
 class GlassFinish extends StatelessWidget {
@@ -360,16 +360,36 @@ class GlassFinish extends StatelessWidget {
       child: RepaintBoundary(
         child: ClipRRect(
           borderRadius: br,
-          child: Stack(fit: StackFit.expand, children: [
-            // Esmerilado: textura de 128 px repetida, casi invisible.
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                    image: grain, repeat: ImageRepeat.repeat, opacity: 1),
-              ),
+          child: CustomPaint(painter: _RimPainter(radius)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grano de vidrio esmerilado. Va DETRÁS del contenido (portadas, textos y
+/// botones quedan limpios) y fino: la textura se dibuja a escala 3, un
+/// punto por píxel del teléfono en vez de puntos gruesos.
+class GlassGrain extends StatelessWidget {
+  final double radius;
+  const GlassGrain({super.key, required this.radius});
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppStyleService.reduceGlass.value) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              image: DecorationImage(
+                  image: GlassFinish.grain,
+                  repeat: ImageRepeat.repeat,
+                  scale: 3,
+                  opacity: 0.6),
             ),
-            CustomPaint(painter: _RimPainter(radius)),
-          ]),
+          ),
         ),
       ),
     );
@@ -582,8 +602,7 @@ class GlassPanel extends StatelessWidget {
     final base =
         Colors.black.withValues(alpha: real ? 0.28 : (solid ? 0.95 : 0.86));
     final body = Stack(children: [
-      Container(
-        padding: padding,
+      DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: br,
           // Base oscura + reflejo claro: contraste para el texto. (Un
@@ -601,7 +620,11 @@ class GlassPanel extends StatelessWidget {
           border:
               Border.all(color: Colors.white.withValues(alpha: 0.24), width: 1),
         ),
-        child: child,
+        // Grano detrás del contenido: solo sobre el vidrio.
+        child: Stack(children: [
+          Positioned.fill(child: GlassGrain(radius: radius)),
+          Padding(padding: padding ?? EdgeInsets.zero, child: child),
+        ]),
       ),
       Positioned.fill(child: GlassFinish(radius: radius)),
       // Brillo de la arista superior.
