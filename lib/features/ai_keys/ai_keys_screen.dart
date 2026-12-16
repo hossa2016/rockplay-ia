@@ -25,6 +25,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   final TextEditingController _setlist = TextEditingController();
   final TextEditingController _audd = TextEditingController();
   bool _hideAudd = true;
+  final TextEditingController _audiotag = TextEditingController();
+  bool _hideAudiotag = true;
   bool _hideSetlist = true;
   final TextEditingController _apify = TextEditingController();
   final TextEditingController _groqModel = TextEditingController();
@@ -49,6 +51,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     _tavily.text = k.tavily;
     _setlist.text = k.setlist;
     _audd.text = k.audd;
+    _audiotag.text = k.audiotag;
     _apify.text = k.apify;
     _groqModel.text = k.groqModel;
     _geminiModel.text = k.geminiModel;
@@ -61,6 +64,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         tavily: _tavily.text,
         setlist: _setlist.text,
         audd: _audd.text,
+        audiotag: _audiotag.text,
         apify: _apify.text,
         groqModel: _groqModel.text,
         geminiModel: _geminiModel.text,
@@ -73,6 +77,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     _tavily.dispose();
     _setlist.dispose();
     _audd.dispose();
+    _audiotag.dispose();
     _apify.dispose();
     _groqModel.dispose();
     _geminiModel.dispose();
@@ -374,7 +379,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   'Lo mínimo: con solo Groq (gratis) ya funcionan el asistente, '
                   'el locutor, las letras, el ensayo y las lecciones. Las demás '
                   'claves son opcionales: Tavily mejora las fechas, setlist.fm '
-                  'da la previa y la quiniela, AudD reconoce canciones y Apify '
+                  'da la previa y la quiniela, AudioTag reconoce canciones y Apify '
                   'lee el Instagram de tus bares. Sin ninguna, la app usa reglas simples.',
                   style: TextStyle(color: context.palette.textDim, height: 1.45, fontSize: AppType.caption),
                 ),
@@ -445,8 +450,21 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   hint: 'xxxxxxxx-xxxx-…',
                 ),
                 _keyCard(
+                  name: 'AudioTag (reconocer canciones)',
+                  subtitle: 'Opcional y gratis. Para «¿Qué suena?»: escucha unos segundos con el micrófono y te dice la canción.',
+                  url: 'https://user.audiotag.info/',
+                  steps:
+                      '1. Toca «Abrir la página» y crea tu cuenta gratis.\n'
+                      '2. En el panel, abre la pestaña «API keys» y crea una clave.\n'
+                      '3. Cópiala, vuelve aquí y toca «Pegar».',
+                  c: _audiotag,
+                  hide: _hideAudiotag,
+                  toggle: () => setState(() => _hideAudiotag = !_hideAudiotag),
+                  hint: 'clave de AudioTag',
+                ),
+                _keyCard(
                   name: 'AudD (reconocer canciones)',
-                  subtitle: 'Opcional. Para «¿Qué suena?»: escucha unos segundos con el micrófono y te dice la canción.',
+                  subtitle: 'Opcional y de pago (5 USD al mes). Solo si no usas AudioTag.',
                   url: 'https://dashboard.audd.io/',
                   steps:
                       '1. Toca «Abrir la página» y crea tu cuenta (puedes usar Google).\n'

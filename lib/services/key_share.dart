@@ -65,6 +65,7 @@ class KeyShare {
     'ai_apify_key': 'Apify',
     'ai_setlist_key': 'setlist.fm',
     'ai_audd_key': 'AudD',
+    'ai_audiotag_key': 'AudioTag',
   };
 
   static Future<String> pack(Map<String, String> keys, String pin,

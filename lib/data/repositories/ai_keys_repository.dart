@@ -11,7 +11,7 @@ export '../../services/ai_client.dart' show AiFeature;
 /// Las claves y modelos que se editan en «Claves del asistente».
 @immutable
 class AiKeys {
-  final String gemini, groq, tavily, setlist, audd, apify;
+  final String gemini, groq, tavily, setlist, audd, audiotag, apify;
   final String groqModel, geminiModel;
   const AiKeys({
     this.gemini = '',
@@ -19,6 +19,7 @@ class AiKeys {
     this.tavily = '',
     this.setlist = '',
     this.audd = '',
+    this.audiotag = '',
     this.apify = '',
     this.groqModel = '',
     this.geminiModel = '',
@@ -64,6 +65,7 @@ class AppAiKeysRepository implements AiKeysRepository {
         tavily: _s.tavilyKey,
         setlist: _s.setlistKey,
         audd: _s.auddKey,
+        audiotag: _s.audiotagKey,
         apify: _s.apifyKey,
         groqModel: _s.groqModel,
         geminiModel: _s.geminiModel,
@@ -83,6 +85,7 @@ class AppAiKeysRepository implements AiKeysRepository {
     _s.tavilyKey = k.tavily;
     _s.setlistKey = k.setlist;
     _s.auddKey = k.audd;
+    _s.audiotagKey = k.audiotag;
     _s.apifyKey = k.apify;
     _s.groqModel = k.groqModel;
     _s.geminiModel = k.geminiModel;

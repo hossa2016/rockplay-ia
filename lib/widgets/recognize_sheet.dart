@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../features/ai_keys/ai_keys_screen.dart';
 import '../services/playback_service.dart';
 import '../services/recognizer.dart';
+import '../services/song_id_apps.dart';
 import '../services/radio_now.dart';
 import '../theme/app_theme.dart';
 import '../services/playback_ui.dart';
@@ -147,8 +148,9 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
       case 4:
         body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _infoBox(Icons.key_rounded, 'Falta una clave',
-              'Para reconocer canciones se usa AudD. Pega tu clave en Ajustes → Inteligencia artificial → AudD.'),
+              'Para reconocerla aquí, pega tu clave gratis de AudioTag en Ajustes → Inteligencia artificial. O pregúntale a Shazam o a Google.'),
           const SizedBox(height: 12),
+          ..._otherApps(),
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
@@ -187,6 +189,43 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
           _infoBox(i, t, m),
           const SizedBox(height: 12),
           FilledButton(onPressed: _go, child: const Text('Intentar de nuevo')),
+          ..._otherApps(),
         ],
       );
+
+  /// Respaldo gratis: Shazam o Google (solo con el micrófono; en la radio
+  /// la señal no la oyen otras apps).
+  List<Widget> _otherApps() {
+    if (widget.streamUrl != null) return const [];
+    Future<void> open(Future<bool> Function() f, String name) async {
+      final ok = await f();
+      if (!mounted) return;
+      if (ok) {
+        Navigator.pop(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            persist: false, content: Text('No encontré $name en el teléfono.')));
+      }
+    }
+
+    return [
+      const SizedBox(height: 4),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () => open(SongIdApps.shazam, 'Shazam'),
+            child: const Text('Abrir Shazam'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () => open(SongIdApps.google, 'la app de Google'),
+            child: const Text('Preguntar a Google'),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 8),
+    ];
+  }
 }
