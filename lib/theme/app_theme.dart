@@ -208,6 +208,10 @@ class AppTheme {
       extensions: [currentPalette()],
       // Onda simple en vez del destello de Material 3 (se repetía mucho).
       splashFactory: InkRipple.splashFactory,
+      // Cristal: la onda es luz blanca que se abre como en el agua, sin
+      // el gris de fondo al mantener el dedo.
+      splashColor: AppLook.glass ? Colors.white.withValues(alpha: 0.22) : null,
+      highlightColor: AppLook.glass ? Colors.transparent : null,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       useMaterial3: true,
       brightness: Brightness.dark,
