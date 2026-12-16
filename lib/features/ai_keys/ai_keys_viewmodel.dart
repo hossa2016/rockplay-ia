@@ -48,7 +48,7 @@ class AiKeysViewModel extends Notifier<AiKeysState> {
   /// Servicio de una tarjeta por su nombre («Gemini (Google)» → gemini).
   static String serviceOf(String name) {
     final n = name.toLowerCase();
-    for (final s in const ['gemini', 'groq', 'tavily', 'setlist', 'audd']) {
+    for (final s in const ['gemini', 'groq', 'tavily', 'setlist', 'audiotag', 'audd']) {
       if (n.startsWith(s)) return s;
     }
     return 'apify';

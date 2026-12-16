@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'app_log.dart';
@@ -49,6 +50,17 @@ class KeyTester {
         case 'apify':
           r = await http.get(Uri.parse('https://api.apify.com/v2/users/me'),
               headers: {'Authorization': 'Bearer $k'}).timeout(_limit);
+        case 'audiotag':
+          // «info» no gasta saldo: solo dice si la clave sirve.
+          r = await http.post(Uri.parse('https://audiotag.info/api'),
+              body: {'action': 'info', 'apikey': k}).timeout(_limit);
+          if (r.statusCode != 200) return _why(r.statusCode);
+          final j = jsonDecode(r.body);
+          if (j is Map && j['success'] == true) return null;
+          final e = j is Map ? (j['error'] ?? '').toString() : '';
+          return e.contains('api key')
+              ? 'la clave no es válida o no está activa'
+              : 'el servicio no respondió (prueba más tarde)';
         case 'audd':
           // Reconocer una canción gasta saldo: solo se revisa el formato.
           return RegExp(r'^[A-Za-z0-9]{20,64}$').hasMatch(k)
