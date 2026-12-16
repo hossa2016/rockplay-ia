@@ -365,7 +365,7 @@ class GlassFinish extends StatelessWidget {
             const DecoratedBox(
               decoration: BoxDecoration(
                 image: DecorationImage(
-                    image: grain, repeat: ImageRepeat.repeat, opacity: 0.55),
+                    image: grain, repeat: ImageRepeat.repeat, opacity: 1),
               ),
             ),
             CustomPaint(painter: _RimPainter(radius)),
@@ -389,24 +389,24 @@ class _RimPainter extends CustomPainter {
         rr,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
+          ..strokeWidth = 2.2
           ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.white.withValues(alpha: 0.55),
-              Colors.white.withValues(alpha: 0.12),
-              Colors.white.withValues(alpha: 0.28),
+              Colors.white.withValues(alpha: 0.80),
+              Colors.white.withValues(alpha: 0.20),
+              Colors.white.withValues(alpha: 0.42),
             ],
             stops: const [0, 0.55, 1],
           ).createShader(r));
     // Luz que entra por los lados y sombra adentro abajo (grosor del vidrio).
-    final side = math.min(18.0, size.width * 0.08);
+    final side = math.min(26.0, size.width * 0.10);
     canvas.drawRect(
         Rect.fromLTWH(0, 0, side, size.height),
         Paint()
           ..shader = LinearGradient(colors: [
-            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0.18),
             Colors.white.withValues(alpha: 0),
           ]).createShader(Rect.fromLTWH(0, 0, side, size.height)));
     canvas.drawRect(
@@ -414,7 +414,7 @@ class _RimPainter extends CustomPainter {
         Paint()
           ..shader = LinearGradient(colors: [
             Colors.white.withValues(alpha: 0),
-            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0.18),
           ]).createShader(Rect.fromLTWH(size.width - side, 0, side, size.height)));
     final bottom = math.min(26.0, size.height * 0.35);
     canvas.drawRect(
@@ -425,7 +425,7 @@ class _RimPainter extends CustomPainter {
             end: Alignment.bottomCenter,
             colors: [
               Colors.black.withValues(alpha: 0),
-              Colors.black.withValues(alpha: 0.20),
+              Colors.black.withValues(alpha: 0.30),
             ],
           ).createShader(
               Rect.fromLTWH(0, size.height - bottom, size.width, bottom)));
