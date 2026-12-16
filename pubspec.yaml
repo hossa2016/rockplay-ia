@@ -54,6 +54,7 @@ flutter:
   assets:
     - assets/icon/logo.png
     - assets/app_icons/
+    - assets/glass/
     - assets/sounds/rock_riff.ogg
     - assets/sounds/soft_chime.ogg
     - assets/lessons/rock_espanol.json

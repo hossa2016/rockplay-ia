@@ -5,7 +5,9 @@ import '../models/song.dart';
 import '../core/app_navigator.dart';
 import '../services/playback_service.dart';
 import '../services/playback_ui.dart';
+import '../services/app_style.dart';
 import '../services/recent_sources.dart';
+import '../theme/app_theme.dart';
 
 /// Ruta que sube desde abajo hacia la pantalla de reproducción.
 Route<void> playerRoute() {
@@ -29,8 +31,75 @@ Route<void> playerRoute() {
   );
 }
 
-void openPlayer(BuildContext context) {
-  Navigator.of(context).push(playerRoute());
+/// [fromMini]: se abrió desde el mini reproductor. En el estilo Cristal
+/// el reproductor sale de ahí como una gota que se estira (si no se pidió
+/// reducir movimiento ni transparencia).
+void openPlayer(BuildContext context, {bool fromMini = false}) {
+  Rect? from;
+  if (fromMini &&
+      context.look.glass &&
+      !AppMotion.reduced(context) &&
+      !AppStyleService.reduceGlass.value) {
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      from = box.localToGlobal(Offset.zero) & box.size;
+    }
+  }
+  Navigator.of(context).push(from == null ? playerRoute() : dropRoute(from));
+}
+
+/// Estilo Cristal: el reproductor crece desde el mini reproductor [from]
+/// como una gota (se pasa un poco y vuelve) y su contenido aparece al
+/// final; al cerrar se encoge de vuelta.
+Route<void> dropRoute(Rect from) {
+  return PageRouteBuilder<void>(
+    opaque: true,
+    transitionDuration: const Duration(milliseconds: 520),
+    reverseTransitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (context, animation, secondary) => AppNavigator.playerPage(),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final grow = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutBack,
+        reverseCurve: Curves.easeInCubic,
+      );
+      final show = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.35, 0.8, curve: Curves.easeOut),
+        reverseCurve: const Interval(0.3, 0.7, curve: Curves.easeIn),
+      );
+      return AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) {
+          final size = MediaQuery.sizeOf(context);
+          final t = grow.value;
+          final rect = Rect.lerp(from, Offset.zero & size, t)!;
+          final r = (22 * (1 - t)).clamp(0.0, 22.0);
+          return ClipRRect(
+            clipper: _RectClip(rect, r),
+            child: Stack(fit: StackFit.expand, children: [
+              ColoredBox(color: context.palette.bg),
+              Opacity(opacity: show.value.clamp(0.0, 1.0), child: child),
+            ]),
+          );
+        },
+      );
+    },
+  );
+}
+
+class _RectClip extends CustomClipper<RRect> {
+  final Rect rect;
+  final double radius;
+  const _RectClip(this.rect, this.radius);
+
+  @override
+  RRect getClip(Size size) =>
+      RRect.fromRectAndRadius(rect, Radius.circular(radius));
+
+  @override
+  bool shouldReclip(_RectClip old) => old.rect != rect || old.radius != radius;
 }
 
 Future<void> _safePlay(List<Song> songs, int index) async {
