@@ -337,7 +337,11 @@ Widget _glassWrap(
         ),
       ])
     : GlassPanel(
-        radius: context.look.r(AppRadius.xl), tint: cover, grouped: true, child: child);
+        radius: context.look.r(AppRadius.xl),
+        tint: cover,
+        grouped: true,
+        realBlur: true,
+        child: child);
 
 /// El color de cada carátula se pide una sola vez (antes, en cada
 /// reconstrucción del mini reproductor).

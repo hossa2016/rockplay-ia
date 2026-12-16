@@ -364,6 +364,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           radius: 30,
           grouped: true,
           solid: true,
+          // Desenfoque real: más transparente sin que se lea lo de atrás
+          // (con ahorro de batería o gama baja vuelve a la lámina opaca).
+          realBlur: true,
           // Sin el margen de arriba: NavigationBar lo sumaba por dentro (el
           // alto de la barra de estado) y la barra quedaba con un hueco
           // vacío encima de los íconos.

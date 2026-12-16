@@ -530,7 +530,8 @@ class GlassSheen extends StatefulWidget {
       colors: [
         Colors.white.withValues(alpha: 0),
         // Antes 45 %: se notaba demasiado al mover el teléfono.
-        Colors.white.withValues(alpha: 0.30),
+        // 45 % → 30 % → 20 %: que se note, pero sin encandilar.
+        Colors.white.withValues(alpha: 0.20),
         Colors.white.withValues(alpha: 0),
       ],
       stops: [c(p - 0.16), c(p), c(p + 0.16)],
@@ -650,8 +651,10 @@ class GlassPanel extends StatelessWidget {
     final real = realBlur && AppStyleService.realBlur;
     // Sin desenfoque real la lámina debe tapar casi todo: con 0.55 el
     // contenido de detrás se leía a través de la barra y el mini reproductor.
-    final base =
-        Colors.black.withValues(alpha: real ? 0.28 : (solid ? 0.95 : 0.86));
+    // La isla (solid) con desenfoque real queda translúcida al 55 %: se ve
+    // el color de detrás, pero borroso (el texto de atrás no se lee).
+    final base = Colors.black.withValues(
+        alpha: real ? (solid ? 0.55 : 0.40) : (solid ? 0.95 : 0.86));
     final body = Stack(children: [
       DecoratedBox(
         decoration: BoxDecoration(
