@@ -15,16 +15,23 @@ extension _PlayerControls on _PlayerScreenState {
             Duration(milliseconds: total > 0 ? total - value.round() : 0);
         final minimal = context.look.minimal;
         final dragging = _drag != null;
+        // Cristal: tubo de vidrio con líquido (sin punto salvo al arrastrar).
+        final liquid = context.look.glass &&
+            !AppMotion.reduced(context) &&
+            !GlassCard.reduced;
         // Firma de cada estilo en la barra: púa (Clásico), punto solo al
         // tocar y pista fina (Minimal), punto normal (Amplificador).
         final theme = SliderTheme.of(context).copyWith(
-          trackHeight: minimal ? 2 : 4,
           activeTrackColor: minimal ? AppColors.text : _accent,
           inactiveTrackColor: minimal
               ? context.palette.outline
               : const Color.fromRGBO(255, 255, 255, 0.18),
           thumbColor: Colors.white,
-          thumbShape: minimal
+          trackHeight: liquid ? _LiquidTrack.tube : (minimal ? 2 : 4),
+          trackShape: liquid ? _LiquidTrack(_accent, posMs / 140) : null,
+          thumbShape: liquid
+              ? RoundSliderThumbShape(enabledThumbRadius: dragging ? 7 : 0)
+              : minimal
               ? RoundSliderThumbShape(enabledThumbRadius: dragging ? 5 : 0)
               : context.look.classic
                   ? const _PickThumb()

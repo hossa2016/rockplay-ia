@@ -280,6 +280,9 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
 class GlassCard {
   const GlassCard._();
 
+  /// «Reducir transparencia» activo (para pantallas que no leen Ajustes).
+  static bool get reduced => AppStyleService.reduceGlass.value;
+
   static BoxDecoration of(double radius, {bool hero = false}) {
     final br = BorderRadius.circular(radius);
     if (AppStyleService.reduceGlass.value) {

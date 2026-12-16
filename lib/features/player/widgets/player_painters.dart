@@ -108,3 +108,73 @@ class _PickThumb extends SliderComponentShape {
     c.drawPath(p, Paint()..color = Colors.white);
   }
 }
+
+/// Cristal: la barra de progreso es un tubo de vidrio que se llena con el
+/// color de la carátula, con una ondita en la punta que se mueve mientras
+/// suena (la fase sale del tiempo de la canción: no gasta un temporizador).
+class _LiquidTrack extends SliderTrackShape with BaseSliderTrackShape {
+  final Color color;
+  final double phase;
+  const _LiquidTrack(this.color, this.phase);
+
+  static const double tube = 12;
+
+  @override
+  void paint(PaintingContext context, Offset offset,
+      {required RenderBox parentBox,
+      required SliderThemeData sliderTheme,
+      required Animation<double> enableAnimation,
+      required Offset thumbCenter,
+      Offset? secondaryOffset,
+      bool isEnabled = false,
+      bool isDiscrete = false,
+      required TextDirection textDirection}) {
+    final base = getPreferredRect(
+        parentBox: parentBox,
+        offset: offset,
+        sliderTheme: sliderTheme,
+        isEnabled: isEnabled,
+        isDiscrete: isDiscrete);
+    final r = Rect.fromLTWH(
+        base.left, base.center.dy - tube / 2, base.width, tube);
+    final rr = RRect.fromRectAndRadius(r, const Radius.circular(tube / 2));
+    final c = context.canvas;
+    // Tubo vacío.
+    c.drawRRect(rr, Paint()..color = Colors.white.withValues(alpha: 0.10));
+    c.save();
+    c.clipRRect(rr);
+    // Líquido hasta la posición, con el borde derecho ondulado.
+    final end = thumbCenter.dx.clamp(r.left, r.right);
+    if (end > r.left + 1) {
+      final light = Color.lerp(color, Colors.white, 0.35)!;
+      final p = Path()..moveTo(r.left, r.top);
+      p.lineTo(end, r.top);
+      for (var y = r.top; y <= r.bottom; y += 1) {
+        p.lineTo(end + 2.5 * math.sin(phase + (y - r.top) / tube * math.pi * 2),
+            y);
+      }
+      p
+        ..lineTo(r.left, r.bottom)
+        ..close();
+      c.drawPath(
+          p,
+          Paint()
+            ..shader = LinearGradient(colors: [color, light])
+                .createShader(Rect.fromLTRB(r.left, r.top, end + 3, r.bottom)));
+      // Reflejo arriba del líquido.
+      c.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTRB(r.left + 5, r.top + 2, end - 3, r.top + 4.5),
+              const Radius.circular(2)),
+          Paint()..color = Colors.white.withValues(alpha: 0.40));
+    }
+    c.restore();
+    // Borde del vidrio.
+    c.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = Colors.white.withValues(alpha: 0.28));
+  }
+}
