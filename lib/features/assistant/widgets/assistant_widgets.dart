@@ -503,6 +503,49 @@ extension _AssistantWidgets on _AssistantScreenState {
   ];
 
   Widget _moodTile(List<Object> t) {
+    final r = context.look.r(AppRadius.lg);
+    // Cristal: tarjeta de vidrio con el color del ánimo en una esquina.
+    if (glassOn(context)) {
+      return GlassCardBox(
+        radius: r,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(r),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _busy ? null : () => _send(t[0] as String),
+            child: Stack(children: [
+              Positioned(
+                right: -16,
+                bottom: -16,
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: t[1] as List<Color>),
+                  ),
+                ),
+              ),
+              Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                alignment: Alignment.center,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Text(t[0] as String,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: AppType.body,
+                        height: 1.1)),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
@@ -534,18 +577,27 @@ extension _AssistantWidgets on _AssistantScreenState {
     );
   }
 
+  /// Cristal: «¿Qué suena hoy?» como la tarjeta de TU MIX en Inicio.
+  Widget _glassHero(Widget child) => glassOn(context)
+      ? GlassCardBox(
+          radius: context.look.r(AppRadius.xl), hero: true, child: child)
+      : child;
+
   Widget _welcome() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
+        _glassHero(Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: context.palette.heroGradient,
-            borderRadius: BorderRadius.circular(context.look.r(AppRadius.xl)),
-            border: Border.all(color: context.palette.borderAccent),
-          ),
+          decoration: glassOn(context)
+              ? null
+              : BoxDecoration(
+                  gradient: context.palette.heroGradient,
+                  borderRadius:
+                      BorderRadius.circular(context.look.r(AppRadius.xl)),
+                  border: Border.all(color: context.palette.borderAccent),
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -555,7 +607,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                   style: context.type.oswald(20, height: 1.15)),
             ],
           ),
-        ),
+        )),
         const SizedBox(height: 16),
         const SectionTitle('Elige un ánimo',
             padding: EdgeInsets.fromLTRB(0, 0, 0, 10)),
