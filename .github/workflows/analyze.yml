@@ -30,7 +30,11 @@ jobs:
             grep -E '^ *(info|warning) •' analyze.txt | head -50
             exit 1
           fi
-      - run: flutter test
+      - run: flutter test --coverage
+      # Cobertura: se informa en cada cambio y no puede bajar del mínimo de
+      # .github/coverage_min.txt (si la subes, sube ese número también).
+      - name: Cobertura de pruebas
+        run: python3 .github/scripts/coverage.py
   # Comprueba que la APK compila (firmada con la clave de debug: no se
   # publica, solo sirve para saber que nada se rompió).
   compilar:
