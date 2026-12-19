@@ -22,9 +22,6 @@ class MainActivity : AudioServiceActivity() {
     private var videoView: java.lang.ref.WeakReference<android.webkit.WebView>? = null
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private var sharedText: String? = null
-    private var sharedImage: String? = null
-    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
-    @Volatile private var imageJob: java.util.concurrent.Future<String?>? = null
 
     // Estilo Cristal: inclinación del teléfono para el brillo del vidrio.
     private var tiltSink: EventChannel.EventSink? = null
@@ -76,43 +73,6 @@ class MainActivity : AudioServiceActivity() {
             // Se consume: al girar la pantalla no se vuelve a ofrecer.
             i.action = Intent.ACTION_MAIN
             i.removeExtra(Intent.EXTRA_TEXT)
-        } else if (i.action == Intent.ACTION_SEND && i.type?.startsWith("image/") == true) {
-            // Flyer como imagen: se copia a la caché para leerlo en Flutter.
-            try {
-                @Suppress("DEPRECATION")
-                val uri = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
-                // Solo contenido de otra app (no rutas file:// sueltas).
-                if (uri != null && uri.scheme == "content") {
-                    // La copia (hasta 15 MB) va en otro hilo: con un proveedor
-                    // lento colgaba la app al abrirse.
-                    sharedImage = null
-                    imageJob = io.submit<String?> {
-                        try {
-                            // Nombre nuevo cada vez: así no se muestra el flyer anterior.
-                            cacheDir.listFiles { f -> f.name.startsWith("flyer_") }?.forEach { it.delete() }
-                            val out = java.io.File(cacheDir, "flyer_${System.currentTimeMillis()}.jpg")
-                            var cut = false
-                            contentResolver.openInputStream(uri)?.use { inp ->
-                                out.outputStream().use { o ->
-                                    val buf = ByteArray(16384)
-                                    var total = 0L
-                                    while (true) {
-                                        val n = inp.read(buf)
-                                        if (n < 0) break
-                                        total += n
-                                        if (total > 15L * 1024 * 1024) { cut = true; break } // máx. 15 MB
-                                        o.write(buf, 0, n)
-                                    }
-                                }
-                            }
-                            // Cortada a la mitad no sirve: se descarta.
-                            if (cut) { out.delete(); null } else out.absolutePath
-                        } catch (e: Exception) { null }
-                    }
-                }
-            } catch (e: Exception) {}
-            i.action = Intent.ACTION_MAIN
-            i.removeExtra(Intent.EXTRA_STREAM)
         }
     }
 
@@ -300,20 +260,6 @@ class MainActivity : AudioServiceActivity() {
                     "sharedText" -> {
                         result.success(sharedText)
                         sharedText = null
-                    }
-                    "sharedImage" -> {
-                        val job = imageJob
-                        imageJob = null
-                        if (job == null) {
-                            result.success(sharedImage)
-                        } else {
-                            // Espera la copia sin trabar la pantalla.
-                            Thread {
-                                val path = try { job.get() } catch (e: Exception) { null }
-                                runOnUiThread { result.success(path) }
-                            }.start()
-                        }
-                        sharedImage = null
                     }
                     // Estilo Cristal: en teléfonos de gama baja se apaga el
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
