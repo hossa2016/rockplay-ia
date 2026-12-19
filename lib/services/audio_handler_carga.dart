@@ -104,7 +104,8 @@ extension _Carga on RockPlayAudioHandler {
       resumeAt = null;
       // El detalle técnico queda en el registro, nunca en pantalla.
       SkipLog.add('«${song.title}»: ${failure}');
-      final goOn = i + 1 < _songs.length && fails < RockPlayAudioHandler._maxConsecutiveFailures;
+      final goOn = RecoveryPolicy.continueAfterLoadFailure(
+          fails: fails, index: i, length: _songs.length);
       // El texto dice la verdad: solo «Pasé a la siguiente» si la hay.
       _emitError(
           goOn
@@ -123,7 +124,7 @@ extension _Carga on RockPlayAudioHandler {
       try {
         await _player.stop();
       } catch (e) { AppLog.w('audio_handler', e); }
-      if (fails >= RockPlayAudioHandler._maxConsecutiveFailures) {
+      if (RecoveryPolicy.tooManyLoadFailures(fails)) {
         _emitError('Varias canciones seguidas no se pudieron reproducir. '
             'Toca ▶ para reintentar.');
         unawaited(StopLog.record(
@@ -145,19 +146,16 @@ extension _Carga on RockPlayAudioHandler {
     _handledErrFor = song.videoId;
     _badIds.add(song.videoId);
     unawaited(BadVideos.add(song.videoId, title: song.title, artist: song.artist));
-    final tries = (_altTries[idx] ?? 0) + 1;
-    _altTries[idx] = tries;
+    final suffix = _rec.nextAltSuffix(idx);
 
-    if (tries <= 4) {
+    if (suffix != null) {
       final base = RockPlayAudioHandler._cleanQuery(song.query.isNotEmpty
           ? song.query
           : '${song.title} ${song.artist}');
-      const suffixes = ['topic', 'official audio', 'lyrics', 'audio'];
       final api = MusicApiService();
       String? id;
       try {
-        id = await api.findEmbeddable(
-            '$base ${suffixes[(tries - 1) % suffixes.length]}', _badIds);
+        id = await api.findEmbeddable('$base $suffix', _badIds);
         if (id != null) _embedOk.add(id);
       } catch (e) { AppLog.w('audio_handler', e); } finally {
         try {
@@ -175,11 +173,10 @@ extension _Carga on RockPlayAudioHandler {
         return;
       }
     }
-    _chainSkips++;
+    final stop = _rec.skippedBlocked();
     SkipLog.add('«${song.title}»: ${message.replaceFirst('YouTube no permite reproducir este video aquí', 'bloqueado por YouTube')} · ${MusicApiService.lastDebug}');
-    if (_chainSkips >= 4) {
+    if (stop) {
       // Varias seguidas sin sonar: no seguir saltando en silencio.
-      _chainSkips = 0;
       _resolving = false;
       _s.status.add(null);
       _stopWanting('varias canciones seguidas bloqueadas');
@@ -292,7 +289,7 @@ extension _Carga on RockPlayAudioHandler {
     }
     _s.error.add(null);
     _s.status.add(null);
-    _altTries.remove(index);
+    _rec.forgetTries(index);
     _handledErrFor = '';
     _embedPos = Duration.zero;
     _embedPlaying = false;
@@ -336,8 +333,8 @@ extension _Carga on RockPlayAudioHandler {
         if (id == null) {
           _resolving = false;
           _s.status.add(null);
-          _embedFails++;
-          final goOn = _embedFails < 3 && index + 1 < _songs.length;
+          final goOn =
+              _rec.embedNotFound(index: index, length: _songs.length);
           _emitError(
               goOn
                   ? 'Esta canción no se puede reproducir aquí. Pasé a la siguiente.'
@@ -354,7 +351,7 @@ extension _Carga on RockPlayAudioHandler {
           }
           return;
         }
-        _embedFails = 0;
+        _rec.resetEmbedFailures();
         song = song.withVideoId(id);
         _replaceSong(index, song);
       }
