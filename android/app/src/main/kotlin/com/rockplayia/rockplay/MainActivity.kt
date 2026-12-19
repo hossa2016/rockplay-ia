@@ -147,6 +147,11 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         if (fromNotification(intent)) overLock(true)
         super.onCreate(savedInstanceState)
+        // Vigía de visibilidad: avisa en el mismo instante en que Android
+        // oculta la ventana (ver VisibilityGuard).
+        try {
+            addContentView(VisibilityGuard(this), android.view.ViewGroup.LayoutParams(0, 0))
+        } catch (e: Exception) {}
         // Recreada (rotación, cambio de tema): el intent ya se usó.
         if (savedInstanceState == null) takeShare(intent)
     }
@@ -164,6 +169,33 @@ class MainActivity : AudioServiceActivity() {
                     videoView?.get()?.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
                 } catch (e: Exception) {}
             }, ms)
+        }
+    }
+
+    /**
+     * Corte breve al apagar la pantalla: Android le dice a la ventana que se
+     * ocultó, el WebView pausa el video y keepVideoShown/reshowLoop lo
+     * vuelven a mostrar hasta 1 s después (se oía como un apagón corto).
+     *
+     * Esta vista vacía de 0×0 va después de Flutter en la misma ventana, así
+     * que recibe el aviso de «oculta» justo después del WebView: en ese mismo
+     * instante se le vuelve a decir «visible», antes de que el video alcance
+     * a pausarse. keepVideoShown y reshowLoop siguen como respaldo.
+     */
+    private inner class VisibilityGuard(ctx: Context) : android.view.View(ctx) {
+        override fun onWindowVisibilityChanged(visibility: Int) {
+            super.onWindowVisibilityChanged(visibility)
+            if (visibility == android.view.View.VISIBLE || !videoWanted) return
+            val wv = videoView?.get() ?: return
+            try {
+                wv.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
+            } catch (e: Exception) {}
+            // Y otra vez en el siguiente ciclo, por si el aviso aún se propaga.
+            ui.post {
+                try {
+                    videoView?.get()?.dispatchWindowVisibilityChanged(android.view.View.VISIBLE)
+                } catch (e: Exception) {}
+            }
         }
     }
 
