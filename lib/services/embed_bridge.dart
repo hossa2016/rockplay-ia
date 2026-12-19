@@ -319,11 +319,24 @@ class EmbedBridge {
     }
   }
 
+  /// Android pausó el video al apagar la pantalla con la app abierta (el
+  /// registro lo muestra en «inactive», antes de ocultar la ventana).
+  /// Antes se esperaba 0,4 s antes de dar «play» y el corte duraba 1-2 s:
+  /// ahora se da «play» de inmediato, a la vez que se vuelve a mostrar la
+  /// ventana, y solo si sigue en pausa se repite a los 0,4 s.
   Future<void> _resume() async {
     try {
-      await _ch.invokeMethod<bool>('reshowVideo');
-      await Future<void>.delayed(const Duration(milliseconds: 400));
+      unawaited(_ch.invokeMethod<bool>('reshowVideo').catchError((Object e) {
+        AppLog.w('embed_bridge', e);
+        return false;
+      }));
       await controller?.playVideo();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final mine = _pausedAt != null &&
+          DateTime.now().difference(_pausedAt!) < const Duration(seconds: 3);
+      if (_last == PlayerState.paused && !mine && _wanted != false) {
+        await controller?.playVideo();
+      }
     } catch (e) {
       AppLog.w('embed_bridge', e);
     }
