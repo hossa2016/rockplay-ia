@@ -1,0 +1,40 @@
+# Avisos automáticos de versiones nuevas (paso 2 del plan de mejora).
+#
+# Dependabot abre un PR cuando sale una versión nueva de una librería de
+# Dart/Flutter o de una acción de GitHub. Los PR pasan por «Analizar» como
+# cualquier otro y NO se unen solos: se revisan y se aprueban a mano.
+#
+# Las actualizaciones menores se agrupan en un solo PR por semana para no
+# llenar la lista; las mayores (que pueden romper algo) llegan cada una por
+# separado.
+version: 2
+updates:
+  # Librerías de pubspec.yaml (también actualiza pubspec.lock).
+  - package-ecosystem: "pub"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "America/Bogota"
+    open-pull-requests-limit: 5
+    labels: ["dependencias"]
+    commit-message:
+      prefix: "deps"
+    groups:
+      menores:
+        update-types: ["minor", "patch"]
+
+  # Acciones usadas en .github/workflows (siguen fijadas por SHA).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      timezone: "America/Bogota"
+    open-pull-requests-limit: 3
+    labels: ["dependencias"]
+    commit-message:
+      prefix: "ci"
+    groups:
+      acciones:
+        patterns: ["*"]

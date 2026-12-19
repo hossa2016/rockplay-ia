@@ -1,0 +1,50 @@
+# Análisis de seguridad (paso 2 del plan de mejora).
+#
+# CodeQL revisa el código nativo de Android (Kotlin: MainActivity,
+# CaptureService) y los propios workflows de GitHub en busca de fallos de
+# seguridad conocidos. Dart no está soportado por CodeQL: esa parte la
+# cubren «Analizar» y las pruebas.
+#
+# Los hallazgos salen en la pestaña Security › Code scanning del
+# repositorio. No bloquea los PR: solo avisa.
+name: Seguridad (CodeQL)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'config/**'
+  schedule:
+    - cron: '17 9 * * 1' # lunes, 4:17 a. m. en Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Sin compilar: el proyecto Android depende de Flutter y compilarlo
+      # aquí tardaría mucho; CodeQL lee el código fuente directamente.
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
