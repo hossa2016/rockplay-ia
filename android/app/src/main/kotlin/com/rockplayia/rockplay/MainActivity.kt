@@ -319,8 +319,8 @@ class MainActivity : AudioServiceActivity() {
                     // desenfoque (poca RAM o el sistema lo marca como «low RAM»).
                     // Video de YouTube con la pantalla apagada: YouTube lo pausa
                     // cuando la página «deja de verse». Este script, que corre
-                    // al inicio de cada página (también en el iframe de
-                    // youtube.com), hace que siempre parezca visible.
+                    // al inicio de cada página de YouTube (también en su
+                    // iframe), hace que siempre parezca visible.
                     "keepVisible" -> {
                         try {
                             val id = (call.argument<Number>("id"))?.toLong()
@@ -330,7 +330,7 @@ class MainActivity : AudioServiceActivity() {
                             if (wv != null) videoView = java.lang.ref.WeakReference(wv)
                             if (wv != null &&
                                 WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                                WebViewCompat.addDocumentStartJavaScript(wv, KEEP_VISIBLE_JS, setOf("*"))
+                                WebViewCompat.addDocumentStartJavaScript(wv, KEEP_VISIBLE_JS, YOUTUBE_ORIGINS)
                                 result.success(true)
                             } else {
                                 result.success(false)
@@ -445,6 +445,19 @@ class MainActivity : AudioServiceActivity() {
     companion object {
         const val REQ = 4711
         private val ICONS = listOf("Original", "Rojo", "Dorado", "Bn", "Cristal")
+        // Páginas donde corre KEEP_VISIBLE_JS: solo las del reproductor de
+        // YouTube. La página base de youtube_player_iframe es
+        // www.youtube-nocookie.com (modo privado, por defecto) y el video va
+        // en un iframe de youtube-nocookie.com o youtube.com. Antes era
+        // setOf("*"): cualquier página que abriera ese WebView.
+        private val YOUTUBE_ORIGINS = setOf(
+            "https://www.youtube-nocookie.com",
+            "https://youtube-nocookie.com",
+            "https://*.youtube-nocookie.com",
+            "https://www.youtube.com",
+            "https://youtube.com",
+            "https://*.youtube.com",
+        )
         private const val KEEP_VISIBLE_JS = """
 (function(){try{
   var d=document;
