@@ -19,7 +19,7 @@ extension _Inicio on RockPlayAudioHandler {
         }
         return;
       }
-      if (p) _chainSkips = 0;
+      if (p) _rec.played();
       // Con «Ver video», una pausa en el propio video es tuya: el vigilante
       // no debe reanudarla. Solo con la app a la vista: fuera de ella la
       // pausa la hace Android al ocultar la ventana, y tomarla como tuya

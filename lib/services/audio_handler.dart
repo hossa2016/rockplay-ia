@@ -30,6 +30,7 @@ import 'loudness_service.dart';
 import 'prefs.dart';
 import 'pref_keys.dart';
 import 'player/queue_manager.dart';
+import 'player/recovery_policy.dart';
 import 'player/sleep_timer.dart';
 import 'player/stall_watchdog.dart';
 import 'player/watchdog_switch.dart';
@@ -110,14 +111,12 @@ class RockPlayAudioHandler extends BaseAudioHandler
   String _stage = '';
   String _notice = '';
   Timer? _tick;
-  static const int _maxConsecutiveFailures = 2;
   String _lastDetail = '';
   bool _embedPlaying = false;
-  int _chainSkips = 0; // canciones saltadas seguidas por no poder reproducirse
   final Set<String> _badIds = <String>{};
-  final Map<int, int> _altTries = <int, int>{};
+  /// Cuándo buscar otra versión, saltar o detenerse (lógica pura).
+  final RecoveryPolicy _rec = RecoveryPolicy();
   String _handledErrFor = '';
-  int _embedFails = 0;
   Duration _embedPos = Duration.zero;
   Duration? _resumeAt; // posición pendiente al restaurar la cola
   int _resumeIdx = -1; // canción a la que pertenece _resumeAt
@@ -269,7 +268,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
       .replaceAll('&amp;', '&');
 
   /// Carga y reproduce la canción [index]; si falla, avisa y salta a la
-  /// siguiente (hasta [_maxConsecutiveFailures] seguidas).
+  /// siguiente (hasta [RecoveryPolicy.maxLoadFailures] seguidas).
   bool _useEmbed = true;
 
   /// Limpia un título de YouTube para buscar otra versión: quita números de
@@ -314,7 +313,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
           !_resolving &&
           (_songs[_index].videoId.isEmpty ||
               EmbedBridge.instance.controller == null)) {
-        _embedFails = 0;
+        _rec.resetEmbedFailures();
         return _startAt(_index);
       }
       return EmbedBridge.instance.play();
