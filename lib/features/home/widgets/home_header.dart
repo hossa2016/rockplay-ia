@@ -77,6 +77,7 @@ extension _HomeHeader on _HomeTabState {
   }
 
   Future<void> _quickMode() async {
+    final hx = _hx(context);
     final m = await showScrollSheet<MusicMode>(
       context: context,
       showDragHandle: true,
@@ -95,7 +96,7 @@ extension _HomeHeader on _HomeTabState {
               subtitle: Text(o == MusicMode.rock
                   ? 'RockPlay en rojo: géneros, radio y asistente solo de rock. La música que suena no se detiene.'
                   : 'Pulso en morado: pop, salsa, reguetón y más, con su propia radio y asistente. La música que suena no se detiene.'),
-              trailing: _hx(context).mode.value == o
+              trailing: hx.mode.value == o
                   ? Icon(Icons.check_rounded, color: context.palette.amber)
                   : null,
               onTap: () => Navigator.pop(c, o),
@@ -104,7 +105,6 @@ extension _HomeHeader on _HomeTabState {
         ]),
       ),
     );
-    final hx = _hx(context);
     if (m != null && m != hx.mode.value) {
       await hx.setMode(m);
     }

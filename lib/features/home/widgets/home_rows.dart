@@ -149,9 +149,10 @@ extension _HomeRows on _HomeTabState {
               ),
               TextButton(
                 onPressed: () async {
+                  final hx = _hx(context);
                   try {
-                    await _hx(context).exportBackup();
-                  } catch (e) { _hx(context).warn(e); }
+                    await hx.exportBackup();
+                  } catch (e) { hx.warn(e); }
                 },
                 child: const Text('Hacer copia'),
               ),

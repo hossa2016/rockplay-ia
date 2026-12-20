@@ -174,11 +174,12 @@ class _ArtistCollageState extends State<_ArtistCollage> {
       return;
     }
     // Sin imágenes en datos móviles si el usuario lo pidió.
-    if (await _hx(context).skipImagesNow()) return;
+    final hx = _hx(context);
+    if (await hx.skipImagesNow()) return;
     // En paralelo, no una tras otra.
     final infos = await Future.wait([
       for (final a in widget.artists.take(8))
-        _hx(context)
+        hx
             .artist(a)
             .then<ArtistInfo?>((i) => i)
             .catchError((_) => null),

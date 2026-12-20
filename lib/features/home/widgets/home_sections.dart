@@ -188,10 +188,11 @@ extension _HomeSections on _HomeTabState {
   /// «Afinar Tu mix»: cada género se toca para sumarlo (+), tocar otra vez
   /// para quitarlo (−) y otra vez para dejarlo como estaba.
   Future<bool> _tuneMix() async {
-    final add = (await _hx(context).tuneGenres()).toSet();
-    final out = (await _hx(context).tuneOutGenres()).toSet();
+    final hx = _hx(context);
+    final add = (await hx.tuneGenres()).toSet();
+    final out = (await hx.tuneOutGenres()).toSet();
     if (!mounted) return false;
-    final names = _hx(context).genreTitles;
+    final names = hx.genreTitles;
     final ok = await showScrollSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -260,7 +261,7 @@ extension _HomeSections on _HomeTabState {
       ),
     );
     if (ok != true) return false;
-    await _hx(context).setTuneGenres(add.toList(), out.toList());
+    await hx.setTuneGenres(add.toList(), out.toList());
     if (!mounted) return true;
     final parts = [
       if (add.isNotEmpty) 'suma ${add.join(', ')}',
