@@ -37,5 +37,7 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `amp` | Afinador de distorsión |
 | `lessons` | Lecciones de historia |
 | `trivia` | Trivia del riff |
+| `hubs` | Menús En vivo, Aprender y Laboratorio |
+| `song_list` | Lista de canciones (mixes y listas propias) |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

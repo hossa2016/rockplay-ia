@@ -16,7 +16,7 @@ import '../taste/seed_bands_screen.dart';
 import '../log/log_screen.dart';
 import '../help/phone_guide_screen.dart';
 import '../skipped/skipped_dialog.dart';
-import '../../screens/hubs_screen.dart';
+import '../hubs/hubs_screen.dart';
 import '../../screens/mode_pick_screen.dart';
 import '../../widgets/section_header.dart';
 import '../taste/taste_screen.dart';
