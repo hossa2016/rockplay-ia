@@ -20,7 +20,7 @@ extension _LibraryLists on _LibraryScreenState {
     }
     if (all.isEmpty) {
       final other = favorites ? data.value!.otherFavorites : 0;
-      final general = ref.read(musicModeProvider) == MusicMode.general;
+      final general = ref.read(isGeneralProvider);
       final otherName = LibraryLogic.otherModeName(general);
       return favorites
           ? StateMessage(
@@ -32,7 +32,7 @@ extension _LibraryLists on _LibraryScreenState {
               // Si hay favoritas en el otro modo, se ofrece ir allá.
               actionLabel: other > 0 ? 'Ver en $otherName' : 'Buscar canciones',
               onAction: other > 0
-                  ? () => MusicModeService.set(
+                  ? () => _x(context).setMode(
                       general ? MusicMode.rock : MusicMode.general)
                   : AppNavigator.openSearchSongs,
             )
@@ -222,7 +222,7 @@ extension _LibraryLists on _LibraryScreenState {
     if (ok != true || text.trim().isEmpty || !mounted) return;
     final vm = _vm;
     final (_, close) = showProgress(context,
-        ImportService.isYoutube(text) ? 'Leyendo la lista de YouTube…' : 'Importando…');
+        _x(context).isYoutubeList(text) ? 'Leyendo la lista de YouTube…' : 'Importando…');
     final msg = await vm.importText(text);
     close();
     _say(msg);
@@ -240,14 +240,14 @@ extension _LibraryLists on _LibraryScreenState {
           maxLines: 3,
           minLines: 1,
           decoration: InputDecoration(
-              hintText: byMode('Ej: rock en español de los 90 para manejar', 'Ej: salsa de los 90 para manejar'),
+              hintText: byModeOf(context, 'Ej: rock en español de los 90 para manejar', 'Ej: salsa de los 90 para manejar'),
               // También se puede decir en voz alta.
               suffixIcon: IconButton(
                 tooltip: 'Decirlo por voz',
                 icon: Icon(Icons.mic_rounded, color: context.palette.amber),
                 onPressed: () async {
                   final t = await listenVoice(d,
-                      hint: byMode('Ej: rock en español de los 90', 'Ej: salsa de los 90'));
+                      hint: byModeOf(context, 'Ej: rock en español de los 90', 'Ej: salsa de los 90'));
                   if (t != null) c.text = t;
                 },
               )),
@@ -324,7 +324,7 @@ extension _LibraryLists on _LibraryScreenState {
   }
 
   Widget _listsTab(LibraryData d) {
-    final general = ref.watch(musicModeProvider) == MusicMode.general;
+    final general = ref.watch(isGeneralProvider);
     final followed = ref.watch(followedArtistsProvider).value?.length ?? 0;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -366,7 +366,7 @@ extension _LibraryLists on _LibraryScreenState {
             padding: const EdgeInsets.only(top: 24),
             child: StateMessage(
               icon: Icons.queue_music_rounded,
-              title: DownloadService.instance.items.isEmpty
+              title: !_x(context).hasDownloads
                   ? 'Aún no tienes listas'
                   : 'Aún no creas listas propias',
               message: 'Crea una arriba o guarda la que arme el asistente.',

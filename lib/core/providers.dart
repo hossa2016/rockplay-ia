@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/music_mode.dart';
@@ -26,6 +27,27 @@ T watchListenable<T>(Ref ref, ValueListenable<T> n) {
 /// Modo activo (RockPlay o Pulso).
 final musicModeProvider =
     Provider<MusicMode>((ref) => watchListenable(ref, MusicModeService.mode));
+
+/// Textos y gustos del modo activo («tus bandas» o «tus artistas»…).
+final modeProfileProvider = Provider<GenreProfile>((ref) {
+  ref.watch(musicModeProvider);
+  return MusicModeService.profile;
+});
+
+/// Pulso (todos los géneros) en vez de solo rock.
+final isGeneralProvider =
+    Provider<bool>((ref) => ref.watch(musicModeProvider) == MusicMode.general);
+
+/// Para widgets sin `ref`: el perfil del modo desde el contexto. La app
+/// se vuelve a armar al cambiar de modo, así que no hace falta escuchar.
+GenreProfile modeProfileOf(BuildContext c) =>
+    ProviderScope.containerOf(c, listen: false).read(modeProfileProvider);
+
+/// Texto según el modo, desde el contexto: `byModeOf(c, rock, pulso)`.
+String byModeOf(BuildContext c, String rock, String general) =>
+    ProviderScope.containerOf(c, listen: false).read(isGeneralProvider)
+        ? general
+        : rock;
 
 /// Géneros favoritos de Pulso (Ajustes).
 final favGenresProvider = Provider<List<String>>(

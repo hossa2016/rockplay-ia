@@ -1,15 +1,11 @@
 import 'dart:async';
 import '../offline/offline_screen.dart';
-import '../../services/download_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../artist/artist_screen.dart';
-import '../../services/radar_service.dart';
-import '../../services/artist_info_service.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/song.dart';
-import '../../services/playlist_service.dart';
 import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
 import '../stats/stats_screen.dart';
@@ -20,14 +16,13 @@ import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
-import '../../services/music_mode.dart';
 import '../../widgets/app_button.dart';
-import '../../services/import_service.dart';
 import '../../widgets/progress_dialog.dart';
 import '../../widgets/voice_input.dart';
-import '../../services/app_log.dart';
 
 import '../../core/providers.dart';
+import '../../data/repositories/library_extras_repository.dart';
+import '../../data/repositories/library_repository.dart' show Playlist;
 import 'library_viewmodel.dart';
 import '../../widgets/dispose_with.dart';
 import '../../core/format.dart';
@@ -35,6 +30,9 @@ import '../../core/app_navigator.dart';
 import '../../core/back_handle.dart';
 
 part 'widgets/library_lists.dart';
+
+LibraryExtrasRepository _x(BuildContext c) =>
+    ProviderScope.containerOf(c, listen: false).read(libraryExtrasProvider);
 
 /// Mi música. Solo dibuja: los datos vienen de [libraryDataProvider] y
 /// las acciones y filtros de [LibraryViewModel].
@@ -72,7 +70,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Future<void> _showOthers(List<Playlist> others) async {
-    final general = ref.read(musicModeProvider) == MusicMode.general;
+    final general = ref.read(isGeneralProvider);
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -260,7 +258,7 @@ class _TabJumpState extends State<_TabJump> {
     AppNavigator.libraryTab.value = -1;
     try {
       DefaultTabController.of(context).animateTo(i);
-    } catch (e) { AppLog.w('library_screen', e); }
+    } catch (e) { _x(context).warn(e); }
   }
 
   @override
@@ -294,7 +292,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
   }
 
   Future<void> _load() async {
-    final l = await RadarService.instance.followed();
+    final l = await _x(context).followed();
     if (mounted) {
       setState(() {
         _l = l;
@@ -323,7 +321,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                         minVerticalPadding: 12,
                         // Foto del artista (círculo de 40 dp).
                         leading: FutureBuilder<ArtistInfo?>(
-                          future: ArtistInfoService.instance.artist(a),
+                          future: _x(context).artist(a),
                           builder: (context, snap) {
                             final pic = snap.data?.picture ?? '';
                             return ClipOval(
@@ -351,10 +349,10 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                                 builder: (_) => ArtistScreen(name: a))),
                         trailing: TextButton(
                           onPressed: () async {
-                            await RadarService.instance.toggleFollow(a);
+                            await _x(context).toggleFollow(a);
                             if (!context.mounted) return;
                             showUndo(context, 'Ya no sigues a $a', () async {
-                              await RadarService.instance.toggleFollow(a);
+                              await _x(context).toggleFollow(a);
                               await _load();
                             });
                             await _load();
@@ -414,10 +412,10 @@ class _PhoneTabState extends State<_PhoneTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final dl = DownloadService.instance;
+    final dl = _x(context);
     return Column(children: [
       ValueListenableBuilder<int>(
-        valueListenable: dl.revision,
+        valueListenable: dl.downloadsRevision,
         builder: (context, _, __) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Dense(
@@ -427,13 +425,13 @@ class _PhoneTabState extends State<_PhoneTab>
                 ButtonSegment(
                     value: 0,
                     label: Text(
-                        'Mis MP3 · ${thousands(dl.itemsOf(mp3: true).length)}',
+                        'Mis MP3 · ${thousands(dl.downloadsCount(mp3: true))}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis)),
                 ButtonSegment(
                     value: 1,
                     label: Text(
-                        'Descargadas · ${thousands(dl.itemsOf(mp3: false).length)}',
+                        'Descargadas · ${thousands(dl.downloadsCount(mp3: false))}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis)),
               ],

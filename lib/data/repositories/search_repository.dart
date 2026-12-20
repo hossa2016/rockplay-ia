@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/song.dart';
 import '../../services/artist_info_service.dart';
 import '../../services/deezer_service.dart';
+import '../../services/lyrics_service.dart';
+import '../../services/mix_service.dart';
 import '../../services/music_api_service.dart';
 import '../../services/music_mode.dart';
 import '../../services/prefs.dart';
@@ -26,6 +28,14 @@ final songSearchProvider = Provider.autoDispose<SongSearch>((ref) {
 });
 
 /// Sugerencias mientras se escribe (Deezer).
+/// Mix de un género o ánimo (70 canciones, 4 por artista, en orden).
+final genreMixProvider = Provider<Stream<List<Song>> Function(MixDef)>((ref) =>
+    (d) => MixService.buildMix(MixService.pool(d), pick: 70, perArtist: 4, keepOrder: true));
+
+/// Buscar por letra: (artista, título, fragmento) de cada coincidencia.
+final byLyricProvider = Provider<Future<List<(String, String, String)>> Function(String)>(
+    (ref) => LyricsService.instance.byLyric);
+
 final suggestProvider = Provider<Future<List<String>> Function(String)>(
     (ref) => DeezerService().suggest);
 

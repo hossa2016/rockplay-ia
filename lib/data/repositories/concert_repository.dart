@@ -28,6 +28,11 @@ abstract interface class ConcertRepository {
 
   /// Las que sigues para recibir avisos.
   Future<List<String>> followed();
+
+  /// Lo agrega al calendario del teléfono; false si no hubo app que lo
+  /// recibiera (entonces se abre [calendarUri] en el navegador).
+  Future<bool> addToCalendar(Concert c);
+  Uri calendarUri(Concert c);
 }
 
 /// Conciertos de las fuentes en internet, guardados en el teléfono.
@@ -54,6 +59,10 @@ class LiveConcertRepository implements ConcertRepository {
   Future<List<String>> myBands() => _r.bands();
   @override
   Future<List<String>> followed() => _r.followed();
+  @override
+  Future<bool> addToCalendar(Concert c) => RadarService.addToCalendar(c);
+  @override
+  Uri calendarUri(Concert c) => RadarService.calendarUri(c);
 }
 
 final concertRepositoryProvider = Provider<ConcertRepository>((ref) =>

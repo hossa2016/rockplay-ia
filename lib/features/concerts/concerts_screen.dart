@@ -4,10 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/repositories/concert_repository.dart';
-import '../../services/music_mode.dart';
+import '../../core/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
-import '../../services/radar_service.dart';
 import '../prep/prep_screen.dart';
 import '../live/passport_screen.dart';
 import 'concerts_viewmodel.dart';
@@ -295,7 +294,7 @@ class ConcertsScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 label: Text(c == ConcertsLogic.mine
-                    ? MusicModeService.profile.yourArtists
+                    ? modeProfileOf(context).yourArtists
                     : c),
                 selected: selected == c,
                 showCheckmark: false,
@@ -320,7 +319,7 @@ class ConcertsScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => DisposeWith([ctrl], child: AlertDialog(
-        title: Text(byMode('Mis bares de rock', 'Mis bares con música en vivo')),
+        title: Text(byModeOf(context, 'Mis bares de rock', 'Mis bares con música en vivo')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,7 +327,7 @@ class ConcertsScreen extends ConsumerWidget {
             Text(
                 'Uno por línea: nombre del bar y su @usuario de Instagram '
                 '(o el enlace del perfil).\n'
-                'Ejemplo: ${MusicModeService.profile.exampleBar}\n'
+                'Ejemplo: ${modeProfileOf(context).exampleBar}\n'
                 'Con el @usuario y el token de Apify, la app lee sus flyers.',
                 style: TextStyle(color: context.palette.textDim, fontSize: AppType.label)),
             const SizedBox(height: 12),
@@ -366,9 +365,10 @@ class _ConcertCard extends StatelessWidget {
   final String? mine;
 
   Future<void> _calendar(BuildContext context) async {
-    final ok = await RadarService.addToCalendar(concert);
+    final repo = ProviderScope.containerOf(context, listen: false).read(concertRepositoryProvider);
+    final ok = await repo.addToCalendar(concert);
     if (ok || !context.mounted) return;
-    await openConcertLink(context, RadarService.calendarUri(concert).toString());
+    await openConcertLink(context, repo.calendarUri(concert).toString());
   }
 
   void _prep(BuildContext context, String band) {
@@ -477,7 +477,7 @@ class _ConcertCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    [MusicModeService.profile.oneOfYours, ConcertsLogic.daysTo(c.date)]
+                    [modeProfileOf(context).oneOfYours, ConcertsLogic.daysTo(c.date)]
                         .where((e) => e.isNotEmpty)
                         .join(' · '),
                     style: TextStyle(
@@ -527,7 +527,7 @@ class _ConcertCard extends StatelessWidget {
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: () =>
                     Navigator.of(context).pop(ConcertsLogic.bandQuery(c.band)),
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text('Escuchar ${MusicModeService.profile.artist}', maxLines: 1)),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text('Escuchar ${modeProfileOf(context).artist}', maxLines: 1)),
               ),
             ),
           ]),
