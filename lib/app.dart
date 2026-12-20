@@ -24,6 +24,7 @@ import 'services/app_log.dart';
 import 'services/key_share.dart';
 import 'features/key_share/key_share_screen.dart';
 import 'core/app_navigator.dart';
+import 'services/cut_diag.dart';
 
 class RockPlayApp extends StatefulWidget {
   const RockPlayApp({super.key});
@@ -58,6 +59,8 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    CutDiag.log('flutter', 'ciclo de la app: ${state.name}');
+    unawaited(CutDiag.pull());
     if (state == AppLifecycleState.resumed) {
       _checkShare();
       _refreshSaver();
