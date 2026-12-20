@@ -194,23 +194,25 @@ class _RehearsalState extends State<_Rehearsal> {
         }
       }
     } catch (e) { AppLog.w('rehearsal_sheet', e); }
-    if (j == null) try {
-      j = await AiJson.ask(
-        feature: AiFeature.ensayo,
-        'Eres profesor de guitarra. Respondes SOLO JSON. Si no conoces la '
-            'canción con seguridad, pon "segura": false y deja vacío lo que no sepas.',
-        'Canción: "${s.title}" de ${s.artist}.\n'
-            'Formato: {"segura":true,"tonalidad":"Mi menor","bpm":120,'
-            '"afinacion":"Estándar (E A D G B E)","dificultad":"fácil|media|difícil",'
-            '"secciones":[{"nombre":"Intro","acordes":"Em - C - G - D"}],'
-            '"consejo":"una frase para practicarla"}',
-      );
-      if (j is Map) {
-        final sp = await Prefs.get();
-        await sp.setString(_ck,
-            jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'j': j}));
-      }
-    } catch (e) { AppLog.w('rehearsal_sheet', e); }
+    if (j == null) {
+      try {
+        j = await AiJson.ask(
+          feature: AiFeature.ensayo,
+          'Eres profesor de guitarra. Respondes SOLO JSON. Si no conoces la '
+              'canción con seguridad, pon "segura": false y deja vacío lo que no sepas.',
+          'Canción: "${s.title}" de ${s.artist}.\n'
+              'Formato: {"segura":true,"tonalidad":"Mi menor","bpm":120,'
+              '"afinacion":"Estándar (E A D G B E)","dificultad":"fácil|media|difícil",'
+              '"secciones":[{"nombre":"Intro","acordes":"Em - C - G - D"}],'
+              '"consejo":"una frase para practicarla"}',
+        );
+        if (j is Map) {
+          final sp = await Prefs.get();
+          await sp.setString(_ck,
+              jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'j': j}));
+        }
+      } catch (e) { AppLog.w('rehearsal_sheet', e); }
+    }
     if (!mounted) return;
     setState(() {
       _info = j is Map ? j : null;

@@ -186,7 +186,9 @@ class SongMeta {
     final l = t.toLowerCase();
     if (_noArtist.contains(l)) return false;
     if (RegExp(r'["“”:\[\]♫♪]|type ?beat|\bprod\.? by\b|\[free\]|\(free\)|\s[x×]\s|subtitulad|traducid|en español|\blyrics?\b|\bletras?\b')
-        .hasMatch(l)) return false;
+        .hasMatch(l)) {
+      return false;
+    }
     if (RegExp(r'^\d+$').hasMatch(l)) return false;
     return !looksLikeUploader(t);
   }

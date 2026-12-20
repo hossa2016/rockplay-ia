@@ -221,7 +221,9 @@ class MixService {
     final display = <String, String>{};
     final titles = <String>{};
     void add(List<Song> list, int w) {
-      for (final s in list) titles.add(SongMeta.artistKey(s.title));
+      for (final s in list) {
+        titles.add(SongMeta.artistKey(s.title));
+      }
       for (final s in list) {
         final a = _cleanArtist(s.artist);
         if (a.isEmpty || !SongMeta.isPlausibleArtist(a)) continue;

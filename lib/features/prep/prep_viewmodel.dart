@@ -23,13 +23,13 @@ class PrepArgs {
       {this.date, this.city = '', this.venue = '', this.time = ''});
 
   @override
-  bool operator ==(Object o) =>
-      o is PrepArgs &&
-      o.band == band &&
-      o.date == date &&
-      o.city == city &&
-      o.venue == venue &&
-      o.time == time;
+  bool operator ==(Object other) =>
+      other is PrepArgs &&
+      other.band == band &&
+      other.date == date &&
+      other.city == city &&
+      other.venue == venue &&
+      other.time == time;
 
   @override
   int get hashCode => Object.hash(band, date, city, venue, time);

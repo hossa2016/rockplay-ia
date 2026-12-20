@@ -73,7 +73,9 @@ class _LyricsViewState extends State<LyricsView> {
         seconds: pb.duration.value?.inSeconds);
     if (!mounted ||
         s.title != widget.song.title ||
-        s.artist != widget.song.artist) return;
+        s.artist != widget.song.artist) {
+      return;
+    }
     final ai = await AiJson.available();
     if (!mounted) return;
     setState(() {

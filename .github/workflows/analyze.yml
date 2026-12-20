@@ -27,7 +27,9 @@ jobs:
           echo "Avisos: $n (máximo permitido: $max)" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$n" -gt "$max" ]; then
             echo "::error::Subieron los avisos del análisis: $n > $max"
-            grep -E '^ *(info|warning) •' analyze.txt | head -50
+            echo "Por regla:"
+            grep -E '^ *(info|warning) •' analyze.txt | awk -F' • ' '{print $NF}' | sort | uniq -c | sort -rn
+            grep -E '^ *(info|warning) •' analyze.txt | head -300
             exit 1
           fi
       - run: flutter test --coverage

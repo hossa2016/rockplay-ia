@@ -281,7 +281,7 @@ class EmbedBridge {
         final sec = t.floor();
         if ((sec - _lastLogged).abs() >= 30) {
           _lastLogged = sec;
-          AppLog.i('embed', 'Fuera de la app: ${_last.name} en ${sec} s de ${d.floor()} s');
+          AppLog.i('embed', 'Fuera de la app: ${_last.name} en $sec s de ${d.floor()} s');
         }
       }
     } catch (e) { AppLog.w('embed_bridge', e); }

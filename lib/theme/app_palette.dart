@@ -108,8 +108,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Forma de las pantallas (brillos, esquinas, mayúsculas).
   AppLookData get look => AppLookData(this);
 
-  /// Fuentes de títulos del estilo.
-  AppTypeData get type => AppTypeData(this);
+  /// Fuentes de títulos del estilo. No se llama `type`: ese nombre ya lo
+  /// usa ThemeExtension como llave para encontrar la paleta en el tema, y
+  /// pisarlo hacía que `extension<AppPalette>()` nunca la encontrara.
+  AppTypeData get fonts => AppTypeData(this);
 
   @override
   AppPalette copyWith({
@@ -276,5 +278,5 @@ extension AppPaletteContext on BuildContext {
   AppLookData get look => palette.look;
 
   /// Fuentes de títulos del estilo.
-  AppTypeData get type => palette.type;
+  AppTypeData get type => palette.fonts;
 }
