@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/phone_guide_screen.dart';
+import '../features/help/phone_guide_screen.dart';
 import '../services/phone_guide.dart';
 import '../theme/app_theme.dart';
 

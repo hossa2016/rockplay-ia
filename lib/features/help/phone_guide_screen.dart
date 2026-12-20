@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/phone_guide.dart';
-import '../theme/app_theme.dart';
+import '../../data/repositories/phone_repository.dart';
+import '../../theme/app_theme.dart';
 
 /// Ajustes › Ayuda › Si la música se corta: 3 pasos para que el sistema no
 /// cierre la app en segundo plano (sobre todo en Xiaomi).
-class PhoneGuideScreen extends StatelessWidget {
+class PhoneGuideScreen extends ConsumerWidget {
   const PhoneGuideScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final phone = ref.read(phoneRepositoryProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Si la música se corta')),
       body: ListView(
@@ -24,21 +26,21 @@ class PhoneGuideScreen extends StatelessWidget {
                 color: context.palette.textDim, height: 1.4, fontSize: AppType.body),
           ),
           const SizedBox(height: 16),
-          const _Step(
+          _Step(
             n: 1,
             title: 'Inicio automático',
             text: 'Activa RockPlay en la lista de «Inicio automático». Así el '
                 'sistema la deja seguir sonando y arrancar el despertador.',
             button: 'Abrir Inicio automático',
-            onTap: PhoneGuide.openAutostart,
+            onTap: phone.openAutostart,
           ),
-          const _Step(
+          _Step(
             n: 2,
             title: 'Batería sin restricciones',
             text: 'En los ajustes de la app entra a «Ahorro de batería» (o '
                 '«Batería») y elige «Sin restricciones».',
             button: 'Abrir ajustes de la app',
-            onTap: PhoneGuide.openBattery,
+            onTap: phone.openBattery,
           ),
           const _Step(
             n: 3,

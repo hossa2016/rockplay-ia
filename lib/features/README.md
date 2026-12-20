@@ -24,5 +24,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `concerts` | Conciertos |
 | `log` | Registro de errores (Ajustes › Ayuda) |
 | `live` | Pasaporte de conciertos, Tu año en vivo y Bitácora de discos |
+| `help` | Ayuda: Si la música se corta |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

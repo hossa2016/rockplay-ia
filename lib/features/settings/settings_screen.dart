@@ -14,7 +14,7 @@ import '../../widgets/sleep_wake_sheet.dart';
 import '../../screens/onboarding_screen.dart';
 import '../../screens/seed_bands_screen.dart';
 import '../log/log_screen.dart';
-import '../../screens/phone_guide_screen.dart';
+import '../help/phone_guide_screen.dart';
 import '../../screens/skipped_dialog.dart';
 import '../../screens/hubs_screen.dart';
 import '../../screens/mode_pick_screen.dart';
