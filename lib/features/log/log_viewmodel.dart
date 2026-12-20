@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/log_repository.dart';
 
 export '../../data/repositories/log_repository.dart'
-    show LogRepository, LogDevice;
+    show LogRepository, LogDevice, logRepositoryProvider;
 
 /// Reglas puras del registro (sin Flutter ni servicios), con pruebas.
 class LogLogic {
