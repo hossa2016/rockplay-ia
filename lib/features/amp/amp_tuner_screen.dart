@@ -2,40 +2,23 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/amp_tuner.dart';
-import '../services/mix_service.dart';
-import '../theme/app_theme.dart';
+import '../../theme/app_theme.dart';
+import 'amp_viewmodel.dart';
 
 /// «Afinador de distorsión»: cuatro perillas de amplificador para mover el
 /// algoritmo. Se giran arrastrando hacia arriba o abajo (o con TalkBack:
 /// deslizar arriba/abajo sube y baja de a 10 %).
-class AmpTunerScreen extends StatefulWidget {
+class AmpTunerScreen extends ConsumerWidget {
   const AmpTunerScreen({super.key});
 
   @override
-  State<AmpTunerScreen> createState() => _AmpTunerScreenState();
-}
-
-class _AmpTunerScreenState extends State<AmpTunerScreen> {
-  AmpTuner? _t;
-
-  @override
-  void initState() {
-    super.initState();
-    AmpTuner.load().then((t) {
-      if (mounted) setState(() => _t = t);
-    });
-  }
-
-  Future<void> _set(AmpTuner t) async {
-    setState(() => _t = t);
-    await t.save();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = _t;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(ampViewModelProvider);
+    final vm = ref.read(ampViewModelProvider.notifier);
+    final like = vm.soundsLike;
+    Future<void> set(AmpTuner n) => vm.set(n);
     return Scaffold(
       appBar: AppBar(title: const Text('Afinador de distorsión')),
       body: t == null
@@ -51,7 +34,7 @@ class _AmpTunerScreenState extends State<AmpTunerScreen> {
                       'Apagado, Tu mix se arma como siempre con lo que escuchas.',
                       style: TextStyle(color: context.palette.textDim)),
                   value: t.enabled,
-                  onChanged: (v) => _set(t.copyWith(enabled: v)),
+                  onChanged: (v) => set(t.copyWith(enabled: v)),
                 ),
                 const SizedBox(height: 16),
                 Opacity(
@@ -74,34 +57,34 @@ class _AmpTunerScreenState extends State<AmpTunerScreen> {
                               low: 'Suave',
                               high: 'Pesado',
                               value: t.gain,
-                              onChanged: (v) => _set(t.copyWith(gain: v))),
+                              onChanged: (v) => set(t.copyWith(gain: v))),
                           _Knob(
                               label: 'ÉPOCA',
                               low: 'Clásicos',
                               high: 'Actual',
                               value: t.era,
-                              onChanged: (v) => _set(t.copyWith(era: v))),
+                              onChanged: (v) => set(t.copyWith(era: v))),
                           _Knob(
                               label: 'DESCUBRIR',
                               low: 'Lo de siempre',
                               high: 'Nuevo',
                               value: t.discovery,
-                              onChanged: (v) => _set(t.copyWith(discovery: v))),
+                              onChanged: (v) => set(t.copyWith(discovery: v))),
                           _Knob(
                               label: 'IDIOMA',
                               low: 'Inglés',
                               high: 'Español',
                               value: t.language,
-                              onChanged: (v) => _set(t.copyWith(language: v))),
+                              onChanged: (v) => set(t.copyWith(language: v))),
                         ],
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (t.enabled)
+                if (like.isNotEmpty)
                   Text(
-                    'Ahora suena más a: ${t.nearestGenres(MixService.genre).map((g) => g.title).join(', ')}.',
+                    like,
                     style: TextStyle(color: context.palette.textDim, height: 1.4),
                   ),
               ],

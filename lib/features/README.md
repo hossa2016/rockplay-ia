@@ -34,5 +34,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `share` | Lo compartido con la app (listas y videos) |
 | `data` | Almacenamiento y datos móviles |
 | `flyers` | Buzón de flyers y Nuevo flyer |
+| `amp` | Afinador de distorsión |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

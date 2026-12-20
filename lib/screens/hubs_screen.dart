@@ -9,7 +9,7 @@ import '../services/station_voice.dart';
 import '../theme/app_theme.dart';
 import '../services/playback_ui.dart';
 import '../widgets/player_route.dart';
-import 'amp_tuner_screen.dart';
+import '../features/amp/amp_tuner_screen.dart';
 import '../features/concerts/concerts_screen.dart';
 import '../features/flyers/flyers_screen.dart';
 import 'lessons_screen.dart';
