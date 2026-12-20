@@ -152,7 +152,7 @@ extension _Inicio on RockPlayAudioHandler {
       onError: (Object e, StackTrace st) => _recover(),
     );
     _player.playingStream.listen((p) {
-      if (_useEmbed && !_radio) return;
+      if (_video) return;
       _s.playing.add(p);
       _broadcast();
     });
@@ -205,21 +205,20 @@ extension _Inicio on RockPlayAudioHandler {
   }
 
   void _broadcast() {
-    final playing =
-        _useEmbed && !_radio ? _embedPlaying : _player.playing;
+    final playing = _engine.playing;
     // El truco de «sigo visible» (MainActivity) solo mientras un video
     // debe sonar: en pausa, radio o MP3 no despierta al teléfono.
-    EmbedBridge.instance.setWanted(_useEmbed && !_radio && _wantPlay);
+    EmbedBridge.instance.setWanted(_video && _wantPlay);
     // Para Android, mientras quieras música (cambio de canción, búsqueda o
     // carga), la app sigue «sonando»: así el servicio en primer plano no se
     // cae y HyperOS no congela la app entre canciones.
     final keep = playing ||
-        (_useEmbed && !_radio && _wantPlay) ||
+        (_video && _wantPlay) ||
         // Entre MP3 o mientras conecta la radio tampoco se suelta.
         (_wantPlay && _resolving) ||
         // En llamada: la notificación sigue para poder reanudar al colgar.
         (_interrupted && _wantPlay);
-    final ps = _useEmbed && !_radio
+    final ps = _video
         ? ProcessingState.ready
         : _player.processingState;
     final busy = _resolving ||
@@ -258,7 +257,7 @@ extension _Inicio on RockPlayAudioHandler {
       playing: keep,
       updatePosition: _radio
           ? Duration.zero
-          : (_useEmbed ? _embedPos : _player.position),
+          : _engine.position,
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
       queueIndex: _index < 0 ? null : _index,

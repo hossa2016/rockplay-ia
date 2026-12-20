@@ -1,0 +1,53 @@
+import 'package:just_audio/just_audio.dart';
+
+import 'embed_bridge.dart';
+
+/// Un motor de audio: lo que suena ahora (fase 3 de la auditoría).
+///
+/// El reproductor tenía, repartido en ~15 lugares, «si es video de YouTube
+/// usa EmbedBridge; si no, just_audio». Ahora pregunta al motor activo y
+/// cada motor sabe cómo hacerlo. Hay dos:
+/// - [EmbedEngine]: video de YouTube incrustado (EmbedBridge).
+/// - [FileEngine]: archivo, MP3 descargado o radio (just_audio).
+abstract interface class AudioEngine {
+  /// Está sonando (no en pausa ni cargando).
+  bool get playing;
+  Duration get position;
+  Future<void> pause();
+  Future<void> seek(Duration position);
+}
+
+/// Video de YouTube. La posición y el «sonando» llegan por los avisos de
+/// EmbedBridge (cada medio segundo), así que el reproductor los anota aquí.
+class EmbedEngine implements AudioEngine {
+  @override
+  bool playing = false;
+  @override
+  Duration position = Duration.zero;
+
+  EmbedBridge get _e => EmbedBridge.instance;
+
+  @override
+  Future<void> pause() => _e.pause();
+
+  @override
+  Future<void> seek(Duration position) => _e.seek(position);
+}
+
+/// Archivo, MP3 o radio con just_audio.
+class FileEngine implements AudioEngine {
+  FileEngine(this._p);
+  final AudioPlayer _p;
+
+  @override
+  bool get playing => _p.playing;
+
+  @override
+  Duration get position => _p.position;
+
+  @override
+  Future<void> pause() => _p.pause();
+
+  @override
+  Future<void> seek(Duration position) => _p.seek(position);
+}

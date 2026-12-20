@@ -75,7 +75,7 @@ extension _Vigilante on RockPlayAudioHandler {
       }
       return;
     }
-    final watching = _wantPlay && _useEmbed && !_radio && !_resolving;
+    final watching = _wantPlay && _video && !_resolving;
     if (watching && (_index < 0 || _index >= _songs.length)) return;
     final pos = _embedPos;
     final eb = EmbedBridge.instance;
