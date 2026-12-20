@@ -41,9 +41,9 @@ extension _HomeDiscover on _HomeTabState {
   }
 
   Future<void> _playMix() async {
-    final artists = await MixService.tunedArtists();
+    final artists = await _hx(context).tunedArtists();
     if (!mounted) return;
-    if (!await MixService.online()) {
+    if (!await _hx(context).online()) {
       if (mounted) _offlineMix(artists);
       return;
     }
@@ -57,7 +57,7 @@ extension _HomeDiscover on _HomeTabState {
       'Tu mix',
       'Con tus artistas favoritos',
       context.palette.cardWine,
-      MixService.buildMix(artists, pick: 30, perArtist: 10),
+      _hx(context).mix(artists, pick: 30, perArtist: 10),
     );
   }
 }

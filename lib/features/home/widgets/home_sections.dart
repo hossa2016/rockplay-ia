@@ -30,7 +30,7 @@ extension _HomeSections on _HomeTabState {
                 def: m,
                 photos: true,
                 onTap: () => _openMix(m.title, m.subtitle, m.colors,
-                    MixService.buildMix(m.artists, pick: 40, perArtist: 6)),
+                    _hx(context).mix(m.artists, pick: 40, perArtist: 6)),
               );
             },
           ),
@@ -45,11 +45,11 @@ extension _HomeSections on _HomeTabState {
   Widget _quickAccess() {
     // Se recalcula cuando cambia la última emisora.
     return ValueListenableBuilder<int>(
-      valueListenable: RadioService.instance.lastChanged,
+      valueListenable: _hx(context).radioLastChanged,
       builder: (context, v, _) {
         // …y cuando pones a sonar otra lista o mix.
         return ValueListenableBuilder<List<RecentSource>>(
-          valueListenable: RecentSources.instance.items,
+          valueListenable: _hx(context).recents,
           builder: (context, _, __) => _quickInner(),
         );
       },
@@ -73,7 +73,7 @@ extension _HomeSections on _HomeTabState {
         // «Lo último que pusiste»: listas, mixes, álbumes, tus MP3 y la
         // emisora. Nada de lo que ya sale más abajo en Inicio.
         final recents = [
-          for (final r in RecentSources.instance.items.value)
+          for (final r in _hx(context).recents.value)
             // Lo que ya tiene tarjeta propia en Inicio no se repite.
             if (r.title != 'Tu mix' && !_dailyTitles.contains(r.title)) r
         ].take(5);
@@ -101,11 +101,10 @@ extension _HomeSections on _HomeTabState {
                   ? null
                   : _firstWithImage(r.songs),
               onTap: () {
-                final dl = DownloadService.instance;
                 // Se arman de nuevo (no la lista vieja guardada).
                 if (r.title == 'Mis MP3' || r.title == 'Descargadas') {
                   final all = [
-                    for (final o in dl.itemsOf(mp3: r.title == 'Mis MP3')) o.song
+                    ..._hx(context).downloads(mp3: r.title == 'Mis MP3')
                   ]..shuffle();
                   if (all.isNotEmpty) {
                     playSongs(context, all, 0, source: r.title);
@@ -136,8 +135,7 @@ extension _HomeSections on _HomeTabState {
             colors: hour.colors,
             artists: hour.artists,
             onTap: () => _openMix(hour.title, hour.subtitle, hour.colors,
-                MixService.buildMix(MixService.pool(hour),
-                    pick: 70, perArtist: 4, keepOrder: true)),
+                _hx(context).genreMix(hour)),
           ));
         }
         if (tiles.length < 4) {
@@ -190,10 +188,10 @@ extension _HomeSections on _HomeTabState {
   /// «Afinar Tu mix»: cada género se toca para sumarlo (+), tocar otra vez
   /// para quitarlo (−) y otra vez para dejarlo como estaba.
   Future<bool> _tuneMix() async {
-    final add = (await MixService.tuneGenres()).toSet();
-    final out = (await MixService.tuneOutGenres()).toSet();
+    final add = (await _hx(context).tuneGenres()).toSet();
+    final out = (await _hx(context).tuneOutGenres()).toSet();
     if (!mounted) return false;
-    final names = [for (final g in MixService.genre) g.title];
+    final names = _hx(context).genreTitles;
     final ok = await showScrollSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -262,7 +260,7 @@ extension _HomeSections on _HomeTabState {
       ),
     );
     if (ok != true) return false;
-    await MixService.setTuneGenres(add.toList(), out.toList());
+    await _hx(context).setTuneGenres(add.toList(), out.toList());
     if (!mounted) return true;
     final parts = [
       if (add.isNotEmpty) 'suma ${add.join(', ')}',
@@ -368,7 +366,7 @@ extension _HomeSections on _HomeTabState {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                                context.look.title(byMode(
+                                context.look.title(byModeOf(context, 
                                     'Suena como tú eres', 'Lo que más te suena')),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -479,7 +477,7 @@ extension _HomeSections on _HomeTabState {
 
   Widget _stopNotice() {
     return ValueListenableBuilder<String?>(
-      valueListenable: StopLog.last,
+      valueListenable: _hx(context).lastStop,
       builder: (context, v, _) {
         if (v == null || !v.contains('|')) return const SizedBox.shrink();
         final i = v.indexOf('|');
@@ -517,7 +515,7 @@ extension _HomeSections on _HomeTabState {
                 child: IconButton(
                   tooltip: 'Cerrar aviso',
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  onPressed: StopLog.clear,
+                  onPressed: _hx(context).clearStops,
                 ),
               ),
             ]),
@@ -531,7 +529,7 @@ extension _HomeSections on _HomeTabState {
   Widget _backupNotice() {
     // Se recalcula al hacer una copia (BackupService.done).
     return ValueListenableBuilder<int>(
-      valueListenable: BackupService.done,
+      valueListenable: _hx(context).backupDone,
       builder: (context, _, __) => _backupNoticeInner(),
     );
   }

@@ -84,7 +84,7 @@ class _MixCard extends StatelessWidget {
                 else if (context.look.cardPattern) ...[
                 Positioned.fill(
                   child: CustomPaint(
-                      painter: MusicModeService.general
+                      painter: _hx(context).general
                           ? null
                           : const PickPatternPainter(Swatch.onArtPattern)),
                 ),
@@ -119,7 +119,7 @@ class _MixCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontSize: AppType.titleSm,
                             height: 1.05,
-                            letterSpacing: context.look.classic && MusicModeService.rock ? 0.6 : null),
+                            letterSpacing: context.look.classic && _hx(context).rock ? 0.6 : null),
                       ),
                       ),
                       const SizedBox(height: 4),
@@ -174,12 +174,11 @@ class _ArtistCollageState extends State<_ArtistCollage> {
       return;
     }
     // Sin imágenes en datos móviles si el usuario lo pidió.
-    final ds = DataSaver.instance;
-    if (ds.noMobileImages && !await ds.onWifi()) return;
+    if (await _hx(context).skipImagesNow()) return;
     // En paralelo, no una tras otra.
     final infos = await Future.wait([
       for (final a in widget.artists.take(8))
-        ArtistInfoService.instance
+        _hx(context)
             .artist(a)
             .then<ArtistInfo?>((i) => i)
             .catchError((_) => null),
@@ -292,7 +291,7 @@ class _QuickGridTile extends StatelessWidget {
               top: 6,
               right: 6,
               child: ValueListenableBuilder<int>(
-                valueListenable: ReleaseWatch.fresh,
+                valueListenable: _hx(context).freshReleases,
                 builder: (_, n, __) => n == 0
                     ? const SizedBox.shrink()
                     : Container(
@@ -392,7 +391,7 @@ class _QuickGridTile extends StatelessWidget {
                 valueListenable: nowSource,
                 builder: (context, src, _) => src == source
                     ? ValueListenableBuilder<bool>(
-                        valueListenable: PlaybackUi.instance.playing,
+                        valueListenable: _hx(context).playing,
                         builder: (context, p, _) => Center(
                           child: Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -404,12 +403,12 @@ class _QuickGridTile extends StatelessWidget {
               )
             else if (song != null)
               ValueListenableBuilder<Song?>(
-                valueListenable: PlaybackUi.instance.song,
+                valueListenable: _hx(context).song,
                 builder: (context, cur, _) => cur != null &&
                         cur.title == song!.title &&
                         cur.artist == song!.artist
                     ? ValueListenableBuilder<bool>(
-                        valueListenable: PlaybackUi.instance.playing,
+                        valueListenable: _hx(context).playing,
                         builder: (context, p, _) => Center(
                           child: Padding(
                             padding: const EdgeInsets.only(right: 8),

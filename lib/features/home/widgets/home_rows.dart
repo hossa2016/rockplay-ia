@@ -4,7 +4,7 @@ part of '../home_screen.dart';
 extension _HomeRows on _HomeTabState {
   Widget _discoverChips() {
     final labels = [
-      MusicModeService.profile.newArtists,
+      _hx(context).profile.newArtists,
       'Lanzamientos',
       'Hecho en Colombia',
     ];
@@ -43,7 +43,7 @@ extension _HomeRows on _HomeTabState {
                 // Punto: hay lanzamientos nuevos de tus artistas.
                 if (i == 1)
                   ValueListenableBuilder<int>(
-                    valueListenable: ReleaseWatch.fresh,
+                    valueListenable: _hx(context).freshReleases,
                     builder: (_, n, __) => n == 0
                         ? const SizedBox.shrink()
                         : Semantics(
@@ -69,7 +69,7 @@ extension _HomeRows on _HomeTabState {
   /// «Hecho en Colombia»: la escena local, con filtros de ciudad (rock) o
   /// de género (Pulso).
   Widget _localScene() {
-    final mixes = LocalScene.mixes(_sceneFilter);
+    final mixes = _hx(context).localMixes(_sceneFilter);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Un solo botón con menú (antes una segunda fila de chips).
       Align(
@@ -81,7 +81,7 @@ extension _HomeRows on _HomeTabState {
             initialValue: _sceneFilter,
             onSelected: _vm.setScene,
             itemBuilder: (_) => [
-              for (final f in LocalScene.filters)
+              for (final f in _hx(context).localFilters)
                 CheckedPopupMenuItem(
                     value: f, checked: _sceneFilter == f, child: Text(f)),
             ],
@@ -115,7 +115,7 @@ extension _HomeRows on _HomeTabState {
             return _MixCard(
               def: m,
               onTap: () => _openMix(m.title, m.subtitle, m.colors,
-                  MixService.buildMix(m.artists, pick: 50, perArtist: 5)),
+                  _hx(context).mix(m.artists, pick: 50, perArtist: 5)),
             );
           },
         ),
@@ -150,8 +150,8 @@ extension _HomeRows on _HomeTabState {
               TextButton(
                 onPressed: () async {
                   try {
-                    await BackupService.export();
-                  } catch (e) { AppLog.w('home_screen', e); }
+                    await _hx(context).exportBackup();
+                  } catch (e) { _hx(context).warn(e); }
                 },
                 child: const Text('Hacer copia'),
               ),
@@ -169,7 +169,7 @@ extension _HomeRows on _HomeTabState {
 
   /// Historial sin la canción que está sonando (ya se ve abajo).
   List<Song> get _recentNotPlaying {
-    final cur = PlaybackUi.instance.song.value;
+    final cur = _hx(context).song.value;
     if (cur == null) return _recent;
     return [
       for (final s in _recent)
@@ -213,7 +213,7 @@ extension _HomeRows on _HomeTabState {
                     builder: (_) => SongListScreen(
                       title: r.album.title,
                       subtitle: r.artist,
-                      stream: ArtistInfoService.instance
+                      stream: _hx(context)
                           .albumTracks(r.album, r.artist)
                           .asStream(),
                       emptyMessage: 'No pude cargar este disco.',
@@ -231,7 +231,7 @@ extension _HomeRows on _HomeTabState {
                             size: 140,
                             radius: 12,
                             seed: r.artist),
-                        if (ReleaseWatch.isNew(r.album.id))
+                        if (_hx(context).isNewRelease(r.album.id))
                           Positioned(
                             left: 8,
                             top: 8,
@@ -289,7 +289,7 @@ extension _HomeRows on _HomeTabState {
               child: StateMessage(
                 compact: true,
                 icon: Icons.cloud_off_rounded,
-                title: 'No pude cargar ${MusicModeService.profile.artists}',
+                title: 'No pude cargar ${_hx(context).profile.artists}',
                 message: 'Revisa tu conexión.',
                 actionLabel: 'Reintentar',
                 isError: true,
@@ -350,10 +350,10 @@ extension _HomeRows on _HomeTabState {
     final vm = _vm;
     if (!vm.startMix()) return;
     unawaited(HapticFeedback.mediumImpact());
-    final artists = await MixService.tunedArtists();
+    final artists = await _hx(context).tunedArtists();
     if (!mounted) return;
     // Sin internet: Tu mix sale de tus MP3 y descargadas.
-    if (!await MixService.online()) {
+    if (!await _hx(context).online()) {
       if (!mounted) return;
       vm.endMix();
       _offlineMix(artists);
@@ -366,7 +366,7 @@ extension _HomeRows on _HomeTabState {
       return;
     }
     try {
-      final first = await MixService.buildMix(artists, pick: 30, perArtist: 10)
+      final first = await _hx(context).mix(artists, pick: 30, perArtist: 10)
           .firstWhere((l) => l.isNotEmpty)
           .timeout(const Duration(seconds: 25));
       if (!mounted) return;
@@ -381,7 +381,7 @@ extension _HomeRows on _HomeTabState {
 
   /// Tu mix con lo que hay en el teléfono (cuando no hay internet).
   void _offlineMix(List<String> artists, {bool slow = false}) {
-    final l = MixService.offlineMix(artists);
+    final l = _hx(context).offlineMix(artists);
     if (l.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           persist: false,
