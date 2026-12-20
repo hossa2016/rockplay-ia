@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/song.dart';
-import '../services/import_service.dart';
-import '../services/list_share.dart';
-import '../services/playlist_service.dart';
-import '../theme/app_theme.dart';
-import '../services/playback_ui.dart';
-import '../widgets/player_route.dart';
-import '../widgets/progress_dialog.dart';
+import '../../data/repositories/shared_import_repository.dart';
+import '../../models/song.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/progress_dialog.dart';
 
 /// Lo que un amigo te pasó por WhatsApp y compartiste con RockPlay: una
 /// lista «rpl1.…», una lista de YouTube o un video suelto. Antes todo eso
@@ -15,35 +13,50 @@ import '../widgets/progress_dialog.dart';
 class SharedImport {
   SharedImport._();
 
-  /// true si [text] era algo de esto y ya se atendió.
+  /// El texto sin enlaces ni espacios de más.
+  static String _withoutLinks(String text) => text
+      .replaceAll(RegExp(r'https?://\S+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
   /// ¿El texto es solo un enlace (con, como mucho, un título corto)?
-  static bool _justLink(String text) {
-    final rest = text
-        .replaceAll(RegExp(r'https?://\S+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    return rest.length <= 120 && '\n'.allMatches(text.trim()).length <= 3;
+  static bool justLink(String text) =>
+      _withoutLinks(text).length <= 120 && '\n'.allMatches(text.trim()).length <= 3;
+
+  /// Título del video compartido: el texto que acompaña al enlace.
+  static String videoTitle(String text) {
+    final t = _withoutLinks(text);
+    return t.isEmpty || t.length > 120 ? 'Video compartido' : t;
   }
 
+  /// Lo que se muestra en el diálogo: cuántas y las primeras 4.
+  static String preview(List<Song> songs) =>
+      '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}'
+      '${songs.isEmpty ? '' : ':\n${songs.take(4).map((s) => '• ${s.artist.isEmpty ? s.title : '${s.artist} - ${s.title}'}').join('\n')}'}'
+      '${songs.length > 4 ? '\n…' : ''}';
+
+  /// true si [text] era algo de esto y ya se atendió.
   static Future<bool> handle(BuildContext context, String text) async {
-    final code = ListShare.find(text);
+    final repo = ProviderScope.containerOf(context, listen: false)
+        .read(sharedImportRepositoryProvider);
+    final code = repo.listCode(text);
     if (code != null) {
-      final r = ListShare.unpack(code);
+      final r = repo.unpack(code);
       if (r == null) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('La lista llegó cortada. Pide que te la reenvíen.')));
         return true;
       }
-      await _offer(context, r.$1, r.$2);
+      await _offer(context, repo, r.$1, r.$2);
       return true;
     }
     // Solo si lo compartido es básicamente el enlace: un flyer o un texto
     // largo que de paso trae un enlace de YouTube sigue siendo un flyer.
-    if (ImportService.isYoutube(text) && _justLink(text)) {
+    if (repo.isYoutubeList(text) && justLink(text)) {
       final m = ScaffoldMessenger.of(context);
       final (_, close) = showProgress(context, 'Leyendo la lista de YouTube…');
       try {
-        final (name, songs) = await ImportService.parse(text);
+        final (name, songs) = await repo.readYoutubeList(text);
         close();
         if (!context.mounted) return true;
         if (songs.isEmpty) {
@@ -51,7 +64,7 @@ class SharedImport {
               content: Text('No encontré canciones en esa lista.')));
           return true;
         }
-        await _offer(context, name, songs);
+        await _offer(context, repo, name, songs);
       } catch (_) {
         close();
         m.showSnackBar(const SnackBar(
@@ -59,36 +72,22 @@ class SharedImport {
       }
       return true;
     }
-    final id = ListShare.videoIdOf(text);
+    final id = repo.videoId(text);
     if (id != null) {
-      // El texto que acompaña al enlace suele ser el título del video.
-      final title = text
-          .replaceAll(RegExp(r'https?://\S+'), ' ')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-      final s = Song(
-          title: title.isEmpty || title.length > 120
-              ? 'Video compartido'
-              : title,
-          artist: '',
-          videoId: id);
+      final s = Song(title: videoTitle(text), artist: '', videoId: id);
       playSongs(context, [s], 0, source: 'Compartida', openFull: true);
       return true;
     }
     return false;
   }
 
-  static Future<void> _offer(
-      BuildContext context, String title, List<Song> songs) async {
+  static Future<void> _offer(BuildContext context, SharedImportRepository repo,
+      String title, List<Song> songs) async {
     final choice = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),
-        content: Text(
-            '${songs.length} ${songs.length == 1 ? 'canción' : 'canciones'}'
-            '${songs.isEmpty ? '' : ':\n${songs.take(4).map((s) => '• ${s.artist.isEmpty ? s.title : '${s.artist} - ${s.title}'}').join('\n')}'}'
-            '${songs.length > 4 ? '\n…' : ''}',
-            style: TextStyle(color: context.palette.textDim)),
+        content: Text(preview(songs), style: TextStyle(color: context.palette.textDim)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c),
@@ -108,9 +107,7 @@ class SharedImport {
       return;
     }
     final m = ScaffoldMessenger.of(context);
-    final p = await PlaylistService.instance.create(title);
-    final n = await PlaylistService.instance.addMany(p.id, songs);
-    PlaybackUi.instance.bumpLibrary();
+    final n = await repo.save(title, songs);
     m.showSnackBar(SnackBar(
         content: Text('Guardé «$title» en Mi música › Listas ($n canciones).')));
   }
