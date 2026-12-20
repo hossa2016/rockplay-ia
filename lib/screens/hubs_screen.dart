@@ -14,7 +14,7 @@ import '../features/concerts/concerts_screen.dart';
 import 'flyers_screen.dart';
 import 'lessons_screen.dart';
 import '../features/live/passport_screen.dart';
-import 'pogo_screen.dart';
+import '../features/pogo/pogo_screen.dart';
 import '../features/prep/prep_screen.dart';
 import '../features/live/record_log_screen.dart';
 import 'rehearsal_sheet.dart';
