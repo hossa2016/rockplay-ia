@@ -189,7 +189,7 @@ class _CastSheetState extends State<_CastSheet> {
           Text(n.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              style: const TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w700)),
           Text(n.subtitle, style: TextStyle(color: context.palette.textDim)),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [

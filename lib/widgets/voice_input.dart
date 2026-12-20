@@ -88,7 +88,7 @@ class _VoiceDialogState extends State<_VoiceDialog> {
         Text(_text.isEmpty ? widget.hint : _text,
             textAlign: TextAlign.center,
             style: TextStyle(
-                fontSize: 18,
+                fontSize: AppType.titleSm,
                 color: _text.isEmpty ? context.palette.textDim : null)),
       ]),
       actions: [

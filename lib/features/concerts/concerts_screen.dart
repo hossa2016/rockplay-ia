@@ -404,7 +404,7 @@ class _ConcertCard extends StatelessWidget {
                   // gira va en una línea aparte, más pequeña.
                   Text(title,
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800)),
+                          fontSize: AppType.bodyLg, fontWeight: FontWeight.w800)),
                   if (tour.isNotEmpty)
                     Text(tour,
                         style: TextStyle(
@@ -414,7 +414,7 @@ class _ConcertCard extends StatelessWidget {
                   if (c.lineupUnknown)
                     Text('Cartel por anunciar',
                         style: TextStyle(
-                            fontSize: 13, color: context.palette.textDim)),
+                            fontSize: AppType.label, color: context.palette.textDim)),
                   if (c.genre.isNotEmpty)
                     Text(c.genre.toUpperCase(),
                         style: TextStyle(

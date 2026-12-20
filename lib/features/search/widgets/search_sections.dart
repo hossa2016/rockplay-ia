@@ -220,7 +220,7 @@ extension _SearchSections on _SearchScreenState {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800)),
+                            fontSize: AppType.bodyLg, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text('Artista · Ver discos ›',
                         style: TextStyle(

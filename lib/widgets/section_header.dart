@@ -145,7 +145,7 @@ class AppSearchField extends StatelessWidget {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => onSubmit(),
             cursorColor: context.palette.red,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: AppType.bodyLg),
             decoration: InputDecoration(
               hintText: hint,
               prefixIcon: Icon(icon, color: context.palette.textDim),

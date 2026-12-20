@@ -85,7 +85,7 @@ class OfflineScreenState extends ConsumerState<OfflineScreen>
   static final ButtonStyle _compact = ButtonStyle(
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
     textStyle: const WidgetStatePropertyAll(
-        TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        TextStyle(fontSize: AppType.bodySm, fontWeight: FontWeight.w700)),
     iconSize: const WidgetStatePropertyAll(18),
   );
   bool _justOpened = false;

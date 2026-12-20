@@ -73,7 +73,7 @@ class _StampCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.band, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(s.band, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodyLg)),
             Text(PassportLogic.where(s), style: TextStyle(color: context.palette.textDim)),
             if (extra.isNotEmpty)
               Text(extra,

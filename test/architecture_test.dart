@@ -251,4 +251,23 @@ void main() {
     expect(bad, isEmpty,
         reason: 'Usa context.palette o un nombre de lib/theme/swatch.dart:\n${bad.join('\n')}');
   });
+
+  test('tamaños de letra de la escala (AppType), salvo números gigantes', () {
+    // Solo las cifras de portada (30 o más) van con su tamaño propio.
+    final rx = RegExp(r'fontSize: (\d+)(?![\d.])');
+    final bad = <String>[];
+    for (final f in [
+      ...Directory('lib/features').listSync(recursive: true),
+      ...Directory('lib/widgets').listSync(recursive: true),
+    ].whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        for (final m in rx.allMatches(lines[i])) {
+          if (int.parse(m.group(1)!) < 30) bad.add('${f.path}:${i + 1}');
+        }
+      }
+    }
+    expect(bad, isEmpty, reason: 'Usa AppType.*:\n${bad.join('\n')}');
+  });
 }

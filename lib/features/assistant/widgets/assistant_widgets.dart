@@ -317,7 +317,7 @@ extension _AssistantWidgets on _AssistantScreenState {
                       softWrap: true,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w900)),
+                          fontSize: AppType.body, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 3),
                   Text('${thousands(r.songs.length)} canciones',
                       style: TextStyle(

@@ -191,9 +191,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   unselectedLabelColor: context.palette.textDim,
                   // 13 sp para las 4: «Guardadas» ya no se ve más chica.
                   labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 13),
+                      fontWeight: FontWeight.w800, fontSize: AppType.label),
                   unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 13),
+                      fontWeight: FontWeight.w600, fontSize: AppType.label),
                   onTap: (_) => HapticFeedback.selectionClick(),
                   // 4 pestañas que caben en pantalla. «Guardadas» junta Mis
                   // MP3 y Descargadas (con un selector adentro).

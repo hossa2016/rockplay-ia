@@ -89,7 +89,7 @@ class _CardShareState extends State<_CardShare> {
                     color: Swatch.rockAmberSoft,
                     letterSpacing: 2,
                     fontWeight: FontWeight.w800,
-                    fontSize: 13)),
+                    fontSize: AppType.label)),
             const SizedBox(height: 10),
             Text(widget.title,
                 style: context.type.oswald(34, color: Colors.white, height: 1.05)),
@@ -100,7 +100,7 @@ class _CardShareState extends State<_CardShare> {
                 child: Text(l,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Swatch.shareText, fontSize: 15)),
+                    style: const TextStyle(color: Swatch.shareText, fontSize: AppType.body)),
               ),
             const Spacer(),
             if (widget.code.isNotEmpty)

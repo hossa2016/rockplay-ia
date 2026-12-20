@@ -22,7 +22,7 @@ class YearLiveScreen extends ConsumerWidget {
               Text('${y.stamps.length}',
                   style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, height: 1)),
               Text(y.stamps.length == 1 ? 'concierto este año' : 'conciertos este año',
-                  style: TextStyle(color: context.palette.textDim, fontSize: 16)),
+                  style: TextStyle(color: context.palette.textDim, fontSize: AppType.bodyLg)),
               const SizedBox(height: 16),
               if (y.stamps.isEmpty)
                 Text(

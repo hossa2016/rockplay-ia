@@ -45,7 +45,7 @@ extension _OfflineWidgets on OfflineScreenState {
                 for (final c in ls)
                   Text(c,
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppType.micro,
                           fontWeight: FontWeight.w700,
                           color:
                               c == cur ? context.palette.amber : context.palette.textDim)),

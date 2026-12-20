@@ -82,7 +82,7 @@ class _LiveForYouState extends State<LiveForYou> {
                       const SizedBox(height: 2),
                       Text('${c.band} toca $when',
                           style: const TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 16)),
+                              fontWeight: FontWeight.w800, fontSize: AppType.bodyLg)),
                       Text(
                           '${[c.venue, c.city].where((e) => e.isNotEmpty).join(' · ')}'
                               ' · Llégala sabiendo',
