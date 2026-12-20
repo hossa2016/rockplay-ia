@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../data/repositories/dj_repository.dart';
+import '../../models/song.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
