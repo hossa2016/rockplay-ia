@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/player_controller.dart';
 import '../models/song.dart';
 import 'audio_handler.dart';
 import 'auto_continue.dart';
@@ -15,7 +16,7 @@ import 'pref_keys.dart';
 /// Fachada de reproducción para la UI. Audio puro (just_audio) dentro de un
 /// servicio en primer plano (audio_service): sigue sonando con la pantalla
 /// apagada y muestra notificación y controles de bloqueo.
-class PlaybackService {
+class PlaybackService implements PlayerController {
   PlaybackService._();
   static final PlaybackService instance = PlaybackService._();
 
@@ -88,12 +89,18 @@ class PlaybackService {
     return _handler!;
   }
 
+  @override
   Future<void> playQueue(List<Song> songs, int index) async =>
       (await _h()).playQueue(songs, index);
+  @override
   Future<void> play() async => (await _h()).play();
+  @override
   Future<void> pause() async => (await _h()).pauseFromApp();
+  @override
   Future<void> next() async => (await _h()).skipToNext();
+  @override
   Future<void> previous() async => (await _h()).skipToPrevious();
+  @override
   Future<void> seek(Duration position) async => (await _h()).seek(position);
   /// Despertador: sube el volumen poco a poco durante [d].
   Future<void> rampUp(Duration d) async => (await _h()).rampUp(d);
@@ -104,12 +111,17 @@ class PlaybackService {
   Future<void> setRecording(bool on) async => (await _h()).setRecording(on);
 
   // Cola editable, repetir, temporizador.
+  @override
   Future<void> queueRemove(int i) async => (await _h()).qRemove(i);
+  @override
   Future<void> queueMove(int from, int to) async => (await _h()).qMove(from, to);
   Future<void> queuePlayNext(Song s) async => (await _h()).qPlayNext(s);
   Future<void> queueAdd(Song s) async => (await _h()).qAdd(s);
+  @override
   Future<void> queueShuffle() async => (await _h()).qShuffle();
+  @override
   Future<void> queueUnshuffle() async => (await _h()).qUnshuffle();
+  @override
   Future<void> setRepeat(int mode) async => (await _h()).setRepeat(mode);
   Future<void> setSleep(Duration? d, {bool endOfSong = false}) async =>
       (await _h()).setSleep(d, endOfSong: endOfSong);
@@ -133,6 +145,7 @@ class PlaybackService {
   List<Song> get queueNow => _s.queue.valueOrNull ?? const [];
   int get indexNow => _s.currentIndex.valueOrNull ?? 0;
 
+  @override
   bool get hasNext {
     final i = _s.currentIndex.valueOrNull;
     if (i == null) return false;
@@ -143,6 +156,7 @@ class PlaybackService {
     return AutoContinue.on.value && n > 0 && i < n && !q[i].isRadio;
   }
 
+  @override
   bool get hasPrevious {
     final i = _s.currentIndex.valueOrNull;
     return i != null && i > 0;

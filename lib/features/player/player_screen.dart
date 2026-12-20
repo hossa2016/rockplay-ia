@@ -1,9 +1,7 @@
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/melt_play_icon.dart';
 import '../../widgets/recognize_sheet.dart';
-import '../../services/auto_save.dart';
 import '../../widgets/download_action.dart';
-import '../../services/download_service.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -18,19 +16,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/song.dart';
-import '../../services/auto_continue.dart';
-import '../../services/cover_color.dart';
 import '../skipped/skipped_dialog.dart';
-import '../../services/embed_bridge.dart';
-import '../../services/share_service.dart';
-import '../../services/track_info_service.dart';
-import '../../services/block_service.dart';
 import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
-import '../../services/mix_service.dart';
-import '../../services/dj_voice.dart';
 import '../rehearsal/rehearsal_sheet.dart';
-import '../../services/playback_service.dart';
 import '../../widgets/rock_decor.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/favorite_button.dart';
@@ -42,17 +31,12 @@ import '../../widgets/pressable.dart';
 import '../../widgets/sleep_wake_sheet.dart';
 import '../artist/artist_screen.dart';
 import '../eq/eq_screen.dart';
-import '../../services/playback_ui.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/swipe_change.dart';
-import '../../services/radio_service.dart';
-import '../../services/radio_now.dart';
-import '../../services/artist_info_service.dart';
-import '../../services/help_settings.dart';
 import '../../core/format.dart';
-import '../../services/cast_service.dart';
 import '../../widgets/cast_sheet.dart';
-import '../../services/app_log.dart';
+import '../../data/repositories/catalog_repository.dart' show TrackInfo;
+import '../../data/repositories/player_extras_repository.dart';
 import 'player_viewmodel.dart';
 import '../../core/app_navigator.dart';
 import '../../widgets/radio_play.dart';
@@ -90,7 +74,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// setState para los métodos que viven en las extensiones (part).
   void _rebuild(VoidCallback fn) => setState(fn);
 
-  final PlaybackUi pb = PlaybackUi.instance;
+  late final PlayerExtras _px = ref.read(playerExtrasProvider);
+  late final PlayerController _pc = ref.read(playerControllerProvider);
+  late final PlaybackUi pb = _px.ui;
   double? _drag;
   final GlobalKey _slotKey = GlobalKey();
   // Medir en cada cuadro que YA se dibuja (no pide cuadros nuevos: antes un
@@ -186,16 +172,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         vsync: this, duration: const Duration(seconds: 14));
     pb.playing.addListener(_onPlaying);
     pb.song.addListener(_onSongVideo);
-    EmbedBridge.instance.videoViewAllowed.addListener(_onVideoAllowed);
+    _px.videoViewAllowed.addListener(_onVideoAllowed);
     _syncAnim();
     if (_showVideo) _startMeasure();
     // Consejo de una sola vez: el gesto de la cola no se ve.
-    HelpSettings.tipSeen('player_cola_gesto').then((seen) {
+    _px.tipSeen('player_cola_gesto').then((seen) {
       if (seen || !mounted) return;
       Future.delayed(const Duration(seconds: 2), () {
         // Solo con una canción (no con la radio); si no, sale otra vez.
         if (!mounted || pb.song.value?.isRadio != false) return;
-        HelpSettings.markTip('player_cola_gesto', true);
+        _px.markTip('player_cola_gesto');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             persist: false,
             content: Text('Consejo: desliza hacia arriba para ver la cola.')));
@@ -213,22 +199,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _measuring = false;
     _measureTimer?.cancel();
     _measureTimer = null;
-    EmbedBridge.instance.slot.value = null;
+    _px.videoSlot.value = null;
   }
 
   /// Con el video a la vista, al cambiar de canción se vuelve a pintar.
   void _onSongVideo() {
     if (!_showVideo) return;
     Future<void>.delayed(const Duration(milliseconds: 900), () {
-      if (mounted && _showVideo) EmbedBridge.instance.reshowVideo();
+      if (mounted && _showVideo) _px.reshowVideo();
     });
   }
 
   /// Pasaste de Wi-Fi a datos con «Video» a la vista: vuelve a Portada (la
   /// música sigue).
   void _onVideoAllowed() {
-    if (!EmbedBridge.instance.videoViewAllowed.value && _showVideo && mounted) {
-      if (EmbedBridge.instance.fullscreen.value) _exitFullscreen();
+    if (!_px.videoViewAllowed.value && _showVideo && mounted) {
+      if (_px.fullscreen.value) _exitFullscreen();
       _setVideo(false);
     }
   }
@@ -240,7 +226,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _startMeasure();
       WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
       Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (mounted && _showVideo) EmbedBridge.instance.reshowVideo();
+        if (mounted && _showVideo) _px.reshowVideo();
       });
     } else {
       _stopMeasure();
@@ -284,19 +270,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // menús encima); si no, vuelve fuera de pantalla.
     final top = ModalRoute.of(context)?.isCurrent ?? true;
     if (!_showVideo || _lyrics || !top || (pb.song.value?.isRadio ?? false)) {
-      if (EmbedBridge.instance.slot.value != null) {
-        EmbedBridge.instance.slot.value = null;
+      if (_px.videoSlot.value != null) {
+        _px.videoSlot.value = null;
       }
       return;
     }
     final ro = _slotKey.currentContext?.findRenderObject();
     if (ro is RenderBox && ro.attached && ro.hasSize) {
       final r = ro.localToGlobal(Offset.zero) & ro.size;
-      if (EmbedBridge.instance.slot.value != r) {
-        EmbedBridge.instance.slot.value = r;
+      if (_px.videoSlot.value != r) {
+        _px.videoSlot.value = r;
       }
-    } else if (EmbedBridge.instance.slot.value != null) {
-      EmbedBridge.instance.slot.value = null; // sin hueco: fuera de pantalla
+    } else if (_px.videoSlot.value != null) {
+      _px.videoSlot.value = null; // sin hueco: fuera de pantalla
     }
   }
 
@@ -305,12 +291,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _measureTimer?.cancel();
     pb.playing.removeListener(_onPlaying);
     pb.song.removeListener(_onSongVideo);
-    EmbedBridge.instance.videoViewAllowed.removeListener(_onVideoAllowed);
+    _px.videoViewAllowed.removeListener(_onVideoAllowed);
     _spin.dispose();
     _measuring = false;
-    EmbedBridge.instance.slot.value = null;
-    if (EmbedBridge.instance.fullscreen.value) {
-      EmbedBridge.instance.fullscreen.value = false;
+    _px.videoSlot.value = null;
+    if (_px.fullscreen.value) {
+      _px.fullscreen.value = false;
       SystemChrome.setPreferredOrientations(DeviceOrientation.values);
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
@@ -338,8 +324,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       fit: StackFit.expand,
       children: [
         FutureBuilder<Color?>(
-          future: CoverColor.of(url),
-          initialData: CoverColor.peek(url),
+          future: _px.coverColor(url),
+          initialData: _px.coverColorNow(url),
           builder: (context, snap) {
             // Color de la carátula oscurecido; sin carátula, el del estilo.
             final base = snap.data == null
@@ -402,12 +388,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // «Atrás» con la letra abierta vuelve a la portada (no cierra todo); con
     // el video en pantalla completa, sale de la pantalla completa.
     return ValueListenableBuilder<bool>(
-      valueListenable: EmbedBridge.instance.fullscreen,
+      valueListenable: _px.fullscreen,
       builder: (context, full, child) => PopScope(
         canPop: !_lyrics && !full,
         onPopInvokedWithResult: (did, _) {
           if (did) return;
-          if (EmbedBridge.instance.fullscreen.value) {
+          if (_px.fullscreen.value) {
             _exitFullscreen();
           } else if (_lyrics) {
             setState(() => _lyrics = false);
@@ -422,14 +408,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Video en pantalla completa y horizontal. La música no se corta: es el
   /// mismo reproductor, solo cambia de tamaño (ver EmbedOverlay).
   void _enterFullscreen() {
-    EmbedBridge.instance.fullscreen.value = true;
+    _px.fullscreen.value = true;
     SystemChrome.setPreferredOrientations(
         [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   void _exitFullscreen() {
-    EmbedBridge.instance.fullscreen.value = false;
+    _px.fullscreen.value = false;
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }

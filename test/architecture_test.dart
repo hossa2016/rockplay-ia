@@ -115,26 +115,6 @@ void main() {
     'cover_color'
   };
   const screenAllowed = <String, Set<String>>{
-    'features/player/player_screen.dart': {
-      'auto_save',
-      'download_service',
-      'auto_continue',
-      'cover_color',
-      'embed_bridge',
-      'share_service',
-      'track_info_service',
-      'block_service',
-      'mix_service',
-      'dj_voice',
-      'playback_service',
-      'playback_ui',
-      'radio_service',
-      'radio_now',
-      'artist_info_service',
-      'help_settings',
-      'cast_service',
-      'app_log'
-    },
   };
 
   test('features/ usa servicios solo por repositorios (o los ya permitidos)',

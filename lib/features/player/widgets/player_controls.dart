@@ -69,7 +69,7 @@ extension _PlayerControls on _PlayerScreenState {
                               }
                             : null,
                         onChangeEnd: (v) {
-                          PlaybackService.instance
+                          _pc
                               .seek(Duration(milliseconds: v.round()));
                           _dragTick = -1;
                           _rebuild(() => _drag = null);
@@ -138,7 +138,7 @@ extension _PlayerControls on _PlayerScreenState {
       child: ListenableBuilder(
         listenable: Listenable.merge([pb.playing, pb.loading, pb.index, pb.queue]),
         builder: (context, _) {
-          final svc = PlaybackService.instance;
+          final svc = _pc;
           final loading = pb.loading.value;
           final playing = pb.playing.value;
           final minimal = context.look.minimal;
@@ -233,7 +233,7 @@ extension _PlayerControls on _PlayerScreenState {
     );
   }
 
-  Widget _playButton(PlaybackService svc, bool loading, bool playing) {
+  Widget _playButton(PlayerController svc, bool loading, bool playing) {
     final minimal = context.look.minimal;
     // El color de la carátula va solo aquí, oscurecido para que el ícono
     // blanco se lea (≥3:1).
