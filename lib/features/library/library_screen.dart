@@ -29,10 +29,10 @@ import '../../core/format.dart';
 import '../../core/app_navigator.dart';
 import '../../core/back_handle.dart';
 
+part 'widgets/library_lists.dart';
+
 LibraryExtrasRepository _x(BuildContext c) =>
     ProviderScope.containerOf(c, listen: false).read(libraryExtrasProvider);
-
-part 'widgets/library_lists.dart';
 
 /// Mi música. Solo dibuja: los datos vienen de [libraryDataProvider] y
 /// las acciones y filtros de [LibraryViewModel].
