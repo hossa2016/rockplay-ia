@@ -405,10 +405,10 @@ extension _HomeSections on _HomeTabState {
                                       padding: EdgeInsets.all(16),
                                       child: CircularProgressIndicator(
                                           strokeWidth: 2.5,
-                                          color: Color(0xFF111118)),
+                                          color: Swatch.onLightInk),
                                     )
                                   : const Icon(Icons.play_arrow_rounded,
-                                      size: 32, color: Color(0xFF111118)),
+                                      size: 32, color: Swatch.onLightInk),
                             ),
                           ),
                         ),

@@ -45,6 +45,7 @@ import '../../widgets/radio_play.dart';
 import '../../widgets/update_banner.dart';
 import '../../widgets/phone_guide_notice.dart';
 import '../../widgets/scroll_sheet.dart';
+import '../../theme/swatch.dart';
 
 part 'widgets/home_widgets.dart';
 part 'widgets/home_sections.dart';

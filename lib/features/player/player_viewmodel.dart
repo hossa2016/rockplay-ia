@@ -12,6 +12,7 @@ import '../../widgets/cover_art.dart';
 import '../../data/repositories/catalog_repository.dart';
 import '../../data/repositories/sound_repository.dart';
 import '../../core/sound_style.dart';
+import '../../theme/swatch.dart';
 
 export '../../core/sound_style.dart' show SoundStyle;
 
@@ -113,6 +114,6 @@ class PlayerLogic {
         .withSaturation(h.saturation.clamp(0.55, 0.9))
         .withLightness(h.lightness.clamp(0.52, 0.62))
         .toColor();
-    return general ? Color.lerp(c2, const Color(0xFF6A4CF0), 0.5)! : c2;
+    return general ? Color.lerp(c2, Swatch.pulseVioletBright, 0.5)! : c2;
   }
 }

@@ -20,6 +20,7 @@ import '../song_list/song_list_screen.dart';
 import '../../widgets/voice_input.dart';
 import '../../core/format.dart';
 import '../../core/app_navigator.dart';
+import '../../theme/swatch.dart';
 
 part 'widgets/assistant_widgets.dart';
 

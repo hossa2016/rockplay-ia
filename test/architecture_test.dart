@@ -235,4 +235,17 @@ void main() {
     // repositorio. Una pantalla nueva va en su carpeta de features.
     expect(Directory('lib/screens').existsSync(), isFalse);
   });
+
+  test('lib/features no escribe colores sueltos (van en el tema o en Swatch)', () {
+    final bad = <String>[];
+    for (final f in Directory('lib/features').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].contains('Color(0x')) bad.add('${f.path}:${i + 1}');
+      }
+    }
+    expect(bad, isEmpty,
+        reason: 'Usa context.palette o un nombre de lib/theme/swatch.dart:\n${bad.join('\n')}');
+  });
 }
