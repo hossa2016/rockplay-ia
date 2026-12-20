@@ -115,23 +115,6 @@ void main() {
     'cover_color'
   };
   const screenAllowed = <String, Set<String>>{
-    'features/home/home_screen.dart': {
-      'artist_info_service',
-      'block_service',
-      'text_norm',
-      'mix_service',
-      'day_part',
-      'music_mode',
-      'playback_ui',
-      'data_saver',
-      'radio_service',
-      'backup_service',
-      'local_scene',
-      'release_watch',
-      'download_service',
-      'recent_sources',
-      'app_log'
-    },
     'features/player/player_screen.dart': {
       'auto_save',
       'download_service',
@@ -150,18 +133,6 @@ void main() {
       'artist_info_service',
       'help_settings',
       'cast_service',
-      'app_log'
-    },
-    'features/shell/main_shell.dart': {
-      'concert_service',
-      'stats_service',
-      'mix_service',
-      'alarm_service',
-      'help_settings',
-      'radio_service',
-      'intro_day',
-      'pocket_mode',
-      'radar_service',
       'app_log'
     },
   };

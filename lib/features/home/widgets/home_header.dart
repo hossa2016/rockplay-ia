@@ -41,8 +41,8 @@ extension _HomeHeader on _HomeTabState {
                     key: introLogoTarget, child: const PickLogo(size: 26)),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<String>(
-                    valueListenable: PulsoPrefs.brand,
-                    builder: (context, b, _) => Text(byMode('ROCKPLAY', b),
+                    valueListenable: _hx(context).brand,
+                    builder: (context, b, _) => Text(_hx(context).general ? b : 'ROCKPLAY',
                         style: context.type.oswald(20, height: 1.1))),
                 Icon(Icons.expand_more_rounded,
                     size: 20, color: context.palette.textDim),
@@ -51,7 +51,7 @@ extension _HomeHeader on _HomeTabState {
             ),
           ),
           ValueListenableBuilder<String>(
-            valueListenable: PulsoPrefs.userName,
+            valueListenable: _hx(context).userName,
             builder: (context, _, __) => Text(
               _greeting(),
               maxLines: 1,
@@ -77,6 +77,7 @@ extension _HomeHeader on _HomeTabState {
   }
 
   Future<void> _quickMode() async {
+    final hx = _hx(context);
     final m = await showScrollSheet<MusicMode>(
       context: context,
       showDragHandle: true,
@@ -95,7 +96,7 @@ extension _HomeHeader on _HomeTabState {
               subtitle: Text(o == MusicMode.rock
                   ? 'RockPlay en rojo: géneros, radio y asistente solo de rock. La música que suena no se detiene.'
                   : 'Pulso en morado: pop, salsa, reguetón y más, con su propia radio y asistente. La música que suena no se detiene.'),
-              trailing: MusicModeService.mode.value == o
+              trailing: hx.mode.value == o
                   ? Icon(Icons.check_rounded, color: context.palette.amber)
                   : null,
               onTap: () => Navigator.pop(c, o),
@@ -104,8 +105,8 @@ extension _HomeHeader on _HomeTabState {
         ]),
       ),
     );
-    if (m != null && m != MusicModeService.mode.value) {
-      await MusicModeService.set(m);
+    if (m != null && m != hx.mode.value) {
+      await hx.setMode(m);
     }
   }
 }

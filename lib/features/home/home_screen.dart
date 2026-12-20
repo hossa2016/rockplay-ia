@@ -6,17 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../concerts/concerts_screen.dart';
 
 import '../../models/song.dart';
-import '../../services/artist_info_service.dart';
-import '../../services/block_service.dart';
-import '../../services/text_norm.dart';
-import '../../services/mix_service.dart';
 import '../song_list/song_list_screen.dart';
-import '../../services/day_part.dart';
-import '../../services/music_mode.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cover_art.dart';
 import '../../widgets/music_card.dart';
-import '../../services/playback_ui.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/rock_decor.dart';
 import '../../widgets/section_header.dart';
@@ -24,21 +17,16 @@ import '../../widgets/state_views.dart';
 import '../artist/artist_screen.dart';
 import '../../widgets/pressable.dart';
 import '../settings/settings_screen.dart';
-import '../../services/data_saver.dart';
-import '../../services/radio_service.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/liquid_intro.dart';
 import '../taste/seed_bands_screen.dart';
 import '../hubs/hubs_screen.dart';
 import '../../widgets/live_for_you.dart';
-import '../../services/backup_service.dart';
-import '../../services/local_scene.dart';
-import '../../services/release_watch.dart';
-import '../../services/download_service.dart';
-import '../../services/recent_sources.dart';
 import 'dart:async';
 import '../dj/dj_screen.dart';
-import '../../services/app_log.dart';
+import '../../core/providers.dart';
+import '../../data/repositories/home_extras_repository.dart';
+import '../../models/mix_def.dart';
 import 'home_viewmodel.dart';
 import '../../core/app_navigator.dart';
 import '../../widgets/radio_play.dart';
@@ -52,6 +40,9 @@ part 'widgets/home_sections.dart';
 part 'widgets/home_header.dart';
 part 'widgets/home_discover.dart';
 part 'widgets/home_rows.dart';
+
+HomeExtras _hx(BuildContext c) =>
+    ProviderScope.containerOf(c, listen: false).read(homeExtrasProvider);
 
 /// La pestaña Inicio (el armazón con las pestañas está en
 /// features/shell/main_shell.dart).
@@ -90,8 +81,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     super.initState();
     AppNavigator.homeAction.addListener(_wantAction);
     _homeScroll.addListener(_onHomeScroll);
-    StopLog.load();
-    RecentSources.instance.load();
+    _hx(context).loadStops();
+    _hx(context).loadRecents();
   }
 
   @override
@@ -115,7 +106,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   // de YouTube ampliada; mientras llega, la miniatura.
 
 
-  String _greeting() => HomeData.greeting(dayPart(), PulsoPrefs.userName.value);
+  String _greeting() => HomeData.greeting(dayPart(), _hx(context).userName.value);
 
   List<MixDef> _hourMixes() => HomeData.hourMixes();
 
@@ -127,7 +118,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         if (n == null ||
             _nudgeClosed ||
             (above != null &&
-                TextNorm.words(above.band) == TextNorm.words(n.band))) {
+                _hx(context).sameName(above.band, n.band))) {
           return const SizedBox.shrink();
         }
         return Padding(
