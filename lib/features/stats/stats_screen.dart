@@ -1,49 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/live/passport_screen.dart';
-import '../models/song.dart';
-import '../services/stats_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import 'artist_screen.dart';
+import '../../core/app_navigator.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
+import '../live/passport_screen.dart';
 import 'month_card_screen.dart';
-import '../services/ai_settings.dart';
-import '../widgets/state_views.dart';
+import 'stats_viewmodel.dart';
 
 /// Lo que más escuchas: artistas y canciones por semana, mes o siempre.
-class StatsScreen extends StatefulWidget {
+class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
 
   @override
-  State<StatsScreen> createState() => _StatsScreenState();
+  ConsumerState<StatsScreen> createState() => _StatsScreenState();
 }
 
-class _StatsScreenState extends State<StatsScreen> {
-  Future<MonthSummary?>? _month;
-  Future<MonthSummary?>? _year;
-  int _range = 0; // 0 semana, 1 mes, 2 siempre
-  List<PlayEntry> _plays = [];
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  String _pattern() {
-    if (_plays.length < 10) return '';
-    var night = 0;
-    for (final p in _plays) {
-      final h = DateTime.fromMillisecondsSinceEpoch(p.ts * 1000).hour;
-      if (h >= 20 || h < 6) night++;
-    }
-    final pct = (night * 100 / _plays.length).round();
-    if (pct >= 60) return 'Escuchas sobre todo de noche ($pct\u00A0%).';
-    if (pct <= 30) return 'Escuchas sobre todo de día (${100 - pct}\u00A0%).';
-    return 'Escuchas a lo largo de todo el día.';
-  }
+class _StatsScreenState extends ConsumerState<StatsScreen> {
+  StatsViewModel get _vm => ref.read(statsViewModelProvider.notifier);
 
   Future<void> _clear() async {
     final ok = await showDialog<bool>(
@@ -64,30 +40,30 @@ class _StatsScreenState extends State<StatsScreen> {
       ),
     );
     if (ok != true) return;
-    await StatsService.instance.clear();
-    await _load();
+    await _vm.clear();
   }
 
-  Future<void> _load() async {
-    await AiSettings.instance.load();
-    if (!mounted) return;
-    setState(() => _loading = true);
-    final days = _range == 0 ? 7 : (_range == 1 ? 30 : null);
-    final p = await StatsService.instance.plays(days: days);
-    if (!mounted) return;
-    setState(() {
-      _plays = p;
-      _loading = false;
-    });
-  }
-
-  Song _song(PlayEntry p) {
-    final s = Song(
-        title: p.title,
-        artist: p.artist,
-        image: p.image,
-        query: '${p.artist} ${p.title}');
-    return p.videoId.isEmpty ? s : s.withVideoId(p.videoId);
+  Widget _summary(MonthSummary? m, IconData icon, String title, String more) {
+    if (m == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        color: context.palette.surfaceHigh,
+        borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          minVerticalPadding: 12,
+          leading: Icon(icon, color: context.palette.amber),
+          title: Text(context.look.title(title),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text('${m.plays} escuchas · $more',
+              style: TextStyle(color: context.palette.textDim)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => MonthCardScreen(summary: m))),
+        ),
+      ),
+    );
   }
 
   Widget _bar(String label, int count, int max, {VoidCallback? onTap}) {
@@ -132,8 +108,11 @@ class _StatsScreenState extends State<StatsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final artists = StatsService.topArtists(_plays);
-    final songs = StatsService.topSongs(_plays);
+    final st = ref.watch(statsViewModelProvider);
+    final sum = ref.watch(summariesProvider).value;
+    final artists = st.artists;
+    final songs = st.songs;
+    final plays = st.plays;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -167,63 +146,11 @@ class _StatsScreenState extends State<StatsScreen> {
               ]),
             ),
             // «Tu año en rock» (solo en diciembre y enero).
-            FutureBuilder<MonthSummary?>(
-              future: _year ??= MonthSummary.year(),
-              builder: (context, snap) {
-                final m = snap.data;
-                if (m == null) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Material(
-                    color: context.palette.surfaceHigh,
-                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      minVerticalPadding: 12,
-                      leading: Icon(Icons.emoji_events_rounded,
-                          color: context.palette.amber),
-                      title: Text(context.look.title('Tu ${m.month} en rock'),
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('${m.plays} escuchas · ver tu año',
-                          style: TextStyle(color: context.palette.textDim)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                              builder: (_) => MonthCardScreen(summary: m))),
-                    ),
-                  ),
-                );
-              },
-            ),
+            _summary(sum?.year, Icons.emoji_events_rounded,
+                'Tu ${sum?.year?.month} en rock', 'ver tu año'),
             // «Tu mes» (antes estaba entre los mixes diarios de Inicio).
-            FutureBuilder<MonthSummary?>(
-              future: _month ??= MonthSummary.previous(),
-              builder: (context, snap) {
-                final m = snap.data;
-                if (m == null) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Material(
-                    color: context.palette.surfaceHigh,
-                    borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      minVerticalPadding: 12,
-                      leading: Icon(Icons.insights_rounded,
-                          color: context.palette.amber),
-                      title: Text(context.look.title('Tu ${m.month}'),
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('${m.plays} escuchas · ver tu resumen',
-                          style: TextStyle(color: context.palette.textDim)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                              builder: (_) => MonthCardScreen(summary: m))),
-                    ),
-                  ),
-                );
-              },
-            ),
+            _summary(sum?.month, Icons.insights_rounded, 'Tu ${sum?.month?.month}',
+                'ver tu resumen'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Wrap(
@@ -231,19 +158,16 @@ class _StatsScreenState extends State<StatsScreen> {
                 children: [
                   for (var i = 0; i < 3; i++)
                     ChoiceChip(
-                      label: Text(['Semana', 'Mes', 'Siempre'][i]),
-                      selected: _range == i,
-                      onSelected: (_) {
-                        _range = i;
-                        _load();
-                      },
+                      label: Text(StatsLogic.ranges[i]),
+                      selected: st.range == i,
+                      onSelected: (_) => _vm.setRange(i),
                     ),
                 ],
               ),
             ),
-            if (_loading)
+            if (st.loading)
               const SkeletonList(count: 6, shrinkWrap: true)
-            else if (_plays.isEmpty)
+            else if (plays.isEmpty)
               const StateMessage(
                 icon: Icons.insights_rounded,
                 title: 'Todavía sin datos',
@@ -257,14 +181,14 @@ class _StatsScreenState extends State<StatsScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('${_plays.length}',
+                    Text('${plays.length}',
                         style: context.type.oswald(48, height: 1.0)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
-                            '${_plays.length == 1 ? 'escucha' : 'escuchas'} ${['esta semana', 'este mes', 'desde siempre'][_range]}',
+                            st.countText,
                             style: TextStyle(
                                 fontSize: AppType.body,
                                 color: context.palette.textDim)),
@@ -276,16 +200,14 @@ class _StatsScreenState extends State<StatsScreen> {
               const SectionTitle('Artistas más escuchados'),
               for (final a in artists)
                 _bar(a.name, a.count, artists.first.count,
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => ArtistScreen(name: a.name)))),
+                    onTap: () => AppNavigator.openArtist(context, a.name)),
               const SectionTitle('Canciones más escuchadas'),
               for (final s in songs)
                 _bar(s.name, s.count, songs.first.count,
                     onTap: s.sample == null
                         ? null
                         : () => playSongs(
-                            context, [for (final x in songs) _song(x.sample!)],
+                            context, [for (final x in songs) StatsLogic.song(x.sample!)],
                             songs.indexOf(s))),
             ],
             const SizedBox(height: 16),
@@ -297,20 +219,17 @@ class _StatsScreenState extends State<StatsScreen> {
               subtitle: Text(
                   'Usa tus escuchas para personalizar listas y mixes. No sale de tu teléfono, salvo nombres de artistas al pedir una lista a la IA.',
                   style: TextStyle(color: context.palette.textDim)),
-              value: AiSettings.instance.learn,
-              onChanged: (v) async {
-                setState(() => AiSettings.instance.learn = v);
-                await AiSettings.instance.save();
-              },
+              value: st.learn,
+              onChanged: _vm.setLearn,
             ),
-            if (_pattern().isNotEmpty)
+            if (st.pattern.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                 child: Row(children: [
                   Icon(Icons.schedule_rounded, size: 18, color: context.palette.textDim),
                   const SizedBox(width: 8),
                   Expanded(
-                      child: Text(_pattern(),
+                      child: Text(st.pattern,
                           style: TextStyle(color: AppColors.textBody))),
                 ]),
               ),

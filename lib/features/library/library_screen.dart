@@ -12,7 +12,7 @@ import '../../models/song.dart';
 import '../../services/playlist_service.dart';
 import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
-import '../../screens/stats_screen.dart';
+import '../stats/stats_screen.dart';
 import '../../widgets/undo.dart';
 import '../../screens/song_list_screen.dart';
 import '../../theme/app_theme.dart';

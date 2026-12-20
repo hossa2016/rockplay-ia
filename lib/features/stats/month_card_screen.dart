@@ -3,79 +3,26 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../services/music_mode.dart';
-import '../services/stats_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/app_button.dart';
-import '../widgets/section_header.dart';
-
-const List<String> kMonthNames = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-  'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
-
-/// Resumen del mes anterior (o del actual si se pide).
-class MonthSummary {
-  final String month;
-  final int plays;
-  final List<CountItem> artists;
-  final List<CountItem> songs;
-  final int hours;
-  const MonthSummary(this.month, this.plays, this.artists, this.songs, this.hours);
-
-  /// «Tu año en rock»: en diciembre, el año en curso; en enero, el que
-  /// terminó. El resto del año no aparece.
-  static Future<MonthSummary?> year() async {
-    final now = DateTime.now();
-    final int y;
-    if (now.month == 12) {
-      y = now.year;
-    } else if (now.month == 1) {
-      y = now.year - 1;
-    } else {
-      return null;
-    }
-    final start = DateTime(y, 1, 1).millisecondsSinceEpoch ~/ 1000;
-    final end = DateTime(y + 1, 1, 1).millisecondsSinceEpoch ~/ 1000;
-    final all = await StatsService.instance.plays();
-    final l = [for (final p in all) if (p.ts >= start && p.ts < end) p];
-    if (l.length < 30) return null;
-    return MonthSummary('$y', l.length, StatsService.topArtists(l, n: 5),
-        StatsService.topSongs(l, n: 3), (l.length * 3.5 / 60).round());
-  }
-
-  static Future<MonthSummary?> previous() async {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month - 1, 1);
-    final end = DateTime(now.year, now.month, 1);
-    final all = await StatsService.instance.plays();
-    final l = [
-      for (final p in all)
-        if (p.ts >= start.millisecondsSinceEpoch ~/ 1000 &&
-            p.ts < end.millisecondsSinceEpoch ~/ 1000)
-          p
-    ];
-    if (l.length < 10) return null;
-    return MonthSummary(kMonthNames[start.month - 1], l.length,
-        StatsService.topArtists(l, n: 5), StatsService.topSongs(l, n: 3),
-        (l.length * 3.5 / 60).round());
-  }
-}
+import '../../theme/app_theme.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/section_header.dart';
+import 'stats_viewmodel.dart';
 
 /// «Tu mes en rock»: tarjeta vertical para compartir (como el Wrapped, pero
 /// cada mes).
-class MonthCardScreen extends StatefulWidget {
+class MonthCardScreen extends ConsumerStatefulWidget {
   final MonthSummary summary;
   const MonthCardScreen({super.key, required this.summary});
 
   @override
-  State<MonthCardScreen> createState() => _MonthCardScreenState();
+  ConsumerState<MonthCardScreen> createState() => _MonthCardScreenState();
 }
 
-class _MonthCardScreenState extends State<MonthCardScreen> {
+class _MonthCardScreenState extends ConsumerState<MonthCardScreen> {
   final GlobalKey _key = GlobalKey();
   bool _busy = false;
 
@@ -103,12 +50,12 @@ class _MonthCardScreenState extends State<MonthCardScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.summary;
-    final g = MusicModeService.general;
+    final g = ref.read(statsRepositoryProvider).general;
     // Colores del estilo y del modo elegidos (no fijos).
     final colors = [context.palette.redBtn, context.palette.amber, context.palette.bg];
     return Scaffold(
       appBar: AppBar(
-          title: AppTitle(RegExp(r'^\d{4}$').hasMatch(s.month) ? 'Tu año' : 'Tu mes')),
+          title: AppTitle(s.isYear ? 'Tu año' : 'Tu mes')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
