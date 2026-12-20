@@ -164,10 +164,10 @@ class AlarmService {
     await init();
     try {
       await _n.show(
-        id,
-        title,
-        body,
-        NotificationDetails(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'rp_info',
             'Avisos de tus artistas',
@@ -187,7 +187,7 @@ class AlarmService {
   /// Aviso programado (hábitos: concierto mañana, setlist publicado).
   Future<void> cancel(int id) async {
     try {
-      await _n.cancel(id);
+      await _n.cancel(id: id);
     } catch (e) { AppLog.w('alarm_service', e); }
   }
 
@@ -197,11 +197,11 @@ class AlarmService {
     if (when.isBefore(DateTime.now())) return;
     try {
       await _n.zonedSchedule(
-        id,
-        title,
-        body,
-        _utc(when),
-        const NotificationDetails(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: _utc(when),
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'rp_info',
             'Avisos de tus artistas',
@@ -235,7 +235,7 @@ class AlarmService {
     _ready = true;
     try {
       await _n.initialize(
-        const InitializationSettings(
+        settings: const InitializationSettings(
             android: AndroidInitializationSettings('@mipmap/ic_launcher')),
         onDidReceiveNotificationResponse: (r) => _onTap(r.payload),
       );
@@ -359,8 +359,8 @@ class AlarmService {
 
   Future<void> _cancel(int id) async {
     try {
-      await _n.cancel(_mainId(id));
-      await _n.cancel(_backupId(id));
+      await _n.cancel(id: _mainId(id));
+      await _n.cancel(id: _backupId(id));
     } catch (e) { AppLog.w('alarm_service', e); }
   }
 
@@ -394,11 +394,11 @@ class AlarmService {
     final title = 'Despertador · ${a.time12} ${a.ampm}';
     try {
       await _n.zonedSchedule(
-        _mainId(a.id),
-        title,
-        'Suena ${a.sourceLabel}. Toca para abrir.',
-        main,
-        NotificationDetails(
+        id: _mainId(a.id),
+        title: title,
+        body: 'Suena ${a.sourceLabel}. Toca para abrir.',
+        scheduledDate: main,
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'rp_alarm',
             'Despertador',
@@ -419,11 +419,11 @@ class AlarmService {
       );
       if (a.backup) {
         await _n.zonedSchedule(
-          _backupId(a.id),
-          title,
-          'Toca para apagar la alarma',
-          back,
-          NotificationDetails(
+          id: _backupId(a.id),
+          title: title,
+          body: 'Toca para apagar la alarma',
+          scheduledDate: back,
+          notificationDetails: NotificationDetails(
             // El sonido de un canal no cambia una vez creado: cada tono
             // tiene su propio canal.
             android: AndroidNotificationDetails(
@@ -477,14 +477,14 @@ class AlarmService {
   Future<void> startRinging(int id) async {
     _ringing = id;
     try {
-      await _n.cancel(_mainId(id));
+      await _n.cancel(id: _mainId(id));
     } catch (e) { AppLog.w('alarm_service', e); }
   }
 
   /// Ya suena la música (o el respaldo dentro de la app): fuera el riff.
   Future<void> musicStarted(int id) async {
     try {
-      await _n.cancel(_backupId(id));
+      await _n.cancel(id: _backupId(id));
     } catch (e) { AppLog.w('alarm_service', e); }
   }
 
