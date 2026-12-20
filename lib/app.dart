@@ -6,7 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/share/shared_import.dart';
 import 'features/shell/main_shell.dart';
-import 'screens/mode_pick_screen.dart';
+import 'features/mode/mode_pick_screen.dart';
 import 'services/flyer_inbox.dart';
 import 'services/habit_reminders.dart';
 import 'services/concert_night.dart';

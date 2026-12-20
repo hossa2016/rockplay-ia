@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/rock_decor.dart';
-import '../features/concerts/concerts_screen.dart';
-import '../widgets/section_header.dart';
-import '../widgets/dispose_with.dart';
-import '../widgets/scroll_sheet.dart';
+import '../../data/repositories/mode_repository.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/dispose_with.dart';
+import '../../widgets/rock_decor.dart';
+import '../../widgets/scroll_sheet.dart';
+import '../../widgets/section_header.dart';
+import '../concerts/concerts_screen.dart';
+
+ModeRepository _m(BuildContext c) =>
+    ProviderScope.containerOf(c, listen: false).read(modeRepositoryProvider);
 
 /// Primera vez: «¿Qué vas a escuchar?». Decide cómo opera la app.
 class ModePickScreen extends StatefulWidget {
@@ -74,7 +78,7 @@ class _ModePickScreenState extends State<ModePickScreen> {
                         : const Color(0xFF5B3FE0),
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: () => MusicModeService.set(_pick),
+                  onPressed: () => _m(context).set(_pick),
                   child: const Text('Continuar',
                       style: TextStyle(fontSize: 16)),
                 ),
@@ -304,7 +308,7 @@ class MusicModeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<MusicMode>(
-      valueListenable: MusicModeService.mode,
+      valueListenable: _m(context).mode,
       builder: (context, mode, _) => Scaffold(
         appBar: AppBar(title: AppTitle('Modo de música')),
         body: ListView(
@@ -342,7 +346,7 @@ class MusicModeScreen extends StatelessWidget {
               ),
               _card(context, [
                 ValueListenableBuilder<List<String>>(
-                  valueListenable: PulsoPrefs.favGenres,
+                  valueListenable: _m(context).favGenres,
                   builder: (context, g, _) => _row(context,
                       'Géneros favoritos',
                       g.isEmpty ? 'Ninguno' : g.join(', '),
@@ -352,10 +356,10 @@ class MusicModeScreen extends StatelessWidget {
                     () => Navigator.push(context,
                         MaterialPageRoute(builder: (_) => const ConcertsScreen()))),
                 ValueListenableBuilder<String>(
-                  valueListenable: PulsoPrefs.brand,
+                  valueListenable: _m(context).brand,
                   builder: (context, b, _) => _row(context, 'Nombre en pantalla', b,
                       () => _editText(context, 'Nombre en pantalla', b,
-                          PulsoPrefs.setBrand)),
+                          _m(context).setBrand)),
                 ),
               ]),
             ],
@@ -366,12 +370,12 @@ class MusicModeScreen extends StatelessWidget {
             ),
             _card(context, [
               ValueListenableBuilder<String>(
-                valueListenable: PulsoPrefs.userName,
+                valueListenable: _m(context).userName,
                 builder: (context, n, _) => _row(context,
                     'Tu nombre',
                     n.isEmpty ? 'Sin nombre (solo «Buenos días»)' : n,
                     () => _editText(context, 'Tu nombre', n,
-                        PulsoPrefs.setUserName)),
+                        _m(context).setUserName)),
               ),
             ]),
           ],
@@ -407,7 +411,7 @@ class MusicModeScreen extends StatelessWidget {
       );
 
   Future<void> _pickGenres(BuildContext context) async {
-    final sel = List<String>.of(PulsoPrefs.favGenres.value);
+    final sel = List<String>.of(_m(context).favGenres.value);
     await showScrollSheet<void>(
       context: context,
       showDragHandle: true,
@@ -425,7 +429,7 @@ class MusicModeScreen extends StatelessWidget {
                     style: TextStyle(color: context.palette.textDim)),
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final g in PulsoPrefs.allGenres)
+                  for (final g in _m(context).allGenres)
                     FilterChip(
                       label: Text(g),
                       selected: sel.contains(g),
@@ -438,7 +442,7 @@ class MusicModeScreen extends StatelessWidget {
                   height: 52,
                   child: FilledButton(
                     onPressed: () {
-                      PulsoPrefs.setGenres(sel);
+                      _m(context).setGenres(sel);
                       Navigator.pop(c);
                     },
                     child: const Text('Guardar'),
@@ -480,7 +484,8 @@ class MusicModeScreen extends StatelessWidget {
   }
 
   Future<void> _confirm(BuildContext context, MusicMode m) async {
-    if (m == MusicModeService.mode.value) return;
+    final repo = _m(context);
+    if (m == repo.mode.value) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -500,6 +505,6 @@ class MusicModeScreen extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) await MusicModeService.set(m);
+    if (ok == true) await repo.set(m);
   }
 }
