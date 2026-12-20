@@ -1,28 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../services/ai_settings.dart';
-import '../services/app_log.dart';
-import '../services/concert_service.dart';
-import '../services/key_share.dart';
-import '../services/share_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/section_header.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/section_header.dart';
+import 'key_share_viewmodel.dart';
 
 /// Muestra tus claves del asistente como un QR cifrado, para que un amigo
 /// las cargue en su teléfono sin tener que crear cuentas.
-class KeyShareSendScreen extends StatefulWidget {
+class KeyShareSendScreen extends ConsumerStatefulWidget {
   const KeyShareSendScreen({super.key});
 
   @override
-  State<KeyShareSendScreen> createState() => _KeyShareSendScreenState();
+  ConsumerState<KeyShareSendScreen> createState() => _KeyShareSendScreenState();
 }
 
-class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
-  static const MethodChannel _win = MethodChannel('rockplay/capture');
-  final String _pin = KeyShare.newPin();
+class _KeyShareSendScreenState extends ConsumerState<KeyShareSendScreen> {
+  late final KeyShareRepository _repo = ref.read(keyShareRepositoryProvider);
+  late final String _pin = _repo.newPin();
   Map<String, String> _all = const {};
   final Set<String> _sel = {};
   String? _code;
@@ -36,34 +33,24 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
   void initState() {
     super.initState();
     // Sin capturas ni miniatura en Recientes mientras se ve el QR y la clave.
-    _secure(true);
+    _repo.secure(true);
     _load();
   }
 
   @override
   void dispose() {
-    _secure(false);
+    _repo.secure(false);
     super.dispose();
   }
 
-  Future<void> _secure(bool on) async {
-    try {
-      await _win.invokeMethod<bool>('secure', {'on': on});
-    } catch (e) {
-      AppLog.w('key_share', e);
-    }
-  }
-
   Future<void> _load() async {
-    await AiSettings.instance.load();
-    _all = KeyShare.currentKeys();
+    _all = await _repo.myKeys();
     if (_all.isEmpty) {
       if (mounted) setState(() => _empty = true);
       return;
     }
     // Las de pago (AudD, Apify, Tavily) quedan desmarcadas.
-    _sel.addAll(_all.keys.where((k) => !KeyShare.paid.contains(k)));
-    if (_sel.isEmpty) _sel.addAll(_all.keys);
+    _sel.addAll(KeyShareLogic.defaultSelection(_all.keys, _repo.paid));
     await _make();
   }
 
@@ -72,7 +59,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
     if (!mounted) return;
     setState(() => _code = null);
     if (_sel.isEmpty) return;
-    final c = await KeyShare.pack(_keys, _pin);
+    final c = await _repo.pack(_keys, _pin);
     if (mounted && g == _gen) setState(() => _code = c);
   }
 
@@ -88,15 +75,12 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
   Future<void> _sendText() async {
     final c = _code;
     if (c == null) return;
-    await ShareService.text(
-        'Claves de RockPlay IA. En la app: Ajustes › Claves del asistente › '
-        'Recibir claves › Pegar código. La clave te la digo en persona o '
-        'por otro medio (no por este chat).\n\n$c');
+    await _repo.sendText(c);
   }
 
   @override
   Widget build(BuildContext context) {
-    final names = _keys.keys.map((k) => KeyShare.names[k] ?? k).join(', ');
+    final names = KeyShareLogic.list(_keys.keys, _repo.names);
     return Scaffold(
       appBar: AppBar(title: AppTitle('Compartir mis claves')),
       body: _empty
@@ -118,8 +102,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                     Wrap(spacing: 8, runSpacing: 4, children: [
                       for (final k in _all.keys)
                         FilterChip(
-                          label: Text(
-                              '${KeyShare.names[k] ?? k}${KeyShare.paid.contains(k) ? ' (de pago)' : ''}'),
+                          label: Text(KeyShareLogic.label(k, _repo.names, _repo.paid)),
                           selected: _sel.contains(k),
                           onSelected: (v) => _toggle(k, v),
                         ),
@@ -162,7 +145,7 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: SelectableText(
-                          KeyShare.showPin(_pin),
+                          _repo.showPin(_pin),
                           style: const TextStyle(
                               fontSize: 30,
                               fontWeight: FontWeight.w800,
@@ -212,14 +195,15 @@ class _KeyShareSendScreenState extends State<KeyShareSendScreen> {
 }
 
 /// Escanea el QR de un amigo (o pega su código) y guarda sus claves.
-class KeyShareReceiveScreen extends StatefulWidget {
+class KeyShareReceiveScreen extends ConsumerStatefulWidget {
   const KeyShareReceiveScreen({super.key});
 
   @override
-  State<KeyShareReceiveScreen> createState() => _KeyShareReceiveScreenState();
+  ConsumerState<KeyShareReceiveScreen> createState() => _KeyShareReceiveScreenState();
 }
 
-class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
+class _KeyShareReceiveScreenState extends ConsumerState<KeyShareReceiveScreen> {
+  late final KeyShareRepository _repo = ref.read(keyShareRepositoryProvider);
   final MobileScannerController _cam = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
     detectionSpeed: DetectionSpeed.noDuplicates,
@@ -234,13 +218,13 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
 
   Future<void> _got(String text) async {
     if (_busy) return;
-    final code = KeyShare.find(text);
+    final code = _repo.find(text);
     if (code == null) return;
     _busy = true;
     try {
       await _cam.stop();
     } catch (e) {
-      AppLog.w('key_share_screen', e);
+      _repo.warn(e);
     }
     if (!mounted) return;
     final ok = await KeyShareImport.run(context, code);
@@ -252,7 +236,7 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
       try {
         await _cam.start();
       } catch (e) {
-        AppLog.w('key_share_screen', e);
+        _repo.warn(e);
       }
     }
   }
@@ -260,7 +244,7 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
   Future<void> _paste() async {
     final d = await Clipboard.getData(Clipboard.kTextPlain);
     final t = d?.text ?? '';
-    if (KeyShare.find(t) == null) {
+    if (_repo.find(t) == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('No hay un código de claves copiado. Copia el '
@@ -293,7 +277,7 @@ class _KeyShareReceiveScreenState extends State<KeyShareReceiveScreen> {
                 onDetect: (cap) {
                   for (final b in cap.barcodes) {
                     final v = b.rawValue;
-                    if (v != null && KeyShare.find(v) != null) {
+                    if (v != null && _repo.find(v) != null) {
                       _got(v);
                       return;
                     }
@@ -334,10 +318,12 @@ class KeyShareImport {
   /// true si se guardaron claves.
   static Future<bool> run(BuildContext context, String code) async {
     final m = ScaffoldMessenger.of(context);
+    final repo = ProviderScope.containerOf(context, listen: false)
+        .read(keyShareRepositoryProvider);
     final pin = await _askPin(context);
     if (pin == null || pin.isEmpty) return false;
     m.showSnackBar(const SnackBar(content: Text('Abriendo el código…')));
-    final keys = await KeyShare.unpack(code, pin);
+    final keys = await repo.unpack(code, pin);
     m.hideCurrentSnackBar();
     if (keys == null || keys.isEmpty) {
       m.showSnackBar(const SnackBar(
@@ -345,14 +331,8 @@ class KeyShareImport {
               'venció (dura 24 horas). Revísalo con tu amigo.')));
       return false;
     }
-    await AiSettings.instance.load();
     // Si ya tenías una clave propia, pregunta antes de reemplazarla.
-    final mine = AiSettings.instance.keysMap();
-    final clash = [
-      for (final k in keys.keys)
-        if ((mine[k] ?? '').isNotEmpty && mine[k] != keys[k])
-          KeyShare.names[k] ?? k
-    ];
+    final clash = KeyShareLogic.clash(await repo.myKeys(), keys, repo.names);
     if (clash.isNotEmpty && context.mounted) {
       final ok = await showDialog<bool>(
         context: context,
@@ -372,17 +352,8 @@ class KeyShareImport {
       );
       if (ok != true) return false;
     }
-    await AiSettings.instance.restoreKeys(keys);
-    if (keys.containsKey('ai_gemini_key') || keys.containsKey('ai_groq_key')) {
-      await AiSettings.instance.markFromFriend(true);
-    }
-    // Claves de búsqueda (Tavily/Apify) compartidas: la agenda de
-    // conciertos se actualiza con menos frecuencia para no gastar la cuota
-    // de quien las compartió.
-    if (keys.containsKey('ai_tavily_key') || keys.containsKey('ai_apify_key')) {
-      await ConcertService.markSharedSearchKeys();
-    }
-    final names = keys.keys.map((k) => KeyShare.names[k] ?? k).join(', ');
+    await repo.saveFromFriend(keys);
+    final names = KeyShareLogic.list(keys.keys, repo.names);
     m.showSnackBar(SnackBar(content: Text('Claves guardadas: $names.')));
     return true;
   }
