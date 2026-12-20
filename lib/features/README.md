@@ -23,5 +23,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `player` | Reproductor (el motor de audio y video sigue en `lib/services`) |
 | `concerts` | Conciertos |
 | `log` | Registro de errores (Ajustes › Ayuda) |
+| `live` | Pasaporte de conciertos, Tu año en vivo y Bitácora de discos |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

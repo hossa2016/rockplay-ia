@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/record_log.dart';
-import '../theme/app_theme.dart';
-import '../widgets/cover_art.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/cover_art.dart';
+import 'live_viewmodel.dart';
 
 /// Bitácora de discos: estantería de discos escuchados completos, % de cada
 /// discografía e insignias.
-class RecordLogScreen extends StatelessWidget {
+class RecordLogScreen extends ConsumerWidget {
   const RecordLogScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(recordShelfProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Bitácora de discos')),
-      body: FutureBuilder<List<Discography>>(
-        future: RecordLog.build(),
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+      body: Builder(
+        builder: (context) {
+          if (async.isLoading) {
             return Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const CircularProgressIndicator(),
@@ -25,7 +26,8 @@ class RecordLogScreen extends StatelessWidget {
               ]),
             );
           }
-          final d = snap.data ?? const <Discography>[];
+          final r = async.value ?? const RecordShelf([], []);
+          final d = r.discographies;
           if (d.isEmpty) {
             return Center(
               child: Padding(
@@ -37,12 +39,12 @@ class RecordLogScreen extends StatelessWidget {
               ),
             );
           }
-          final shelf = d.expand((x) => x.albums).where((a) => a.complete).toList();
-          final badges = RecordLog.badges(d);
+          final shelf = r.shelf;
+          final badges = r.badges;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Text('Estantería: ${shelf.length} ${shelf.length == 1 ? 'disco completo' : 'discos completos'}',
+              Text(r.title,
                   style: context.type.oswald(20).copyWith(color: AppColors.text)),
               const SizedBox(height: 8),
               if (shelf.isEmpty)
@@ -84,7 +86,7 @@ class RecordLogScreen extends StatelessWidget {
               ],
               const SizedBox(height: 16),
               for (final x in d) ...[
-                Text('${x.artist} · ${(x.pct * 100).round()} % de la discografía',
+                Text(RecordShelf.header(x),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 for (final a in x.albums)
@@ -92,7 +94,7 @@ class RecordLogScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(children: [
                       Expanded(
-                        child: Text('${a.title}${a.year != null ? ' (${a.year})' : ''}',
+                        child: Text(RecordShelf.albumName(a),
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                       SizedBox(

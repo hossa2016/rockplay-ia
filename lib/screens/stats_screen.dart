@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'passport_screen.dart';
+import '../features/live/passport_screen.dart';
 import '../models/song.dart';
 import '../services/stats_service.dart';
 import '../theme/app_theme.dart';
