@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/radio_service.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/mini_player.dart';
-import '../services/playback_ui.dart';
-import '../widgets/section_header.dart';
-import '../widgets/state_views.dart';
-import '../widgets/tip_card.dart';
-import '../widgets/radio_play.dart';
+import '../../data/repositories/radio_repository.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/mini_player.dart';
+import '../../widgets/radio_play.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
+import '../../widgets/tip_card.dart';
 
 
-class RadioScreen extends StatefulWidget {
+class RadioScreen extends ConsumerStatefulWidget {
   /// true = va dentro de la pestaña Buscar (sin barra ni mini player propios).
   final bool embedded;
   /// Búsqueda inicial (desde el filtro «Emisoras» de Buscar).
@@ -20,11 +19,11 @@ class RadioScreen extends StatefulWidget {
   const RadioScreen({super.key, this.embedded = false, this.initialQuery = ''});
 
   @override
-  State<RadioScreen> createState() => _RadioScreenState();
+  ConsumerState<RadioScreen> createState() => _RadioScreenState();
 }
 
-class _RadioScreenState extends State<RadioScreen> {
-  final RadioService _svc = RadioService.instance;
+class _RadioScreenState extends ConsumerState<RadioScreen> {
+  late final RadioRepository _svc = ref.read(radioRepositoryProvider);
   final TextEditingController _q = TextEditingController();
   List<RadioStation> _saved = [];
   List<RadioStation> _recent = [];
@@ -37,8 +36,7 @@ class _RadioScreenState extends State<RadioScreen> {
   @override
   void initState() {
     super.initState();
-    _svc.revision.addListener(_loadSaved);
-    _svc.lastChanged.addListener(_loadSaved);
+    _svc.changes.addListener(_loadSaved);
     _loadSaved();
     if (widget.initialQuery.isNotEmpty) _q.text = widget.initialQuery;
     _search();
@@ -46,8 +44,7 @@ class _RadioScreenState extends State<RadioScreen> {
 
   @override
   void dispose() {
-    _svc.revision.removeListener(_loadSaved);
-    _svc.lastChanged.removeListener(_loadSaved);
+    _svc.changes.removeListener(_loadSaved);
     _q.dispose();
     super.dispose();
   }
@@ -124,12 +121,12 @@ class _RadioScreenState extends State<RadioScreen> {
     final saved = _saved.any((x) => x.id == s.id);
     return ListenableBuilder(
       listenable: Listenable.merge(
-          [PlaybackUi.instance.song, PlaybackUi.instance.playing]),
+          [_svc.song, _svc.playing]),
       builder: (context, _) {
         final current = stationIsCurrent(s);
-        final playing = current && PlaybackUi.instance.playing.value;
+        final playing = current && _svc.playing.value;
         final failed = current &&
-            (PlaybackUi.instance.error.value ?? '').contains('emisora');
+            (_svc.error.value ?? '').contains('emisora');
         // Con letra grande, renglones más justos: la tarjeta no ocupa 1/5
         // de la pantalla.
         final big = MediaQuery.textScalerOf(context).scale(10) > 13;
@@ -379,7 +376,7 @@ class _RadioScreenState extends State<RadioScreen> {
             ),
           ],
           _label(_lastQuery.isEmpty
-              ? (_colombia ? byMode('Rock en Colombia', 'Populares en Colombia') : byMode('Rock en el mundo', 'Populares en el mundo'))
+              ? RadioLogic.listTitle(colombia: _colombia, general: _svc.general)
               : context.look.title('Resultados')),
           if (_loading)
             const SkeletonList(count: 5, shrinkWrap: true)
@@ -486,7 +483,9 @@ class _AddSheetState extends State<_AddSheet> {
             child: FilledButton(
               onPressed: _valid
                   ? () => Navigator.pop(context,
-                      RadioService.instance.custom(_name.text, _url.text))
+                      ProviderScope.containerOf(context, listen: false)
+                          .read(radioRepositoryProvider)
+                          .custom(_name.text, _url.text))
                   : null,
               child: const Text('Guardar y escuchar'),
             ),
@@ -495,4 +494,11 @@ class _AddSheetState extends State<_AddSheet> {
       ),
     );
   }
+}
+
+class RadioLogic {
+  RadioLogic._();
+
+  static String listTitle({required bool colombia, required bool general}) =>
+      '${general ? 'Populares' : 'Rock'} en ${colombia ? 'Colombia' : 'el mundo'}';
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_navigator.dart';
-import '../../screens/radio_screen.dart';
+import '../radio/radio_screen.dart';
 import '../../theme/app_theme.dart';
 import 'search_screen.dart';
 
