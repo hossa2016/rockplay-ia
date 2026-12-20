@@ -1,42 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/help_settings.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/rock_decor.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/rock_decor.dart';
+import 'onboarding_viewmodel.dart';
 
 /// Guía de bienvenida: pantallas deslizables con lo que hace la app.
-class OnboardingScreen extends StatefulWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _Page {
-  final IconData icon;
-  final String title;
-  final String text;
-  const _Page(this.icon, this.title, this.text);
-}
-
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final PageController _pc = PageController();
   int _i = 0;
 
-  // Guía corta de 3 páginas. El aviso de YouTube ya no va aquí: se explica
-  // la primera vez que de verdad pasa.
-  static List<_Page> get _pages => [
-    _Page(Icons.home_rounded, 'Bienvenido a ${MusicModeService.appName}',
-        'Arriba tienes tus accesos rápidos y Tu mix, armado con lo que más escuchas: un toque y suena. Debajo, tus mixes del día, lo último que oíste y los próximos conciertos.'),
-    _Page(Icons.search_rounded, 'Buscar',
-        'Busca por artista o canción, explora por género, arma un Mix de artista o sintoniza radio en vivo.'),
-    _Page(Icons.auto_awesome_rounded, 'Asistente',
-        'Elige un ánimo o escribe lo que quieres, por ejemplo «${byMode('rock para estudiar de noche', 'salsa para una tarde con amigos')}», y el asistente arma la lista. Tus favoritas y listas quedan en Mi música.'),
-  ];
+  late final List<OnboardingPage> _pages =
+      OnboardingLogic.pages(ref.read(onboardingRepositoryProvider));
 
   Future<void> _finish() async {
-    await HelpSettings.markOnboarding(true);
+    await ref.read(onboardingRepositoryProvider).markSeen();
     if (mounted) Navigator.of(context).pop();
   }
 

@@ -11,7 +11,7 @@ import '../../theme/app_theme.dart';
 import '../ai_keys/ai_keys_screen.dart';
 import '../../screens/data_settings_screen.dart';
 import '../../widgets/sleep_wake_sheet.dart';
-import '../../screens/onboarding_screen.dart';
+import '../onboarding/onboarding_screen.dart';
 import '../taste/seed_bands_screen.dart';
 import '../log/log_screen.dart';
 import '../help/phone_guide_screen.dart';

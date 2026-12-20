@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_theme.dart';
-import 'radio_screen.dart';
-import '../features/search/search_screen.dart';
-import '../core/app_navigator.dart';
-
+import '../../core/app_navigator.dart';
+import '../../screens/radio_screen.dart';
+import '../../theme/app_theme.dart';
+import 'search_screen.dart';
 
 /// Pestaña Buscar: canciones, mix de artista o radio en vivo.
 class SearchHub extends StatefulWidget {
