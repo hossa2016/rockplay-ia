@@ -12,7 +12,7 @@ import '../widgets/player_route.dart';
 import '../features/amp/amp_tuner_screen.dart';
 import '../features/concerts/concerts_screen.dart';
 import '../features/flyers/flyers_screen.dart';
-import 'lessons_screen.dart';
+import '../features/lessons/lessons_screen.dart';
 import '../features/live/passport_screen.dart';
 import '../features/pogo/pogo_screen.dart';
 import '../features/prep/prep_screen.dart';

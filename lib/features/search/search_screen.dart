@@ -1,6 +1,5 @@
 import '../../widgets/liquid_glass.dart';
 import '../../screens/radio_screen.dart';
-import '../../screens/lessons_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
