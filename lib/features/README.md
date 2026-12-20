@@ -40,5 +40,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `hubs` | Menús En vivo, Aprender y Laboratorio |
 | `song_list` | Lista de canciones (mixes y listas propias) |
 | `key_share` | Compartir y recibir claves del asistente |
+| `artist` | Ficha de artista |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

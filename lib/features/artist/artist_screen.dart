@@ -1,32 +1,31 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
 
-import '../models/song.dart';
-import '../services/artist_info_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/state_views.dart';
-import '../widgets/cover_art.dart';
-import '../widgets/music_card.dart';
-import '../widgets/mini_player.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import '../features/song_list/song_list_screen.dart';
-import '../services/radar_service.dart';
-import '../services/concert_service.dart';
-import 'dj_screen.dart';
-import '../services/app_log.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../models/song.dart';
+import '../../screens/dj_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/cover_art.dart';
+import '../../widgets/mini_player.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
+import '../song_list/song_list_screen.dart';
+import 'artist_viewmodel.dart';
 
 /// Ficha de artista: foto, biografía, lo más escuchado y discos.
-class ArtistScreen extends StatefulWidget {
+class ArtistScreen extends ConsumerStatefulWidget {
   final String name;
   const ArtistScreen({super.key, required this.name});
 
   @override
-  State<ArtistScreen> createState() => _ArtistScreenState();
+  ConsumerState<ArtistScreen> createState() => _ArtistScreenState();
 }
 
-class _ArtistScreenState extends State<ArtistScreen> {
-  final ArtistInfoService _svc = ArtistInfoService.instance;
+class _ArtistScreenState extends ConsumerState<ArtistScreen> {
+  late final ArtistRepository _svc = ref.read(artistRepositoryProvider);
   ArtistInfo? _artist;
   List<AlbumInfo> _albums = [];
   String? _bio;
@@ -39,7 +38,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
   @override
   void initState() {
     super.initState();
-    RadarService.instance.isFollowed(widget.name).then((v) {
+    _svc.isFollowed(widget.name).then((v) {
       if (mounted) setState(() => _following = v);
     });
     _load();
@@ -66,9 +65,9 @@ class _ArtistScreenState extends State<ArtistScreen> {
     // un mix al mismo tiempo), se reintenta dos veces.
     for (var k = 0; k < 3 && _top.isEmpty; k++) {
       try {
-        final t = await _svc.topTracks(a.id, a.name);
+        final t = await _svc.topTracks(a);
         if (mounted && t.isNotEmpty) setState(() => _top = t);
-      } catch (e) { AppLog.w('artist_screen', e); }
+      } catch (e) { _svc.warn(e); }
       if (_top.isEmpty) {
         await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
       }
@@ -77,9 +76,9 @@ class _ArtistScreenState extends State<ArtistScreen> {
     // Discos: también con reintento.
     for (var k = 0; k < 3 && _albums.isEmpty; k++) {
       try {
-        final al = await _svc.albums(a.id);
+        final al = await _svc.albums(a);
         if (mounted && al.isNotEmpty) setState(() => _albums = al);
-      } catch (e) { AppLog.w('artist_screen', e); }
+      } catch (e) { _svc.warn(e); }
       if (_albums.isEmpty) {
         await Future<void>.delayed(Duration(milliseconds: 1200 * (k + 1)));
       }
@@ -91,7 +90,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
     final a = _artist;
     if (a == null) return;
     try {
-      final l = _top.isNotEmpty ? _top : await _svc.topTracks(a.id, a.name);
+      final l = _top.isNotEmpty ? _top : await _svc.topTracks(a);
       if (!mounted || l.isEmpty) return;
       playSongs(context, l, 0, source: a.name);
     } catch (_) {
@@ -154,7 +153,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SongListScreen(
         title: al.title,
-        subtitle: [a.name, if (al.year != null) '${al.year}'].join(' · '),
+        subtitle: ArtistLogic.albumSubtitle(a.name, al),
         stream: _svc.albumTracks(al, a.name).asStream(),
         emptyMessage: 'No pude cargar este disco.',
       ),
@@ -242,7 +241,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             tooltip: _following ? 'Dejar de seguir' : 'Seguir',
                             on: _following,
                             onTap: () async {
-                              final v = await RadarService.instance.toggleFollow(widget.name);
+                              final v = await _svc.toggleFollow(widget.name);
                               if (!mounted || !context.mounted) return;
                               setState(() => _following = v);
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -267,16 +266,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
                       ),
                       // «Toca pronto en…» si está en Conciertos.
                       Builder(builder: (context) {
-                        final cs = ConcertService.instance.state.value.items
-                            .where((c) =>
-                                RadarService.matchBand(c, [a.name]) != null &&
-                                (c.date == null ||
-                                    !c.date!.isBefore(DateTime(DateTime.now().year,
-                                        DateTime.now().month, DateTime.now().day))))
-                            .toList();
-                        if (cs.isEmpty) return const SizedBox.shrink();
-                        final c = cs.first;
-                        final d = c.date;
+                        final soon = ArtistLogic.soonText(_svc.concertsOf(a.name), _svc.now());
+                        if (soon == null) return const SizedBox.shrink();
                         return Padding(
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                           child: Row(
@@ -286,8 +277,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                                   size: 18, color: context.palette.amber),
                               const SizedBox(width: 6),
                               Flexible(
-                                child: Text(
-                                    'Toca pronto en ${c.city.isEmpty ? 'Colombia' : c.city}${d == null ? '' : ' · ${d.day}/${d.month}/${d.year}'}',
+                                child: Text(soon,
                                     style: TextStyle(
                                         color: context.palette.amber,
                                         fontWeight: FontWeight.w800)),

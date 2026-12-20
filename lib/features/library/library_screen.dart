@@ -3,7 +3,7 @@ import '../offline/offline_screen.dart';
 import '../../services/download_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../screens/artist_screen.dart';
+import '../artist/artist_screen.dart';
 import '../../services/radar_service.dart';
 import '../../services/artist_info_service.dart';
 import 'package:flutter/services.dart';

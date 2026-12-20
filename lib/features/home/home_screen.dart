@@ -21,7 +21,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/rock_decor.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
-import '../../screens/artist_screen.dart';
+import '../artist/artist_screen.dart';
 import '../../widgets/pressable.dart';
 import '../settings/settings_screen.dart';
 import '../../services/data_saver.dart';

@@ -40,7 +40,7 @@ import '../../widgets/mini_player.dart';
 import '../../widgets/card_share.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/sleep_wake_sheet.dart';
-import '../../screens/artist_screen.dart';
+import '../artist/artist_screen.dart';
 import '../eq/eq_screen.dart';
 import '../../services/playback_ui.dart';
 import '../../widgets/player_route.dart';

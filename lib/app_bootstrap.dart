@@ -28,7 +28,7 @@ import 'services/lastfm_service.dart';
 import 'services/source_config.dart';
 import 'core/app_navigator.dart';
 import 'features/player/player_screen.dart';
-import 'screens/artist_screen.dart';
+import 'features/artist/artist_screen.dart';
 import 'services/home_widget_sync.dart';
 import 'services/play_history.dart';
 

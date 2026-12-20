@@ -21,7 +21,7 @@ import '../../widgets/state_views.dart';
 import '../../services/lyrics_service.dart';
 import '../song_list/song_list_screen.dart';
 import '../../screens/dj_screen.dart';
-import '../../screens/artist_screen.dart';
+import '../artist/artist_screen.dart';
 import '../../services/mix_service.dart';
 import '../../core/providers.dart';
 import 'search_viewmodel.dart';
