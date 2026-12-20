@@ -14,7 +14,7 @@ import 'package:rockplay/services/key_vault.dart';
 import 'package:rockplay/services/radio_now.dart';
 import 'package:rockplay/services/record_log.dart';
 import 'package:rockplay/services/rock_history.dart';
-import 'package:rockplay/screens/lessons_screen.dart';
+import 'package:rockplay/services/lesson_narrator.dart';
 import 'package:rockplay/services/flyer_inbox.dart';
 import 'package:rockplay/services/live_mix.dart';
 import 'package:rockplay/services/prefs_janitor.dart';

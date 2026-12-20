@@ -12,14 +12,14 @@ import '../widgets/player_route.dart';
 import '../features/amp/amp_tuner_screen.dart';
 import '../features/concerts/concerts_screen.dart';
 import '../features/flyers/flyers_screen.dart';
-import 'lessons_screen.dart';
+import '../features/lessons/lessons_screen.dart';
 import '../features/live/passport_screen.dart';
 import '../features/pogo/pogo_screen.dart';
 import '../features/prep/prep_screen.dart';
 import '../features/live/record_log_screen.dart';
 import 'rehearsal_sheet.dart';
 import '../features/riff/riff_tree_screen.dart';
-import 'trivia_screen.dart';
+import '../features/trivia/trivia_screen.dart';
 import '../features/live/year_live_screen.dart';
 
 /// Inicio › «En vivo»: todo lo de conciertos en un solo lugar.

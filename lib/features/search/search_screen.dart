@@ -1,9 +1,10 @@
 import '../../widgets/liquid_glass.dart';
 import '../../screens/radio_screen.dart';
-import '../../screens/lessons_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../lessons/lessons_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../widgets/recognize_sheet.dart';
 import '../../widgets/tip_card.dart';
