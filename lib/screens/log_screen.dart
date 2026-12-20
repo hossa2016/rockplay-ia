@@ -50,7 +50,8 @@ class _LogScreenState extends State<LogScreen> {
   Future<void> _send(List<String> lines) async {
     final text = '${await _header()}\n(lo más reciente primero)\n'
         '${LogScreen.forReport(lines).join('\n')}';
-    await Share.share(text, subject: 'Registro de RockPlay IA');
+    await SharePlus.instance
+        .share(ShareParams(text: text, subject: 'Registro de RockPlay IA'));
   }
 
   @override

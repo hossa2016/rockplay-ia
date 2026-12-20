@@ -89,7 +89,8 @@ class _MonthCardScreenState extends State<MonthCardScreen> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/tu_mes_${widget.summary.month}.png');
       await f.writeAsBytes(data!.buffer.asUint8List());
-      await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')]);
+      await SharePlus.instance.share(
+          ShareParams(files: [XFile(f.path, mimeType: 'image/png')]));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

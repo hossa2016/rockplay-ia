@@ -48,8 +48,9 @@ class _LyricShareSheetState extends State<_LyricShareSheet> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/frase_${DateTime.now().millisecondsSinceEpoch}.png');
       await f.writeAsBytes(data!.buffer.asUint8List());
-      await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')],
-          text: '🎸 ${widget.song.title} — ${widget.song.artist}');
+      await SharePlus.instance.share(ShareParams(
+          files: [XFile(f.path, mimeType: 'image/png')],
+          text: '🎸 ${widget.song.title} — ${widget.song.artist}'));
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {

@@ -54,8 +54,9 @@ class _CardShareState extends State<_CardShare> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/tarjeta_${DateTime.now().millisecondsSinceEpoch}.png');
       await f.writeAsBytes(data!.buffer.asUint8List());
-      await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')],
-          text: widget.text.isNotEmpty ? widget.text : widget.title);
+      await SharePlus.instance.share(ShareParams(
+          files: [XFile(f.path, mimeType: 'image/png')],
+          text: widget.text.isNotEmpty ? widget.text : widget.title));
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
