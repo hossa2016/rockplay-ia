@@ -1,44 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_actions/quick_actions.dart';
-import '../../services/concert_service.dart';
-import '../../services/stats_service.dart';
-import '../../services/mix_service.dart';
+import '../../data/repositories/shell_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/mini_player.dart';
 import '../assistant/assistant_screen.dart';
 import '../alarms/alarm_ring_screen.dart';
-import '../../services/alarm_service.dart';
 import '../library/library_screen.dart';
 import '../search/search_hub.dart';
-import '../../services/help_settings.dart';
 import '../onboarding/onboarding_screen.dart';
-import '../../services/radio_service.dart';
 import '../../widgets/liquid_glass.dart';
-import '../../services/intro_day.dart';
 import '../taste/seed_bands_screen.dart';
-import '../../services/pocket_mode.dart';
 import '../pogo/pogo_screen.dart';
-import '../../services/radar_service.dart';
 import '../prep/prep_screen.dart';
 import '../flyers/flyers_screen.dart';
 import 'dart:async';
 import 'package:home_widget/home_widget.dart';
 import '../../widgets/recognize_sheet.dart';
-import '../../services/app_log.dart';
 import '../../core/app_navigator.dart';
 import '../../widgets/radio_play.dart';
 import '../home/home_screen.dart';
 
 /// Contenedor principal: pestañas + mini-reproductor sobre la navegación.
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserver {
+  late final ShellRepository _sh = ref.read(shellRepositoryProvider);
   /// Pestaña abierta: se conserva al cambiar de estilo (la app se rearma).
   static int lastTab = 0;
   int _tab = lastTab;
@@ -47,12 +40,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// Si hay una alarma sonando, abre su pantalla (al abrir o volver a la app).
   /// Tocaron un aviso de hábito: abre la previa del concierto o el buzón.
   Future<void> _onRoute() async {
-    final r = AlarmService.instance.routeRequest.value;
-    if (r == null || !mounted) return;
-    AlarmService.instance.routeRequest.value = null;
+    if (!mounted) return;
+    final r = _sh.takeRoute();
+    if (r == null) return;
     final nav = Navigator.of(context);
     if (r == 'go:pocket-back') {
-      await PocketMode.instance.restore();
+      await _sh.restorePocket();
     } else if (r == 'go:pogo') {
       await nav.push(MaterialPageRoute<void>(builder: (_) => const PogoScreen()));
     } else if (r == 'go:flyers') {
@@ -60,18 +53,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     } else if (r.startsWith('go:prep:')) {
       final parts = r.substring(8).split('|');
       final band = parts.first;
-      Concert? c;
-      try {
-        for (final m in await RadarService.instance.matches()) {
-          final d = m.$1.date;
-          if (m.$1.band.toLowerCase() == band.toLowerCase() &&
-              d != null &&
-              (parts.length < 2 || d.toIso8601String().startsWith(parts[1]))) {
-            c = m.$1;
-            break;
-          }
-        }
-      } catch (e) { AppLog.w('home_screen', e); }
+      final c = ShellLogic.concertFor(
+          await _sh.myConcerts(), band, parts.length < 2 ? null : parts[1]);
       if (!mounted) return;
       await nav.push(MaterialPageRoute<void>(
           builder: (_) => PrepScreen(band: band, concert: c)));
@@ -81,17 +64,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _checkAlarm() async {
     if (_ringOpen) return;
     _ringOpen = true;
-    final id = await AlarmService.instance.dueAlarm();
-    final a = id == null ? null : await AlarmService.instance.byId(id);
-    if (a == null || !mounted || AlarmService.instance.ringingId == id) {
+    final a = await _sh.dueAlarm();
+    if (a == null || !mounted) {
       // Sin alarma sonando: nada de mostrarse sobre la pantalla de bloqueo.
-      if (AlarmService.instance.ringingId == null) {
-        unawaited(AlarmService.overLock(false));
+      if (!_sh.ringing) {
+        unawaited(_sh.overLock(false));
       }
       _ringOpen = false;
       return;
     }
-    IntroDay.skip();
+    _sh.skipIntro();
     await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
             fullscreenDialog: true,
@@ -105,7 +87,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // Guarda las escuchas pendientes al salir de la app.
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      StatsService.instance.flush();
+      _sh.flushStats();
     }
 
   }
@@ -113,8 +95,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    AlarmService.instance.ringRequest.removeListener(_checkAlarm);
-    AlarmService.instance.routeRequest.removeListener(_onRoute);
+    _sh.ringRequest.removeListener(_checkAlarm);
+    _sh.routeRequest.removeListener(_onRoute);
     AppNavigator.mainTab.removeListener(_onTabWant);
     _widgetSub?.cancel();
     super.dispose();
@@ -125,7 +107,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     try {
       const qa = QuickActions();
       qa.initialize((type) {
-        IntroDay.skip();
+        _sh.skipIntro();
         if (!mounted) return;
         if (type == 'mix') {
           AppNavigator.homeDo('mix');
@@ -140,7 +122,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ShortcutItem(type: 'radio', localizedTitle: 'Radio en vivo'),
         ShortcutItem(type: 'asistente', localizedTitle: 'Asistente'),
       ]);
-    } catch (e) { AppLog.w('home_screen', e); }
+    } catch (e) { _sh.warn(e); }
   }
 
   StreamSubscription<Uri?>? _widgetSub;
@@ -149,12 +131,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// Botones del widget de la pantalla del celular.
   Future<void> _onWidget(Uri? u) async {
     if (u == null || !mounted) return;
-    IntroDay.skip();
+    _sh.skipIntro();
     switch (u.host) {
       case 'mix':
         AppNavigator.homeDo('mixnow'); // suena directo
       case 'radio':
-        final st = await RadioService.instance.last();
+        final st = await _sh.lastStation();
         if (!mounted) return;
         if (st != null) {
           playStation(context, st);
@@ -181,26 +163,23 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidget);
       }
       _widgetSub = HomeWidget.widgetClicked.listen(_onWidget);
-    } catch (e) { AppLog.w('home_screen', e); }
+    } catch (e) { _sh.warn(e); }
     WidgetsBinding.instance.addObserver(this);
-    AlarmService.instance.ringRequest.addListener(_checkAlarm);
-    AlarmService.instance.routeRequest.addListener(_onRoute);
+    _sh.ringRequest.addListener(_checkAlarm);
+    _sh.routeRequest.addListener(_onRoute);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onRoute());
     AppNavigator.mainTab.addListener(_onTabWant);
-    HelpSettings.load();
+    _sh.loadHelp();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _checkAlarm();
       if (_ringOpen || !mounted) return;
-      final seen = await HelpSettings.onboardingSeen();
+      final seen = await _sh.onboardingSeen();
       if (!seen && mounted) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             fullscreenDialog: true,
             builder: (_) => const OnboardingScreen()));
         // Primer uso: se piden las bandas para que Tu mix funcione ya.
-        if (mounted &&
-            (await MixService.seedArtists()).isEmpty &&
-            (await MixService.personalArtists()).isEmpty &&
-            mounted) {
+        if (mounted && await _sh.needsSeedBands() && mounted) {
           await SeedBandsScreen.open(context);
         }
       }

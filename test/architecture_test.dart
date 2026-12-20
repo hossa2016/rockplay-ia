@@ -152,18 +152,6 @@ void main() {
       'cast_service',
       'app_log'
     },
-    'features/shell/main_shell.dart': {
-      'concert_service',
-      'stats_service',
-      'mix_service',
-      'alarm_service',
-      'help_settings',
-      'radio_service',
-      'intro_day',
-      'pocket_mode',
-      'radar_service',
-      'app_log'
-    },
   };
 
   test('features/ usa servicios solo por repositorios (o los ya permitidos)',
