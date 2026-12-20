@@ -70,7 +70,7 @@ class LogScreen extends ConsumerWidget {
                       shown[i],
                       style: TextStyle(
                         fontFamily: 'monospace',
-                        fontSize: 12,
+                        fontSize: AppType.caption,
                         color: LogLogic.isError(shown[i])
                             ? context.palette.amber
                             : context.palette.textDim,

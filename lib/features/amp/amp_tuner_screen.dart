@@ -130,7 +130,7 @@ class _Knob extends StatelessWidget {
                     color: Swatch.ampLabel,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2,
-                    fontSize: 12)),
+                    fontSize: AppType.caption)),
             const SizedBox(height: 8),
             GestureDetector(
               onVerticalDragUpdate: (d) =>
@@ -145,9 +145,9 @@ class _Knob extends StatelessWidget {
             const SizedBox(height: 6),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text(low,
-                  style: const TextStyle(color: Swatch.ampLabelDim, fontSize: 11)),
+                  style: const TextStyle(color: Swatch.ampLabelDim, fontSize: AppType.micro)),
               Text(high,
-                  style: const TextStyle(color: Swatch.ampLabelDim, fontSize: 11)),
+                  style: const TextStyle(color: Swatch.ampLabelDim, fontSize: AppType.micro)),
             ]),
           ]),
         ),

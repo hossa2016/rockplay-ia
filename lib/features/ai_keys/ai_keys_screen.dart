@@ -186,7 +186,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               Expanded(
                 child: Text(name,
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w800)),
+                        fontSize: AppType.bodyLg, fontWeight: FontWeight.w800)),
               ),
               Container(
                 padding:

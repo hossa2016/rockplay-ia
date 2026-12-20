@@ -40,7 +40,7 @@ class _ModePickScreenState extends State<ModePickScreen> {
                 Text('Bienvenido',
                     style: TextStyle(
                         fontFamily: 'SpaceGrotesk',
-                        fontSize: 20,
+                        fontSize: AppType.subhead,
                         fontWeight: FontWeight.w700,
                         fontVariations: [FontVariation('wght', 700)])),
               ]),
@@ -56,7 +56,7 @@ class _ModePickScreenState extends State<ModePickScreen> {
               const Text(
                   'La app se adapta: géneros, mixes, asistente, conciertos, colores y textos. Puedes cambiarlo cuando quieras en Ajustes.',
                   style: TextStyle(
-                      fontSize: 15, height: 1.45, color: Swatch.nightText)),
+                      fontSize: AppType.body, height: 1.45, color: Swatch.nightText)),
               const SizedBox(height: 22),
               ModeOption(
                 mode: MusicMode.rock,
@@ -81,7 +81,7 @@ class _ModePickScreenState extends State<ModePickScreen> {
                   ),
                   onPressed: () => _m(context).set(_pick),
                   child: const Text('Continuar',
-                      style: TextStyle(fontSize: 16)),
+                      style: TextStyle(fontSize: AppType.bodyLg)),
                 ),
               ),
             ],
@@ -139,7 +139,7 @@ class ModeOption extends StatelessWidget {
                         Text(rock ? 'SOLO ROCK' : 'Todos los géneros',
                             style: TextStyle(
                                 fontFamily: rock ? 'Oswald' : 'SpaceGrotesk',
-                                fontSize: 22,
+                                fontSize: AppType.title,
                                 letterSpacing: rock ? 0.5 : -0.2,
                                 fontWeight: FontWeight.w700,
                                 fontVariations: const [
@@ -151,7 +151,7 @@ class ModeOption extends StatelessWidget {
                                 ? 'RockPlay como la conoces: rock, metal, punk y más'
                                 : 'Pulso: pop, salsa, urbano, vallenato, electrónica y más',
                             style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: AppType.label,
                                 height: 1.35,
                                 color: Swatch.nightText)),
                       ],
@@ -190,7 +190,7 @@ class ModeOption extends StatelessWidget {
                       ),
                       child: Text(c,
                           style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w600)),
+                              fontSize: AppType.caption, fontWeight: FontWeight.w600)),
                     ),
                 ]),
               ],
@@ -260,7 +260,7 @@ class MusicModeScreen extends StatelessWidget {
               Text(rock ? 'ROCKPLAY' : 'Pulso',
                   style: TextStyle(
                       fontFamily: font,
-                      fontSize: 11,
+                      fontSize: AppType.micro,
                       fontWeight: FontWeight.w700,
                       fontVariations: const [FontVariation('wght', 700)])),
               const SizedBox(height: 8),
@@ -268,7 +268,7 @@ class MusicModeScreen extends StatelessWidget {
                   maxLines: 2,
                   style: TextStyle(
                       fontFamily: font,
-                      fontSize: 16,
+                      fontSize: AppType.bodyLg,
                       height: 1.05,
                       fontWeight: FontWeight.w700,
                       fontVariations: const [FontVariation('wght', 700)])),
@@ -299,7 +299,7 @@ class MusicModeScreen extends StatelessWidget {
         Text(
             active ? 'Activo · ${rock ? 'Rock' : 'Todos'}' : (rock ? 'Rock' : 'Todos'),
             style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.caption,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                 color: active ? context.palette.redText : context.palette.textDim)),
       ]),
@@ -338,7 +338,7 @@ class MusicModeScreen extends StatelessWidget {
             Text(
                 'Al cambiar se ajustan los géneros, mixes, asistente, conciertos, ecualizador, tono del despertador y colores. Cada modo guarda su propio historial, escuchas y favoritas; tus listas son de los dos.',
                 style: TextStyle(
-                    fontSize: 13, height: 1.45, color: context.palette.textDim)),
+                    fontSize: AppType.label, height: 1.45, color: context.palette.textDim)),
             if (mode == MusicMode.general) ...[
               const SizedBox(height: 22),
               Padding(

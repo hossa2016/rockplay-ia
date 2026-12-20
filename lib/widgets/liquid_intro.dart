@@ -218,7 +218,7 @@ class LiquidIntro extends StatelessWidget {
                       child: Text(
                         tagline,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppType.bodySm,
                           letterSpacing: 3,
                           fontWeight: FontWeight.w600,
                           color: Colors.white.withValues(alpha: 0.85),

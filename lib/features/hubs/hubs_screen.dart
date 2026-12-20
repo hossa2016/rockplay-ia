@@ -195,7 +195,7 @@ class HomeHubsRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(i, color: context.palette.amber),
                 const SizedBox(height: 8),
-                Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodyLg)),
                 Text(s,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,

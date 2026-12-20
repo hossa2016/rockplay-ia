@@ -8,6 +8,7 @@ import '../models/song.dart';
 import '../services/data_saver.dart';
 import '../services/embed_bridge.dart';
 import '../services/playback_ui.dart';
+import '../theme/app_theme.dart';
 
 /// Aloja el WebView del reproductor de YouTube sobre toda la app. Cuando la
 /// pantalla del reproductor está abierta, se coloca en su hueco; si no, se
@@ -209,12 +210,12 @@ class _BlockedCover extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
+                          fontSize: AppType.bodySm,
                           fontWeight: FontWeight.w600)),
                   SizedBox(height: 4),
                   Text('Buscando otra o pasando a la siguiente…',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      style: TextStyle(color: Colors.white70, fontSize: AppType.caption)),
                 ]),
               ),
             ),

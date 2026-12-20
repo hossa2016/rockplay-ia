@@ -162,7 +162,7 @@ extension _PlayerRadio on _PlayerScreenState {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w800)),
+                          fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
                   Text(p.$1,
                       textAlign: TextAlign.center,
                       maxLines: 1,

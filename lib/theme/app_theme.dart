@@ -81,11 +81,14 @@ class AppType {
   static const double headline = 26;
   static const double title = 22;
   static const double titleSm = 18;
+  static const double bodyLg = 16;
   static const double body = 15;
   static const double bodySm = 14;
   static const double label = 13;
   static const double caption = 12;
   static const double micro = 11;
+  static const double tiny = 10;
+  static const double subhead = 20;
 
   static AppTypeData get _ty => currentPalette().fonts;
 

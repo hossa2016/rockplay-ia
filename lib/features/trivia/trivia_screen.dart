@@ -106,7 +106,7 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
           style: TextStyle(color: context.palette.amber, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
       const SizedBox(height: 6),
       Text('¿Qué canción de ${r.artist} es?',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          style: const TextStyle(fontSize: AppType.title, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       Align(
         alignment: Alignment.centerLeft,
@@ -168,7 +168,7 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
           child: Row(children: [
             Expanded(
                 child: Text(r.options[k],
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                    style: const TextStyle(fontSize: AppType.bodyLg, fontWeight: FontWeight.w600))),
             if (shown && right) const Icon(Icons.check_circle_rounded, semanticLabel: 'Correcta'),
             if (shown && !right && k == s.picked)
               const Icon(Icons.cancel_rounded, semanticLabel: 'Tu respuesta'),
@@ -184,7 +184,7 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
     return ListView(padding: const EdgeInsets.all(24), children: [
       Text('${s.score} de $total',
           style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w900)),
-      Text(s.verdict, style: TextStyle(color: context.palette.textDim, fontSize: 16)),
+      Text(s.verdict, style: TextStyle(color: context.palette.textDim, fontSize: AppType.bodyLg)),
       const SizedBox(height: 16),
       if (s.playedToday)
         Text('Racha: $streak ${streak == 1 ? 'día' : 'días'} · Mejor: ${s.best}',

@@ -57,7 +57,7 @@ extension _HomeHeader on _HomeTabState {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.label,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textBody),
             ),

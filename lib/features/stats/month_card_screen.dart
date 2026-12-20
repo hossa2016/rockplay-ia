@@ -80,18 +80,18 @@ class _MonthCardScreenState extends ConsumerState<MonthCardScreen> {
                   children: [
                     Text(g ? 'Tu ${s.month} en Pulso' : 'TU ${s.month.toUpperCase()} EN ROCK',
                         style: g
-                            ? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)
+                            ? const TextStyle(fontSize: AppType.title, fontWeight: FontWeight.w800, color: Colors.white)
                             : context.type.oswald(26)),
                     const Spacer(),
                     Text('${s.plays}',
                         style: context.type.oswald(72, height: 1)),
                     Text('escuchas · unas ${s.hours} horas',
-                        style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                        style: const TextStyle(color: Colors.white70, fontSize: AppType.body)),
                     const SizedBox(height: 22),
                     Text(g ? 'Tus artistas' : 'TUS BANDAS',
                         style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 12,
+                            fontSize: AppType.caption,
                             letterSpacing: 1.5,
                             fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
@@ -111,20 +111,20 @@ class _MonthCardScreenState extends ConsumerState<MonthCardScreen> {
                       Text(g ? 'Tu canción' : 'TU CANCIÓN',
                           style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 12,
+                              fontSize: AppType.caption,
                               letterSpacing: 1.5,
                               fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(s.songs.first.name.replaceFirst('|', ' · '),
                           maxLines: 2,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                              color: Colors.white, fontSize: AppType.bodyLg, fontWeight: FontWeight.w700)),
                     ],
                     const Spacer(),
                     Text(g ? 'Pulso' : 'ROCKPLAY IA',
                         style: const TextStyle(
                             color: Colors.white54,
-                            fontSize: 12,
+                            fontSize: AppType.caption,
                             letterSpacing: 2,
                             fontWeight: FontWeight.w800)),
                   ],

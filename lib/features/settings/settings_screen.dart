@@ -394,7 +394,7 @@ class _StylePreview extends StatelessWidget {
                     child: Text(
                         style == AppStyle.minimal ? 'Tu mix' : 'TU MIX',
                         style: TextStyle(
-                            fontSize: 10,
+                            fontSize: AppType.tiny,
                             fontWeight: FontWeight.w800,
                             color: style == AppStyle.minimal
                                 ? Swatch.minimalInk
