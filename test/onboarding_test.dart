@@ -43,13 +43,15 @@ void main() {
       ),
     ));
     await t.tap(find.text('abrir'));
+    await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     expect(find.byType(OnboardingScreen), findsOneWidget);
     for (var i = 0; i < 3; i++) {
       final b = find.byType(FilledButton);
       await t.ensureVisible(b.first);
       await t.tap(b.first);
-      await t.pump(const Duration(milliseconds: 600));
+      await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
     }
     expect(fake.seen, isTrue);
     expect(find.byType(OnboardingScreen), findsNothing);
