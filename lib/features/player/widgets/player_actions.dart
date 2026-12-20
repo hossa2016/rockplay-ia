@@ -35,7 +35,7 @@ extension _PlayerActions on _PlayerScreenState {
     final url = s.videoId.isNotEmpty
         ? 'https://www.youtube.com/watch?v=${s.videoId}&t=${t}s'
         : 'https://www.youtube.com/results?search_query=${Uri.encodeQueryComponent('${s.artist} ${s.title}')}';
-    await PlaybackService.instance.pause();
+    await _pc.pause();
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -88,7 +88,7 @@ extension _PlayerActions on _PlayerScreenState {
     if (!mounted || v == null) return;
     switch (v) {
       case 'rest':
-        await BlockService.instance.rest(s);
+        await _px.rest(s);
         pb.bumpLibrary();
         if (!mounted) return;
         unawaited(HapticFeedback.mediumImpact());
@@ -100,12 +100,12 @@ extension _PlayerActions on _PlayerScreenState {
             action: SnackBarAction(
               label: 'Deshacer',
               onPressed: () async {
-                await BlockService.instance.unrest(s);
+                await _px.unrest(s);
                 pb.bumpLibrary();
               },
             ),
           ));
-        unawaited(PlaybackService.instance.next());
+        unawaited(_pc.next());
       case 'nosong':
         await _blockSong();
       case 'block':
@@ -117,8 +117,8 @@ extension _PlayerActions on _PlayerScreenState {
   Future<void> _blockSong() async {
     final s = pb.song.value;
     if (s == null) return;
-    await BlockService.instance.addSong(s);
-    final label = BlockService.songLabel(s);
+    await _px.blockSong(s);
+    final label = _px.songLabel(s);
     pb.bumpLibrary();
     if (!mounted) return;
     unawaited(HapticFeedback.mediumImpact());
@@ -130,12 +130,12 @@ extension _PlayerActions on _PlayerScreenState {
         action: SnackBarAction(
           label: 'Deshacer',
           onPressed: () async {
-            await BlockService.instance.removeSong(label);
+            await _px.unblockSong(label);
             pb.bumpLibrary();
           },
         ),
       ));
-    unawaited(PlaybackService.instance.next());
+    unawaited(_pc.next());
   }
 
   Future<void> _block() async {
@@ -148,7 +148,7 @@ extension _PlayerActions on _PlayerScreenState {
             '')
         .trim();
     if (name.isEmpty) return;
-    await BlockService.instance.add(name);
+    await _px.blockArtist(name);
     pb.bumpLibrary();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -158,12 +158,12 @@ extension _PlayerActions on _PlayerScreenState {
         action: SnackBarAction(
           label: 'Deshacer',
           onPressed: () async {
-            await BlockService.instance.remove(name);
+            await _px.unblockArtist(name);
             pb.bumpLibrary();
           },
         ),
       ));
-    if (PlaybackService.instance.hasNext) unawaited(PlaybackService.instance.next());
+    if (_pc.hasNext) unawaited(_pc.next());
   }
 
   void _openArtist() {

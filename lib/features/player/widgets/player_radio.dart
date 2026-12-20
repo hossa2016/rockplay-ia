@@ -2,7 +2,7 @@ part of '../player_screen.dart';
 
 extension _PlayerRadio on _PlayerScreenState {
   Future<void> _showHeard(String station) async {
-    final l = await RadioNow.history(station);
+    final l = await _px.heard(station);
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
@@ -45,7 +45,7 @@ extension _PlayerRadio on _PlayerScreenState {
                     OutlinedButton.icon(
                       onPressed: () async {
                         Navigator.pop(c);
-                        final songs = await RadioNow.missedToday(station);
+                        final songs = await _px.missedToday(station);
                         if (!mounted) return;
                         if (songs.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -53,7 +53,7 @@ extension _PlayerRadio on _PlayerScreenState {
                           return;
                         }
                         nowSource.value = 'Lo que sonó hoy en $station';
-                        await PlaybackService.instance.playQueue(songs, 0);
+                        await _pc.playQueue(songs, 0);
                       },
                       icon: const Icon(Icons.history_rounded, size: 18),
                       label: const Text('Lo que me perdí hoy'),
@@ -71,7 +71,7 @@ extension _PlayerRadio on _PlayerScreenState {
                       icon: const Icon(Icons.favorite_border_rounded),
                       onPressed: () async {
                         final m = ScaffoldMessenger.of(context);
-                        final sv = await RadioNow.save(e.$1);
+                        final sv = await _px.saveHeard(e.$1);
                         m.showSnackBar(SnackBar(
                             content: Text(sv == null
                                 ? 'No la encontré para guardarla.'
@@ -88,8 +88,8 @@ extension _PlayerRadio on _PlayerScreenState {
   /// que también te gustan (sin anuncios, a tu ritmo).
   /// Tarjeta para compartir: el «ADN» musical de la emisora.
   Future<void> _dnaCard(String station) async {
-    final mine = await MixService.personalArtists();
-    final artists = await RadioNow.dnaArtists(station, mine: mine);
+    final mine = await _px.myArtists();
+    final artists = await _px.stationArtists(station, mine: mine);
     if (!mounted) return;
     if (artists.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -110,8 +110,8 @@ extension _PlayerRadio on _PlayerScreenState {
 
   Future<void> _radioDna(String station) async {
     final m = ScaffoldMessenger.of(context);
-    final mine = await MixService.personalArtists();
-    final artists = await RadioNow.dnaArtists(station, mine: mine);
+    final mine = await _px.myArtists();
+    final artists = await _px.stationArtists(station, mine: mine);
     if (artists.length < 3) {
       m.showSnackBar(const SnackBar(
           content: Text('Escucha un poco más esta emisora: necesito al menos 3 artistas para conocer su estilo.')));
@@ -124,7 +124,7 @@ extension _PlayerRadio on _PlayerScreenState {
     try {
       final rel = await Future.wait([
         for (final a in artists.take(4))
-          ArtistInfoService.instance.relatedNames(a, limit: 2)
+          _px.related(a, limit: 2)
       ]).timeout(const Duration(seconds: 8));
       final have = {for (final a in artists) a.toLowerCase()};
       for (final l in rel) {
@@ -132,11 +132,11 @@ extension _PlayerRadio on _PlayerScreenState {
           if (have.add(n.toLowerCase())) extra.add(n);
         }
       }
-    } catch (e) { AppLog.w('player_radio', e); }
-    final songs = await MixService.buildMix([...artists, ...extra], pick: 30, perArtist: 3).last;
+    } catch (e) { _px.warn('player_radio', e); }
+    final songs = await _px.mix([...artists, ...extra], pick: 30, perArtist: 3);
     if (songs.isEmpty) return;
     nowSource.value = 'Radio a la carta · $station';
-    await PlaybackService.instance.playQueue(songs, 0);
+    await _pc.playQueue(songs, 0);
   }
 
   Widget _liveBar() {
@@ -146,7 +146,7 @@ extension _PlayerRadio on _PlayerScreenState {
         children: [
           // «¿Qué está sonando?»: lo que envía la emisora.
           ValueListenableBuilder<(String, String)?>(
-            valueListenable: RadioNow.song,
+            valueListenable: _px.radioSong,
             builder: (context, p, _) {
               final station = pb.song.value?.title ?? '';
               final now = p == null ? '' : '${p.$1} - ${p.$2}';
@@ -176,7 +176,7 @@ extension _PlayerRadio on _PlayerScreenState {
                           color: context.palette.textDim),
                       onPressed: () async {
                         final m = ScaffoldMessenger.of(context);
-                        final sv = await RadioNow.save(now);
+                        final sv = await _px.saveHeard(now);
                         m.showSnackBar(SnackBar(
                             persist: false,
                             content: Text(sv == null
@@ -323,7 +323,7 @@ extension _PlayerRadio on _PlayerScreenState {
     return ListenableBuilder(
       listenable: Listenable.merge([pb.playing, pb.loading, pb.sleepLabel]),
       builder: (context, _) {
-        final svc = PlaybackService.instance;
+        final svc = _pc;
         final loading = pb.loading.value;
         final playing = pb.playing.value;
         Widget side(IconData i, String label, VoidCallback onTap,

@@ -73,7 +73,7 @@ extension _PlayerCards on _PlayerScreenState {
   }
 
   Widget _stoppedCard() {
-    final last = SkipLog.entries.take(4).toList();
+    final last = _px.recentSkips(4);
     String name(String e) {
       final a = e.indexOf('«');
       final b = e.indexOf('»');

@@ -56,11 +56,11 @@ extension _PlayerLayout on _PlayerScreenState {
                     ),
                     // «Guardar lo que escucho» encendido: aviso visible.
                     ValueListenableBuilder<bool>(
-                      valueListenable: AutoSave.instance.on,
+                      valueListenable: _px.autoSaveOn,
                       builder: (context, on, _) => !on
                           ? const SizedBox.shrink()
                           : ValueListenableBuilder<int>(
-                              valueListenable: AutoSave.instance.savedCount,
+                              valueListenable: _px.autoSavedCount,
                               builder: (context, n, _) => Padding(
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Row(
@@ -92,7 +92,7 @@ extension _PlayerLayout on _PlayerScreenState {
           ),
           // Mandar a la TV: Chromecast (radio y guardadas) o YouTube.
           ValueListenableBuilder<CastNow?>(
-            valueListenable: CastService.instance.now,
+            valueListenable: _px.castNow,
             builder: (context, c, _) => IconButton(
               tooltip: c != null ? 'Sonando en ${c.device}' : 'Mandar a la TV',
               icon: Icon(
@@ -119,7 +119,7 @@ extension _PlayerLayout on _PlayerScreenState {
     final view = _PlayerScreenState._showVideo ? 'video' : (_disc ? 'disc' : 'cover');
     const names = {'cover': 'Portada', 'disc': 'Disco', 'video': 'Video'};
     final saved = pb.song.value != null &&
-        DownloadService.instance.isSaved(pb.song.value!);
+        _px.isDownloaded(pb.song.value!);
     return PopupMenuButton<String>(
       tooltip: 'Más opciones',
       icon: Icon(Icons.more_vert_rounded,
@@ -143,7 +143,7 @@ extension _PlayerLayout on _PlayerScreenState {
                 MaterialPageRoute<void>(builder: (_) => const EqScreen()));
           case 'share':
             final s = pb.song.value;
-            if (s != null) ShareService.song(s);
+            if (s != null) _px.shareSong(s);
           case 'dl':
             final s = pb.song.value;
             if (s != null) toggleDownload(context, s);
@@ -153,7 +153,7 @@ extension _PlayerLayout on _PlayerScreenState {
             final s = pb.song.value;
             if (s != null) showRehearsal(context, s);
           case 'voice':
-            DjVoice.instance.set(!DjVoice.instance.on.value);
+            _px.setDj(!_px.djOn.value);
           case 'sleep':
             _sleepSheet();
         }
@@ -171,7 +171,7 @@ extension _PlayerLayout on _PlayerScreenState {
         for (final v in [
           'cover',
           'disc',
-          if (EmbedBridge.instance.videoViewAllowed.value || view == 'video')
+          if (_px.videoViewAllowed.value || view == 'video')
             'video'
         ])
           CheckedPopupMenuItem<String>(
@@ -193,10 +193,10 @@ extension _PlayerLayout on _PlayerScreenState {
           value: 'voice',
           child: ListTile(
             dense: true,
-            leading: Icon(DjVoice.instance.on.value
+            leading: Icon(_px.djOn.value
                 ? Icons.record_voice_over_rounded
                 : Icons.voice_over_off_rounded),
-            title: Text(DjVoice.instance.on.value
+            title: Text(_px.djOn.value
                 ? 'Apagar el locutor'
                 : 'Encender el locutor'),
           ),
@@ -257,29 +257,29 @@ extension _PlayerLayout on _PlayerScreenState {
           color: context.look.coverTint ? null : context.palette.textDim),
       color: context.palette.surfaceHigh,
       onOpened: () async {
-        final st = await RadioService.instance.last();
+        final st = await _px.lastStation();
         if (st == null) return;
-        final v = await RadioService.instance.isSaved(st.id);
+        final v = await _px.isStationSaved(st.id);
         if (mounted) _rebuild(() => _stationSaved = v);
       },
       onSelected: (v) async {
         final m = ScaffoldMessenger.of(context);
         switch (v) {
           case 'save':
-            final st = await RadioService.instance.last();
+            final st = await _px.lastStation();
             if (st == null) return;
             if (_stationSaved) {
-              await RadioService.instance.remove(st.id);
+              await _px.removeStation(st.id);
               m.showSnackBar(
                   SnackBar(content: Text('Quitada de tus emisoras: ${st.name}')));
             } else {
-              await RadioService.instance.save(st);
+              await _px.saveStation(st);
               m.showSnackBar(
                   SnackBar(content: Text('Guardada en tus emisoras: ${st.name}')));
             }
           case 'share':
             final s = pb.song.value;
-            if (s != null) unawaited(ShareService.song(s));
+            if (s != null) unawaited(_px.shareSong(s));
           case 'eq':
             Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const EqScreen()));
@@ -516,7 +516,7 @@ extension _PlayerLayout on _PlayerScreenState {
     return ListenableBuilder(
       listenable: Listenable.merge([pb.playing, pb.loading, pb.index]),
       builder: (context, _) {
-        final svc = PlaybackService.instance;
+        final svc = _pc;
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

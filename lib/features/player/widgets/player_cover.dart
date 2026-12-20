@@ -57,7 +57,7 @@ extension _PlayerCover on _PlayerScreenState {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: ListenableBuilder(
-        listenable: Listenable.merge([pb.sleepLabel, DjVoice.instance.on]),
+        listenable: Listenable.merge([pb.sleepLabel, _px.djOn]),
         builder: (context, _) => Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -72,12 +72,12 @@ extension _PlayerCover on _PlayerScreenState {
             if (song.isRadio) ...[
               // El locutor se enciende aquí mismo (antes solo en Ajustes).
               btn(
-                  DjVoice.instance.on.value
+                  _px.djOn.value
                       ? Icons.record_voice_over_rounded
                       : Icons.voice_over_off_rounded,
                   'Voz',
-                  () => DjVoice.instance.set(!DjVoice.instance.on.value),
-                  on: DjVoice.instance.on.value),
+                  () => _px.setDj(!_px.djOn.value),
+                  on: _px.djOn.value),
               btn(Icons.bedtime_outlined,
                   pb.sleepLabel.value == null ? 'Dormir' : pb.sleepLabel.value!,
                   _sleepSheet,
@@ -222,7 +222,7 @@ extension _PlayerCover on _PlayerScreenState {
   /// Confirma el deslizamiento: la portada sale por un lado, cambia la
   /// canción y la nueva entra por el otro (antes rebotaba al centro).
   Future<void> _commitSwipe(bool toNext) async {
-    final svc = PlaybackService.instance;
+    final svc = _pc;
     final radio = pb.song.value?.isRadio ?? false;
     // Sin a dónde ir: vuelve al centro y dice por qué (antes no pasaba nada).
     if (!radio && (toNext ? !svc.hasNext : !svc.hasPrevious)) {
@@ -270,9 +270,9 @@ extension _PlayerCover on _PlayerScreenState {
     return Semantics(
       customSemanticsActions: {
         const CustomSemanticsAction(label: 'Siguiente canción'):
-            PlaybackService.instance.next,
+            _pc.next,
         const CustomSemanticsAction(label: 'Canción anterior'):
-            PlaybackService.instance.previous,
+            _pc.previous,
       },
       child: GestureDetector(
       behavior: HitTestBehavior.opaque,

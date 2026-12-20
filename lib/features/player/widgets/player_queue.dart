@@ -42,7 +42,7 @@ extension _PlayerQueue on _PlayerScreenState {
                             tooltip: 'Aleatorio en lo que sigue',
                             icon: const Icon(Icons.shuffle_rounded),
                             onPressed: () =>
-                                PlaybackService.instance.queueShuffle(),
+                                _pc.queueShuffle(),
                           ),
                           IconButton(
                             tooltip: pb.repeat.value == 0
@@ -56,7 +56,7 @@ extension _PlayerQueue on _PlayerScreenState {
                             icon: Icon(pb.repeat.value == 2
                                 ? Icons.repeat_one_rounded
                                 : Icons.repeat_rounded),
-                            onPressed: () => PlaybackService.instance
+                            onPressed: () => _pc
                                 .setRepeat((pb.repeat.value + 1) % 3),
                           ),
                         ],
@@ -89,7 +89,7 @@ extension _PlayerQueue on _PlayerScreenState {
     final next = cur + 1;
     final upcoming = q.length - next;
     void playAt(int i) {
-      PlaybackService.instance.playQueue(List<Song>.of(q), i);
+      _pc.playQueue(List<Song>.of(q), i);
       Navigator.of(sheetContext).pop();
     }
 
@@ -143,7 +143,7 @@ extension _PlayerQueue on _PlayerScreenState {
               child: Text(
                 pb.repeat.value == 1
                     ? 'Al terminar, vuelve a empezar la lista.'
-                    : AutoContinue.on.value
+                    : _px.autoContinue.value
                         ? 'Al terminar, sigo con música parecida.'
                         : 'No hay más canciones después de esta.',
                 style: TextStyle(color: context.palette.textDim),
@@ -154,7 +154,7 @@ extension _PlayerQueue on _PlayerScreenState {
           SliverReorderableList(
             itemCount: upcoming,
             // onReorderItem ya da el destino final (b sin corregir).
-            onReorderItem: (a, b) => PlaybackService.instance
+            onReorderItem: (a, b) => _pc
                 .queueMove(next + a, next + (b > a ? b + 1 : b)),
             itemBuilder: (context, j) {
               final i = next + j;
@@ -165,7 +165,7 @@ extension _PlayerQueue on _PlayerScreenState {
                 child: Dismissible(
                   key: ValueKey<String>('d$k'),
                   direction: DismissDirection.endToStart,
-                  onDismissed: (_) => PlaybackService.instance.queueRemove(i),
+                  onDismissed: (_) => _pc.queueRemove(i),
                   background: Container(
                     color: context.palette.red.withValues(alpha: 0.33),
                     alignment: Alignment.centerRight,
