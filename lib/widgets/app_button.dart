@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/swatch.dart';
 
 /// Botón principal con una sola regla en toda la app:
 /// - sobre fondo oscuro: relleno del color de marca y texto blanco;
@@ -25,7 +26,7 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = FilledButton.styleFrom(
       backgroundColor: onColor ? Colors.white : context.palette.redBtn,
-      foregroundColor: onColor ? const Color(0xFF111118) : Colors.white,
+      foregroundColor: onColor ? Swatch.onLightInk : Colors.white,
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       shape: const StadiumBorder(),

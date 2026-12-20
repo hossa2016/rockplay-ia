@@ -12,6 +12,7 @@ import '../services/playback_ui.dart';
 import '../services/song_artwork.dart';
 import '../services/tilt.dart';
 import '../theme/app_theme.dart';
+import '../theme/swatch.dart';
 
 /// Manchas de color suaves (estilo Cristal). Se pintan con degradados
 /// radiales, que cuestan mucho menos que un desenfoque real.
@@ -294,7 +295,7 @@ class GlassCard {
     if (AppStyleService.reduceGlass.value) {
       return BoxDecoration(
         borderRadius: br,
-        color: const Color(0xFF1C1D22).withValues(alpha: 0.9),
+        color: Swatch.glassDark.withValues(alpha: 0.9),
         border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       );
     }
@@ -306,8 +307,8 @@ class GlassCard {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF28282E).withValues(alpha: hero ? 0.78 : 0.72),
-            const Color(0xFF0A0A0C).withValues(alpha: 0.78),
+            Swatch.glassDarkTop.withValues(alpha: hero ? 0.78 : 0.72),
+            Swatch.glassDarkBottom.withValues(alpha: 0.78),
           ],
         ),
         border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.5),
@@ -357,7 +358,7 @@ bool glassOn(BuildContext context) =>
 Color glassFill(BuildContext context, Color solid) {
   if (!glassOn(context)) return solid;
   return AppStyleService.darkGlass.value
-      ? const Color(0xB8121216)
+      ? Swatch.glassScrim
       : Colors.white.withValues(alpha: 0.10);
 }
 
@@ -707,7 +708,7 @@ class GlassPanel extends StatelessWidget {
         boxShadow: shadow
             ? const [
                 BoxShadow(
-                    color: Color(0x55000000),
+                    color: Swatch.shadowSoft,
                     blurRadius: 16,
                     offset: Offset(0, 8)),
               ]

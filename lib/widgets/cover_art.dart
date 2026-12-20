@@ -6,6 +6,7 @@ import '../services/data_saver.dart';
 import '../services/music_mode.dart';
 import '../theme/app_theme.dart';
 import '../services/song_artwork.dart';
+import '../theme/swatch.dart';
 
 export '../services/song_artwork.dart';
 
@@ -44,21 +45,8 @@ class CoverArt extends StatelessWidget {
     return p.general ? _tonesPulso : _tonesRock;
   }
 
-  static const List<List<Color>> _tonesPulso = [
-    [Color(0xFF3A2C8C), Color(0xFF15142A)],
-    [Color(0xFF233E7A), Color(0xFF111628)],
-    [Color(0xFF14505A), Color(0xFF0E1A20)],
-    [Color(0xFF4A2A6E), Color(0xFF16122A)],
-    [Color(0xFF2A2A3A), Color(0xFF111118)],
-  ];
-
-  static const List<List<Color>> _tonesRock = [
-    [Color(0xFF6B1A16), Color(0xFF17171E)],
-    [Color(0xFF7A2A22), Color(0xFF1A1114)],
-    [Color(0xFF5A3A12), Color(0xFF17171E)],
-    [Color(0xFF3A1A24), Color(0xFF14141A)],
-    [Color(0xFF2A2A33), Color(0xFF111116)],
-  ];
+  static const List<List<Color>> _tonesPulso = Swatch.coverPulso;
+  static const List<List<Color>> _tonesRock = Swatch.coverRock;
 
   Widget _placeholder(BuildContext context) {
     final s = (seed ?? '').trim();

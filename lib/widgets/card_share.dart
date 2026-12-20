@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../theme/app_theme.dart';
 import 'rock_decor.dart';
 import 'scroll_sheet.dart';
+import '../theme/swatch.dart';
 
 /// Tarjeta con imagen para compartir (quiniela, pasaporte, bitácora):
 /// título grande, líneas de datos y, si hay, un código para un amigo.
@@ -79,13 +80,13 @@ class _CardShareState extends State<_CardShare> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF7A1411), Color(0xFF140808)],
+              colors: [Swatch.shareRed, Swatch.shareInk],
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.kicker.toUpperCase(),
                 style: const TextStyle(
-                    color: Color(0xFFFFD27A),
+                    color: Swatch.rockAmberSoft,
                     letterSpacing: 2,
                     fontWeight: FontWeight.w800,
                     fontSize: 13)),
@@ -99,7 +100,7 @@ class _CardShareState extends State<_CardShare> {
                 child: Text(l,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFFF1E6DA), fontSize: 15)),
+                    style: const TextStyle(color: Swatch.shareText, fontSize: 15)),
               ),
             const Spacer(),
             if (widget.code.isNotEmpty)

@@ -108,4 +108,42 @@ abstract final class Swatch {
   static const Color onArtPattern = Color(0x0FFFFFFF);
   /// Texto e íconos sobre fondo claro.
   static const Color onLightInk = Color(0xFF111118);
+  /// Vidrio oscuro (estilo Cristal sobre fondo claro).
+  static const Color glassDark = Color(0xFF1C1D22);
+  /// Vidrio oscuro, arriba.
+  static const Color glassDarkTop = Color(0xFF28282E);
+  /// Vidrio oscuro, abajo.
+  static const Color glassDarkBottom = Color(0xFF0A0A0C);
+  /// Velo bajo el vidrio (negro al 72 %).
+  static const Color glassScrim = Color(0xB8121216);
+  /// Sombra suave (negro al 33 %).
+  static const Color shadowSoft = Color(0x55000000);
+  /// Rojo de la tarjeta para compartir.
+  static const Color shareRed = Color(0xFF7A1411);
+  /// Fondo oscuro de la tarjeta para compartir.
+  static const Color shareInk = Color(0xFF140808);
+  /// Texto de la tarjeta para compartir.
+  static const Color shareText = Color(0xFFF1E6DA);
+  /// Rayo del decorado de rock.
+  static const Color boltInk = Color(0xFF0E0C10);
+  /// Tinta del medidor VU.
+  static const Color vuInk = Color(0xFF1A140C);
+
+  /// Portadas de relleno de Pulso (cuando la canción no trae imagen).
+  static const List<List<Color>> coverPulso = [
+    [Color(0xFF3A2C8C), Color(0xFF15142A)],
+    [Color(0xFF233E7A), Color(0xFF111628)],
+    [Color(0xFF14505A), Color(0xFF0E1A20)],
+    [Color(0xFF4A2A6E), Color(0xFF16122A)],
+    [Color(0xFF2A2A3A), Color(0xFF111118)],
+  ];
+
+  /// Portadas de relleno del rock.
+  static const List<List<Color>> coverRock = [
+    [Color(0xFF6B1A16), Color(0xFF17171E)],
+    [Color(0xFF7A2A22), Color(0xFF1A1114)],
+    [Color(0xFF5A3A12), Color(0xFF17171E)],
+    [Color(0xFF3A1A24), Color(0xFF14141A)],
+    [Color(0xFF2A2A33), Color(0xFF111116)],
+  ];
 }
