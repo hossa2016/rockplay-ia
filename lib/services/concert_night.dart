@@ -143,15 +143,12 @@ class ConcertNight {
 
   /// Código para que un amigo cargue tu quiniela y comparen puntos.
   static String betCode(SetlistBet b, String name, {String? band, DateTime? date}) =>
-      'RP1.' +
-      base64Url
-          .encode(utf8.encode(jsonEncode({
+      'RP1.${base64Url.encode(utf8.encode(jsonEncode({
             'n': name,
             ...b.toJson(),
             if (band != null) 'b': band,
             if (date != null) 'd': day(date),
-          })))
-          .replaceAll('=', '');
+          }))).replaceAll('=', '')}';
 
   /// Banda y fecha del concierto que trae el código (si las trae).
   static (String, DateTime)? codeConcert(String code) {

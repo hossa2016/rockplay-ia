@@ -20,8 +20,8 @@ class CoverPalette {
           Color.lerp(x.c, y.c, t)!);
 
   @override
-  bool operator ==(Object o) =>
-      o is CoverPalette && o.a == a && o.b == b && o.c == c;
+  bool operator ==(Object other) =>
+      other is CoverPalette && other.a == a && other.b == b && other.c == c;
 
   @override
   int get hashCode => Object.hash(a, b, c);

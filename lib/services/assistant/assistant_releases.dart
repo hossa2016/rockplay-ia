@@ -93,7 +93,9 @@ extension _AssistantReleases on AssistantService {
         for (final l in lists) {
           for (final s in l.take(4)) {
             if (!bad.hasMatch(s.title) &&
-                seen.add('${s.artist}|${s.title}'.toLowerCase())) songs.add(s);
+                seen.add('${s.artist}|${s.title}'.toLowerCase())) {
+              songs.add(s);
+            }
           }
         }
       }

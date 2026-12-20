@@ -103,7 +103,7 @@ extension _Carga on RockPlayAudioHandler {
       forceFresh = false;
       resumeAt = null;
       // El detalle técnico queda en el registro, nunca en pantalla.
-      SkipLog.add('«${song.title}»: ${failure}');
+      SkipLog.add('«${song.title}»: $failure');
       final goOn = RecoveryPolicy.continueAfterLoadFailure(
           fails: fails, index: i, length: _songs.length);
       // El texto dice la verdad: solo «Pasé a la siguiente» si la hay.
@@ -128,7 +128,7 @@ extension _Carga on RockPlayAudioHandler {
         _emitError('Varias canciones seguidas no se pudieron reproducir. '
             'Toca ▶ para reintentar.');
         unawaited(StopLog.record(
-            'Se detuvo por varios errores seguidos. Último: ${failure}'));
+            'Se detuvo por varios errores seguidos. Último: $failure'));
       }
       _broadcast();
       return;
@@ -326,7 +326,9 @@ extension _Carga on RockPlayAudioHandler {
           }
           if (gen != _gen) return;
           if (id != null) break;
-          dbg.add('${lastErr != null ? 'error ${lastErr.toString().split('\n').first}' : MusicApiService.lastDebug}');
+          dbg.add(lastErr != null
+              ? 'error ${lastErr.toString().split('\n').first}'
+              : MusicApiService.lastDebug);
           _s.status.add('Buscando otra versión…');
         }
         _s.status.add(null);

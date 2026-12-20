@@ -84,7 +84,7 @@ class _LiveForYouState extends State<LiveForYou> {
                           style: const TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 16)),
                       Text(
-                          [c.venue, c.city].where((e) => e.isNotEmpty).join(' · ') +
+                          '${[c.venue, c.city].where((e) => e.isNotEmpty).join(' · ')}'
                               ' · Llégala sabiendo',
                           style: TextStyle(color: context.palette.textDim)),
                     ]),

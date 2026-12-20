@@ -87,7 +87,7 @@ class AppType {
   static const double caption = 12;
   static const double micro = 11;
 
-  static AppTypeData get _ty => currentPalette().type;
+  static AppTypeData get _ty => currentPalette().fonts;
 
   /// Familia de los títulos según el modo.
   static String get head => _ty.head;

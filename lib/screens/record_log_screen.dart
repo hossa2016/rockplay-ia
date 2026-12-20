@@ -102,7 +102,7 @@ class RecordLogScreen extends StatelessWidget {
                           minHeight: 6,
                           color: a.complete ? context.palette.amber : context.palette.textDim,
                           backgroundColor: context.palette.surfaceHigh,
-                          semanticsLabel: '${a.title}',
+                          semanticsLabel: a.title,
                           semanticsValue: '${a.heard} de ${a.total} canciones',
                         ),
                       ),
