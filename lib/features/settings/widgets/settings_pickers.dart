@@ -431,7 +431,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
 
   /// «Filtros»: artistas bloqueados y canciones que no sonaron, juntos.
   void _showFilters() {
-    showModalBottomSheet<void>(
+    showScrollSheet<void>(
       context: context,
       backgroundColor: context.palette.surface,
       builder: (c) => SafeArea(

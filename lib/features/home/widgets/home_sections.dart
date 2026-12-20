@@ -194,7 +194,7 @@ extension _HomeSections on _HomeTabState {
     final out = (await MixService.tuneOutGenres()).toSet();
     if (!mounted) return false;
     final names = [for (final g in MixService.genre) g.title];
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showScrollSheet<bool>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

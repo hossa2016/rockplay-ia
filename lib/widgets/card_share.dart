@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../theme/app_theme.dart';
 import 'rock_decor.dart';
+import 'scroll_sheet.dart';
 
 /// Tarjeta con imagen para compartir (quiniela, pasaporte, bitácora):
 /// título grande, líneas de datos y, si hay, un código para un amigo.
@@ -17,7 +18,7 @@ Future<void> showCardShare(BuildContext context,
     required List<String> lines,
     String code = '',
     String text = ''}) {
-  return showModalBottomSheet<void>(
+  return showScrollSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: context.palette.surface,

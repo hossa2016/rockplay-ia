@@ -6,12 +6,13 @@ import '../services/download_service.dart';
 import '../services/playback_service.dart';
 import '../theme/app_theme.dart';
 import '../services/playback_ui.dart';
+import 'scroll_sheet.dart';
 
 /// Hoja «Mandar a la TV»: Chromecast para la radio y tus canciones
 /// guardadas; para las de YouTube, abrirlas en la app de YouTube de la TV.
 Future<void> showCastSheet(BuildContext context,
     {required VoidCallback onYoutubeTv}) {
-  return showModalBottomSheet<void>(
+  return showScrollSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

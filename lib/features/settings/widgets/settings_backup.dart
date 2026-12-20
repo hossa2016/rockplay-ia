@@ -5,7 +5,7 @@ extension _SettingsBackup on _SettingsHubScreenState {
   Future<void> _showBackup() async {
     var keys = false;
     final pass = TextEditingController();
-    await showModalBottomSheet<void>(
+    await showScrollSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => DisposeWith([pass], child: StatefulBuilder(

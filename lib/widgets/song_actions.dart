@@ -11,10 +11,11 @@ import 'add_to_playlist.dart';
 import '../services/share_service.dart';
 import '../services/block_service.dart';
 import '../services/playback_ui.dart';
+import 'scroll_sheet.dart';
 
 /// Menú al mantener pulsada una canción: cola y listas.
 void showSongActions(BuildContext context, Song song) {
-  showModalBottomSheet<void>(
+  showScrollSheet<void>(
     context: context,
     backgroundColor: context.palette.surface,
     builder: (sheet) {

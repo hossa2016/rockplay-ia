@@ -77,7 +77,7 @@ extension _HomeHeader on _HomeTabState {
   }
 
   Future<void> _quickMode() async {
-    final m = await showModalBottomSheet<MusicMode>(
+    final m = await showScrollSheet<MusicMode>(
       context: context,
       showDragHandle: true,
       builder: (c) => SafeArea(

@@ -22,6 +22,7 @@ import '../../widgets/section_header.dart';
 import '../taste/taste_screen.dart';
 import '../../widgets/dispose_with.dart';
 import 'settings_viewmodel.dart';
+import '../../widgets/scroll_sheet.dart';
 
 part 'widgets/settings_backup.dart';
 part 'widgets/settings_pickers.dart';

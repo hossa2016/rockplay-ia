@@ -54,7 +54,7 @@ extension _PlayerActions on _PlayerScreenState {
   Future<void> _dislike() async {
     final s = pb.song.value;
     if (s == null) return;
-    final v = await showModalBottomSheet<String>(
+    final v = await showScrollSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (c) => SafeArea(
