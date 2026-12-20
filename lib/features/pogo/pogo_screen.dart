@@ -1,45 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../services/pogo_service.dart';
-import '../theme/app_theme.dart';
+import '../../data/repositories/pogo_repository.dart';
+import '../../theme/app_theme.dart';
 
 /// Pogo: los demás escanean el QR y agregan canciones a tu cola desde su
-/// navegador. Sigue encendido al salir; se apaga con el botón o sin uso.
-class PogoScreen extends StatefulWidget {
+/// navegador. Sigue encendido al salir (la fiesta no se corta por mirar
+/// otra pantalla); se apaga con el botón o solo tras 30 min sin uso.
+class PogoScreen extends ConsumerWidget {
   const PogoScreen({super.key});
 
   @override
-  State<PogoScreen> createState() => _PogoScreenState();
-}
-
-class _PogoScreenState extends State<PogoScreen> {
-  bool _starting = true;
-  String? _url;
-
-  @override
-  void initState() {
-    super.initState();
-    PogoService.instance.start().then((u) {
-      if (mounted) {
-        setState(() {
-          _url = u;
-          _starting = false;
-        });
-      }
-    });
-  }
-
-  // Pogo sigue encendido al salir (la fiesta no se corta por mirar otra
-  // pantalla); se apaga con el botón o solo tras 30 min sin uso.
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(pogoUrlProvider);
+    final starting = a.isLoading;
+    final url = a.value;
+    final pogo = ref.read(pogoRepositoryProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Pogo: escuchar en grupo')),
-      body: _starting
+      body: starting
           ? const Center(child: CircularProgressIndicator())
-          : _url == null
+          : url == null
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -75,7 +57,7 @@ class _PogoScreenState extends State<PogoScreen> {
                         padding: const EdgeInsets.all(12),
                         color: Colors.white,
                         child: QrImageView(
-                          data: _url!,
+                          data: url,
                           size: 230,
                           semanticsLabel: 'Código QR de Pogo',
                         ),
@@ -83,14 +65,14 @@ class _PogoScreenState extends State<PogoScreen> {
                     ),
                     const SizedBox(height: 8),
                     Center(
-                      child: SelectableText(_url!,
+                      child: SelectableText(url,
                           style: TextStyle(color: context.palette.textDim)),
                     ),
                     const SizedBox(height: 16),
                     const Text('Lo que han puesto',
                         style: TextStyle(fontWeight: FontWeight.w800)),
                     ValueListenableBuilder<List<String>>(
-                      valueListenable: PogoService.instance.log,
+                      valueListenable: pogo.log,
                       builder: (context, l, _) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -111,7 +93,7 @@ class _PogoScreenState extends State<PogoScreen> {
                     const SizedBox(height: 20),
                     FilledButton.tonalIcon(
                       onPressed: () async {
-                        await PogoService.instance.stop();
+                        await pogo.stop();
                         if (context.mounted) Navigator.of(context).pop();
                       },
                       icon: const Icon(Icons.power_settings_new_rounded),

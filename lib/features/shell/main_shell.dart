@@ -18,7 +18,7 @@ import '../../widgets/liquid_glass.dart';
 import '../../services/intro_day.dart';
 import '../taste/seed_bands_screen.dart';
 import '../../services/pocket_mode.dart';
-import '../../screens/pogo_screen.dart';
+import '../pogo/pogo_screen.dart';
 import '../../services/radar_service.dart';
 import '../prep/prep_screen.dart';
 import '../../screens/flyers_screen.dart';

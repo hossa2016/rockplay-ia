@@ -20,7 +20,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/song.dart';
 import '../../services/auto_continue.dart';
 import '../../services/cover_color.dart';
-import '../../screens/skipped_dialog.dart';
+import '../skipped/skipped_dialog.dart';
 import '../../services/embed_bridge.dart';
 import '../../services/share_service.dart';
 import '../../services/track_info_service.dart';
