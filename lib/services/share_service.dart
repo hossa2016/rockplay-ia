@@ -16,7 +16,7 @@ class ShareService {
   static Future<void> song(Song s) async {
     final text = '🎸 ${s.title} — ${s.artist}\n${_link(s)}';
     try {
-      await Share.share(text);
+      await SharePlus.instance.share(ShareParams(text: text));
     } catch (e) { AppLog.w('share_service', e); }
   }
 
@@ -31,14 +31,14 @@ class ShareService {
       ListShare.pack(title, songs),
     ];
     try {
-      await Share.share(lines.join('\n'));
+      await SharePlus.instance.share(ShareParams(text: lines.join('\n')));
     } catch (e) { AppLog.w('share_service', e); }
   }
 
   /// Comparte un texto cualquiera (por ejemplo, el puntaje de la quiniela).
   static Future<void> text(String t) async {
     try {
-      await Share.share(t);
+      await SharePlus.instance.share(ShareParams(text: t));
     } catch (e) { AppLog.w('share_service', e); }
   }
 }

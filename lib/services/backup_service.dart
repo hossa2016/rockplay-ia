@@ -148,9 +148,9 @@ class BackupService {
     await f.writeAsString(jsonEncode(j));
     final ShareResult res;
     try {
-      res = await Share.shareXFiles(
-          [XFile(f.path, mimeType: 'application/json')],
-          subject: 'Copia de seguridad de RockPlay IA');
+      res = await SharePlus.instance.share(ShareParams(
+          files: [XFile(f.path, mimeType: 'application/json')],
+          subject: 'Copia de seguridad de RockPlay IA'));
     } finally {
       // La copia ya se entregó a donde la guardes: no queda en la caché.
       try {
