@@ -1,20 +1,15 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import '../services/mix_service.dart';
-import '../services/data_saver.dart';
 
-import '../models/song.dart';
-import '../services/music_api_service.dart';
-import '../services/deezer_service.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/music_card.dart';
-import '../widgets/player_route.dart';
-import '../widgets/section_header.dart';
-import '../widgets/state_views.dart';
-import '../services/prefs.dart';
-import '../services/app_log.dart';
-import '../core/format.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/format.dart';
+import '../../data/repositories/dj_repository.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/state_views.dart';
 
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).
@@ -27,34 +22,25 @@ void openArtistMix(BuildContext context, String artist) {
   ));
 }
 
-class DjScreen extends StatefulWidget {
+class DjScreen extends ConsumerStatefulWidget {
   /// Artista con el que arranca el mix.
   final String? artist;
   const DjScreen({super.key, this.artist});
 
   @override
-  State<DjScreen> createState() => _DjScreenState();
+  ConsumerState<DjScreen> createState() => _DjScreenState();
 }
 
-class _DjScreenState extends State<DjScreen> {
-  static List<String> get _defaults => MixService.modeSeeds;
-
-  static const List<String> _suffixes = [
-    'official audio',
-    'lyrics',
-    'official video',
-    'audio',
-  ];
-
+class _DjScreenState extends ConsumerState<DjScreen> {
+  late final DjRepository _repo = ref.read(djRepositoryProvider);
   final TextEditingController _controller = TextEditingController();
-  final DeezerService _deezer = DeezerService();
   RadioResult? _radio;
   bool _loading = false;
   String? _message;
   bool _isError = false;
   bool _filling = false;
+  StreamSubscription<DjProgress>? _sub;
 
-  static const String _pinKey = 'dj_pinned_v1';
   List<String> _pinned = <String>[];
   List<String> _auto = <String>[];
 
@@ -70,47 +56,13 @@ class _DjScreenState extends State<DjScreen> {
   }
 
   Future<void> _loadSuggestions() async {
-    try {
-      final prefs = await Prefs.get();
-      _pinned = prefs.getStringList(_pinKey) ?? <String>[];
-    } catch (e) { AppLog.w('dj_screen', e); }
-    var mine = <String>[];
-    try {
-      mine = await MixService.personalArtists();
-    } catch (e) { AppLog.w('dj_screen', e); }
-    final seen = _pinned.map(SongMeta.artistKey).toSet();
-    // Los más escuchados primero (personalArtists ya viene ordenado);
-    // se baraja solo dentro de ese grupo para que varíe un poco. Sin
-    // duplicados («The Strokes» = «Strokes») ni falsos artistas.
-    final top = <String>[];
-    for (final n in mine) {
-      final k = SongMeta.artistKey(n);
-      if (k.isEmpty || seen.contains(k) || !SongMeta.isPlausibleArtist(n)) continue;
-      seen.add(k);
-      top.add(n);
-      if (top.length >= 12) break;
-    }
-    top.shuffle();
-    // En «Todos los géneros», como máximo la mitad sale de lo tuyo: el
-    // resto abre otros géneros con las semillas del modo.
-    final mineMax = MusicModeService.general ? 4 : 8;
-    final auto = top.take(mineMax).toList();
-    if (auto.length + _pinned.length < 8) {
-      for (final d in (List<String>.of(_defaults)..shuffle())) {
-        if (auto.length + _pinned.length >= 8) break;
-        final k = SongMeta.artistKey(d);
-        if (seen.add(k)) auto.add(d);
-      }
-    }
+    _pinned = await _repo.pinned();
+    final mine = await _repo.personalArtists();
+    final auto = DjLogic.suggestions(_pinned, mine, _repo.seeds, _repo.general);
     if (mounted) setState(() => _auto = auto);
   }
 
-  Future<void> _savePinned() async {
-    try {
-      final prefs = await Prefs.get();
-      await prefs.setStringList(_pinKey, _pinned);
-    } catch (e) { AppLog.w('dj_screen', e); }
-  }
+  Future<void> _savePinned() => _repo.savePinned(_pinned);
 
   Future<void> _addPinned() async {
     final c = TextEditingController();
@@ -145,6 +97,7 @@ class _DjScreenState extends State<DjScreen> {
 
   @override
   void dispose() {
+    _sub?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -153,6 +106,7 @@ class _DjScreenState extends State<DjScreen> {
     final name = _controller.text.trim();
     if (name.isEmpty) return;
     FocusScope.of(context).unfocus();
+    await _sub?.cancel();
     setState(() {
       _loading = true;
       _message = null;
@@ -160,158 +114,36 @@ class _DjScreenState extends State<DjScreen> {
       _filling = false;
       _radio = null;
     });
-    try {
-      RadioResult? r;
-      // 1) Artistas parecidos (Deezer, rápido). Si falla, solo el artista.
-      var artistName = name;
-      var similar = <String>[];
-      try {
-        final base = await _deezer
-            .similarOnly(name)
-            .timeout(const Duration(seconds: 10));
-        if (base != null) {
-          artistName = base.artistName;
-          similar = base.similar;
-        }
-      } catch (e) { AppLog.w('dj_screen', e); }
-
-      // 2) Canciones directamente de YouTube (ya traen el video listo).
-      // ~100 artistas, pocas canciones de cada uno (~500 en total).
-      // Los 40 más parecidos siempre; el resto de la lista, al azar (hasta 99).
-      final similarPicked = <String>[
-        ...similar.take(40),
-        ...(List<String>.of(similar.skip(40).toList())..shuffle()).take(59),
-      ];
-      final maxA = DataSaver.instance.mixArtists;
-      if (similarPicked.length > maxA - 1) {
-        similarPicked.removeRange(maxA - 1, similarPicked.length);
-      }
-      final queries = <String>[
-        '$artistName ${_suffixes[DateTime.now().millisecond % _suffixes.length]}',
-        for (final sn in similarPicked)
-          '$sn ${_suffixes[DateTime.now().microsecond % _suffixes.length]}',
-      ];
-      final got = List<List<Song>>.filled(queries.length, <Song>[]);
-      final api = MusicApiService();
-
-      Future<void> job(int i) async {
-        try {
-          var last = <Song>[];
-          await for (final l in api.searchStream(queries[i],
-              max: i == 0 ? 90 : 15,
-              maxPages: i == 0 ? 4 : 2,
-              mustMention: i == 0 ? artistName : similarPicked[i - 1])) {
-            last = l;
-            got[i] = l.take(i == 0 ? 30 : 5).toList();
-          }
-          final pool = List<Song>.of(last)..shuffle();
-          got[i] = pool.take(i == 0 ? 30 : 5).toList();
-        } catch (e) { AppLog.w('dj_screen', e); }
-      }
-
-      // Máximo 14 búsquedas a la vez.
-      var nextJob = 0;
-      Future<void> worker() async {
-        while (true) {
-          final i = nextJob++;
-          if (i >= queries.length) return;
-          await job(i);
-        }
-      }
-
-      var finished = false;
-      Future<void> runAll() async {
-        try {
-          await Future.wait([for (var w = 0; w < 16; w++) worker()])
-              .timeout(const Duration(seconds: 75));
-        } catch (e) { AppLog.w('dj_screen', e); }
-        finished = true;
-      }
-
-      unawaited(runAll());
-
-      // Muestra la lista en cuanto hay una buena base y sigue llenándola.
-      final t0 = DateTime.now();
-      var revealed = false;
-      var lastUpdate = DateTime.now();
-      while (!finished) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        if (!mounted) {
-          api.dispose();
-          return;
-        }
-        final partial = _assemble(got);
-        final secs = DateTime.now().difference(t0).inSeconds;
-        if (!revealed && partial.length >= 60 && secs >= 5) {
-          revealed = true;
-          lastUpdate = DateTime.now();
-          setState(() {
+    _sub = _repo.mix(name, stop: () => !mounted).listen(
+      (p) {
+        if (!mounted) return;
+        setState(() {
+          if (!p.done) {
+            // Ya hay una buena base: se muestra y se sigue llenando.
             _loading = false;
             _filling = true;
-            _radio = RadioResult(
-                artistName: artistName, similar: similar, tracks: partial);
-          });
-        } else if (revealed &&
-            DateTime.now().difference(lastUpdate).inSeconds >= 4) {
-          lastUpdate = DateTime.now();
-          setState(() {
-            _radio = RadioResult(
-                artistName: artistName, similar: similar, tracks: partial);
-          });
-        }
-      }
-      api.dispose();
-      final tracks = _assemble(got);
-      if (tracks.isNotEmpty) {
-        r = RadioResult(
-            artistName: artistName, similar: similar, tracks: tracks);
-      } else {
-        // 3) Respaldo: lista de Deezer (sin video; se busca al reproducir).
-        r = await _deezer
-            .artistRadio(name)
-            .timeout(const Duration(seconds: 25));
-      }
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _filling = false;
-        if (r == null || r.tracks.isEmpty) {
-          _message = 'No encontré ese artista. Prueba con otro nombre.';
-        } else {
-          _radio = r;
-        }
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _isError = true;
-        _message = 'No se pudo armar el mix. Revisa tu conexión.';
-      });
-    }
-  }
-
-  /// Primero el artista; luego los parecidos intercalados (1 de cada uno).
-  List<Song> _assemble(List<List<Song>> got) {
-    final seen = <String>{};
-    final tracks = <Song>[];
-    for (final t in got[0]) {
-      if (seen.add(t.videoId)) tracks.add(t);
-    }
-    var k = 0;
-    var any = true;
-    while (any && tracks.length < DataSaver.instance.mixSongs) {
-      any = false;
-      for (var i = 1; i < got.length; i++) {
-        if (k < got[i].length) {
-          any = true;
-          final t = got[i][k];
-          if (seen.add(t.videoId)) tracks.add(t);
-        }
-      }
-      k++;
-    }
-    return tracks;
+            _radio = p.result;
+            return;
+          }
+          _loading = false;
+          _filling = false;
+          if (p.result == null) {
+            _message = 'No encontré ese artista. Prueba con otro nombre.';
+          } else {
+            _radio = p.result;
+          }
+        });
+      },
+      onError: (Object _) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _filling = false;
+          _isError = true;
+          _message = 'No se pudo armar el mix. Revisa tu conexión.';
+        });
+      },
+    );
   }
 
   void _useSuggestion(String name) {
@@ -349,8 +181,8 @@ class _DjScreenState extends State<DjScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  byMode('Escribe un artista y armo un mix con él y bandas parecidas.',
-                      'Escribe un artista y armo un mix con él y artistas parecidos.'),
+                  'Escribe un artista y armo un mix con él y '
+                  '${_repo.general ? 'artistas parecidos' : 'bandas parecidas'}.',
                   style: const TextStyle(color: Color(0xE6FFFFFF), height: 1.3),
                 ),
               ),
@@ -529,7 +361,7 @@ class _DjScreenState extends State<DjScreen> {
             if (widget.artist == null)
               AppSearchField(
                 controller: _controller,
-                hint: 'Artista, ej: ${MusicModeService.profile.exampleArtist}',
+                hint: 'Artista, ej: ${_repo.exampleArtist}',
                 icon: Icons.person_search_rounded,
                 onSubmit: _create,
               ),

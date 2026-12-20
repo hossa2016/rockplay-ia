@@ -44,5 +44,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `mode` | Elegir modo de música (primera vez y Ajustes) |
 | `radio` | Radio en vivo |
 | `rehearsal` | Modo ensayo |
+| `dj` | Mix de artista |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.
