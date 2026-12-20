@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'app_log.dart';
+import 'cut_diag.dart';
 
 
 /// Puente con el reproductor oficial de YouTube (IFrame). El WebView vive
@@ -145,6 +146,7 @@ class EmbedBridge {
     }
     if (v.playerState != _last) {
       final life = WidgetsBinding.instance.lifecycleState;
+      CutDiag.log('reproductor', '${_last.name} → ${v.playerState.name} (app ${life?.name ?? '?'})');
       if (life != null && life != AppLifecycleState.resumed) {
         // Diagnóstico: qué hace el video con la pantalla apagada.
         AppLog.i('embed', 'Fuera de la app (${life.name}): ${_last.name} → ${v.playerState.name}');
@@ -152,6 +154,7 @@ class EmbedBridge {
             DateTime.now().difference(_pausedAt!) < const Duration(seconds: 3);
         if (v.playerState == PlayerState.paused && !ours && _wanted != false) {
           // Lo pausó Android al ocultar la ventana: se muestra y sigue.
+          CutDiag.log('app', 'pausa que nadie pidió: la app reanuda');
           unawaited(_resume());
         }
       }
@@ -300,10 +303,14 @@ class EmbedBridge {
     });
   }
 
-  Future<void> play() async => controller?.playVideo();
+  Future<void> play() async {
+    CutDiag.log('app', 'pide play al video');
+    await controller?.playVideo();
+  }
   /// Cuándo se pidió la última pausa (para distinguirla de la de Android).
   DateTime? _pausedAt;
   Future<void> pause() async {
+    CutDiag.log('app', 'pide pausa al video');
     _pausedAt = DateTime.now();
     stopNudge();
     await controller?.pauseVideo();

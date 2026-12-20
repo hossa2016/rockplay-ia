@@ -117,6 +117,7 @@ extension _Inicio on RockPlayAudioHandler {
         // Videos de YouTube: el propio video pide el sonido y eso llega aquí
         // como si fuera una llamada (la pausaba sin parar). Para ellos las
         // llamadas las detecta el vigilante (ver _checkStall).
+        CutDiag.log('audio', 'Android: sonido ${e.begin ? 'interrumpido' : 'devuelto'} (${e.type.name})');
         if (!_radio) return;
         if (e.begin) {
           // «unknown» = otra app tomó el sonido para siempre.

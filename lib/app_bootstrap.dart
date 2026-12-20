@@ -31,6 +31,7 @@ import 'features/player/player_screen.dart';
 import 'features/artist/artist_screen.dart';
 import 'services/home_widget_sync.dart';
 import 'services/play_history.dart';
+import 'services/cut_diag.dart';
 
 /// El arranque de la app, en orden y documentado (antes estaba todo en
 /// main() y el orden entre los ~30 servicios era implícito).
@@ -54,6 +55,7 @@ abstract final class AppBootstrap {
     // Registro de errores: lo que falle queda en Ajustes › Registro.
     AppLog.install();
     unawaited(AppLog.load());
+    unawaited(CutDiag.load());
     // Primero el modo de música: define colores, textos y géneros.
     await MusicModeService.load();
     await AppStyleService.load();

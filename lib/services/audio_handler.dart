@@ -35,6 +35,7 @@ import 'player/sleep_timer.dart';
 import 'player/stall_watchdog.dart';
 import 'player/watchdog_switch.dart';
 import 'player/volume_mixer.dart';
+import 'cut_diag.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -142,6 +143,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   void _stopWanting(String why, {bool explicit = false}) {
     if (_wantPlayV) AppLog.i('audio', 'Pausa: $why');
+    CutDiag.log('audio', 'pausa: $why');
     _stopAt = DateTime.now();
     _stopExplicit = explicit;
     _wantPlay = false;

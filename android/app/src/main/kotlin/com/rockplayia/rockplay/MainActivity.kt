@@ -2,7 +2,9 @@ package com.rockplayia.rockplay
 
 import android.app.Activity
 import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -104,9 +106,49 @@ class MainActivity : AudioServiceActivity() {
         return p.isNotEmpty() && p.all { it.isDigit() }
     }
 
+    // ---- Diagnóstico del corte (apagado por defecto; ver CutDiag en Flutter).
+    // Guarda «milisegundos|texto» y Flutter lo trae cada 2 s.
+    @Volatile private var diagOn = false
+    private val diagBuf = ArrayList<String>()
+
+    private fun diag(msg: String) {
+        if (!diagOn) return
+        synchronized(diagBuf) {
+            diagBuf.add("${System.currentTimeMillis()}|$msg")
+            if (diagBuf.size > 300) diagBuf.removeAt(0)
+        }
+    }
+
+    /** La página de YouTube cuenta lo que le pasa (solo texto corto). */
+    private inner class DiagJs {
+        @android.webkit.JavascriptInterface
+        fun log(m: String) = diag("youtube: " + m.take(120))
+    }
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            when (i?.action) {
+                Intent.ACTION_SCREEN_OFF -> diag("android: pantalla apagada")
+                Intent.ACTION_SCREEN_ON -> diag("android: pantalla encendida")
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         if (fromNotification(intent)) overLock(true)
         super.onCreate(savedInstanceState)
+        try {
+            val f = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(screenReceiver, f, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(screenReceiver, f)
+            }
+        } catch (e: Exception) {}
         // Recreada (rotación, cambio de tema): el intent ya se usó.
         if (savedInstanceState == null) takeShare(intent)
     }
@@ -118,6 +160,7 @@ class MainActivity : AudioServiceActivity() {
      * después de onStop) para que el video siga sonando.
      */
     private fun keepVideoShown() {
+        diag("android: se le repite al video que está visible")
         for (ms in longArrayOf(0, 250, 1000, 2500)) {
             ui.postDelayed({
                 try {
@@ -145,11 +188,28 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onPause() {
         super.onPause()
+        diag("android: onPause")
         keepVideoShown()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        diag("android: onResume")
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        diag("android: la ventana ${if (hasFocus) "recibe" else "pierde"} el foco")
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(screenReceiver) } catch (e: Exception) {}
+        super.onDestroy()
     }
 
     override fun onStop() {
         super.onStop()
+        diag("android: onStop")
         keepVideoShown()
         stopped = true
         ui.removeCallbacks(reshowLoop)
@@ -158,6 +218,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onStart() {
         super.onStart()
+        diag("android: onStart")
         stopped = false
         ui.removeCallbacks(reshowLoop)
     }
@@ -274,6 +335,8 @@ class MainActivity : AudioServiceActivity() {
                             val wv = if (id == null) null
                                 else WebViewFlutterAndroidExternalApi.getWebView(flutterEngine, id)
                             if (wv != null) videoView = java.lang.ref.WeakReference(wv)
+                            // Solo anota texto cuando el diagnóstico está encendido.
+                            try { wv?.addJavascriptInterface(DiagJs(), "RockDiag") } catch (e: Exception) {}
                             if (wv != null &&
                                 WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                                 WebViewCompat.addDocumentStartJavaScript(wv, KEEP_VISIBLE_JS, YOUTUBE_ORIGINS)
@@ -297,6 +360,15 @@ class MainActivity : AudioServiceActivity() {
                             ui.postDelayed(reshowLoop, 1000)
                         }
                         result.success(true)
+                    }
+                    "diag" -> {
+                        diagOn = call.argument<Boolean>("on") ?: false
+                        if (!diagOn) synchronized(diagBuf) { diagBuf.clear() }
+                        result.success(true)
+                    }
+                    "diagEvents" -> {
+                        val out = synchronized(diagBuf) { ArrayList(diagBuf).also { diagBuf.clear() } }
+                        result.success(out)
                     }
                     "reshowVideo" -> {
                         keepVideoShown()
@@ -411,7 +483,11 @@ class MainActivity : AudioServiceActivity() {
   def(d,'hidden',false); def(d,'webkitHidden',false);
   def(d,'visibilityState','visible'); def(d,'webkitVisibilityState','visible');
   try{d.hasFocus=function(){return true};}catch(e){}
-  var stop=function(e){e.stopImmediatePropagation();};
+  var L=function(m){try{if(window.RockDiag)window.RockDiag.log(m+(window.top===window?' (página)':' (iframe)'));}catch(e){}};
+  var stop=function(e){L('aviso '+e.type+' (bloqueado)');e.stopImmediatePropagation();};
+  ['pause','play','playing','waiting','stalled'].forEach(function(t){
+    d.addEventListener(t,function(e){if(e.target&&e.target.tagName==='VIDEO')L('video '+t);},true);
+  });
   ['visibilitychange','webkitvisibilitychange','pagehide','freeze','blur'].forEach(function(t){
     window.addEventListener(t,stop,true); d.addEventListener(t,stop,true);
   });

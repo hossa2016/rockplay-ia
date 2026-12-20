@@ -67,8 +67,19 @@ class LogViewModel extends Notifier<LogState> {
   }
 
   /// Abre el menú de compartir con el reporte.
-  Future<void> send() async =>
-      _repo.share(LogLogic.report(await _repo.device(), state.lines));
+  /// Antes trae lo último anotado (el diagnóstico sigue escribiendo
+  /// mientras la pantalla está abierta).
+  Future<void> send() async {
+    await _repo.sync();
+    final lines = List<String>.unmodifiable(_repo.lines());
+    if (ref.mounted) state = state.copyWith(lines: lines);
+    await _repo.share(LogLogic.report(await _repo.device(), lines));
+  }
+
+  Future<void> setCutDiag(bool on) async {
+    await _repo.setCutDiag(on);
+    if (ref.mounted) state = state.copyWith(lines: List.unmodifiable(_repo.lines()));
+  }
 }
 
 final logViewModelProvider =

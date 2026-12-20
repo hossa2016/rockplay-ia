@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rockplay/features/log/log_viewmodel.dart';
@@ -19,6 +20,18 @@ class _FakeLog implements LogRepository {
       now: DateTime(2026, 12, 20, 0, 45));
   @override
   Future<void> share(String text) async => shared = text;
+  final ValueNotifier<bool> diag = ValueNotifier(false);
+  @override
+  ValueListenable<bool> get cutDiag => diag;
+  @override
+  Future<void> setCutDiag(bool on) async {
+    diag.value = on;
+    data = [...data, 'diag $on'];
+  }
+
+  int synced = 0;
+  @override
+  Future<void> sync() async => synced++;
 }
 
 void main() {
@@ -76,5 +89,15 @@ void main() {
         '----\n'
         '(lo más reciente primero)\n'
         '$e2\n$i1\n$w1\n$e1');
+  });
+
+  test('diagnóstico del corte: se enciende y el envío trae lo último', () async {
+    await vm().setCutDiag(true);
+    expect(fake.diag.value, isTrue);
+    expect(st().lines.last, 'diag true');
+    fake.data = [...fake.data, 'nueva línea'];
+    await vm().send();
+    expect(fake.synced, 1);
+    expect(fake.shared, contains('nueva línea'));
   });
 }

@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/app_log.dart';
+import '../../services/cut_diag.dart';
 import '../../services/music_mode.dart';
 
 /// Lo que «Registro de errores» necesita: las líneas guardadas, borrarlas,
@@ -16,6 +18,13 @@ abstract interface class LogRepository {
   /// Versión de la app, Android y modo, para el encabezado del reporte.
   Future<LogDevice> device();
   Future<void> share(String text);
+
+  /// «Diagnóstico del corte»: anota con detalle al apagar la pantalla.
+  ValueListenable<bool> get cutDiag;
+  Future<void> setCutDiag(bool on);
+
+  /// Trae lo último que anotó Android para el diagnóstico.
+  Future<void> sync();
 }
 
 /// Datos del teléfono que van arriba del reporte.
@@ -49,6 +58,15 @@ class AppLogRepository implements LogRepository {
       now: DateTime.now(),
     );
   }
+
+  @override
+  ValueListenable<bool> get cutDiag => CutDiag.on;
+
+  @override
+  Future<void> setCutDiag(bool on) => CutDiag.set(on);
+
+  @override
+  Future<void> sync() => CutDiag.pull();
 
   @override
   Future<void> share(String text) => SharePlus.instance

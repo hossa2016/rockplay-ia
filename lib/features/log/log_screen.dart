@@ -36,7 +36,28 @@ class LogScreen extends ConsumerWidget {
               icon: const Icon(Icons.send_rounded),
               label: const Text('Enviar'),
             ),
-      body: empty
+      body: Column(children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: ref.read(logRepositoryProvider).cutDiag,
+          builder: (_, on, __) => SwitchListTile(
+            title: const Text('Diagnóstico del corte'),
+            subtitle: Text(
+                on
+                    ? 'Anotando. Con la app abierta, apaga la pantalla 2 o 3 veces, espera a que vuelva a sonar y luego toca Enviar.'
+                    : 'Anota con detalle qué pasa al apagar la pantalla con la app abierta. No cambia cómo suena.',
+                style: TextStyle(color: context.palette.textDim)),
+            value: on,
+            onChanged: vm.setCutDiag,
+          ),
+        ),
+        Expanded(child: _body(context, s, vm, empty, shown)),
+      ]),
+    );
+  }
+
+  Widget _body(BuildContext context, LogState s, LogViewModel vm, bool empty,
+      List<String> shown) {
+    return empty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -79,7 +100,6 @@ class LogScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-            ]),
-    );
+            ]);
   }
 }
