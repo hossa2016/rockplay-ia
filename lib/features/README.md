@@ -31,5 +31,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `riff` | Árbol del riff |
 | `stats` | Tus números y la tarjeta Tu mes / Tu año |
 | `onboarding` | Guía de bienvenida |
+| `share` | Lo compartido con la app (listas y videos) |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.

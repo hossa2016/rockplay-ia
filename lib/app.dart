@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'screens/shared_import.dart';
+import 'features/share/shared_import.dart';
 import 'features/shell/main_shell.dart';
 import 'screens/mode_pick_screen.dart';
 import 'services/flyer_inbox.dart';
