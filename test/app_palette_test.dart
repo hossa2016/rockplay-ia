@@ -19,6 +19,21 @@ void main() {
     expect(p.textDim, AppColors.textDim);
   });
 
+  testWidgets('la paleta se encuentra en el tema (no solo por el respaldo)',
+      (tester) async {
+    AppPalette? p;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark(),
+      home: Builder(builder: (context) {
+        p = Theme.of(context).extension<AppPalette>();
+        return const SizedBox();
+      }),
+    ));
+    // Antes AppPalette.type pisaba la llave de ThemeExtension y esto daba
+    // null.
+    expect(p, isNotNull);
+  });
+
   test('lerp cambia de estilo a mitad de la animación', () {
     const a = AppPalette(tone: toneRock);
     const b = AppPalette(tone: tonePulso, general: true);
@@ -34,7 +49,7 @@ void main() {
     const rock = AppPalette(tone: toneRock);
     expect(rock.look.classic, isTrue);
     expect(rock.look.title('hola'), 'HOLA');
-    expect(rock.type.head, toneRock.head);
+    expect(rock.fonts.head, toneRock.head);
     const pulso = AppPalette(tone: tonePulso, general: true);
     expect(pulso.look.title('hola'), 'hola');
   });
@@ -74,3 +89,4 @@ class _Probe extends StatelessWidget {
     return const SizedBox();
   }
 }
+
