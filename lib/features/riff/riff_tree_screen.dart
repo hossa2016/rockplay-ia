@@ -1,50 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/mix_service.dart';
-import '../services/playback_service.dart';
-import '../services/rock_history.dart';
-import '../theme/app_theme.dart';
-import '../widgets/player_route.dart';
-import '../core/app_navigator.dart';
+import '../../core/app_navigator.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/player_route.dart';
+import 'riff_viewmodel.dart';
 
 /// Árbol del riff: de quién viene el sonido de un artista y a quién influyó,
 /// con un mix «de raíces» o «de herederos».
-class RiffTreeScreen extends StatefulWidget {
+class RiffTreeScreen extends ConsumerStatefulWidget {
   final String artist;
   const RiffTreeScreen({super.key, required this.artist});
 
   @override
-  State<RiffTreeScreen> createState() => _RiffTreeScreenState();
+  ConsumerState<RiffTreeScreen> createState() => _RiffTreeScreenState();
 }
 
-class _RiffTreeScreenState extends State<RiffTreeScreen> {
-  RiffTree? _t;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    RockHistory.tree(widget.artist).then((t) {
-      if (mounted) {
-        setState(() {
-          _t = t;
-          _loading = false;
-        });
-      }
-    });
-  }
+class _RiffTreeScreenState extends ConsumerState<RiffTreeScreen> {
+  RiffActions get _act => ref.read(riffActionsProvider);
 
   Future<void> _mix(String label, List<RiffLink> l) async {
-    final names = [for (final e in l) e.artist];
-    if (names.isEmpty) return;
+    if (l.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Armando el mix $label…')));
-    final songs = await MixService.buildMix(
-            [...names, widget.artist], pick: 30, perArtist: 3, keepOrder: true)
-        .last;
+    final songs = await _act.mix(widget.artist, l);
     if (songs.isEmpty) return;
-    nowSource.value = 'Árbol del riff · ${widget.artist} ($label)';
-    await PlaybackService.instance.playQueue(songs, 0);
+    nowSource.value = RiffLogic.source(widget.artist, label);
+    await _act.play(songs);
   }
 
   Widget _branch(String title, List<RiffLink> l, IconData icon, String mixLabel) {
@@ -82,10 +64,11 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = _t;
+    final a = ref.watch(riffTreeProvider(widget.artist));
+    final t = a.value;
     return Scaffold(
       appBar: AppBar(title: Text('Árbol del riff · ${widget.artist}')),
-      body: _loading
+      body: a.isLoading
           ? const Center(child: CircularProgressIndicator())
           : (t == null || t.isEmpty)
               ? Center(
@@ -121,18 +104,7 @@ class _RiffTreeScreenState extends State<RiffTreeScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
-                        onPressed: () async {
-                          await RockHistory.forgetTree(widget.artist);
-                          if (!mounted) return;
-                          setState(() => _loading = true);
-                          final t = await RockHistory.tree(widget.artist);
-                          if (mounted) {
-                            setState(() {
-                              _t = t;
-                              _loading = false;
-                            });
-                          }
-                        },
+                        onPressed: () => _act.regenerate(widget.artist),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
                         label: const Text('Regenerar'),
                       ),

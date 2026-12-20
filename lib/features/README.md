@@ -28,5 +28,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `taste` | Mi gusto musical y Elige tus bandas |
 | `skipped` | Versiones reemplazadas (Ajustes y reproductor) |
 | `pogo` | Pogo: escuchar en grupo |
+| `riff` | Árbol del riff |
 
 Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.
