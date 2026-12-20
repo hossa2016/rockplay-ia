@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../screens/alarm_edit_screen.dart';
+import '../features/alarms/alarm_edit_screen.dart';
 import '../services/alarm_service.dart';
 import '../services/playback_service.dart';
 import '../services/music_mode.dart';

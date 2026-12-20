@@ -218,7 +218,7 @@ void main() {
       'lib/features/song_list/song_list_screen.dart',
     };
     final bad = <String>[];
-    for (final dir in ['lib/screens', 'lib/features', 'lib/widgets', 'lib/core']) {
+    for (final dir in ['lib/features', 'lib/widgets', 'lib/core']) {
       for (final f in Directory(dir).listSync(recursive: true).whereType<File>()) {
         if (!f.path.endsWith('.dart') || allowed.contains(f.path)) continue;
         final lines = f.readAsLinesSync();
@@ -228,5 +228,11 @@ void main() {
       }
     }
     expect(bad, isEmpty);
+  });
+
+  test('no vuelven las pantallas sueltas en lib/screens', () {
+    // Fase 2 · paso 8: las 31 pantallas pasaron a lib/features con su
+    // repositorio. Una pantalla nueva va en su carpeta de features.
+    expect(Directory('lib/screens').existsSync(), isFalse);
   });
 }

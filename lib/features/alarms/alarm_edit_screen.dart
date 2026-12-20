@@ -7,27 +7,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../services/alarm_service.dart';
-import '../services/library_service.dart';
-import '../services/playlist_service.dart';
-import '../services/radio_service.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/undo.dart';
-import '../widgets/section_header.dart';
-import '../core/format.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/format.dart';
+import '../../data/repositories/alarm_edit_repository.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/undo.dart';
 
 /// Crear o editar una alarma: hora, días, qué suena, volumen que sube y
 /// tono de respaldo.
-class AlarmEditScreen extends StatefulWidget {
+class AlarmEditScreen extends ConsumerStatefulWidget {
   final Alarm? alarm;
   const AlarmEditScreen({super.key, this.alarm});
 
   @override
-  State<AlarmEditScreen> createState() => _AlarmEditScreenState();
+  ConsumerState<AlarmEditScreen> createState() => _AlarmEditScreenState();
 }
 
-class _AlarmEditScreenState extends State<AlarmEditScreen> {
+class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
+  late final AlarmEditRepository _repo = ref.read(alarmEditRepositoryProvider);
   late Alarm _a;
   bool _isNew = true;
 
@@ -39,7 +38,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
       _isNew = false;
     } else {
       _a = Alarm(id: 0);
-      AlarmService.instance.newId().then((id) {
+      _repo.newId().then((id) {
         if (mounted) setState(() => _a = Alarm.fromJson(_a.toJson()..['id'] = id));
       });
     }
@@ -71,7 +70,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
   }
 
   Future<void> _pickRadio() async {
-    final list = await RadioService.instance.saved();
+    final list = await _repo.stations();
     if (!mounted) return;
     if (list.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -105,8 +104,8 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
   }
 
   Future<void> _pickList() async {
-    final lists = await PlaylistService.instance.all();
-    final favs = await LibraryService.instance.favorites();
+    final lists = await _repo.playlists();
+    final favs = await _repo.favorites();
     if (!mounted) return;
     final r = await showModalBottomSheet<(AlarmSource, String, String)>(
       context: context,
@@ -184,8 +183,8 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
   Future<void> _save() async {
     unawaited(HapticFeedback.mediumImpact());
     _a.enabled = true;
-    await AlarmService.instance.requestPermissions();
-    await AlarmService.instance.save(_a);
+    await _repo.requestPermissions();
+    await _repo.save(_a);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('Alarma lista. ${_untilLabel()}.')));
@@ -198,7 +197,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
         message: 'La alarma de las ${_a.time12} ${_a.ampm} dejará de sonar.',
         confirmLabel: 'Borrar');
     if (!ok) return;
-    await AlarmService.instance.delete(_a.id);
+    await _repo.delete(_a.id);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -487,7 +486,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                   leading: Icon(Icons.graphic_eq_rounded,
                       color: context.palette.amber),
                   title: Text(_a.backupPath.isEmpty
-                      ? '${MusicModeService.profile.alarmTone} (incluido)'
+                      ? '${_repo.tone} (incluido)'
                       : _a.backupLabel),
                   subtitle: Text(
                       _a.backupPath.isEmpty
@@ -497,7 +496,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                   trailing: _a.backupPath.isEmpty
                       ? const Icon(Icons.chevron_right_rounded)
                       : IconButton(
-                          tooltip: byMode('Volver al riff de rock', 'Volver al tono suave'),
+                          tooltip: _repo.general ? 'Volver al tono suave' : 'Volver al riff de rock',
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () => setState(() {
                             _a.backupPath = '';
@@ -513,7 +512,8 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
             Padding(
               padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text(
-                  byMode('Si la app no alcanza a abrir, igual suena el riff de rock desde el aviso del sistema.', 'Si la app no alcanza a abrir, igual suena el tono suave desde el aviso del sistema.'),
+                  'Si la app no alcanza a abrir, igual suena el '
+                  '${_repo.general ? 'tono suave' : 'riff de rock'} desde el aviso del sistema.',
                   style: TextStyle(
                       fontSize: AppType.caption, color: context.palette.textDim)),
             ),
