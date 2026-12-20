@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../models/mix_def.dart';
 import '../../models/song.dart';
 import '../../services/artist_info_service.dart';
 import '../../services/deezer_service.dart';
