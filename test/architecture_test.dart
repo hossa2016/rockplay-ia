@@ -132,15 +132,6 @@ void main() {
       'recent_sources',
       'app_log'
     },
-    'features/library/library_screen.dart': {
-      'download_service',
-      'radar_service',
-      'artist_info_service',
-      'playlist_service',
-      'music_mode',
-      'import_service',
-      'app_log'
-    },
     'features/player/player_screen.dart': {
       'auto_save',
       'download_service',
