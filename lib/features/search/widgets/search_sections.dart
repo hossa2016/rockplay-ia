@@ -286,7 +286,7 @@ extension _SearchSections on _SearchScreenState {
   }
 
   Widget _intro(SearchState s) {
-    final general = ref.watch(musicModeProvider) == MusicMode.general;
+    final general = ref.watch(isGeneralProvider);
     final genres = SearchLogic.genres(
         general: general,
         filter: s.genreFilter,

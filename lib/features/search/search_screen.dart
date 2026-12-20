@@ -11,19 +11,17 @@ import '../../widgets/tip_card.dart';
 import '../../widgets/cover_art.dart';
 
 import '../../models/song.dart';
-import '../../services/music_mode.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/state_views.dart';
-import '../../services/lyrics_service.dart';
 import '../song_list/song_list_screen.dart';
 import '../dj/dj_screen.dart';
 import '../artist/artist_screen.dart';
-import '../../services/mix_service.dart';
 import '../../core/providers.dart';
+import '../../data/repositories/search_repository.dart';
 import 'search_viewmodel.dart';
 import '../../core/format.dart';
 import '../../core/app_navigator.dart';
@@ -102,8 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         title: d.title,
         subtitle: d.subtitle,
         colors: d.colors,
-        stream: MixService.buildMix(MixService.pool(d),
-            pick: 70, perArtist: 4, keepOrder: true),
+        stream: ref.read(genreMixProvider)(d),
         emptyMessage:
             'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',
       ),
@@ -120,7 +117,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       isScrollControlled: true,
       builder: (c) => SafeArea(
         child: FutureBuilder<List<(String, String, String)>>(
-          future: LyricsService.instance.byLyric(q),
+          future: ref.read(byLyricProvider)(q),
           builder: (c, snap) {
             if (snap.connectionState != ConnectionState.done) {
               return const Padding(
@@ -293,7 +290,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(searchViewModelProvider);
-    final general = ref.watch(musicModeProvider) == MusicMode.general;
+    final general = ref.watch(isGeneralProvider);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
