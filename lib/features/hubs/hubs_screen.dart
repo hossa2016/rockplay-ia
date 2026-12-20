@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../screens/rehearsal_sheet.dart';
+import '../rehearsal/rehearsal_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import '../amp/amp_tuner_screen.dart';

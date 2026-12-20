@@ -37,7 +37,7 @@ import '../../services/release_watch.dart';
 import '../../services/download_service.dart';
 import '../../services/recent_sources.dart';
 import 'dart:async';
-import '../../screens/dj_screen.dart';
+import '../dj/dj_screen.dart';
 import '../../services/app_log.dart';
 import 'home_viewmodel.dart';
 import '../../core/app_navigator.dart';
