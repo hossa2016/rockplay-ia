@@ -1,47 +1,20 @@
 import 'package:flutter/material.dart';
-import '../services/block_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/data_saver.dart';
-import '../theme/app_theme.dart';
-import '../widgets/section_header.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/section_header.dart';
+import 'data_viewmodel.dart';
 
 /// Ajustes de datos y caché.
-class DataSettingsScreen extends StatefulWidget {
+class DataSettingsScreen extends ConsumerWidget {
   const DataSettingsScreen({super.key});
 
   @override
-  State<DataSettingsScreen> createState() => _DataSettingsScreenState();
-}
-
-class _DataSettingsScreenState extends State<DataSettingsScreen> {
-  final DataSaver _ds = DataSaver.instance;
-  int _bytes = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _refresh();
-  }
-
-  Future<void> _refresh() async {
-    await _ds.load();
-    final b = await _ds.sizeBytes();
-    if (mounted) setState(() => _bytes = b);
-  }
-
-  Future<void> _apply() async {
-    await _ds.save();
-    await _ds.prune();
-    await _refresh();
-  }
-
-  String _size(int b) {
-    if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(0)} KB';
-    return '${(b / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final st = ref.watch(dataViewModelProvider);
+    final p = st.prefs;
+    final vm = ref.read(dataViewModelProvider.notifier);
+    final repo = ref.read(dataRepositoryProvider);
     return Scaffold(
       appBar: AppBar(title: AppTitle('Almacenamiento y datos móviles')),
       body: ListView(
@@ -59,17 +32,14 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text('En uso: ${_size(_bytes)}',
+                  child: Text('En uso: ${DataState.size(st.bytes)}',
                       maxLines: 1,
                       style: const TextStyle(
                           fontWeight: FontWeight.w800, fontSize: AppType.body)),
                 ),
               ),
               OutlinedButton(
-                onPressed: () async {
-                  await _ds.clear();
-                  await _refresh();
-                },
+                onPressed: vm.clearCache,
                 child: const Text('Borrar caché'),
               ),
             ]),
@@ -92,33 +62,19 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
             children: [
               ChoiceChip(
                 label: const Text('Nada'),
-                selected: _ds.mode == CacheMode.off,
-                onSelected: (_) {
-                  setState(() => _ds.mode = CacheMode.off);
-                  _apply();
-                },
+                selected: p.cacheMb == 0,
+                onSelected: (_) => vm.setCache(0),
               ),
-              for (final mb in DataSaver.limitsMb)
+              for (final mb in repo.limitsMb)
                 ChoiceChip(
-                  label: Text(mb >= 1000 ? '1 GB' : '$mb MB'),
-                  selected: (_ds.mode == CacheMode.limit ||
-                          _ds.mode == CacheMode.favorites) &&
-                      _ds.limitMb == mb,
-                  onSelected: (_) {
-                    setState(() {
-                      _ds.mode = CacheMode.limit;
-                      _ds.limitMb = mb;
-                    });
-                    _apply();
-                  },
+                  label: Text(DataState.limitLabel(mb)),
+                  selected: p.cacheMb == mb,
+                  onSelected: (_) => vm.setCache(mb),
                 ),
               ChoiceChip(
                 label: const Text('Sin límite'),
-                selected: _ds.mode == CacheMode.unlimited,
-                onSelected: (_) {
-                  setState(() => _ds.mode = CacheMode.unlimited);
-                  _apply();
-                },
+                selected: p.cacheMb < 0,
+                onSelected: (_) => vm.setCache(-1),
               ),
             ],
           ),
@@ -133,11 +89,8 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
             subtitle: Text(
                 'Las que ya están guardadas sí se ven. Las nuevas esperan al WiFi.',
                 style: TextStyle(color: context.palette.textDim)),
-            value: _ds.noMobileImages,
-            onChanged: (v) {
-              setState(() => _ds.noMobileImages = v);
-              _apply();
-            },
+            value: p.noMobileImages,
+            onChanged: vm.setNoMobileImages,
           ),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -147,12 +100,8 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
                 'Gasta unas 3 veces menos datos. El sonido puede perder un '
                 'poco de nitidez. Con WiFi suena normal.',
                 style: TextStyle(color: context.palette.textDim)),
-            value: _ds.lowVideoMobile,
-            onChanged: (v) {
-              setState(() => _ds.lowVideoMobile = v);
-              _apply();
-              _ds.checkVideoSize();
-            },
+            value: p.lowVideoMobile,
+            onChanged: vm.setLowVideoMobile,
           ),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -162,12 +111,8 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
                 'Apagado, con datos solo se ven Portada y Disco. Encendido, '
                 'también Video: gasta bastante más mientras lo ves.',
                 style: TextStyle(color: context.palette.textDim)),
-            value: _ds.videoOnMobile,
-            onChanged: (v) {
-              setState(() => _ds.videoOnMobile = v);
-              _apply();
-              _ds.checkVideoSize();
-            },
+            value: p.videoOnMobile,
+            onChanged: vm.setVideoOnMobile,
           ),
           const SizedBox(height: 10),
           ListTile(
@@ -176,18 +121,20 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
             title: const Text('Registro de canciones saltadas'),
             subtitle: Text('Motivo técnico de las últimas canciones que no sonaron.',
                 style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption)),
-            onTap: () => showDialog<void>(
+            onTap: () {
+              final skipped = repo.skipped();
+              showDialog<void>(
               context: context,
               builder: (c) => AlertDialog(
                 title: const Text('Canciones saltadas'),
                 content: SizedBox(
                   width: double.maxFinite,
-                  child: SkipLog.entries.isEmpty
+                  child: skipped.isEmpty
                       ? const Text('Todavía no se ha saltado ninguna.')
                       : ListView(
                           shrinkWrap: true,
                           children: [
-                            for (final e in SkipLog.entries)
+                            for (final e in skipped)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: Text(e, style: const TextStyle(fontSize: AppType.caption)),
@@ -201,7 +148,8 @@ class _DataSettingsScreenState extends State<DataSettingsScreen> {
                       child: const Text('Cerrar')),
                 ],
               ),
-            ),
+              );
+            },
           ),
         ],
       ),

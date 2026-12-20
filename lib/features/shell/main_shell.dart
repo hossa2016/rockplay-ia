@@ -21,7 +21,7 @@ import '../../services/pocket_mode.dart';
 import '../pogo/pogo_screen.dart';
 import '../../services/radar_service.dart';
 import '../prep/prep_screen.dart';
-import '../../screens/flyers_screen.dart';
+import '../flyers/flyers_screen.dart';
 import 'dart:async';
 import 'package:home_widget/home_widget.dart';
 import '../../widgets/recognize_sheet.dart';

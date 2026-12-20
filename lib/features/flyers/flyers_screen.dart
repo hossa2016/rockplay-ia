@@ -1,25 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/flyer_inbox.dart';
-import '../services/habit_reminders.dart';
-import '../theme/app_theme.dart';
-
-String _fmtDate(DateTime? d) {
-  if (d == null) return 'Sin fecha';
-  const m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  return '${d.day} ${m[d.month - 1]} ${d.year}';
-}
+import '../../theme/app_theme.dart';
+import 'flyers_viewmodel.dart';
 
 /// Llega un texto compartido: se lee y se confirma antes de guardarlo.
-class FlyerConfirmScreen extends StatefulWidget {
+class FlyerConfirmScreen extends ConsumerStatefulWidget {
   final String text;
   const FlyerConfirmScreen({super.key, required this.text});
 
   @override
-  State<FlyerConfirmScreen> createState() => _FlyerConfirmScreenState();
+  ConsumerState<FlyerConfirmScreen> createState() => _FlyerConfirmScreenState();
 }
 
-class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
+class _FlyerConfirmScreenState extends ConsumerState<FlyerConfirmScreen> {
   final _band = TextEditingController();
   final _venue = TextEditingController();
   final _city = TextEditingController();
@@ -38,19 +32,18 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
     final t = widget.text;
     _text = t;
     if (t.isEmpty) {
-      if (mounted) setState(() => _loading = false);
+      setState(() => _loading = false);
       return;
     }
-    await FlyerInbox.parse(t).then((f) {
-      if (!mounted) return;
-      setState(() {
-        _band.text = f.band;
-        _venue.text = f.venue;
-        _city.text = f.city;
-        _time.text = f.time;
-        _date = f.date;
-        _loading = false;
-      });
+    final f = await ref.read(flyerRepositoryProvider).parse(t);
+    if (!mounted) return;
+    setState(() {
+      _band.text = f.band;
+      _venue.text = f.venue;
+      _city.text = f.city;
+      _time.text = f.time;
+      _date = f.date;
+      _loading = false;
     });
   }
 
@@ -63,7 +56,7 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    final now = ref.read(flyerRepositoryProvider).now();
     final d = await showDatePicker(
       context: context,
       initialDate: _date ?? now,
@@ -74,16 +67,15 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
   }
 
   Future<void> _save() async {
-    if (_band.text.trim().isEmpty) return;
-    await FlyerInbox.add(Flyer(
-      band: _band.text.trim(),
-      venue: _venue.text.trim(),
-      city: _city.text.trim(),
-      time: _time.text.trim(),
-      date: _date,
-      raw: _text,
-    ));
-    await HabitReminders.schedule();
+    final f = FlyerLogic.build(
+        band: _band.text,
+        venue: _venue.text,
+        city: _city.text,
+        time: _time.text,
+        date: _date,
+        raw: _text);
+    if (f == null) return;
+    await ref.read(flyerRepositoryProvider).add(f);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Guardado en tu buzón de flyers. Te aviso la víspera.')));
@@ -112,7 +104,7 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_rounded),
-                title: Text(_fmtDate(_date)),
+                title: Text(FlyerLogic.date(_date)),
                 trailing: TextButton(onPressed: _pickDate, child: const Text('Cambiar')),
               ),
               const SizedBox(height: 12),
@@ -132,30 +124,12 @@ class _FlyerConfirmScreenState extends State<FlyerConfirmScreen> {
 }
 
 /// Lista de flyers guardados.
-class FlyersScreen extends StatefulWidget {
+class FlyersScreen extends ConsumerWidget {
   const FlyersScreen({super.key});
 
   @override
-  State<FlyersScreen> createState() => _FlyersScreenState();
-}
-
-class _FlyersScreenState extends State<FlyersScreen> {
-  List<Flyer>? _l;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final l = await FlyerInbox.upcoming();
-    if (mounted) setState(() => _l = l);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = _l;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(flyersProvider).value;
     return Scaffold(
       appBar: AppBar(title: const Text('Buzón de flyers')),
       body: l == null
@@ -169,7 +143,7 @@ class _FlyersScreenState extends State<FlyersScreen> {
                 onPressed: () async {
                   await Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const FlyerConfirmScreen(text: '')));
-                  await _load();
+                  ref.invalidate(flyersProvider);
                 },
                 icon: const Icon(Icons.edit_calendar_outlined),
                 label: const Text('Escribir un flyer a mano'),
@@ -186,16 +160,14 @@ class _FlyersScreenState extends State<FlyersScreen> {
                     leading: const Icon(Icons.confirmation_number_outlined),
                     title: Text(f.band, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(
-                        [_fmtDate(f.date), if (f.time.isNotEmpty) f.time, if (f.venue.isNotEmpty) f.venue, if (f.city.isNotEmpty) f.city]
-                            .join(' · '),
+                        FlyerLogic.subtitle(f),
                         style: TextStyle(color: context.palette.textDim)),
                     trailing: IconButton(
                       tooltip: 'Borrar',
                       icon: const Icon(Icons.delete_outline_rounded),
                       onPressed: () async {
-                        await FlyerInbox.remove(f);
-                        await HabitReminders.schedule(); // quita su aviso
-                        await _load();
+                        await ref.read(flyerRepositoryProvider).remove(f);
+                        ref.invalidate(flyersProvider);
                       },
                     ),
                   ),
