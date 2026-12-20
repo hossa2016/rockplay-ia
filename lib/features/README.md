@@ -45,5 +45,6 @@ Los datos llegan por los repositorios de `lib/data/repositories`, nunca directo 
 | `radio` | Radio en vivo |
 | `rehearsal` | Modo ensayo |
 | `dj` | Mix de artista |
+| `alarms` | Despertador: crear o editar una alarma y la pantalla cuando suena |
 
-Las demás pantallas siguen en `lib/screens` y se pasan aquí cuando se les haga ViewModel.
+Todas las pantallas viven aquí: `lib/screens` ya no existe. Cada pantalla pide los datos a un repositorio de `lib/data/repositories` (o a su ViewModel), nunca a `lib/services` directamente.

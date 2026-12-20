@@ -1,93 +1,30 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
-
-import '../widgets/player_route.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:just_audio/just_audio.dart';
 
-import '../models/song.dart';
-import '../services/station_voice.dart';
-import '../services/alarm_service.dart';
-import '../services/energy_sort.dart';
-import '../services/library_service.dart';
-import '../services/mix_service.dart';
-import '../services/playback_service.dart';
-import '../services/playlist_service.dart';
-import '../services/radio_service.dart';
-import '../services/music_mode.dart';
-import '../theme/app_theme.dart';
-import '../widgets/cover_art.dart';
-import '../services/playback_ui.dart';
-import '../services/app_log.dart';
-
-/// Arranca lo que suena en la alarma. Devuelve false si no hubo qué poner.
-Future<bool> playAlarmSource(Alarm a) async {
-  List<Song> songs = const [];
-  try {
-    switch (a.source) {
-      case AlarmSource.radio:
-        final st = RadioStation.fromJson(
-            jsonDecode(a.payload) as Map<String, dynamic>);
-        songs = [st.toSong()];
-        break;
-      case AlarmSource.song:
-        songs = [Song.fromJson(jsonDecode(a.payload) as Map<String, dynamic>)];
-        break;
-      case AlarmSource.list:
-        if (a.payload == 'fav') {
-          songs = await LibraryService.instance.favorites();
-        } else {
-          for (final p in await PlaylistService.instance.all()) {
-            if (p.id == a.payload) songs = List<Song>.of(p.songs);
-          }
-        }
-        songs = List<Song>.of(songs)..shuffle();
-        break;
-      case AlarmSource.mix:
-        final artists = await MixService.personalArtists();
-        if (artists.isNotEmpty) {
-          songs = await MixService.buildMix(artists, pick: 40, perArtist: 6)
-              .firstWhere((l) => l.length >= 5, orElse: () => const <Song>[])
-              .timeout(const Duration(seconds: 12),
-                  onTimeout: () => const <Song>[]);
-        }
-        if (songs.isEmpty) {
-          songs = List<Song>.of(await LibraryService.instance.favorites())
-            ..shuffle();
-        }
-        break;
-    }
-  } catch (e) { AppLog.w('alarm_ring_screen', e); }
-  if (songs.isEmpty) return false;
-  // Curva de energía: arranca suave y va subiendo.
-  if (a.source != AlarmSource.song) songs = await EnergySort.rising(songs);
-  if (a.ramp) await PlaybackService.instance.rampUp(const Duration(seconds: 30));
-  nowSource.value = 'Despertador';
-  await PlaybackService.instance.playQueue(songs, 0);
-  // «Buenos días del locutor»: cuando ya sonó un poco la primera canción.
-  if (a.brief) {
-    unawaited(Future<void>.delayed(
-        const Duration(seconds: 25), StationVoice.morning));
-  }
-  return true;
-}
+import '../../data/repositories/alarm_ring_repository.dart';
+import '../../models/song.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/cover_art.dart';
+import '../../widgets/player_route.dart';
 
 /// Pantalla cuando suena la alarma: hora grande, lo que suena y
 /// Posponer / Apagar / Apagar y seguir escuchando.
-class AlarmRingScreen extends StatefulWidget {
+class AlarmRingScreen extends ConsumerStatefulWidget {
   final Alarm alarm;
   const AlarmRingScreen({super.key, required this.alarm});
 
   @override
-  State<AlarmRingScreen> createState() => _AlarmRingScreenState();
+  ConsumerState<AlarmRingScreen> createState() => _AlarmRingScreenState();
 }
 
-class _AlarmRingScreenState extends State<AlarmRingScreen>
+class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen>
     with SingleTickerProviderStateMixin {
-  final PlaybackUi pb = PlaybackUi.instance;
+  late final AlarmRingRepository pb = ref.read(alarmRingRepositoryProvider);
   late final AnimationController _pulse = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1600));
   Timer? _backupTimer;
@@ -101,7 +38,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     if (v == null) return;
     try {
       await FlutterVolumeController.setVolume(v);
-    } catch (e) { AppLog.w('alarm_ring_screen', e); }
+    } catch (e) { pb.warn(e); }
   }
   late DateTime _now = DateTime.now();
   Timer? _clock;
@@ -119,16 +56,16 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
 
   Future<void> _start() async {
     final a = widget.alarm;
-    await AlarmService.instance.startRinging(a.id);
+    await pb.startRinging(a.id);
     unawaited(HapticFeedback.heavyImpact());
     // Volumen del celular al nivel de la alarma (se restaura al apagar).
     try {
       _prevVolume = await FlutterVolumeController.getVolume();
       await FlutterVolumeController.setVolume(a.volume);
-    } catch (e) { AppLog.w('alarm_ring_screen', e); }
-    final ok = await playAlarmSource(a);
+    } catch (e) { pb.warn(e); }
+    final ok = await pb.playSource(a, beforePlay: () => nowSource.value = 'Despertador');
     // Si en 15 s no suena nada, el respaldo suena dentro de la app.
-    _backupTimer = Timer(ok ? AlarmService.backupDelay : Duration.zero, () {
+    _backupTimer = Timer(ok ? pb.backupDelay : Duration.zero, () {
       if (!_musicOn && mounted && a.backup) _playBackup();
     });
   }
@@ -149,7 +86,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     final radio = pb.song.value?.isRadio ?? false;
     if (radio || p - _pos0! >= const Duration(seconds: 2)) {
       _musicOn = true;
-      AlarmService.instance.musicStarted(widget.alarm.id);
+      pb.musicStarted(widget.alarm.id);
       _stopBackup();
       if (mounted) setState(() {});
     }
@@ -163,16 +100,14 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
       if (custom.isNotEmpty) {
         await p.setFilePath(custom);
       } else {
-        await p.setAsset(MusicModeService.general
-            ? 'assets/sounds/soft_chime.ogg'
-            : 'assets/sounds/rock_riff.ogg');
+        await p.setAsset(pb.backupAsset);
       }
       await p.setLoopMode(LoopMode.all);
       await p.setVolume(1.0);
       await p.play();
-      await AlarmService.instance.musicStarted(widget.alarm.id);
+      await pb.musicStarted(widget.alarm.id);
       if (mounted) setState(() {});
-    } catch (e) { AppLog.w('alarm_ring_screen', e); }
+    } catch (e) { pb.warn(e); }
   }
 
   void _stopBackup() {
@@ -185,7 +120,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
 
   @override
   void dispose() {
-    unawaited(AlarmService.overLock(false));
+    unawaited(pb.overLock(false));
     pb.playing.removeListener(_onPlaying);
     pb.position.removeListener(_onPlaying);
     _backupTimer?.cancel();
@@ -198,9 +133,9 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
   Future<void> _snooze() async {
     unawaited(HapticFeedback.mediumImpact());
     _stopBackup();
-    await PlaybackService.instance.pause();
+    await pb.pause();
     await _restoreVolume();
-    await AlarmService.instance.snooze(widget.alarm.id);
+    await pb.snooze(widget.alarm.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Pospuesta 10 minutos')));
@@ -211,10 +146,10 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
     unawaited(HapticFeedback.mediumImpact());
     _stopBackup();
     if (!keepPlaying) {
-      await PlaybackService.instance.pause();
+      await pb.pause();
       await _restoreVolume();
     }
-    await AlarmService.instance.dismiss(widget.alarm.id);
+    await pb.dismiss(widget.alarm.id);
     if (mounted) Navigator.of(context).pop();
   }
 
