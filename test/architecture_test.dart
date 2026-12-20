@@ -215,7 +215,7 @@ void main() {
       'lib/features/home/home_viewmodel.dart',
       'lib/features/player/player_viewmodel.dart',
       'lib/features/player/player_screen.dart',
-      'lib/screens/song_list_screen.dart',
+      'lib/features/song_list/song_list_screen.dart',
     };
     final bad = <String>[];
     for (final dir in ['lib/screens', 'lib/features', 'lib/widgets', 'lib/core']) {

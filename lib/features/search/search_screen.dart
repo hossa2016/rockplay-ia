@@ -19,7 +19,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/state_views.dart';
 import '../../services/lyrics_service.dart';
-import '../../screens/song_list_screen.dart';
+import '../song_list/song_list_screen.dart';
 import '../../screens/dj_screen.dart';
 import '../../screens/artist_screen.dart';
 import '../../services/mix_service.dart';

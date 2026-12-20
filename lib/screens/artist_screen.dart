@@ -10,7 +10,7 @@ import '../widgets/music_card.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/player_route.dart';
 import '../widgets/section_header.dart';
-import 'song_list_screen.dart';
+import '../features/song_list/song_list_screen.dart';
 import '../services/radar_service.dart';
 import '../services/concert_service.dart';
 import 'dj_screen.dart';

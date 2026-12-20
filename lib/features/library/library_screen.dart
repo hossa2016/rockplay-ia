@@ -14,7 +14,7 @@ import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
 import '../stats/stats_screen.dart';
 import '../../widgets/undo.dart';
-import '../../screens/song_list_screen.dart';
+import '../song_list/song_list_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';

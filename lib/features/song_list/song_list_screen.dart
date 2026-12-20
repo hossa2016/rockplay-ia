@@ -1,23 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../widgets/mini_player.dart';
-
-import '../models/song.dart';
-import '../theme/app_theme.dart';
-import '../widgets/music_card.dart';
-import '../widgets/player_route.dart';
-import '../widgets/state_views.dart';
-import '../widgets/undo.dart';
-import '../services/playback_ui.dart';
-import '../services/playlist_service.dart';
-import '../services/share_service.dart';
-import '../core/format.dart';
+import '../../core/format.dart';
+import '../../data/repositories/song_list_repository.dart';
+import '../../models/song.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/mini_player.dart';
+import '../../widgets/music_card.dart';
+import '../../widgets/player_route.dart';
+import '../../widgets/state_views.dart';
+import '../../widgets/undo.dart';
 
 /// Lista de canciones con botones Aleatorio / En orden. Sirve para mixes
 /// (llegan por [stream]) y para listas propias ([songs] + [onRemove]).
-class SongListScreen extends StatefulWidget {
+class SongListScreen extends ConsumerStatefulWidget {
   final String title;
   final String subtitle;
   final List<Color>? _colors;
@@ -47,10 +45,10 @@ class SongListScreen extends StatefulWidget {
   }) : _colors = colors;
 
   @override
-  State<SongListScreen> createState() => _SongListScreenState();
+  ConsumerState<SongListScreen> createState() => _SongListScreenState();
 }
 
-class _SongListScreenState extends State<SongListScreen> {
+class _SongListScreenState extends ConsumerState<SongListScreen> {
   List<Song> _songs = <Song>[];
   bool _loading = false;
   StreamSubscription<List<Song>>? _sub;
@@ -89,9 +87,9 @@ class _SongListScreenState extends State<SongListScreen> {
     setState(() => _songs.removeAt(idx));
     final id = widget.playlistId;
     if (id == null) return;
+    final repo = ref.read(songListRepositoryProvider);
     showUndo(context, 'Quitada «${song.title}»', () async {
-      await PlaylistService.instance.insertSong(id, song, idx);
-      PlaybackUi.instance.bumpLibrary();
+      await repo.restore(id, song, idx);
       if (mounted) {
         setState(() => _songs.insert(idx.clamp(0, _songs.length), song));
       }
@@ -140,7 +138,8 @@ class _SongListScreenState extends State<SongListScreen> {
                   IconButton(
                     tooltip: 'Compartir lista',
                     icon: const Icon(Icons.share_rounded),
-                    onPressed: () => ShareService.list(widget.title, _songs),
+                    onPressed: () =>
+                        ref.read(songListRepositoryProvider).share(widget.title, _songs),
                   ),
                 if (widget.onDeleteList != null)
                   IconButton(

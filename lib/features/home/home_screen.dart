@@ -10,7 +10,7 @@ import '../../services/artist_info_service.dart';
 import '../../services/block_service.dart';
 import '../../services/text_norm.dart';
 import '../../services/mix_service.dart';
-import '../../screens/song_list_screen.dart';
+import '../song_list/song_list_screen.dart';
 import '../../services/day_part.dart';
 import '../../services/music_mode.dart';
 import '../../theme/app_theme.dart';
