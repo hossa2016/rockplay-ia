@@ -159,6 +159,41 @@ class MainActivity : AudioServiceActivity() {
      * está visible (varias veces, porque el aviso de Android llega un poco
      * después de onStop) para que el video siga sonando.
      */
+    /** La caja que protege el video (ver KeepVisibleBox). */
+    private var box: java.lang.ref.WeakReference<KeepVisibleBox>? = null
+
+    /**
+     * Mete el WebView del video dentro de una KeepVisibleBox, en el mismo
+     * lugar y tamaño. Se intenta hasta que el WebView ya tenga padre (al
+     * crearse todavía no lo tiene). Se hace al abrir el reproductor, antes
+     * de que suene, así el cambio no corta nada.
+     */
+    private fun protectVideo(tries: Int = 0) {
+        val wv = videoView?.get() ?: return
+        val parent = wv.parent as? android.view.ViewGroup
+        if (parent is KeepVisibleBox) return
+        if (parent == null) {
+            if (tries < 20) ui.postDelayed({ protectVideo(tries + 1) }, 250)
+            return
+        }
+        try {
+            val i = parent.indexOfChild(wv)
+            val lp = wv.layoutParams
+            parent.removeView(wv)
+            val b = KeepVisibleBox(this)
+            b.keep = videoWanted
+            b.onBlocked = { v -> diag("android: quiso ocultar el video (${if (v == android.view.View.GONE) "gone" else "invisible"}); la caja lo evitó") }
+            b.addView(wv, android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+            parent.addView(b, i, lp)
+            box = java.lang.ref.WeakReference(b)
+            diag("android: video dentro de la caja protectora")
+        } catch (e: Exception) {
+            diag("android: no se pudo poner la caja: ${e.javaClass.simpleName}")
+        }
+    }
+
     private fun keepVideoShown() {
         diag("android: se le repite al video que está visible")
         for (ms in longArrayOf(0, 250, 1000, 2500)) {
@@ -335,6 +370,7 @@ class MainActivity : AudioServiceActivity() {
                             val wv = if (id == null) null
                                 else WebViewFlutterAndroidExternalApi.getWebView(flutterEngine, id)
                             if (wv != null) videoView = java.lang.ref.WeakReference(wv)
+                            if (wv != null) ui.post { protectVideo() }
                             // Solo anota texto cuando el diagnóstico está encendido.
                             try { wv?.addJavascriptInterface(DiagJs(), "RockDiag") } catch (e: Exception) {}
                             if (wv != null &&
@@ -353,6 +389,7 @@ class MainActivity : AudioServiceActivity() {
                         val on = call.argument<Boolean>("on") ?: true
                         val was = videoWanted
                         videoWanted = on
+                        box?.get()?.keep = on
                         if (on && !was && stopped) {
                             // Volvió a sonar desde la notificación: de nuevo.
                             keepVideoShown()
