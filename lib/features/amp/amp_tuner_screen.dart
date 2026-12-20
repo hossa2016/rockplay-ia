@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/app_theme.dart';
 import 'amp_viewmodel.dart';
+import '../../theme/swatch.dart';
 
 /// «Afinador de distorsión»: cuatro perillas de amplificador para mover el
 /// algoritmo. Se giran arrastrando hacia arriba o abajo (o con TalkBack:
@@ -44,9 +45,9 @@ class AmpTunerScreen extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1A1714),
+                        color: Swatch.ampPanel,
                         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                        border: Border.all(color: const Color(0xFF3A332B), width: 2),
+                        border: Border.all(color: Swatch.ampPanelEdge, width: 2),
                       ),
                       child: Wrap(
                         alignment: WrapAlignment.spaceEvenly,
@@ -126,7 +127,7 @@ class _Knob extends StatelessWidget {
           child: Column(children: [
             Text(label,
                 style: const TextStyle(
-                    color: Color(0xFFE8DCC8),
+                    color: Swatch.ampLabel,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2,
                     fontSize: 12)),
@@ -144,9 +145,9 @@ class _Knob extends StatelessWidget {
             const SizedBox(height: 6),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text(low,
-                  style: const TextStyle(color: Color(0xFFB8AC98), fontSize: 11)),
+                  style: const TextStyle(color: Swatch.ampLabelDim, fontSize: 11)),
               Text(high,
-                  style: const TextStyle(color: Color(0xFFB8AC98), fontSize: 11)),
+                  style: const TextStyle(color: Swatch.ampLabelDim, fontSize: 11)),
             ]),
           ]),
         ),
@@ -166,7 +167,7 @@ class _KnobPainter extends CustomPainter {
     final r = s.width / 2;
     const start = math.pi * 0.75, sweep = math.pi * 1.5;
     final ticks = Paint()
-      ..color = const Color(0xFF8A7F6E)
+      ..color = Swatch.ampTick
       ..strokeWidth = 2;
     for (var i = 0; i <= 10; i++) {
       final a = start + sweep * i / 10;
@@ -179,7 +180,7 @@ class _KnobPainter extends CustomPainter {
         sweep * v,
         false,
         Paint()
-          ..color = const Color(0xFFFFB02E)
+          ..color = Swatch.rockAmber
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3);
     canvas.drawCircle(
@@ -187,12 +188,12 @@ class _KnobPainter extends CustomPainter {
         r - 14,
         Paint()
           ..shader = const RadialGradient(
-                  colors: [Color(0xFF4A423A), Color(0xFF15120F)],
+                  colors: [Swatch.ampKnobLight, Swatch.ampBg],
                   center: Alignment(-0.3, -0.4))
               .createShader(Rect.fromCircle(center: c, radius: r - 14)));
     final a = start + sweep * v;
     canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * (r - 24), 4,
-        Paint()..color = const Color(0xFFF5EBDC));
+        Paint()..color = Swatch.ampKnobDot);
   }
 
   @override

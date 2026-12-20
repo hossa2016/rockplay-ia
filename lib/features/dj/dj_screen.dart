@@ -11,6 +11,7 @@ import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
+import '../../theme/swatch.dart';
 
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).
@@ -184,7 +185,7 @@ class _DjScreenState extends ConsumerState<DjScreen> {
                 child: Text(
                   'Escribe un artista y armo un mix con él y '
                   '${_repo.general ? 'artistas parecidos' : 'bandas parecidas'}.',
-                  style: const TextStyle(color: Color(0xE6FFFFFF), height: 1.3),
+                  style: const TextStyle(color: Swatch.onArt, height: 1.3),
                 ),
               ),
             ],
@@ -284,7 +285,7 @@ class _DjScreenState extends ConsumerState<DjScreen> {
               Text(
                 'Con artistas como ${r.similar.take(5).join(', ')}',
                 style: const TextStyle(
-                  color: Color(0xE6FFFFFF),
+                  color: Swatch.onArt,
                   height: 1.35,
                 ),
               ),
@@ -295,7 +296,7 @@ class _DjScreenState extends ConsumerState<DjScreen> {
                   ? '${thousands(r.tracks.length)} canciones · cargando más…'
                   : '${thousands(r.tracks.length)} canciones',
               style: const TextStyle(
-                color: Color(0xE6FFFFFF),
+                color: Swatch.onArt,
               ),
             ),
             const SizedBox(height: 12),

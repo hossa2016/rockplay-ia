@@ -23,6 +23,7 @@ import '../taste/taste_screen.dart';
 import '../../widgets/dispose_with.dart';
 import 'settings_viewmodel.dart';
 import '../../widgets/scroll_sheet.dart';
+import '../../theme/swatch.dart';
 
 part 'widgets/settings_backup.dart';
 part 'widgets/settings_pickers.dart';
@@ -312,39 +313,39 @@ class _StylePreview extends StatelessWidget {
     var glow = false;
     switch (style) {
       case AppStyle.clasico:
-        bg = g ? const Color(0xFF0B0A14) : const Color(0xFF0A0A0D);
+        bg = g ? Swatch.pulseBg : Swatch.rockBg;
         card = g
-            ? const [Color(0xFF5B3FE0), Color(0xFF15103A)]
-            : const [Color(0xFFB3201B), Color(0xFF1A1014)];
-        playBg = g ? const Color(0xFF6A4CF0) : const Color(0xFFE5332E);
+            ? const [Swatch.pulseViolet, Swatch.pulseInk]
+            : const [Swatch.rockRedCard, Swatch.rockInk];
+        playBg = g ? Swatch.pulseVioletBright : Swatch.rockRedBright;
         playIcon = Colors.white;
-        line = const Color(0x33FFB02E);
+        line = Swatch.rockAmberLine;
         r = 12;
         glow = true;
       case AppStyle.amplificador:
-        bg = const Color(0xFF15120F);
+        bg = Swatch.ampBg;
         card = g
-            ? const [Color(0xFF5B3FE0), Color(0xFF15103A)]
-            : const [Color(0xFFB8561A), Color(0xFF2E1406)];
-        playBg = g ? const Color(0xFF5B3FE0) : const Color(0xFFB8561A);
+            ? const [Swatch.pulseViolet, Swatch.pulseInk]
+            : const [Swatch.ampOrange, Swatch.ampBrown];
+        playBg = g ? Swatch.pulseViolet : Swatch.ampOrange;
         playIcon = Colors.white;
-        line = const Color(0xFF3A3226);
+        line = Swatch.ampLine;
         r = 5;
       case AppStyle.cristal:
         // Vidrio claro sobre el color del modo.
-        bg = g ? const Color(0xFF2A1F6B) : const Color(0xFF5A0F0D);
-        card = const [Color(0x40FFFFFF), Color(0x14FFFFFF)];
-        playBg = g ? const Color(0xFF6A4CF0) : const Color(0xFFE5332E);
+        bg = g ? Swatch.pulseDeep : Swatch.rockMaroon;
+        card = const [Swatch.glassTop, Swatch.glassBottom];
+        playBg = g ? Swatch.pulseVioletBright : Swatch.rockRedBright;
         playIcon = Colors.white;
-        line = const Color(0x55FFFFFF);
+        line = Swatch.glassLine;
         r = 14;
         glow = true;
       case AppStyle.minimal:
-        bg = const Color(0xFF0B0B0C);
-        card = const [Color(0xFF1C1C1F), Color(0xFF1C1C1F)];
-        playBg = const Color(0xFFF4F4F6);
-        playIcon = const Color(0xFF0B0B0C);
-        line = const Color(0xFF26262A);
+        bg = Swatch.minimalBg;
+        card = const [Swatch.minimalCard, Swatch.minimalCard];
+        playBg = Swatch.minimalInk;
+        playIcon = Swatch.minimalBg;
+        line = Swatch.minimalLine;
         r = 6;
     }
     return Semantics(
@@ -369,7 +370,7 @@ class _StylePreview extends StatelessWidget {
                         colors: [
                           playBg,
                           bg,
-                          g ? const Color(0xFF2EC5D3) : const Color(0xFFFFB02E),
+                          g ? Swatch.pulseCyan : Swatch.rockAmber,
                         ],
                       )
                     : null,
@@ -396,8 +397,8 @@ class _StylePreview extends StatelessWidget {
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             color: style == AppStyle.minimal
-                                ? const Color(0xFFF4F4F6)
-                                : const Color(0xFFFFD27A))),
+                                ? Swatch.minimalInk
+                                : Swatch.rockAmberSoft)),
                   ),
                   const Spacer(),
                   Row(children: [
@@ -405,7 +406,7 @@ class _StylePreview extends StatelessWidget {
                       child: Container(
                           height: 3,
                           color: style == AppStyle.minimal
-                              ? const Color(0xFF26262A)
+                              ? Swatch.minimalLine
                               : playBg.withValues(alpha: 0.6)),
                     ),
                     const SizedBox(width: 8),

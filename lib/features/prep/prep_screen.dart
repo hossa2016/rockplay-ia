@@ -13,6 +13,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../ai_keys/ai_keys_screen.dart';
 import 'prep_viewmodel.dart';
+import '../../theme/swatch.dart';
 
 /// «Prepárate»: el setlist probable de la banda (setlist.fm) para llegar al
 /// concierto sabiéndote las canciones, con la cuenta regresiva.
@@ -282,7 +283,7 @@ class _PrepScreenState extends ConsumerState<PrepScreen> {
                       [widget.concert!.venue, widget.concert!.city]
                           .where((e) => e.isNotEmpty)
                           .join(' · '),
-                      style: const TextStyle(color: Color(0xE6FFFFFF))),
+                      style: const TextStyle(color: Swatch.onArt)),
                 const SizedBox(height: 14),
                 if (r != null && r.songs.isNotEmpty)
                   AppButton.primary(

@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/section_header.dart';
 import 'eq_viewmodel.dart';
+import '../../theme/swatch.dart';
 
 /// Ecualizador de 10 bandas con preajustes de rock y sugerencia del asistente.
 class EqScreen extends ConsumerStatefulWidget {
@@ -502,7 +503,7 @@ class _KnobPainter extends CustomPainter {
       canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * (r - 1.5), 1.3, tick);
     }
     // Cuerpo negro con aro dorado.
-    canvas.drawCircle(c, r - 6, Paint()..color = const Color(0xFF0E0C0A));
+    canvas.drawCircle(c, r - 6, Paint()..color = Swatch.ampDial);
     canvas.drawCircle(
         c,
         r - 6,
@@ -521,7 +522,7 @@ class _KnobPainter extends CustomPainter {
       ..lineTo(back.dx + side.dx, back.dy + side.dy)
       ..lineTo(back.dx - side.dx, back.dy - side.dy)
       ..close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFFEADBB4));
+    canvas.drawPath(path, Paint()..color = Swatch.ampDialNeedle);
     canvas.drawCircle(tip, 2.2, Paint()..color = v == 0 ? brass : glow);
   }
 

@@ -86,7 +86,7 @@ class _MixCard extends StatelessWidget {
                   child: CustomPaint(
                       painter: MusicModeService.general
                           ? null
-                          : const PickPatternPainter(Color(0x0FFFFFFF))),
+                          : const PickPatternPainter(Swatch.onArtPattern)),
                 ),
                 Positioned(
                   right: -14,
@@ -94,7 +94,7 @@ class _MixCard extends StatelessWidget {
                   child: Transform.rotate(
                     angle: 0.3,
                     child: Icon(def.icon,
-                        size: 92, color: const Color(0x2EFFFFFF)),
+                        size: 92, color: Swatch.onArtFaint),
                   ),
                 ),
                 ],
@@ -129,7 +129,7 @@ class _MixCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             fontSize: AppType.caption,
-                            color: Color(0xE6FFFFFF)),
+                            color: Swatch.onArt),
                       ),
                     ],
                   ),

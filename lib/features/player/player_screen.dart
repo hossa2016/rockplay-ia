@@ -57,6 +57,7 @@ import 'player_viewmodel.dart';
 import '../../core/app_navigator.dart';
 import '../../widgets/radio_play.dart';
 import '../../widgets/scroll_sheet.dart';
+import '../../theme/swatch.dart';
 
 part 'widgets/player_painters.dart';
 part 'widgets/player_radio.dart';

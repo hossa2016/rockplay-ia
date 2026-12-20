@@ -136,7 +136,7 @@ extension _AssistantWidgets on _AssistantScreenState {
         // Cristal: tus mensajes en vidrio dorado, los del asistente en vidrio.
         color: user
             ? (glassOn(context)
-                ? const Color(0xFFF0B04B).withValues(alpha: 0.30)
+                ? Swatch.amberWarm.withValues(alpha: 0.30)
                 : context.palette.redBtn)
             : glassFill(context, context.palette.surface),
         border: user ? null : Border.all(color: glassEdge(context, context.palette.outline)),

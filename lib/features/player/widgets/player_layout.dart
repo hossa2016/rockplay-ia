@@ -66,7 +66,7 @@ extension _PlayerLayout on _PlayerScreenState {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const _PulseDot(color: Color(0xFFE5484D), size: 6),
+                                    const _PulseDot(color: Swatch.liveRed, size: 6),
                                     const SizedBox(width: 5),
                                     Flexible(
                                       child: Text(

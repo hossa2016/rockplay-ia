@@ -8,6 +8,7 @@ import '../../widgets/rock_decor.dart';
 import '../../widgets/scroll_sheet.dart';
 import '../../widgets/section_header.dart';
 import '../concerts/concerts_screen.dart';
+import '../../theme/swatch.dart';
 
 ModeRepository _m(BuildContext c) =>
     ProviderScope.containerOf(c, listen: false).read(modeRepositoryProvider);
@@ -26,7 +27,7 @@ class _ModePickScreenState extends State<ModePickScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0B12),
+      backgroundColor: Swatch.nightBg,
       body: SafeArea(
         child: Dense(
           max: 1.2,
@@ -55,7 +56,7 @@ class _ModePickScreenState extends State<ModePickScreen> {
               const Text(
                   'La app se adapta: géneros, mixes, asistente, conciertos, colores y textos. Puedes cambiarlo cuando quieras en Ajustes.',
                   style: TextStyle(
-                      fontSize: 15, height: 1.45, color: Color(0xFFA9A9BC))),
+                      fontSize: 15, height: 1.45, color: Swatch.nightText)),
               const SizedBox(height: 22),
               ModeOption(
                 mode: MusicMode.rock,
@@ -74,8 +75,8 @@ class _ModePickScreenState extends State<ModePickScreen> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: _pick == MusicMode.rock
-                        ? const Color(0xFFC92B26)
-                        : const Color(0xFF5B3FE0),
+                        ? Swatch.rockRed
+                        : Swatch.pulseViolet,
                     foregroundColor: Colors.white,
                   ),
                   onPressed: () => _m(context).set(_pick),
@@ -105,7 +106,7 @@ class ModeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rock = mode == MusicMode.rock;
-    final ring = rock ? const Color(0xFFFFB02E) : const Color(0xFFB8A8FF);
+    final ring = rock ? Swatch.rockAmber : Swatch.pulseLilac;
     final chips = rock
         ? const ['Grunge', 'Heavy metal', 'Rock en español']
         : const ['Pop', 'Salsa', 'Reguetón', 'Vallenato', 'Rock'];
@@ -113,11 +114,11 @@ class ModeOption extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: const Color(0xFF15151F),
+        color: Swatch.nightCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           side: BorderSide(
-              color: selected ? ring : const Color(0xFF2E2E40),
+              color: selected ? ring : Swatch.nightLine,
               width: selected ? 2 : 1),
         ),
         clipBehavior: Clip.antiAlias,
@@ -152,7 +153,7 @@ class ModeOption extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 13,
                                 height: 1.35,
-                                color: Color(0xFFA9A9BC))),
+                                color: Swatch.nightText)),
                       ],
                     ),
                   ),
@@ -163,7 +164,7 @@ class ModeOption extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                          color: selected ? ring : const Color(0xFF55556A),
+                          color: selected ? ring : Swatch.nightMuted,
                           width: 2),
                     ),
                     alignment: Alignment.center,
@@ -183,9 +184,9 @@ class ModeOption extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F1F2C),
+                        color: Swatch.nightChip,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0xFF2E2E40)),
+                        border: Border.all(color: Swatch.nightLine),
                       ),
                       child: Text(c,
                           style: const TextStyle(
@@ -213,10 +214,10 @@ class _RockBadge extends StatelessWidget {
           gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFC92B26), Color(0xFF3A0A08)]),
+              colors: [Swatch.rockRed, Swatch.rockRedDeep]),
         ),
         child: Icon(Icons.bolt_rounded,
-            color: const Color(0xFFFFB02E), size: size * 0.55),
+            color: Swatch.rockAmber, size: size * 0.55),
       );
 }
 
@@ -242,15 +243,15 @@ class MusicModeScreen extends StatelessWidget {
           decoration: BoxDecoration(
             // Fondo del estilo elegido (Amplificador, Minimal o Clásico).
             color: context.look.amp
-                ? const Color(0xFF15120F)
+                ? Swatch.ampBg
                 : context.look.minimal
-                    ? const Color(0xFF0B0B0C)
-                    : (rock ? const Color(0xFF0A0A0D) : const Color(0xFF0B0B12)),
+                    ? Swatch.minimalBg
+                    : (rock ? Swatch.rockBg : Swatch.nightBg),
             borderRadius: BorderRadius.circular(context.look.r(14)),
             border: Border.all(
                 color: active
-                    ? (rock ? const Color(0xFFFFB02E) : const Color(0xFFB8A8FF))
-                    : const Color(0xFF262636),
+                    ? (rock ? Swatch.rockAmber : Swatch.pulseLilac)
+                    : Swatch.nightLineSoft,
                 width: active ? 2 : 1),
           ),
           child: Column(
@@ -278,8 +279,8 @@ class MusicModeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   gradient: LinearGradient(
                       colors: rock
-                          ? const [Color(0xFFB3201B), Color(0xFF5A0F0D)]
-                          : const [Color(0xFF6A4CF0), Color(0xFF2EC5D3)]),
+                          ? const [Swatch.rockRedCard, Swatch.rockMaroon]
+                          : const [Swatch.pulseVioletBright, Swatch.pulseCyan]),
                 ),
               ),
               const SizedBox(height: 8),
