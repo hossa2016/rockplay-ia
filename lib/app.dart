@@ -22,7 +22,7 @@ import 'widgets/liquid_intro.dart';
 import 'services/intro_day.dart';
 import 'services/app_log.dart';
 import 'services/key_share.dart';
-import 'screens/key_share_screen.dart';
+import 'features/key_share/key_share_screen.dart';
 import 'core/app_navigator.dart';
 
 class RockPlayApp extends StatefulWidget {
