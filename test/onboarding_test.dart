@@ -44,7 +44,7 @@ void main() {
     ));
     await t.tap(find.text('abrir'));
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Bienvenido a RockPlay IA'), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
     for (var i = 0; i < 3; i++) {
       final b = find.byType(FilledButton);
       await t.ensureVisible(b.first);
@@ -52,6 +52,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
     }
     expect(fake.seen, isTrue);
+    expect(find.byType(OnboardingScreen), findsNothing);
     expect(find.text('abrir'), findsOneWidget);
   });
 }
