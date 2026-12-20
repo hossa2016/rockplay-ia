@@ -28,7 +28,7 @@ import '../../services/data_saver.dart';
 import '../../services/radio_service.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/liquid_intro.dart';
-import '../../screens/seed_bands_screen.dart';
+import '../taste/seed_bands_screen.dart';
 import '../../screens/hubs_screen.dart';
 import '../../widgets/live_for_you.dart';
 import '../../services/backup_service.dart';
