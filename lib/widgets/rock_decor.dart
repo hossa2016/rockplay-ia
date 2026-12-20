@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/swatch.dart';
 
 /// Púa de guitarra con rayo: logo de RockPlay.
 class PickLogo extends StatelessWidget {
@@ -39,7 +40,7 @@ class _PulsePainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF6A4CF0), Color(0xFF2EC5D3)],
+            colors: [Swatch.pulseVioletBright, Swatch.pulseCyan],
           ).createShader(Offset.zero & s));
     final line = Path()
       ..moveTo(w * 0.14, h * 0.52)
@@ -101,7 +102,7 @@ class _PickPainter extends CustomPainter {
       ..lineTo(w * 0.66, h * 0.44)
       ..lineTo(w * 0.52, h * 0.44)
       ..close();
-    canvas.drawPath(bolt, Paint()..color = const Color(0xFF0E0C10));
+    canvas.drawPath(bolt, Paint()..color = Swatch.boltInk);
   }
 
   @override
@@ -229,7 +230,7 @@ class TonearmPainter extends CustomPainter {
     canvas.drawLine(elbow, tip, arm);
     final solid = Paint()..color = color;
     canvas.drawCircle(pivot, w * 0.05, solid);
-    canvas.drawCircle(pivot, w * 0.022, Paint()..color = const Color(0xFF15120F));
+    canvas.drawCircle(pivot, w * 0.022, Paint()..color = Swatch.ampBg);
     canvas.save();
     canvas.translate(tip.dx, tip.dy);
     canvas.rotate(0.85);
@@ -289,7 +290,7 @@ class VuMeter extends StatelessWidget {
         builder: (context, v, _) => CustomPaint(
           size: const Size(132, 52),
           // Cara crema y aguja oscura (antes naranja sobre dorado: 1:1).
-          painter: _VuPainter(v, const Color(0xFFEADBB4), context.palette.red),
+          painter: _VuPainter(v, Swatch.ampDialNeedle, context.palette.red),
         ),
       ),
     );
@@ -308,7 +309,7 @@ class _VuPainter extends CustomPainter {
     canvas.drawRRect(r, Paint()..color = face.withValues(alpha: 0.92));
     final pivot = Offset(s.width / 2, s.height + 10);
     final arc = Paint()
-      ..color = const Color(0xFF1A140C)
+      ..color = Swatch.vuInk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     final rad = s.height * 0.95;
@@ -321,14 +322,14 @@ class _VuPainter extends CustomPainter {
       final a = -2.4 + 1.68 * i / 8;
       final o = pivot + Offset(math.cos(a), math.sin(a)) * rad;
       final o2 = pivot + Offset(math.cos(a), math.sin(a)) * (rad - 6);
-      canvas.drawLine(o, o2, Paint()..color = const Color(0xFF1A140C)..strokeWidth = 1.2);
+      canvas.drawLine(o, o2, Paint()..color = Swatch.vuInk..strokeWidth = 1.2);
     }
     final a = -2.4 + 1.68 * v.clamp(0.0, 1.0);
     final dir = Offset(math.cos(a), math.sin(a));
     // Aguja oscura (contraste alto) con la punta en el naranja del estilo.
     canvas.drawLine(pivot, pivot + dir * (rad + 2),
         Paint()
-          ..color = const Color(0xFF1A140C)
+          ..color = Swatch.vuInk
           ..strokeWidth = 2.2
           ..strokeCap = StrokeCap.round);
     canvas.drawLine(pivot + dir * (rad - 8), pivot + dir * (rad + 2),

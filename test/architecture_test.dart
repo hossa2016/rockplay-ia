@@ -236,9 +236,12 @@ void main() {
     expect(Directory('lib/screens').existsSync(), isFalse);
   });
 
-  test('lib/features no escribe colores sueltos (van en el tema o en Swatch)', () {
+  test('features y widgets no escriben colores sueltos (van en el tema o en Swatch)', () {
     final bad = <String>[];
-    for (final f in Directory('lib/features').listSync(recursive: true).whereType<File>()) {
+    for (final f in [
+      ...Directory('lib/features').listSync(recursive: true),
+      ...Directory('lib/widgets').listSync(recursive: true),
+    ].whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
