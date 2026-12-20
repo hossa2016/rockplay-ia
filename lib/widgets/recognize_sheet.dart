@@ -38,6 +38,8 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
   // 0 escuchando · 1 resultado · 2 no la reconocí · 3 error · 4 sin clave
   // · 5 esperando a que toque «Escuchar»
   int _state = 5;
+  // Nadie la reconoció a la primera: está escuchando otra vez, más rato.
+  bool _retrying = false;
   Recognized? _r;
   String _msg = '';
 
@@ -48,7 +50,13 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
   }
 
   Future<void> _go() async {
-    setState(() => _state = 0);
+    setState(() {
+      _state = 0;
+      _retrying = false;
+    });
+    void retry() {
+      if (mounted) setState(() => _retrying = true);
+    }
     final radio = widget.streamUrl != null;
     // La música de la app taparía la del lugar: se pausa mientras escucha
     // (en la radio no: se escucha la señal directamente).
@@ -57,8 +65,9 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
     }
     try {
       final r = radio
-          ? await Recognizer.instance.recognizeStream(widget.streamUrl!)
-          : await Recognizer.instance.listen();
+          ? await Recognizer.instance
+              .recognizeStream(widget.streamUrl!, onRetry: retry)
+          : await Recognizer.instance.listen(onRetry: retry);
       if (radio && r != null) RadioNow.song.value = (r.artist, r.title);
       if (!mounted) return;
       setState(() {
@@ -88,13 +97,15 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
         body = Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.hearing_rounded, size: 56, color: context.palette.amber),
           const SizedBox(height: 12),
-          const Text('Escuchando…',
-              style: TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
+          Text(_retrying ? 'Escuchando un poco más…' : 'Escuchando…',
+              style: const TextStyle(fontSize: AppType.titleSm, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(
-              widget.streamUrl != null
-                  ? 'Escuchando la emisora unos segundos…'
-                  : 'Acerca el teléfono a la música unos segundos.',
+              _retrying
+                  ? 'No la reconocí a la primera; lo intento otra vez.'
+                  : widget.streamUrl != null
+                      ? 'Escuchando la emisora unos segundos…'
+                      : 'Acerca el teléfono a la música unos segundos.',
               textAlign: TextAlign.center,
               style: TextStyle(color: context.palette.textDim)),
           const SizedBox(height: 18),

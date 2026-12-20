@@ -464,7 +464,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 ),
                 _keyCard(
                   name: 'AudD (reconocer canciones)',
-                  subtitle: 'Opcional y de pago (5 USD al mes). Solo si no usas AudioTag.',
+                  subtitle: 'Opcional y de pago (5 USD al mes). Segundo intento si AudioTag no reconoce la canción.',
                   url: 'https://dashboard.audd.io/',
                   steps:
                       '1. Toca «Abrir la página» y crea tu cuenta (puedes usar Google).\n'

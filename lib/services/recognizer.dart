@@ -17,7 +17,8 @@ class Recognized {
 }
 
 /// «¿Qué suena?»: graba unos segundos con el micrófono y se los pregunta
-/// a AudioTag (gratis) o, si no hay clave de AudioTag, a AudD (de pago).
+/// a AudioTag (gratis) y, si no la encuentra y hay clave, a AudD (de pago).
+/// Si ninguno la reconoce, escucha un poco más y vuelve a preguntar una vez.
 /// Claves propias en Ajustes → Inteligencia artificial.
 class Recognizer {
   Recognizer._();
@@ -29,27 +30,64 @@ class Recognizer {
       AiSettings.instance.audiotagKey.trim().isNotEmpty ||
       AiSettings.instance.auddKey.trim().isNotEmpty;
 
-  /// (servicio, clave): AudioTag primero; null si no hay ninguna.
-  (String, String)? _key() {
+  /// (servicio, clave) en orden: AudioTag (gratis) y luego AudD. Vacía si
+  /// no hay ninguna clave.
+  List<(String, String)> _keys() {
     final at = AiSettings.instance.audiotagKey.trim();
-    if (at.isNotEmpty) return ('audiotag', at);
     final ad = AiSettings.instance.auddKey.trim();
-    if (ad.isNotEmpty) return ('audd', ad);
-    return null;
+    return [
+      if (at.isNotEmpty) ('audiotag', at),
+      if (ad.isNotEmpty) ('audd', ad),
+    ];
   }
 
+  /// Prueba cada servicio en orden y devuelve la primera canción que
+  /// encuentre. Si ninguno la encuentra: null cuando al menos uno respondió
+  /// «no la conozco»; si todos fallaron, lanza el primer error (el del
+  /// servicio principal, que es el que más le sirve al usuario).
+  static Future<Recognized?> firstFound(
+      Iterable<Future<Recognized?> Function()> asks) async {
+    RecognizeError? firstError;
+    var answered = false;
+    for (final ask in asks) {
+      try {
+        final r = await ask();
+        if (r != null) return r;
+        answered = true;
+      } on RecognizeError catch (e) {
+        AppLog.i('recognizer', 'servicio falló: ${e.message}');
+        firstError ??= e;
+      }
+    }
+    if (answered || firstError == null) return null;
+    throw firstError;
+  }
+
+  Future<Recognized?> _askAll(String path, List<(String, String)> keys) =>
+      firstFound([for (final k in keys) () => _ask(path, k)]);
+
   /// Devuelve la canción, null si no la reconoció. Lanza [RecognizeError]
-  /// con un mensaje en español si algo falla.
-  Future<Recognized?> listen({Duration? length}) async {
+  /// con un mensaje en español si algo falla. Si nadie la reconoce, graba
+  /// otra vez un poco más largo y pregunta de nuevo; [onRetry] avisa a la
+  /// pantalla para que lo diga.
+  Future<Recognized?> listen({void Function()? onRetry}) async {
     await AiSettings.instance.load();
-    final key = _key();
-    if (key == null) throw const RecognizeError('falta_clave');
-    // AudioTag reconoce mejor con algo más de audio (pide 5 s como mínimo).
-    length ??= Duration(seconds: key.$1 == 'audiotag' ? 12 : 9);
+    final keys = _keys();
+    if (keys.isEmpty) throw const RecognizeError('falta_clave');
     final p = await Permission.microphone.request();
     if (!p.isGranted) {
       throw const RecognizeError('Necesito permiso para usar el micrófono.');
     }
+    // AudioTag reconoce mejor con algo más de audio (pide 5 s como mínimo).
+    final first = Duration(seconds: keys.first.$1 == 'audiotag' ? 12 : 9);
+    final r = await _recordAndAsk(first, keys);
+    if (r != null) return r;
+    onRetry?.call();
+    return _recordAndAsk(first + const Duration(seconds: 6), keys);
+  }
+
+  Future<Recognized?> _recordAndAsk(
+      Duration length, List<(String, String)> keys) async {
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}/que_suena.m4a';
     try {
@@ -68,7 +106,7 @@ class Recognizer {
       throw const RecognizeError('No se pudo grabar. Prueba de nuevo.');
     }
     try {
-      return await _ask(path, key);
+      return await _askAll(path, keys);
     } finally {
       // La grabación del micrófono no se queda en el teléfono.
       try {
@@ -204,14 +242,25 @@ class Recognizer {
   }
 
   /// Radio: toma ~10 segundos de la señal de la emisora (sin micrófono ni
-  /// permisos) y pregunta qué canción es.
-  Future<Recognized?> recognizeStream(String url) async {
+  /// permisos) y pregunta qué canción es. Si nadie la reconoce, toma un
+  /// trozo más largo y pregunta otra vez.
+  Future<Recognized?> recognizeStream(String url, {void Function()? onRetry}) async {
     await AiSettings.instance.load();
-    final key = _key();
-    if (key == null) throw const RecognizeError('falta_clave');
+    final keys = _keys();
+    if (keys.isEmpty) throw const RecognizeError('falta_clave');
     if (url.isEmpty || url.contains('.m3u8')) {
       throw const RecognizeError('Esta emisora no se puede reconocer (usa otro tipo de señal).');
     }
+    final r = await _grabAndAsk(url, keys, 180000, 14);
+    if (r != null) return r;
+    onRetry?.call();
+    return _grabAndAsk(url, keys, 300000, 22);
+  }
+
+  /// Baja unos segundos de la emisora (hasta [maxBytes] o [maxSecs]) y
+  /// pregunta a los servicios.
+  Future<Recognized?> _grabAndAsk(String url, List<(String, String)> keys,
+      int maxBytes, int maxSecs) async {
     final dir = await getTemporaryDirectory();
     final client = http.Client();
     String path;
@@ -238,8 +287,8 @@ class Recognizer {
         await for (final b in res.stream.timeout(const Duration(seconds: 8))) {
           sink.add(b);
           got += b.length;
-          // ~10 s a 128 kbps, o 14 s como máximo.
-          if (got >= 180000 || sw.elapsed.inSeconds >= 14) break;
+          // ~10 s a 128 kbps (o más en el reintento), con tope de tiempo.
+          if (got >= maxBytes || sw.elapsed.inSeconds >= maxSecs) break;
         }
       } catch (e) { AppLog.w('recognizer', e); }
       await sink.close();
@@ -254,7 +303,14 @@ class Recognizer {
     } finally {
       client.close();
     }
-    return _ask(path, key);
+    try {
+      return await _askAll(path, keys);
+    } finally {
+      try {
+        final f = File(path);
+        if (f.existsSync()) f.deleteSync();
+      } catch (e) { AppLog.w('recognizer', e); }
+    }
   }
 }
 
