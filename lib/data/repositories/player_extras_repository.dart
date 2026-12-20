@@ -74,8 +74,11 @@ abstract interface class PlayerExtras {
   Future<List<Song>> missedToday(String station);
   Future<Song?> saveHeard(String text);
 
-  /// Artistas que suenan en la emisora, mezclados con los tuyos.
-  Future<List<String>> stationArtists(String station);
+  /// Tus artistas más escuchados.
+  Future<List<String>> myArtists();
+
+  /// Artistas que suenan en la emisora; los que también escuchas, primero.
+  Future<List<String>> stationArtists(String station, {List<String> mine});
   Future<List<String>> related(String artist, {int limit});
   Future<List<Song>> mix(List<String> artists, {int pick, int perArtist});
 
@@ -155,8 +158,10 @@ class AppPlayerExtras implements PlayerExtras {
   @override
   Future<Song?> saveHeard(String text) => RadioNow.save(text);
   @override
-  Future<List<String>> stationArtists(String station) async =>
-      RadioNow.dnaArtists(station, mine: await MixService.personalArtists());
+  Future<List<String>> myArtists() => MixService.personalArtists();
+  @override
+  Future<List<String>> stationArtists(String station, {List<String> mine = const []}) =>
+      RadioNow.dnaArtists(station, mine: mine);
   @override
   Future<List<String>> related(String artist, {int limit = 6}) =>
       ArtistInfoService.instance.relatedNames(artist, limit: limit);

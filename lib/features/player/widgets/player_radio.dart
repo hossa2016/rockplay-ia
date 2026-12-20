@@ -88,7 +88,8 @@ extension _PlayerRadio on _PlayerScreenState {
   /// que también te gustan (sin anuncios, a tu ritmo).
   /// Tarjeta para compartir: el «ADN» musical de la emisora.
   Future<void> _dnaCard(String station) async {
-    final artists = await _px.stationArtists(station);
+    final mine = await _px.myArtists();
+    final artists = await _px.stationArtists(station, mine: mine);
     if (!mounted) return;
     if (artists.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -109,7 +110,8 @@ extension _PlayerRadio on _PlayerScreenState {
 
   Future<void> _radioDna(String station) async {
     final m = ScaffoldMessenger.of(context);
-    final artists = await _px.stationArtists(station);
+    final mine = await _px.myArtists();
+    final artists = await _px.stationArtists(station, mine: mine);
     if (artists.length < 3) {
       m.showSnackBar(const SnackBar(
           content: Text('Escucha un poco más esta emisora: necesito al menos 3 artistas para conocer su estilo.')));
