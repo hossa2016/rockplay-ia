@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/app_log.dart';
-import '../services/concert_service.dart';
-import '../services/live_mix.dart';
-import '../services/radar_service.dart';
-import '../services/playback_service.dart';
-import '../services/station_voice.dart';
-import '../theme/app_theme.dart';
-import '../services/playback_ui.dart';
-import '../widgets/player_route.dart';
-import '../features/amp/amp_tuner_screen.dart';
-import '../features/concerts/concerts_screen.dart';
-import '../features/flyers/flyers_screen.dart';
-import '../features/lessons/lessons_screen.dart';
-import '../features/live/passport_screen.dart';
-import '../features/pogo/pogo_screen.dart';
-import '../features/prep/prep_screen.dart';
-import '../features/live/record_log_screen.dart';
-import 'rehearsal_sheet.dart';
-import '../features/riff/riff_tree_screen.dart';
-import '../features/trivia/trivia_screen.dart';
-import '../features/live/year_live_screen.dart';
+import '../../screens/rehearsal_sheet.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/player_route.dart';
+import '../amp/amp_tuner_screen.dart';
+import '../concerts/concerts_screen.dart';
+import '../flyers/flyers_screen.dart';
+import '../lessons/lessons_screen.dart';
+import '../live/passport_screen.dart';
+import '../live/record_log_screen.dart';
+import '../live/year_live_screen.dart';
+import '../pogo/pogo_screen.dart';
+import '../prep/prep_screen.dart';
+import '../riff/riff_tree_screen.dart';
+import '../trivia/trivia_screen.dart';
+import 'hubs_viewmodel.dart';
+
+HubRepository _repo(BuildContext c) =>
+    ProviderScope.containerOf(c, listen: false).read(hubRepositoryProvider);
 
 /// Inicio › «En vivo»: todo lo de conciertos en un solo lugar.
 class LiveHubScreen extends StatelessWidget {
@@ -42,7 +40,7 @@ class LiveHubScreen extends StatelessWidget {
           () => const PassportScreen()),
       _HubItem(Icons.record_voice_over_rounded, 'Escuchar la agenda del finde',
           'El locutor cuenta qué suena los próximos 4 días', null,
-          action: (_) async => StationVoice.weekend()),
+          action: (c) async => _repo(c).sayWeekend()),
       _HubItem(Icons.mic_external_on_rounded, 'Mix solo en vivo',
           'Versiones en concierto de tus bandas', null,
           action: _playLive),
@@ -55,17 +53,8 @@ class LiveHubScreen extends StatelessWidget {
 Future<void> _openQuiniela(BuildContext context) async {
   final nav = Navigator.of(context);
   final m = ScaffoldMessenger.of(context);
-  Concert? next;
-  try {
-    final now = DateTime.now().subtract(const Duration(hours: 12));
-    for (final x in await RadarService.instance.matches()) {
-      final d = x.$1.date;
-      if (d == null || d.isBefore(now)) continue;
-      if (next == null || d.isBefore(next.date!)) next = x.$1;
-    }
-  } catch (e) {
-    AppLog.w('hubs', e);
-  }
+  final repo = _repo(context);
+  final next = HubLogic.nextConcert(await repo.myConcerts(), repo.now());
   if (next == null) {
     m.showSnackBar(const SnackBar(
         content: Text('No hay conciertos próximos de tus bandas. '
@@ -84,14 +73,15 @@ void _needSong(BuildContext c) =>
 
 Future<void> _playLive(BuildContext context) async {
   final m = ScaffoldMessenger.of(context);
+  final repo = _repo(context);
   m.showSnackBar(const SnackBar(content: Text('Buscando versiones en vivo de tus bandas…')));
-  final songs = await LiveMix.build();
+  final songs = await repo.liveMix();
   if (songs.isEmpty) {
     m.showSnackBar(const SnackBar(content: Text('No encontré versiones en vivo ahora. Prueba más tarde.')));
     return;
   }
   nowSource.value = 'Solo en vivo';
-  await PlaybackService.instance.playQueue(songs, 0);
+  await repo.play(songs);
 }
 
 /// Inicio › «Aprender»: historia, discos y herramientas para tocar.
@@ -108,9 +98,9 @@ class LearnHubScreen extends StatelessWidget {
       _HubItem(Icons.piano_rounded, 'Modo ensayo',
           'Con la canción que suena: tonalidad, acordes, metrónomo, bucle y velocidad', null,
           action: (c) async {
-        final s = PlaybackUi.instance.song.value;
-        if (s == null || s.isRadio) return _needSong(c);
-        await showRehearsal(c, s);
+        final s = _repo(c).current();
+        if (!HubLogic.canRehearse(s)) return _needSong(c);
+        await showRehearsal(c, s!);
       }),
     ]);
   }
@@ -128,10 +118,10 @@ class LabHubScreen extends StatelessWidget {
           'Tus amigos ponen canciones desde su teléfono', () => const PogoScreen()),
       _HubItem(Icons.account_tree_rounded, 'Árbol del riff',
           'Las raíces y herederos del artista que suena', null, action: (c) async {
-        final s = PlaybackUi.instance.song.value;
-        if (s == null || s.isRadio || s.artist.isEmpty) return _needSong(c);
+        final s = _repo(c).current();
+        if (!HubLogic.hasArtist(s)) return _needSong(c);
         await Navigator.of(c).push(
-            MaterialPageRoute<void>(builder: (_) => RiffTreeScreen(artist: s.artist)));
+            MaterialPageRoute<void>(builder: (_) => RiffTreeScreen(artist: s!.artist)));
       }),
       _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
           () => const AmpTunerScreen()),

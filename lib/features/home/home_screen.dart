@@ -29,7 +29,7 @@ import '../../services/radio_service.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/liquid_intro.dart';
 import '../taste/seed_bands_screen.dart';
-import '../../screens/hubs_screen.dart';
+import '../hubs/hubs_screen.dart';
 import '../../widgets/live_for_you.dart';
 import '../../services/backup_service.dart';
 import '../../services/local_scene.dart';
