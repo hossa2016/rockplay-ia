@@ -7,6 +7,7 @@ import '../services/song_id_apps.dart';
 import '../services/radio_now.dart';
 import '../theme/app_theme.dart';
 import '../services/playback_ui.dart';
+import 'scroll_sheet.dart';
 
 /// Hoja «¿Qué suena?»: escucha, muestra el resultado y devuelve el texto
 /// para buscarlo («Artista Canción»), o null.
@@ -16,7 +17,7 @@ import '../services/playback_ui.dart';
 /// abre otra app o el widget, no un toque dentro de RockPlay).
 Future<String?> showRecognizeSheet(BuildContext context,
     {String? streamUrl, bool autoStart = true}) {
-  return showModalBottomSheet<String>(
+  return showScrollSheet<String>(
     context: context,
     backgroundColor: context.palette.surface,
     isScrollControlled: true,

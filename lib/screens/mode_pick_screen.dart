@@ -6,6 +6,7 @@ import '../widgets/rock_decor.dart';
 import '../features/concerts/concerts_screen.dart';
 import '../widgets/section_header.dart';
 import '../widgets/dispose_with.dart';
+import '../widgets/scroll_sheet.dart';
 
 /// Primera vez: «¿Qué vas a escuchar?». Decide cómo opera la app.
 class ModePickScreen extends StatefulWidget {
@@ -407,7 +408,7 @@ class MusicModeScreen extends StatelessWidget {
 
   Future<void> _pickGenres(BuildContext context) async {
     final sel = List<String>.of(PulsoPrefs.favGenres.value);
-    await showModalBottomSheet<void>(
+    await showScrollSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (c) => StatefulBuilder(

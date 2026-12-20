@@ -11,6 +11,7 @@ import '../services/lyrics_translate.dart';
 import '../theme/app_theme.dart';
 import '../services/playback_ui.dart';
 import 'lyric_share.dart';
+import 'scroll_sheet.dart';
 
 /// Letra de la canción: sincronizada (resalta la línea actual) si existe,
 /// o texto simple desplazable.
@@ -122,7 +123,7 @@ class _LyricsViewState extends State<LyricsView> {
   Future<void> _about() async {
     final t = await _ensureTr();
     if (t == null || !mounted) return;
-    await showModalBottomSheet<void>(
+    await showScrollSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (c) => SafeArea(
