@@ -1,5 +1,3 @@
-import '../../data/repositories/key_share_repository.dart';
-
 export '../../data/repositories/key_share_repository.dart'
     show KeyShareRepository, keyShareRepositoryProvider;
 
