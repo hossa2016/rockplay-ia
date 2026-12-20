@@ -1,19 +1,15 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../models/song.dart';
-import '../services/ai_client.dart';
-import '../services/ai_json.dart';
-import '../services/embed_bridge.dart';
-import '../services/playback_service.dart';
-import '../services/prefs.dart';
-import '../theme/app_theme.dart';
-import '../services/app_log.dart';
+import '../../data/repositories/rehearsal_repository.dart';
+import '../../models/song.dart';
+import '../../theme/app_theme.dart';
+
+export '../../data/repositories/rehearsal_repository.dart' show RehearsalSession;
 
 /// «Modo ensayo» (pestaña Tocar del reproductor): tonalidad, BPM,
 /// afinación y acordes por sección (aproximados por IA), metrónomo y
@@ -26,116 +22,19 @@ Future<void> showRehearsal(BuildContext context, Song song) =>
       builder: (_) => _Rehearsal(song: song),
     );
 
-/// Lo que se configuró en el ensayo sigue vivo al cerrar la hoja: bucle
-/// A–B, velocidad y tono se mantienen hasta que cambia la canción.
-class RehearsalSession {
-  RehearsalSession._();
-  static final RehearsalSession instance = RehearsalSession._();
-
-  String key = '';
-  Duration? a, b;
-  bool _loop = false;
-  double speed = 1, semi = 0;
-  int bpm = 100;
-  Duration pos = Duration.zero;
-  StreamSubscription<Duration>? _posSub;
-  // Vive lo que vive la app (servicio único): no se cancela.
-  // ignore: cancel_subscriptions
-  StreamSubscription<Song?>? _songSub;
-
-  /// Avisa al reproductor para mostrar o quitar el indicador de ensayo.
-  final ValueNotifier<int> changed = ValueNotifier<int>(0);
-  void notify() => changed.value++;
-
-  bool get loop => _loop;
-  set loop(bool v) {
-    _loop = v;
-    EmbedBridge.instance.keepFast = v;
-    _listen();
-    notify();
-  }
-
-  /// Quita bucle, velocidad y tono (desde el indicador del reproductor).
-  void stopAll() {
-    final k = key;
-    _reset(k);
-    _listen();
-  }
-
-  bool get active => _loop || speed != 1 || semi != 0;
-
-  void open(Song s) {
-    final k = '${s.artist}|${s.title}'.toLowerCase();
-    if (k != key) _reset(k);
-    _listen();
-  }
-
-  void _reset(String k) {
-    key = k;
-    a = b = null;
-    _loop = false;
-    EmbedBridge.instance.keepFast = false;
-    bpm = 100; // se vuelve a leer para la canción nueva
-    notify();
-    if (speed != 1 || semi != 0) {
-      speed = 1;
-      semi = 0;
-      PlaybackService.instance.setRate(1, 1);
-    }
-  }
-
-  /// Escucha la posición solo mientras la hoja está abierta o hay bucle
-  /// (no gasta batería en reposo).
-  bool sheetOpen = false;
-  void _listen() {
-    final need = sheetOpen || _loop;
-    if (need && _posSub == null) {
-      _posSub = PlaybackService.instance.position.listen((p) {
-        pos = p;
-        final x = a, y = b;
-        if (_loop && x != null && y != null && y > x && p >= y) {
-          PlaybackService.instance.seek(x);
-        }
-      });
-    } else if (!need) {
-      _posSub?.cancel();
-      _posSub = null;
-    }
-    // Al cambiar de canción se apaga todo.
-    _songSub ??= PlaybackService.instance.currentSong.listen((s) {
-      if (s == null) return;
-      final k = '${s.artist}|${s.title}'.toLowerCase();
-      if (key.isNotEmpty && k != key) {
-        _reset(k);
-        _listen();
-        onSongChanged?.call();
-      }
-    });
-  }
-
-  /// La hoja abierta se cierra si cambia la canción (sus datos ya no
-  /// corresponden).
-  VoidCallback? onSongChanged;
-
-  void close() {
-    sheetOpen = false;
-    onSongChanged = null;
-    _listen();
-  }
-}
-
-class _Rehearsal extends StatefulWidget {
+class _Rehearsal extends ConsumerStatefulWidget {
   final Song song;
   const _Rehearsal({required this.song});
 
   @override
-  State<_Rehearsal> createState() => _RehearsalState();
+  ConsumerState<_Rehearsal> createState() => _RehearsalState();
 }
 
-class _RehearsalState extends State<_Rehearsal> {
+class _RehearsalState extends ConsumerState<_Rehearsal> {
   Map? _info;
   bool _loading = true;
-  final RehearsalSession _ses = RehearsalSession.instance;
+  late final RehearsalRepository _repo = ref.read(rehearsalRepositoryProvider);
+  late final RehearsalSession _ses = _repo.session;
   int get _bpm => _ses.bpm;
   set _bpm(int v) => _ses.bpm = v;
   bool _metro = false;
@@ -163,7 +62,7 @@ class _RehearsalState extends State<_Rehearsal> {
       if (mounted) Navigator.of(context).maybePop();
     };
     _load();
-    PlaybackService.instance.rateAvailable().then((v) {
+    _repo.rateAvailable().then((v) {
       if (mounted) setState(() => _rateOk = v);
     });
   }
@@ -176,49 +75,13 @@ class _RehearsalState extends State<_Rehearsal> {
     super.dispose();
   }
 
-  String get _ck =>
-      'rehearsal_${widget.song.artist.toLowerCase()}|${widget.song.title.toLowerCase()}';
-
   Future<void> _load() async {
-    final s = widget.song;
-    dynamic j;
-    // Caché: la misma canción no vuelve a gastar IA (30 días).
-    try {
-      final sp = await Prefs.get();
-      final raw = sp.getString(_ck);
-      if (raw != null) {
-        final m = jsonDecode(raw) as Map;
-        if (DateTime.now().millisecondsSinceEpoch - (m['at'] as num) <
-            const Duration(days: 30).inMilliseconds) {
-          j = m['j'];
-        }
-      }
-    } catch (e) { AppLog.w('rehearsal_sheet', e); }
-    if (j == null) {
-      try {
-        j = await AiJson.ask(
-          feature: AiFeature.ensayo,
-          'Eres profesor de guitarra. Respondes SOLO JSON. Si no conoces la '
-              'canción con seguridad, pon "segura": false y deja vacío lo que no sepas.',
-          'Canción: "${s.title}" de ${s.artist}.\n'
-              'Formato: {"segura":true,"tonalidad":"Mi menor","bpm":120,'
-              '"afinacion":"Estándar (E A D G B E)","dificultad":"fácil|media|difícil",'
-              '"secciones":[{"nombre":"Intro","acordes":"Em - C - G - D"}],'
-              '"consejo":"una frase para practicarla"}',
-        );
-        if (j is Map) {
-          final sp = await Prefs.get();
-          await sp.setString(_ck,
-              jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'j': j}));
-        }
-      } catch (e) { AppLog.w('rehearsal_sheet', e); }
-    }
+    final j = await _repo.info(widget.song);
     if (!mounted) return;
     setState(() {
-      _info = j is Map ? j : null;
-      final b = (_info?['bpm'] as num?)?.round();
+      _info = j;
       // Solo la primera vez: si ya lo ajustaste, se respeta.
-      if (b != null && b >= 40 && b <= 240 && _bpm == 100) _bpm = b;
+      _bpm = RehearsalLogic.bpm(_info, _bpm);
       _loading = false;
     });
   }
@@ -271,11 +134,7 @@ class _RehearsalState extends State<_Rehearsal> {
     }
   }
 
-  String _fmt(Duration? d) {
-    if (d == null) return '--:--';
-    final s = d.inSeconds;
-    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
-  }
+  String _fmt(Duration? d) => RehearsalLogic.time(d);
 
   Widget _fact(String k, String? v) => (v == null || v.trim().isEmpty)
       ? const SizedBox.shrink()
@@ -291,15 +150,10 @@ class _RehearsalState extends State<_Rehearsal> {
           ]),
         );
 
-  String get _semiLabel {
-    final n = _semi.round();
-    return n == 0 ? 'Original' : '${n > 0 ? '+' : ''}$n st';
-  }
+  String get _semiLabel => RehearsalLogic.semiLabel(_semi);
 
   Future<void> _applyRate() async {
-    // 2^(semitonos/12) es el factor de tono.
-    final pitch = math.pow(2, _semi.round() / 12).toDouble();
-    final ok = await PlaybackService.instance.setRate(_speed, pitch);
+    final ok = await _repo.setRate(_speed, RehearsalLogic.pitch(_semi));
     _ses.notify();
     if (!ok && mounted) setState(() => _rateOk = false);
   }
@@ -308,7 +162,7 @@ class _RehearsalState extends State<_Rehearsal> {
     final q = Uri.encodeQueryComponent('${widget.song.artist} ${widget.song.title}');
     try {
       await launchUrl(Uri.parse('$base$q'), mode: LaunchMode.externalApplication);
-    } catch (e) { AppLog.w('rehearsal_sheet', e); }
+    } catch (e) { _repo.warn(e); }
   }
 
   @override
@@ -412,7 +266,7 @@ class _RehearsalState extends State<_Rehearsal> {
               onSelected: (_a != null && _b != null && _b! > _a!)
                   ? (v) {
                       setState(() => _loop = v);
-                      if (v) PlaybackService.instance.seek(_a!);
+                      if (v) _repo.seek(_a!);
                     }
                   : null,
             ),
@@ -491,5 +345,30 @@ class _RehearsalState extends State<_Rehearsal> {
         ]),
       ),
     );
+  }
+}
+
+class RehearsalLogic {
+  RehearsalLogic._();
+
+  /// 1:05 (o --:-- sin marca).
+  static String time(Duration? d) {
+    if (d == null) return '--:--';
+    final s = d.inSeconds;
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+
+  static String semiLabel(double semi) {
+    final n = semi.round();
+    return n == 0 ? 'Original' : '${n > 0 ? '+' : ''}$n st';
+  }
+
+  /// 2^(semitonos/12) es el factor de tono.
+  static double pitch(double semi) => RehearsalRepository.pitchOf(semi.round());
+
+  /// El BPM de la IA solo si sigue el de fábrica (100) y es razonable.
+  static int bpm(Map? info, int current) {
+    final b = (info?['bpm'] as num?)?.round();
+    return (b != null && b >= 40 && b <= 240 && current == 100) ? b : current;
   }
 }

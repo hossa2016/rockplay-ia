@@ -29,7 +29,7 @@ import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
 import '../../services/mix_service.dart';
 import '../../services/dj_voice.dart';
-import '../../screens/rehearsal_sheet.dart';
+import '../rehearsal/rehearsal_sheet.dart';
 import '../../services/playback_service.dart';
 import '../../widgets/rock_decor.dart';
 import '../../theme/app_theme.dart';
