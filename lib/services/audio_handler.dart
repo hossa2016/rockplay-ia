@@ -322,28 +322,13 @@ class RockPlayAudioHandler extends BaseAudioHandler
       if (_index >= 0 && !_resolving) return _startRadio(_index);
       return;
     }
-    if (_useEmbed) {
-      // Antes de dar play: que Android vuelva a mostrar el video oculto.
-      EmbedBridge.instance.setWanted(true);
-      if (_index >= 0 &&
-          !_resolving &&
-          (_songs[_index].videoId.isEmpty ||
-              EmbedBridge.instance.controller == null)) {
-        _rec.resetEmbedFailures();
-        return _startAt(_index);
-      }
-      return EmbedBridge.instance.play();
+    // Antes de dar play: que Android vuelva a mostrar el video oculto.
+    if (_video) EmbedBridge.instance.setWanted(true);
+    if (_index >= 0 && !_resolving && _engine.needsReload(_songs[_index])) {
+      if (_video) _rec.resetEmbedFailures();
+      return _startAt(_index);
     }
-    if (_index >= 0 &&
-        !_resolving &&
-        _player.processingState == ProcessingState.idle) {
-      await _startAt(_index);
-      return;
-    }
-    if (_player.processingState == ProcessingState.completed) {
-      await _player.seek(Duration.zero);
-    }
-    unawaited(_player.play());
+    return _engine.resume();
   }
 
   /// Pausa desde un botón de la app (cuenta como pausa tuya).
@@ -364,11 +349,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _interrupted = false;
     _callWait = false;
     if (_radio) return _player.pause();
-    if (_useEmbed) {
+    if (_video) {
       _scheduleSave(); // guarda la posición al pausar
-      return EmbedBridge.instance.pause();
+      return _engine.pause();
     }
-    await _player.pause();
+    await _engine.pause();
     unawaited(_savePos()); // MP3: también recuerda el segundo
   }
 
