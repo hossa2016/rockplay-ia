@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:just_audio/just_audio.dart';
 
+import '../models/song.dart';
 import 'embed_bridge.dart';
 
 /// Un motor de audio: lo que suena ahora (fase 3 de la auditoría).
@@ -15,6 +18,13 @@ abstract interface class AudioEngine {
   Duration get position;
   Future<void> pause();
   Future<void> seek(Duration position);
+
+  /// Hay que volver a cargar [s] en vez de reanudar (el video no tiene
+  /// id o el reproductor se cerró; el archivo quedó sin cargar).
+  bool needsReload(Song s);
+
+  /// Sigue lo que estaba cargado. No espera a que termine de sonar.
+  Future<void> resume();
 }
 
 /// Video de YouTube. La posición y el «sonando» llegan por los avisos de
@@ -32,6 +42,12 @@ class EmbedEngine implements AudioEngine {
 
   @override
   Future<void> seek(Duration position) => _e.seek(position);
+
+  @override
+  bool needsReload(Song s) => s.videoId.isEmpty || _e.controller == null;
+
+  @override
+  Future<void> resume() => _e.play();
 }
 
 /// Archivo, MP3 o radio con just_audio.
@@ -50,4 +66,17 @@ class FileEngine implements AudioEngine {
 
   @override
   Future<void> seek(Duration position) => _p.seek(position);
+
+  @override
+  bool needsReload(Song s) => _p.processingState == ProcessingState.idle;
+
+  @override
+  Future<void> resume() async {
+    // Terminó: vuelve a empezar la misma canción.
+    if (_p.processingState == ProcessingState.completed) {
+      await _p.seek(Duration.zero);
+    }
+    // play() de just_audio termina cuando se pausa: no se espera.
+    unawaited(_p.play());
+  }
 }
