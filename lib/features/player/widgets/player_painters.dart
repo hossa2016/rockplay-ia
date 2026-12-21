@@ -178,3 +178,52 @@ class _LiquidTrack extends SliderTrackShape with BaseSliderTrackShape {
           ..color = Colors.white.withValues(alpha: 0.28));
   }
 }
+
+/// Barra de progreso ondulada (Material 3 Expressive): la parte ya
+/// escuchada es una onda que avanza mientras suena; la que falta, una
+/// línea fina. [amp] va de 0 (recta, en pausa) a 1 (onda completa).
+class _WavyTrack extends SliderTrackShape with BaseSliderTrackShape {
+  final double amp;
+  final double phase;
+  const _WavyTrack(this.amp, this.phase);
+
+  @override
+  void paint(PaintingContext context, Offset offset,
+      {required RenderBox parentBox,
+      required SliderThemeData sliderTheme,
+      required Animation<double> enableAnimation,
+      required Offset thumbCenter,
+      Offset? secondaryOffset,
+      bool isEnabled = false,
+      bool isDiscrete = false,
+      required TextDirection textDirection}) {
+    final r = getPreferredRect(
+        parentBox: parentBox,
+        offset: offset,
+        sliderTheme: sliderTheme,
+        isEnabled: isEnabled,
+        isDiscrete: isDiscrete);
+    final c = context.canvas;
+    final y = r.center.dy;
+    final end = thumbCenter.dx.clamp(r.left, r.right).toDouble();
+    final active = Paint()
+      ..color = sliderTheme.activeTrackColor ?? Colors.white
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final rest = Paint()
+      ..color = sliderTheme.inactiveTrackColor ?? Colors.white24
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    // Lo que falta: recta, con un pequeño espacio después del punto.
+    if (r.right > end + 8) c.drawLine(Offset(end + 8, y), Offset(r.right, y), rest);
+    if (end <= r.left + 1) return;
+    // Lo escuchado: onda de 3 px de alto y 28 px de largo.
+    const h = 3.0, len = 28.0;
+    final p = Path()..moveTo(r.left, y);
+    for (var x = r.left; x <= end; x += 1.5) {
+      p.lineTo(x, y + amp * h * math.sin((x - r.left) / len * math.pi * 2 - phase));
+    }
+    c.drawPath(p, active);
+  }
+}

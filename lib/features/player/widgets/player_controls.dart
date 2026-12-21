@@ -4,7 +4,7 @@ part of '../player_screen.dart';
 extension _PlayerControls on _PlayerScreenState {
   Widget _progress() {
     return ListenableBuilder(
-      listenable: Listenable.merge([pb.position, pb.duration]),
+      listenable: Listenable.merge([pb.position, pb.duration, pb.playing]),
       builder: (context, _) {
         final total = (pb.duration.value ?? Duration.zero).inMilliseconds;
         final totalD = total > 0 ? total.toDouble() : 1.0;
@@ -19,6 +19,10 @@ extension _PlayerControls on _PlayerScreenState {
         final liquid = context.look.glass &&
             !AppMotion.reduced(context) &&
             !GlassCard.reduced;
+        // Clásico y Amplificador: onda de Material 3 Expressive mientras
+        // suena (se aplana en pausa o con «reducir movimiento»).
+        final wavy = !liquid && !minimal;
+        final wave = wavy && pb.playing.value && !AppMotion.reduced(context);
         // Firma de cada estilo en la barra: púa (Clásico), punto solo al
         // tocar y pista fina (Minimal), punto normal (Amplificador).
         final theme = SliderTheme.of(context).copyWith(
@@ -28,7 +32,11 @@ extension _PlayerControls on _PlayerScreenState {
               : const Color.fromRGBO(255, 255, 255, 0.18),
           thumbColor: Colors.white,
           trackHeight: liquid ? _LiquidTrack.tube : (minimal ? 2 : 4),
-          trackShape: liquid ? _LiquidTrack(_accent, posMs / 140) : null,
+          trackShape: liquid
+              ? _LiquidTrack(_accent, posMs / 140)
+              : wavy
+                  ? _WavyTrack(wave ? 1 : 0, posMs / 160)
+                  : null,
           thumbShape: liquid
               ? RoundSliderThumbShape(enabledThumbRadius: dragging ? 7 : 0)
               : minimal
@@ -242,12 +250,16 @@ extension _PlayerControls on _PlayerScreenState {
     final dark = hsl.withLightness(0.30).toColor();
     final size = minimal ? 72.0 : 76.0;
     final iconColor = minimal ? context.palette.bg : Colors.white;
+    // Material 3 Expressive: redondo en pausa y cuadrado redondeado
+    // mientras suena, con un pequeño rebote.
+    final radius = BorderRadius.circular(playing ? size * 0.32 : size / 2);
     return AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.slow),
+      curve: AppMotion.reduced(context) ? Curves.linear : Curves.easeOutBack,
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: radius,
         color: minimal ? AppColors.text : null,
         gradient: minimal
             ? null
@@ -268,12 +280,13 @@ extension _PlayerControls on _PlayerScreenState {
       ),
       child: Material(
         color: Colors.transparent,
-        shape: const CircleBorder(),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+        clipBehavior: Clip.antiAlias,
         child: Semantics(
           button: true,
           label: playing ? 'Pausar' : 'Reproducir',
           child: InkWell(
-          customBorder: const CircleBorder(),
+          customBorder: RoundedRectangleBorder(borderRadius: radius),
           onTap: () {
             HapticFeedback.mediumImpact();
             playing ? svc.pause() : svc.play();
