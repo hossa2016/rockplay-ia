@@ -48,10 +48,8 @@ extension _Vigilante on RockPlayAudioHandler {
       if (_radio) {
         // En vivo: reconectar en vez de tocar el búfer viejo.
         if (!_resolving) unawaited(_startRadio(_index));
-      } else if (_useEmbed) {
-        unawaited(EmbedBridge.instance.play());
       } else {
-        unawaited(_player.play());
+        unawaited(_engine.resume());
       }
       _broadcast();
     } finally {
@@ -106,7 +104,7 @@ extension _Vigilante on RockPlayAudioHandler {
           }
           return;
         }
-        if (!_interrupted) unawaited(eb.play());
+        if (!_interrupted) unawaited(_engine.resume());
       }());
     } else if (action == StallAction.reload && vid.isNotEmpty) {
       // ~16 s y ~24 s: recargar el video donde iba.
