@@ -25,6 +25,7 @@ extension _Carga on RockPlayAudioHandler {
       _useEmbed = true;
       return _startEmbed(index);
     }
+    await _leaveRadio();
     if (_useEmbed) {
       _useEmbed = false;
       _embedPlaying = false;
@@ -257,19 +258,25 @@ extension _Carga on RockPlayAudioHandler {
     }
   }
 
+  /// Venía sonando una emisora: se apaga el modo radio antes de otra cosa.
+  /// Antes solo lo hacía el video; un MP3 después de la radio seguía en
+  /// «modo radio» y por eso su barra quedaba en 0:00 y sin duración.
+  Future<void> _leaveRadio() async {
+    if (!_radio) return;
+    _radio = false;
+    RadioNow.reset();
+    await _icySub?.cancel();
+    _icySub = null;
+    try {
+      await _player.stop();
+    } catch (e) { AppLog.w('audio_handler', e); }
+  }
+
   Future<void> _startEmbed(int index) async {
     if (index >= 0 && index < _songs.length && _songs[index].isRadio) {
       return _startRadio(index);
     }
-    if (_radio) {
-      _radio = false;
-      RadioNow.reset();
-      await _icySub?.cancel();
-      _icySub = null;
-      try {
-        await _player.stop();
-      } catch (e) { AppLog.w('audio_handler', e); }
-    }
+    await _leaveRadio();
     final gen = ++_gen;
     _setIndex(index);
     // Título o artista dudoso (canal de letras, «♫Lyrics»): se corrige al

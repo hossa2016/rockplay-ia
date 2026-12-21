@@ -129,7 +129,7 @@ extension _Cola on RockPlayAudioHandler {
           'k': QueueManager.posKey(s),
           'p': _radio
               ? 0
-              : (_useEmbed ? _embedPos : _player.position).inSeconds,
+              : _engine.position.inSeconds,
           'd': _radio ? null : _s.duration.valueOrNull?.inSeconds,
         }),
       );
@@ -145,7 +145,7 @@ extension _Cola on RockPlayAudioHandler {
         PrefKeys.queue,
         jsonEncode(_q.snapshot(
           positionSec:
-              (_useEmbed && !_radio ? _embedPos : _player.position).inSeconds,
+              _engine.position.inSeconds,
           durationSec: _s.duration.valueOrNull?.inSeconds,
         )),
       );

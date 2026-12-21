@@ -36,6 +36,7 @@ import 'player/stall_watchdog.dart';
 import 'player/watchdog_switch.dart';
 import 'player/volume_mixer.dart';
 import 'cut_diag.dart';
+import 'audio_engine.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -113,12 +114,25 @@ class RockPlayAudioHandler extends BaseAudioHandler
   String _notice = '';
   Timer? _tick;
   String _lastDetail = '';
-  bool _embedPlaying = false;
+  // Motores de audio (fase 3): el video de YouTube y just_audio.
+  final EmbedEngine _embedEngine = EmbedEngine();
+  late final FileEngine _fileEngine = FileEngine(_player);
+
+  /// Suena un video de YouTube (la radio usa just_audio aunque _useEmbed
+  /// siga activo).
+  bool get _video => _useEmbed && !_radio;
+
+  /// El motor de lo que suena ahora.
+  AudioEngine get _engine => _video ? _embedEngine : _fileEngine;
+
+  bool get _embedPlaying => _embedEngine.playing;
+  set _embedPlaying(bool v) => _embedEngine.playing = v;
   final Set<String> _badIds = <String>{};
   /// Cuándo buscar otra versión, saltar o detenerse (lógica pura).
   final RecoveryPolicy _rec = RecoveryPolicy();
   String _handledErrFor = '';
-  Duration _embedPos = Duration.zero;
+  Duration get _embedPos => _embedEngine.position;
+  set _embedPos(Duration d) => _embedEngine.position = d;
   Duration? _resumeAt; // posición pendiente al restaurar la cola
   int _resumeIdx = -1; // canción a la que pertenece _resumeAt
   Timer? _saveTimer;
@@ -376,12 +390,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> seek(Duration position) async {
     if (_resolving || _radio) return;
-    if (_useEmbed) {
-      await EmbedBridge.instance.seek(position);
-      _s.position.add(position);
-      return;
-    }
-    await _player.seek(position);
+    await _engine.seek(position);
     _s.position.add(position);
   }
 
@@ -506,16 +515,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
       if (hasPreviousTrack) await _startAt(_index - 1);
       return;
     }
-    if (_useEmbed) {
-      if (_embedPos > const Duration(seconds: 3) || !hasPreviousTrack) {
-        await EmbedBridge.instance.seek(Duration.zero);
-        return;
-      }
-      await _startAt(_index - 1);
-      return;
-    }
-    if (_player.position > const Duration(seconds: 3) || !hasPreviousTrack) {
-      await _player.seek(Duration.zero);
+    // Más de 3 s: al inicio de la canción; si no, la anterior.
+    if (_engine.position > const Duration(seconds: 3) || !hasPreviousTrack) {
+      await _engine.seek(Duration.zero);
       return;
     }
     await _startAt(_index - 1);
@@ -650,9 +652,6 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> onTaskRemoved() async {
     // Si no está sonando, cerrar el servicio al quitar la app de recientes.
-    // La radio suena con just_audio aunque _useEmbed siga activo.
-    final playing =
-        (_useEmbed && !_radio) ? _embedPlaying : _player.playing;
-    if (!playing) await stop();
+    if (!_engine.playing) await stop();
   }
 }
