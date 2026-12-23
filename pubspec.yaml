@@ -24,6 +24,7 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   flutter_tts: ^4.2.3
   flutter_volume_controller: 2.0.2
+  go_router: ^18.2.1
   home_widget: 0.11.0
   http: ^1.7.0
   just_audio: ^0.10.5

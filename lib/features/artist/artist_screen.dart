@@ -13,7 +13,6 @@ import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
-import '../song_list/song_list_screen.dart';
 import 'artist_viewmodel.dart';
 
 /// Ficha de artista: foto, biografía, lo más escuchado y discos.

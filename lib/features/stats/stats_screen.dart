@@ -7,8 +7,6 @@ import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
-import '../live/passport_screen.dart';
-import 'month_card_screen.dart';
 import 'stats_viewmodel.dart';
 
 /// Lo que más escuchas: artistas y canciones por semana, mes o siempre.

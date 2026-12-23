@@ -8,8 +8,6 @@ import '../../data/repositories/concert_repository.dart';
 import '../../core/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
-import '../prep/prep_screen.dart';
-import '../live/passport_screen.dart';
 import 'concerts_viewmodel.dart';
 import '../../widgets/dispose_with.dart';
 

@@ -3,15 +3,12 @@ import '../../core/app_routes.dart';
 import '../offline/offline_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../artist/artist_screen.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/song.dart';
 import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
-import '../stats/stats_screen.dart';
 import '../../widgets/undo.dart';
-import '../song_list/song_list_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';

@@ -8,7 +8,6 @@ import '../../widgets/dispose_with.dart';
 import '../../widgets/rock_decor.dart';
 import '../../widgets/scroll_sheet.dart';
 import '../../widgets/section_header.dart';
-import '../concerts/concerts_screen.dart';
 import '../../theme/swatch.dart';
 
 ModeRepository _m(BuildContext c) =>
