@@ -80,7 +80,7 @@ jobs:
             final songs = [Song(title: 'Signos', artist: 'Soda Stereo', videoId: 'a'), Song(title: 'Afuera', artist: 'Caifanes', videoId: 'b')];
             final c = Concert(band: 'Caifanes', city: 'Bogotá', venue: 'Movistar Arena', date: DateTime.now().add(const Duration(days: 9)));
             final all = <String, void Function()>{
-              for (final x in [RoutePath.player, RoutePath.eq, RoutePath.followed, RoutePath.stats, RoutePath.liveHub, RoutePath.passport, RoutePath.yearLive, RoutePath.flyers, RoutePath.learnHub, RoutePath.lessons, RoutePath.trivia, RoutePath.labHub, RoutePath.ampTuner, RoutePath.recordLog, RoutePath.settings, RoutePath.musicMode, RoutePath.aiKeys, RoutePath.keySend, RoutePath.keyReceive, RoutePath.taste, RoutePath.seedBands, RoutePath.data, RoutePath.phoneGuide, RoutePath.log, RoutePath.onboarding, RoutePath.pogo])
+              for (final x in [RoutePath.eq, RoutePath.followed, RoutePath.stats, RoutePath.liveHub, RoutePath.passport, RoutePath.yearLive, RoutePath.flyers, RoutePath.learnHub, RoutePath.lessons, RoutePath.trivia, RoutePath.labHub, RoutePath.ampTuner, RoutePath.recordLog, RoutePath.settings, RoutePath.musicMode, RoutePath.aiKeys, RoutePath.keySend, RoutePath.keyReceive, RoutePath.taste, RoutePath.seedBands, RoutePath.data, RoutePath.phoneGuide, RoutePath.log, RoutePath.onboarding, RoutePath.pogo])
                 x: () => r().open<Object?>(x).ignore(),
               RoutePath.artist: () => r().openArtist('Soda Stereo & Cía').ignore(),
               RoutePath.songList: () => r().openSongList(SongListArgs(title: 'Lista', songs: songs)).ignore(),
@@ -92,10 +92,12 @@ jobs:
               RoutePath.lesson: () => r().openLesson(RockHistory.lessons.first).ignore(),
               RoutePath.riffTree: () => r().openRiffTree('Caifanes').ignore(),
               RoutePath.alarmEdit: () => r().openAlarmEdit().ignore(),
+              RoutePath.player: () => r().openPlayer().ignore(),
             };
             PlaybackUi.instance.song.value = songs.first;
             var ok = 0;
-            for (final e in all.entries) {
+            for (final e in all.entries.where((e) => e.key != RoutePath.player)) {
+              p('abro ${e.key}');
               e.value();
               await w(1600);
               final got = at();
@@ -105,11 +107,7 @@ jobs:
               final back = at();
               if (got == e.key && back == '/') { ok++; } else { p('MAL ${e.key}: abrió $got, volvió a $back'); if (back != '/') { r().go('/'); await w(800); } }
             }
-            p('pantallas bien $ok de ${all.length}');
-            // Cristal: el reproductor sale del mini reproductor.
-            AppStyleService.style.value = AppStyle.cristal; await w(1200);
-            r().openPlayer(from: const Rect.fromLTWH(10, 600, 340, 60)).ignore(); await w(1500);
-            p('cristal reproductor en ${at()}'); r().pop(); await w(900);
+            p('pantallas bien $ok de ${all.length - 1} (sin el reproductor)');
             // Cambiar el estilo dentro de una pantalla no te saca de ella.
             r().open<void>(RoutePath.settings).ignore(); await w(1200);
             AppStyleService.style.value = AppStyle.minimal; await w(1200);
@@ -122,6 +120,11 @@ jobs:
             await MusicModeService.set(MusicMode.rock); await w(3000);
             p('modo rock en ${at()} puede volver ${r().canPop()}');
             AppNavigator.openRadio(); await w(1500); p('pestaña radio ok');
+            all[RoutePath.player]!(); await w(3000); p('reproductor en ${at()}'); await WidgetsBinding.instance.handlePopRoute(); await w(1200); p('atrás del reproductor: ${at()}');
+            // Cristal: el reproductor sale del mini reproductor.
+            AppStyleService.style.value = AppStyle.cristal; await w(1200);
+            r().openPlayer(from: const Rect.fromLTWH(10, 600, 340, 60)).ignore(); await w(1500);
+            p('cristal reproductor en ${at()}'); r().pop(); await w(900);
             p('FIN');
           }
           DART
@@ -133,7 +136,7 @@ jobs:
           IMG='system-images;android-34;google_apis;x86_64'
           (yes || true) | sdkmanager --install emulator platform-tools "$IMG" > /dev/null || true
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_5 > /dev/null
-          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.txt 2>&1 &)
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle_indirect -memory 3072 > emu.txt 2>&1 &)
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.txt; exit 1; }
           P=com.rockplayia.rockplay
           adb install -r build/app/outputs/flutter-apk/app-debug.apk
@@ -141,9 +144,10 @@ jobs:
           adb logcat -c; (adb logcat > logcat.txt &)
           # Como lo abre el widget: con un enlace propio que NO es una ruta.
           adb shell am start -n $P/.MainActivity -a es.antonborri.home_widget.action.LAUNCH -d 'rockplay://nada/de/esto'
-          for i in $(seq 120); do sleep 3; grep -q 'RES FIN' logcat.txt && break; done
+          for i in $(seq 120); do sleep 3; grep -q 'RES FIN' logcat.txt && break; pgrep -f qemu-system > /dev/null || { echo 'RES emulador caído'; break; }; done
           echo "RES pid $(adb shell pidof $P || true)"
           grep -E 'flutter *: RES|FATAL|Fatal signal|\[rutas\]|Process com.rockplayia|finishing|am_finish|has died' logcat.txt | sed -E 's/^.*flutter *: //' | cut -c1-420 | sed 's/^/>> /' | head -120
+          tail -15 emu.txt | cut -c1-250 | sed 's/^/>> emu /'; free -m | sed 's/^/>> /'
           adb exec-out screencap -p > f.png; pip install -q pillow --break-system-packages || true
           python3 -c "
           from PIL import Image;import base64,io
