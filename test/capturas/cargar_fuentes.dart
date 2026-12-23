@@ -28,9 +28,13 @@ Future<void> cargarFuentes() async {
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
   expect(files, isNotEmpty, reason: 'No está Roboto en ${dir.path}');
-  final roboto = FontLoader('Roboto');
-  for (final f in files) {
-    roboto.addFont(f.readAsBytes().then(ByteData.sublistView));
+  // «FlutterTest» es la letra de cuadros que se usa cuando un texto no dice
+  // su familia (algunos botones): se reemplaza por Roboto, como en Android.
+  for (final family in const ['Roboto', 'FlutterTest']) {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      loader.addFont(f.readAsBytes().then(ByteData.sublistView));
+    }
+    await loader.load();
   }
-  await roboto.load();
 }
