@@ -182,9 +182,10 @@ Future<void> _shot(WidgetTester t, String name) async {
   await t.pump();
   await expectLater(
       find.byType(MaterialApp), matchesGoldenFile('imagenes/$name.png'));
-  // Cierra la pantalla y deja terminar los temporizadores pendientes.
+  // Cierra la pantalla y deja terminar los temporizadores pendientes (el
+  // registro de errores guarda a los 15 segundos).
   await t.pumpWidget(const SizedBox());
-  await t.pump(const Duration(seconds: 10));
+  await t.pump(const Duration(seconds: 20));
 }
 
 Widget _songList() => ProviderScope(

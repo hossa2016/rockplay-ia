@@ -82,8 +82,11 @@ revisión «Analizar» sale en rojo y deja un archivo `capturas` para descargar
 (Actions › la ejecución › Artifacts) con dos carpetas:
 
 - `failures`: la diferencia entre lo aprobado y lo nuevo.
-- `imagenes`: cómo se ve ahora. Si el cambio era a propósito, copia esos PNG a
-  `test/capturas/imagenes` en el mismo PR.
+- `imagenes`: cómo se ve ahora.
+
+Si el cambio era a propósito, apruébalo desde el teléfono: Actions ›
+«Actualizar capturas» › Run workflow › elige la rama del PR. Las imágenes
+nuevas quedan en esa rama y las ves en el PR antes de unirlo.
 
 Las imágenes dependen de la versión de Flutter: al actualizarla puede que haya
 que aprobarlas de nuevo.

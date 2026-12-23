@@ -34,8 +34,8 @@ jobs:
           fi
       - run: flutter test --coverage
       # Si una captura cambió (o es nueva), se dibujan las nuevas y se
-      # dejan para descargar junto con las diferencias. Se aprueban
-      # copiando los PNG a test/capturas/imagenes (ver README, «Capturas»).
+      # dejan para descargar junto con las diferencias. Se aprueban con el
+      # workflow «Actualizar capturas» (ver README, «Capturas»).
       - name: Dibujar las capturas nuevas
         if: failure()
         run: flutter test --update-goldens test/capturas
