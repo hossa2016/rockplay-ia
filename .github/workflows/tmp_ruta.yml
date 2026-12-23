@@ -136,14 +136,14 @@ jobs:
           IMG='system-images;android-34;google_apis;x86_64'
           (yes || true) | sdkmanager --install emulator platform-tools "$IMG" > /dev/null || true
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_5 > /dev/null
-          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle_indirect -memory 3072 > emu.txt 2>&1 &)
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.txt 2>&1 &)
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.txt; exit 1; }
           P=com.rockplayia.rockplay
           adb install -r build/app/outputs/flutter-apk/app-debug.apk
           for x in POST_NOTIFICATIONS RECORD_AUDIO READ_MEDIA_AUDIO; do adb shell pm grant $P android.permission.$x || true; done
           adb logcat -c; (adb logcat > logcat.txt &)
           # Como lo abre el widget: con un enlace propio que NO es una ruta.
-          adb shell am start -n $P/.MainActivity -a es.antonborri.home_widget.action.LAUNCH -d 'rockplay://nada/de/esto'
+          adb shell am start -n $P/.MainActivity -a es.antonborri.home_widget.action.LAUNCH -d 'rockplay://nada/de/esto' --ez enable-software-rendering true
           for i in $(seq 120); do sleep 3; grep -q 'RES FIN' logcat.txt && break; pgrep -f qemu-system > /dev/null || { echo 'RES emulador caído'; break; }; done
           echo "RES pid $(adb shell pidof $P || true)"
           grep -E 'flutter *: RES|FATAL|Fatal signal|\[rutas\]|Process com.rockplayia|finishing|am_finish|has died' logcat.txt | sed -E 's/^.*flutter *: //' | cut -c1-420 | sed 's/^/>> /' | head -120
