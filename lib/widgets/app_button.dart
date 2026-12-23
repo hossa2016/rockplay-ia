@@ -24,13 +24,19 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // La letra del tema (sin familia propia: la del teléfono).
+    final family = Theme.of(context)
+        .filledButtonTheme
+        .style
+        ?.textStyle
+        ?.resolve(const {})?.fontFamily;
     final style = FilledButton.styleFrom(
       backgroundColor: onColor ? Colors.white : context.palette.redBtn,
       foregroundColor: onColor ? Swatch.onLightInk : Colors.white,
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       shape: const StadiumBorder(),
-      textStyle: const TextStyle(fontWeight: FontWeight.w800),
+      textStyle: TextStyle(fontWeight: FontWeight.w800, fontFamily: family),
     );
     return icon == null
         ? FilledButton(style: style, onPressed: onPressed, child: Text(label))

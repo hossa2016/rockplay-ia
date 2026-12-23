@@ -74,6 +74,23 @@ Para evitar esa espera, el dueño del repo puede registrar una cuenta gratuita
 de distribución limitada (hasta 20 dispositivos) en la consola de Android
 Developer y verificarla con su documento.
 
+## Capturas
+
+`test/capturas` dibuja varias pantallas y las compara con las imágenes
+aprobadas de `test/capturas/imagenes`. Si un cambio altera su aspecto, la
+revisión «Analizar» sale en rojo y deja un archivo `capturas` para descargar
+(Actions › la ejecución › Artifacts) con dos carpetas:
+
+- `failures`: la diferencia entre lo aprobado y lo nuevo.
+- `imagenes`: cómo se ve ahora.
+
+Si el cambio era a propósito, apruébalo desde el teléfono: Actions ›
+«Actualizar capturas» › Run workflow › elige la rama del PR. Las imágenes
+nuevas quedan en esa rama y las ves en el PR antes de unirlo.
+
+Las imágenes dependen de la versión de Flutter: al actualizarla puede que haya
+que aprobarlas de nuevo.
+
 ## Prueba en el teléfono después de cada APK
 
 GitHub compila y corre las pruebas, pero no puede probar la app en un teléfono. Después de instalar cada APK nuevo, haz esta prueba en el Xiaomi:

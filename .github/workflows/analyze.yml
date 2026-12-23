@@ -33,6 +33,21 @@ jobs:
             exit 1
           fi
       - run: flutter test --coverage
+      # Si una captura cambió (o es nueva), se dibujan las nuevas y se
+      # dejan para descargar junto con las diferencias. Se aprueban con el
+      # workflow «Actualizar capturas» (ver README, «Capturas»).
+      - name: Dibujar las capturas nuevas
+        if: failure()
+        run: flutter test --update-goldens test/capturas
+      - name: Guardar las capturas para revisarlas
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas
+          path: |
+            test/capturas/imagenes/
+            test/capturas/failures/
+          retention-days: 7
       # Cobertura: se informa en cada cambio y no puede bajar del mínimo de
       # .github/coverage_min.txt (si la subes, sube ese número también).
       - name: Cobertura de pruebas
