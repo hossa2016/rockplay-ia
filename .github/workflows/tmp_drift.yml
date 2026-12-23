@@ -21,11 +21,12 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Emulador
         run: |
+          set -o pipefail
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           IMG='system-images;android-34;google_apis;x86_64'
-          yes | sdkmanager --install emulator platform-tools "$IMG" > /dev/null
+          (yes || true) | sdkmanager --install emulator platform-tools "$IMG" > /dev/null
           echo no | avdmanager create avd -n t -k "$IMG" -d pixel_5 > /dev/null
           (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.txt 2>&1 &)
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.txt; exit 1; }
@@ -63,13 +64,17 @@ jobs:
               put('history', [for (var i = 0; i < 100; i++) jsonEncode(s(i).toJson())]);
               put('playlists_v1', jsonEncode([Playlist(id: '1', name: 'Para correr', songs: [s(1), s(2)]).toJson()]));
               final now = DateTime.now().millisecondsSinceEpoch;
-              put('plays_v1', jsonEncode([for (var i = 0; i < 3000; i++) [now - 3000000 + i * 1000, 'Banda', 'Tema $i']]));
+              put('plays_v1', jsonEncode([for (var i = 0; i < 3000; i++) [now - 3000000 + i * 1000, 'Banda', 'Tema $i', 'v$i', '', 'x']]));
               final w = Stopwatch()..start();
               final sp = await Prefs.get();
               print('RES primera apertura ${w.elapsedMilliseconds} ms ${sp.runtimeType}');
+              print('RES favoritos ${(await LibraryService.instance.favorites()).length}');
               await AppBootstrap.run();
+              print('RES arranque listo');
               await t.pumpWidget(const ProviderScope(child: RockPlayApp()));
+              print('RES app dibujada');
               await t.pump(const Duration(seconds: 2));
+              print('RES 2 segundos');
               expect(find.byType(MaterialApp), findsOneWidget);
               expect((await LibraryService.instance.favorites()).length, 300);
               expect((await PlaylistService.instance.all()).single.songs.length, 2);
@@ -95,4 +100,8 @@ jobs:
             });
           }
           DART
-          timeout 900 flutter test integration_test/a_test.dart -d emulator-5554 2>&1 | grep -vE 'available\)' | tail -120
+          adb logcat -c; (adb logcat > logcat.txt &)
+          ok=0; timeout 900 flutter test integration_test/a_test.dart -d emulator-5554 2>&1 | grep -vE 'available\)|^\[[= ]+\]' | tail -60 || ok=1
+          echo "RES ---- registro"
+          grep -E 'FATAL|AndroidRuntime|DEBUG   |Fatal signal|ActivityManager.*rockplay|flutter +:|am_kill|Force stopping|Killing' logcat.txt | grep -v 'dex2oat' | tail -120 | cut -c1-260 | sed 's/^/RES /'
+          exit $ok
