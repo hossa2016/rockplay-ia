@@ -33,75 +33,52 @@ jobs:
           echo "RES android $(adb shell getprop ro.build.version.release)"
           sed -i '/excludes += listOf/d' android/app/build.gradle.kts
           sed -i '0,/<intent-filter>/s||<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>\n            <intent-filter>|' android/app/src/main/AndroidManifest.xml
-          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null
-          mkdir -p integration_test
-          cat > integration_test/a_test.dart <<'DART'
-          import 'dart:convert';
-          import 'dart:io';
-          import 'package:flutter/material.dart';
-          import 'package:flutter_riverpod/flutter_riverpod.dart';
-          import 'package:flutter_test/flutter_test.dart';
-          import 'package:integration_test/integration_test.dart';
-          import 'package:path_provider/path_provider.dart';
-          import 'package:rockplay/app.dart';
-          import 'package:rockplay/app_bootstrap.dart';
-          import 'package:rockplay/services/app_log.dart';
-          import 'package:rockplay/services/db/row_store.dart';
-          import 'package:rockplay/services/library_service.dart';
-          import 'package:rockplay/services/playlist_service.dart';
-          import 'package:rockplay/services/prefs.dart';
-          import 'package:rockplay/services/stats_service.dart';
-          import 'package:rockplay/models/song.dart';
-
-          void main() {
-            IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-            testWidgets('actualizar con datos de antes', (t) async {
-              final base = await getApplicationSupportDirectory();
-              final dir = Directory('${base.path}/prefs_big')..createSync(recursive: true);
-              void put(String k, Object v) => File('${dir.path}/$k.json').writeAsStringSync(jsonEncode({'t': v is List ? 'l' : 's', 'v': v}));
-              Song s(int i) => Song(title: 'Tema $i', artist: 'Banda $i', videoId: 'v$i', image: 'https://e.com/$i.jpg');
-              put('favorites', [for (var i = 0; i < 300; i++) jsonEncode(s(i).toJson())]);
-              put('history', [for (var i = 0; i < 100; i++) jsonEncode(s(i).toJson())]);
-              put('playlists_v1', jsonEncode([Playlist(id: '1', name: 'Para correr', songs: [s(1), s(2)]).toJson()]));
-              final now = DateTime.now().millisecondsSinceEpoch;
-              put('plays_v1', jsonEncode([for (var i = 0; i < 3000; i++) [now - 3000000 + i * 1000, 'Banda', 'Tema $i', 'v$i', '', 'x']]));
-              final w = Stopwatch()..start();
-              final sp = await Prefs.get();
-              print('RES primera apertura ${w.elapsedMilliseconds} ms ${sp.runtimeType}');
-              print('RES favoritos ${(await LibraryService.instance.favorites()).length}');
-              await AppBootstrap.run();
-              print('RES arranque listo');
-              await t.pumpWidget(const ProviderScope(child: RockPlayApp()));
-              print('RES app dibujada');
-              await t.pump(const Duration(seconds: 2));
-              print('RES 2 segundos');
-              expect(find.byType(MaterialApp), findsOneWidget);
-              expect((await LibraryService.instance.favorites()).length, 300);
-              expect((await PlaylistService.instance.all()).single.songs.length, 2);
-              print('RES escuchas ${(await StatsService.instance.plays()).length}');
-              await LibraryService.instance.toggleFavorite(s(999));
-              await PlaylistService.instance.create('Nueva');
-              await Prefs.backup();
-              final f = File('${base.path}/db/rockplay.db');
-              expect(f.existsSync(), isTrue);
-              final r = (await RowStore.open(f))!;
-              expect(r.imported, isTrue);
-              expect((r.values()['favorites'] as List).length, 301);
-              expect((jsonDecode(r.values()['playlists_v1'] as String) as List).length, 2);
-              expect(Directory('${base.path}/prefs_big_antes_de_db').existsSync(), isTrue);
-              await r.close();
-              w..reset()..start();
-              final r2 = (await RowStore.open(f))!;
-              print('RES reapertura ${w.elapsedMilliseconds} ms');
-              await r2.close();
-              for (final l in AppLog.lines.where((l) => l.contains('[db]') || l.contains('[prefs]'))) { print('RES log $l'); }
-              await t.pumpWidget(const SizedBox());
-              print('RES todo bien');
-            });
+          set -o pipefail
+          flutter build apk --debug --target-platform android-x64 2>&1 | grep -E 'Built|rror' 
+          P=com.rockplayia.rockplay
+          adb install -r build/app/outputs/flutter-apk/app-debug.apk
+          pip install -q pillow --break-system-packages || true
+          cat > datos.py <<'PY'
+          import json,os,time
+          os.makedirs('pb',exist_ok=True)
+          def put(k,v): json.dump({'t':'l' if isinstance(v,list) else 's','v':v},open(f'pb/{k}.json','w'),ensure_ascii=False)
+          s=lambda i:{'title':f'Canción {i}','artist':f'Banda {i%40}','videoId':f'v{i}','album':'','image':'','url':'','query':'','durationMs':200000}
+          put('favorites',[json.dumps(s(i),ensure_ascii=False) for i in range(300)])
+          put('history',[json.dumps(s(i),ensure_ascii=False) for i in range(100)])
+          put('playlists_v1',json.dumps([{'id':'1','name':'Para correr','mode':'rock','songs':[s(1),s(2)]}],ensure_ascii=False))
+          n=int(time.time())
+          put('plays_v1',json.dumps([[n-3000*200+i*200,f'Banda {i%40}',f'Canción {i%300}',f'v{i%300}',''] for i in range(3000)],ensure_ascii=False,separators=(',',':')))
+          PY
+          python3 datos.py
+          cat > ver.py <<'PY'
+          import sqlite3,json,sys
+          c=sqlite3.connect('rockplay.db')
+          print('RES integridad',c.execute('pragma integrity_check').fetchone()[0])
+          print('RES filas',c.execute('select name,count(*) from saved_items group by name').fetchall())
+          kinds=dict(c.execute('select name,kind from saved_keys').fetchall())
+          for k in ['favorites','history','playlists_v1','plays_v1']:
+              rows=[r[0] for r in c.execute('select body from saved_items where name=? order by ord',(k,))]
+              v=rows if kinds[k]=='l' else ('['+','.join(rows)+']' if kinds[k]=='a' else rows[0])
+              want=json.load(open(f'pb/{k}.json'))['v']
+              print('RES',k,'tipo',kinds[k],'idéntico' if v==want else 'DISTINTO')
+          PY
+          adb push pb /data/local/tmp/pb > /dev/null; adb shell chmod -R 777 /data/local/tmp/pb
+          adb shell "run-as $P sh -c 'mkdir -p files/prefs_big && cp /data/local/tmp/pb/*.json files/prefs_big/'"
+          foto() { adb exec-out screencap -p > f.png; python3 -c "
+          from PIL import Image;import base64,io
+          i=Image.open('f.png').convert('RGB');i=i.resize((360,360*i.height//i.width));b=io.BytesIO();i.save(b,'JPEG',quality=60);print('FOTO$1 '+base64.b64encode(b.getvalue()).decode())"; }
+          mirar() {
+            echo "RES pid $(adb shell pidof $P)"
+            adb shell "run-as $P sh -c 'ls -la files files/db files/prefs_big files/prefs_big_antes_de_db'" | sed 's/^/RES /'
+            for f in rockplay.db rockplay.db-wal; do adb exec-out run-as $P cat files/db/$f > $f || true; done
+            rm -f rockplay.db-shm; python3 ver.py
+            adb shell "run-as $P cat files/rockplay_log.txt" | tail -25 | cut -c1-200 | sed 's/^/RES log /'
           }
-          DART
           adb logcat -c; (adb logcat > logcat.txt &)
-          ok=0; timeout 900 flutter test integration_test/a_test.dart -d emulator-5554 2>&1 | grep -vE 'available\)|^\[[= ]+\]' | tail -60 || ok=1
-          echo "RES ---- registro"
-          grep -E 'FATAL|AndroidRuntime|DEBUG   |Fatal signal|ActivityManager.*rockplay|flutter +:|am_kill|Force stopping|Killing' logcat.txt | grep -v 'dex2oat' | tail -120 | cut -c1-260 | sed 's/^/RES /'
-          exit $ok
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS || true
+          adb shell am start -n $P/.MainActivity; sleep 25; foto 1; sleep 30
+          echo "RES ==== primera vez"; mirar
+          adb shell am force-stop $P; sleep 2
+          adb shell am start -n $P/.MainActivity; sleep 25; foto 2; sleep 25
+          echo "RES ==== segunda vez"; mirar
+          grep -E 'FATAL|Fatal signal|E flutter|AndroidRuntime: ' logcat.txt | tail -30 | cut -c1-240 | sed 's/^/RES /' || true
