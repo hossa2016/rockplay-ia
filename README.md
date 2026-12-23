@@ -23,6 +23,20 @@ Para actualizar una librería: cambia su versión en `pubspec.yaml`, corre
 
 Las claves de Groq y Gemini se pegan dentro de la app (pestaña Asistente → engranaje «Ajustes de la IA»). No se guardan en el código.
 
+## Dónde se guardan tus datos
+
+Favoritos, historial, escuchas, listas, cola y chat están en una base de datos
+([drift](https://drift.simonbinder.eu)) dentro del teléfono: `db/rockplay.db`.
+Los ajustes pequeños siguen en SharedPreferences.
+
+- `prefs_big/`: archivos de respaldo. Se ponen al día 30 segundos después de
+  abrir la app; si la base se daña, de ahí se recupera todo.
+- `prefs_big_antes_de_db/`: copia de los archivos tal como estaban antes de
+  pasar a la base. No se toca más.
+
+Si cambias las tablas (`lib/services/db/app_database.dart`), sube
+`schemaVersion`, escribe la migración y corre `dart run build_runner build`.
+
 ## Servidores de respaldo de YouTube
 
 Si la vía directa de YouTube falla, la app prueba servidores Invidious y Piped.
