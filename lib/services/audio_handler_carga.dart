@@ -19,7 +19,7 @@ extension _Carga on RockPlayAudioHandler {
       if (!_useEmbed) {
         // Venía sonando un archivo guardado: se detiene antes del video.
         try {
-          await _player.stop();
+          await _fileEngine.release();
         } catch (e) { AppLog.w('audio_handler', e); }
       }
       _useEmbed = true;
@@ -28,11 +28,9 @@ extension _Carga on RockPlayAudioHandler {
     await _leaveRadio();
     if (_useEmbed) {
       _useEmbed = false;
-      _embedPlaying = false;
-      try {
-        // Suena un archivo: se suelta el video (deja de bajar datos).
-        unawaited(EmbedBridge.instance.release());
-      } catch (e) { AppLog.w('audio_handler', e); }
+      // Suena un archivo: se suelta el video.
+      unawaited(_embedEngine.release().catchError(
+          (Object e) => AppLog.w('audio_handler', e)));
     }
     final gen = ++_gen;
     var i = index;

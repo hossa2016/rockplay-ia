@@ -19,4 +19,14 @@ void main() {
     expect(e.needsReload(Song(title: 'Signos', artist: 'Soda Stereo', videoId: 'abc')), isTrue);
     expect(e.needsReload(Song(title: 'Signos', artist: 'Soda Stereo')), isTrue);
   });
+
+  test('al soltar el video deja de contar como sonando', () async {
+    final e = EmbedEngine()..playing = true;
+    try {
+      await e.release();
+    } catch (_) {
+      // En pruebas no hay WebView; lo que importa es el estado.
+    }
+    expect(e.playing, isFalse);
+  });
 }

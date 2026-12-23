@@ -25,6 +25,9 @@ abstract interface class AudioEngine {
 
   /// Sigue lo que estaba cargado. No espera a que termine de sonar.
   Future<void> resume();
+
+  /// Deja de sonar y suelta lo cargado, porque va a sonar el otro motor.
+  Future<void> release();
 }
 
 /// Video de YouTube. La posición y el «sonando» llegan por los avisos de
@@ -48,6 +51,13 @@ class EmbedEngine implements AudioEngine {
 
   @override
   Future<void> resume() => _e.play();
+
+  @override
+  Future<void> release() async {
+    playing = false;
+    // Se suelta el video: deja de bajar datos.
+    await _e.release();
+  }
 }
 
 /// Archivo, MP3 o radio con just_audio.
@@ -79,4 +89,7 @@ class FileEngine implements AudioEngine {
     // play() de just_audio termina cuando se pausa: no se espera.
     unawaited(_p.play());
   }
+
+  @override
+  Future<void> release() => _p.stop();
 }
