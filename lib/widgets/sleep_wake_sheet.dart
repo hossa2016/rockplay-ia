@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../features/alarms/alarm_edit_screen.dart';
+import '../core/app_routes.dart';
 import '../services/alarm_service.dart';
 import '../services/playback_service.dart';
 import '../services/music_mode.dart';
@@ -129,9 +129,7 @@ class _SleepWake extends StatelessWidget {
                     textStyle: const TextStyle(
                         fontSize: AppType.body, fontWeight: FontWeight.w800),
                   ),
-                  onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const AlarmEditScreen())),
+                  onPressed: () => context.router.openAlarmEdit(),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Nueva alarma'),
                 ),
@@ -185,8 +183,7 @@ class _AlarmList extends StatelessWidget {
   Widget _row(BuildContext context, Alarm a) {
     final on = a.enabled;
     return InkWell(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => AlarmEditScreen(alarm: a))),
+      onTap: () => context.router.openAlarmEdit(a),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(children: [

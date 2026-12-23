@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import 'flyers_viewmodel.dart';
 
@@ -79,8 +82,7 @@ class _FlyerConfirmScreenState extends ConsumerState<FlyerConfirmScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Guardado en tu buzón de flyers. Te aviso la víspera.')));
-    Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const FlyersScreen()));
+    unawaited(context.router.pushReplacement<void>(RoutePath.flyers));
   }
 
   @override
@@ -141,8 +143,7 @@ class FlyersScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
-                  await Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const FlyerConfirmScreen(text: '')));
+                  await context.router.openFlyerConfirm('');
                   ref.invalidate(flyersProvider);
                 },
                 icon: const Icon(Icons.edit_calendar_outlined),

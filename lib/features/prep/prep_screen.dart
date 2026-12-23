@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../live/passport_screen.dart';
+import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/card_share.dart';
 import '../../widgets/dispose_with.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
-import '../ai_keys/ai_keys_screen.dart';
 import 'prep_viewmodel.dart';
 import '../../theme/swatch.dart';
 
@@ -248,8 +247,7 @@ class _PrepScreenState extends ConsumerState<PrepScreen> {
         IconButton(
           tooltip: 'Mi pasaporte de conciertos',
           icon: const Icon(Icons.badge_outlined),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const PassportScreen())),
+          onPressed: () => context.router.open<void>(RoutePath.passport),
         ),
       ]),
       body: ListView(
@@ -307,8 +305,7 @@ class _PrepScreenState extends ConsumerState<PrepScreen> {
                 'Para armar el setlist probable necesito una clave gratis de setlist.fm.',
                 action: 'Poner la clave',
                 onTap: () async {
-                  await Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const AiSettingsScreen()));
+                  await context.router.open<void>(RoutePath.aiKeys);
                   unawaited(_load());
                 })
           else if (r.error.isNotEmpty)

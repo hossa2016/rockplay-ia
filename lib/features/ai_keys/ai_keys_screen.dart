@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../key_share/key_share_screen.dart';
+import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/dispose_with.dart';
 import '../../widgets/section_header.dart';
@@ -331,9 +331,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             children: [
               FilledButton.icon(
                 onPressed: () async {
-                  final got = await Navigator.of(context).push<bool>(
-                      MaterialPageRoute(
-                          builder: (_) => const KeyShareReceiveScreen()));
+                  final got = await context.router.open<bool>(RoutePath.keyReceive);
                   if (got == true && mounted) _vm.refresh();
                 },
                 icon: const Icon(Icons.qr_code_scanner_rounded),
@@ -344,8 +342,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   // Primero se guarda lo que haya en los campos.
                   await _vm.save(_typed);
                   if (!mounted) return;
-                  await Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const KeyShareSendScreen()));
+                  await context.router.open<void>(RoutePath.keySend);
                 },
                 icon: const Icon(Icons.qr_code_2_rounded),
                 label: const Text('Compartir mis claves'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import 'lessons_viewmodel.dart';
@@ -33,8 +34,7 @@ class LessonsScreen extends ConsumerWidget {
                     subtitle: Text(LessonLogic.subtitle(l, done),
                         style: TextStyle(color: context.palette.textDim)),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => LessonScreen(lesson: l))),
+                    onTap: () => context.router.openLesson(l),
                   ),
                 );
               },

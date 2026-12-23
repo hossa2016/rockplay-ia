@@ -1,10 +1,9 @@
+import '../../core/app_routes.dart';
 import '../../widgets/liquid_glass.dart';
-import '../radio/radio_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../lessons/lessons_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../widgets/recognize_sheet.dart';
 import '../../widgets/tip_card.dart';
@@ -17,9 +16,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/state_views.dart';
-import '../song_list/song_list_screen.dart';
 import '../dj/dj_screen.dart';
-import '../artist/artist_screen.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/search_repository.dart';
 import 'search_viewmodel.dart';
@@ -95,16 +92,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _useSuggestion(name);
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => SongListScreen(
-        title: d.title,
+    context.router.openSongList(SongListArgs(title: d.title,
         subtitle: d.subtitle,
         colors: d.colors,
         stream: ref.read(genreMixProvider)(d),
         emptyMessage:
-            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',
-      ),
-    ));
+            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',));
   }
 
   /// Buscar por letra: «la que dice algo de una luz que no se apaga…».

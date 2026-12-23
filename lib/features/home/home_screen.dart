@@ -3,10 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
-import '../concerts/concerts_screen.dart';
+import '../../core/app_routes.dart';
 
 import '../../models/song.dart';
-import '../song_list/song_list_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cover_art.dart';
 import '../../widgets/music_card.dart';
@@ -14,9 +13,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/rock_decor.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
-import '../artist/artist_screen.dart';
 import '../../widgets/pressable.dart';
-import '../settings/settings_screen.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/liquid_intro.dart';
 import '../taste/seed_bands_screen.dart';
@@ -132,8 +129,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
-                Navigator.of(context).push(MaterialPageRoute<String>(
-                    builder: (_) => ConcertsScreen(focusBand: n.band))).then((band) {
+                context.router.openConcerts(band: n.band).then((band) {
                   if (band != null && band.isNotEmpty) _listenBand(band);
                 });
               },

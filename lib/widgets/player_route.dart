@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/song.dart';
-import '../core/app_navigator.dart';
+import '../core/app_routes.dart';
 import '../services/playback_service.dart';
 import '../services/playback_ui.dart';
 import '../services/app_style.dart';
 import '../services/recent_sources.dart';
 import '../theme/app_theme.dart';
 
-/// Ruta que sube desde abajo hacia la pantalla de reproducción.
-Route<void> playerRoute() {
-  return PageRouteBuilder<void>(
-    opaque: true,
+/// Página del reproductor. Sube desde abajo; si llega [from] (estilo Cristal,
+/// desde el mini reproductor) sale de ahí como una gota.
+Page<void> playerPage(LocalKey key, Rect? from, Widget player) => from == null
+    ? _slidePage(key, player)
+    : _dropPage(key, from, player);
+
+Page<void> _slidePage(LocalKey key, Widget player) {
+  return CustomTransitionPage<void>(
+    key: key,
     transitionDuration: const Duration(milliseconds: 380),
     reverseTransitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (context, animation, secondary) => AppNavigator.playerPage(),
+    child: player,
     transitionsBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(
         parent: animation,
@@ -45,18 +51,18 @@ void openPlayer(BuildContext context, {bool fromMini = false}) {
       from = box.localToGlobal(Offset.zero) & box.size;
     }
   }
-  Navigator.of(context).push(from == null ? playerRoute() : dropRoute(from));
+  context.router.openPlayer(from: from);
 }
 
 /// Estilo Cristal: el reproductor crece desde el mini reproductor [from]
 /// como una gota (se pasa un poco y vuelve) y su contenido aparece al
 /// final; al cerrar se encoge de vuelta.
-Route<void> dropRoute(Rect from) {
-  return PageRouteBuilder<void>(
-    opaque: true,
+Page<void> _dropPage(LocalKey key, Rect from, Widget player) {
+  return CustomTransitionPage<void>(
+    key: key,
     transitionDuration: const Duration(milliseconds: 520),
     reverseTransitionDuration: const Duration(milliseconds: 320),
-    pageBuilder: (context, animation, secondary) => AppNavigator.playerPage(),
+    child: player,
     transitionsBuilder: (context, animation, secondary, child) {
       final grow = CurvedAnimation(
         parent: animation,

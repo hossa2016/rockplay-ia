@@ -169,7 +169,6 @@ extension _PlayerActions on _PlayerScreenState {
   void _openArtist() {
     final s = pb.song.value;
     if (s == null || s.isRadio) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ArtistScreen(name: _info?.artist ?? s.artist)));
+    context.router.openArtist(_info?.artist ?? s.artist);
   }
 }

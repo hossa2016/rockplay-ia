@@ -432,9 +432,7 @@ extension _LibraryLists on _LibraryScreenState {
                 const PopupMenuItem(value: 'delete', child: Text('Borrar lista')),
               ],
             ),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => SongListScreen(
-                title: p.name,
+            onTap: () => context.router.openSongList(SongListArgs(title: p.name,
                 subtitle: 'Tu lista',
                 songs: p.songs,
                 emptyMessage:
@@ -444,9 +442,7 @@ extension _LibraryLists on _LibraryScreenState {
                 onDeleteList: () async {
                   Navigator.of(context).pop();
                   await _deleteList(p);
-                },
-              ),
-            )),
+                },)),
           ),
         // Al final: se usa poco.
         // Artistas que sigues: antes no había dónde verlos.
@@ -469,8 +465,7 @@ extension _LibraryLists on _LibraryScreenState {
             subtitle: Text('Te aviso si anuncian concierto en Colombia',
                 style: TextStyle(color: context.palette.textDim)),
             onTap: () async {
-              await Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const FollowedArtistsScreen()));
+              await context.router.open<void>(RoutePath.followed);
               ref.invalidate(followedArtistsProvider);
             },
           ),

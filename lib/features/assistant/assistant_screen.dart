@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assistant_viewmodel.dart';
 
+import '../../core/app_routes.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/section_header.dart';
@@ -15,8 +16,6 @@ import '../../models/song.dart';
 import '../../widgets/cover_art.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
-import '../ai_keys/ai_keys_screen.dart';
-import '../song_list/song_list_screen.dart';
 import '../../widgets/voice_input.dart';
 import '../../core/format.dart';
 import '../../core/app_navigator.dart';
@@ -141,8 +140,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _openSettings() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const AiSettingsScreen()));
+    await context.router.open<void>(RoutePath.aiKeys);
     await _vm.refreshKeys();
   }
 

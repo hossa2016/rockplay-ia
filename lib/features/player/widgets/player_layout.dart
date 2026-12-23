@@ -139,8 +139,7 @@ extension _PlayerLayout on _PlayerScreenState {
             _setVideo(true);
             _syncAnim();
           case 'eq':
-            Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const EqScreen()));
+            context.router.open<void>(RoutePath.eq);
           case 'share':
             final s = pb.song.value;
             if (s != null) _px.shareSong(s);
@@ -281,8 +280,7 @@ extension _PlayerLayout on _PlayerScreenState {
             final s = pb.song.value;
             if (s != null) unawaited(_px.shareSong(s));
           case 'eq':
-            Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const EqScreen()));
+            unawaited(context.router.open<void>(RoutePath.eq));
         }
       },
       itemBuilder: (_) => [

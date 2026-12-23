@@ -209,18 +209,12 @@ extension _HomeRows on _HomeTabState {
               // InkWell: el lector de pantalla lo anuncia como botón.
               return InkWell(
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SongListScreen(
-                      title: r.album.title,
+                onTap: () => context.router.openSongList(SongListArgs(title: r.album.title,
                       subtitle: r.artist,
                       stream: _hx(context)
                           .albumTracks(r.album, r.artist)
                           .asStream(),
-                      emptyMessage: 'No pude cargar este disco.',
-                    ),
-                  ),
-                ),
+                      emptyMessage: 'No pude cargar este disco.',)),
                 child: SizedBox(
                   width: 140,
                   child: Column(
@@ -307,9 +301,7 @@ extension _HomeRows on _HomeTabState {
               final a = list[i];
               return InkWell(
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => ArtistScreen(name: a.name))),
+                onTap: () => context.router.openArtist(a.name),
                 child: SizedBox(
                   width: 96,
                   child: Column(

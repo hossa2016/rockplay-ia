@@ -1,16 +1,14 @@
 import 'dart:async';
+import '../../core/app_routes.dart';
 import '../offline/offline_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../artist/artist_screen.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/song.dart';
 import '../../widgets/add_to_playlist.dart';
 import '../../widgets/cover_art.dart';
-import '../stats/stats_screen.dart';
 import '../../widgets/undo.dart';
-import '../song_list/song_list_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
@@ -163,9 +161,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     style: TextButton.styleFrom(foregroundColor: context.palette.amber),
                     icon: const Icon(Icons.insights_rounded),
                     label: const Text('Tus números'),
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => const StatsScreen())),
+                    onPressed: () => context.router.open<void>(RoutePath.stats),
                   ),
                   // Ajustes vive solo en Inicio (un solo lugar).
                 ]),
@@ -344,9 +340,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                         ),
                         title: Text(a,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
-                        onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                                builder: (_) => ArtistScreen(name: a))),
+                        onTap: () => context.router.openArtist(a),
                         trailing: TextButton(
                           onPressed: () async {
                             await _x(context).toggleFollow(a);

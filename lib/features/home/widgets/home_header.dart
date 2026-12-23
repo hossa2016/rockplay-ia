@@ -68,8 +68,7 @@ extension _HomeHeader on _HomeTabState {
         IconButton(
           tooltip: 'Ajustes',
           icon: const Icon(Icons.settings_rounded),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const SettingsHubScreen())),
+          onPressed: () => context.router.open<void>(RoutePath.settings),
         ),
         const SizedBox(width: 4),
       ],

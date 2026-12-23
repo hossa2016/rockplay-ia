@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import 'seed_bands_viewmodel.dart';
 
@@ -11,8 +12,7 @@ class SeedBandsScreen extends ConsumerStatefulWidget {
 
   /// Abre la pantalla; true si se guardaron bandas.
   static Future<bool> open(BuildContext context) async {
-    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        fullscreenDialog: true, builder: (_) => const SeedBandsScreen()));
+    final r = await context.router.open<bool>(RoutePath.seedBands);
     return r == true;
   }
 

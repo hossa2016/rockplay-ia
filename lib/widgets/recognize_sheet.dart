@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../features/ai_keys/ai_keys_screen.dart';
+import '../core/app_routes.dart';
 import '../services/playback_service.dart';
 import '../services/recognizer.dart';
 import '../services/song_id_apps.dart';
@@ -166,8 +166,7 @@ class _RecognizeSheetState extends State<_RecognizeSheet> {
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
-              Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const AiSettingsScreen()));
+              context.router.open<void>(RoutePath.aiKeys);
             },
             child: const Text('Ir a poner la clave'),
           ),

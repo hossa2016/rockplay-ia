@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../features/prep/prep_screen.dart';
+import '../core/app_routes.dart';
 import '../services/concert_service.dart';
 import '../services/radar_service.dart';
 import '../theme/app_theme.dart';
@@ -65,8 +65,7 @@ class _LiveForYouState extends State<LiveForYou> {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => PrepScreen(band: c.band, concert: c))),
+          onTap: () => context.router.openPrep(c.band, c),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [

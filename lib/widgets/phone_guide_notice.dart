@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../features/help/phone_guide_screen.dart';
+import '../core/app_routes.dart';
 import '../services/phone_guide.dart';
 import '../theme/app_theme.dart';
 
@@ -52,8 +52,7 @@ class _PhoneGuideNoticeState extends State<PhoneGuideNotice> {
           TextButton(
             onPressed: () {
               _close();
-              Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const PhoneGuideScreen()));
+              context.router.open<void>(RoutePath.phoneGuide);
             },
             child: const Text('Ver cómo'),
           ),

@@ -3,12 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_routes.dart';
 import '../../data/repositories/concert_repository.dart';
 import '../../core/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
-import '../prep/prep_screen.dart';
-import '../live/passport_screen.dart';
 import 'concerts_viewmodel.dart';
 import '../../widgets/dispose_with.dart';
 
@@ -144,8 +143,7 @@ class ConcertsScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Mi pasaporte de conciertos',
             icon: const Icon(Icons.badge_outlined),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const PassportScreen())),
+            onPressed: () => context.router.open<void>(RoutePath.passport),
           ),
           IconButton(
             tooltip: 'Mis bares',
@@ -372,8 +370,7 @@ class _ConcertCard extends StatelessWidget {
   }
 
   void _prep(BuildContext context, String band) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => PrepScreen(band: band, concert: concert)));
+    context.router.openPrep(band, concert);
   }
 
   @override
