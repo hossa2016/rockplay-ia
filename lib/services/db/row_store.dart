@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -41,7 +42,12 @@ class RowStore {
       try {
         file.parent.createSync(recursive: true);
         db = AppDatabase(NativeDatabase.createInBackground(file));
-        return await of(db);
+        // Con límite: la app no puede quedarse esperando la base al abrir.
+        return await of(db).timeout(const Duration(seconds: 8));
+      } on TimeoutException catch (err) {
+        AppLog.w('db', err);
+        unawaited(db?.close());
+        return null;
       } catch (err) {
         AppLog.w('db', err);
         try {
