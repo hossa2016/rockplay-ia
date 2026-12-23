@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/app_routes.dart';
 import '../offline/offline_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,9 +164,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     style: TextButton.styleFrom(foregroundColor: context.palette.amber),
                     icon: const Icon(Icons.insights_rounded),
                     label: const Text('Tus números'),
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => const StatsScreen())),
+                    onPressed: () => context.router.open<void>(RoutePath.stats),
                   ),
                   // Ajustes vive solo en Inicio (un solo lugar).
                 ]),
@@ -344,9 +343,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                         ),
                         title: Text(a,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
-                        onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                                builder: (_) => ArtistScreen(name: a))),
+                        onTap: () => context.router.openArtist(a),
                         trailing: TextButton(
                           onPressed: () async {
                             await _x(context).toggleFollow(a);

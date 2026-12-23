@@ -27,9 +27,6 @@ import 'services/release_watch.dart';
 import 'services/dj_voice.dart';
 import 'services/lastfm_service.dart';
 import 'services/source_config.dart';
-import 'core/app_navigator.dart';
-import 'features/player/player_screen.dart';
-import 'features/artist/artist_screen.dart';
 import 'services/home_widget_sync.dart';
 import 'services/play_history.dart';
 import 'services/cut_diag.dart';
@@ -38,8 +35,7 @@ import 'services/cut_diag.dart';
 /// main() y el orden entre los ~30 servicios era implícito).
 ///
 /// 1. [_wire]: conecta servicios que no se importan entre sí (caché ↔
-///    biblioteca, conciertos ↔ radar, ecualizador ↔ reproductor, páginas
-///    de AppNavigator). Va primero porque no toca disco ni red.
+///    biblioteca, conciertos ↔ radar, ecualizador ↔ reproductor). Va primero porque no toca disco ni red.
 /// 2. Lo que define cómo se ve todo: registro de errores, modo de música,
 ///    estilo, intro del día. Se espera.
 /// 3. Arreglo de títulos dudosos (ModeCleanup.fixTitles), sin esperar.
@@ -149,8 +145,5 @@ abstract final class AppBootstrap {
     // Conciertos ↔ radar de tus bandas.
     ConcertService.radarBands = RadarService.instance.bands;
     ConcertService.onNewConcerts = RadarService.instance.notifyNew;
-    // Pantallas que abren los widgets compartidos (ver AppNavigator).
-    AppNavigator.playerPage = () => const PlayerScreen();
-    AppNavigator.artistPage = (name) => ArtistScreen(name: name);
   }
 }

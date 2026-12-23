@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../models/song.dart';
 import '../dj/dj_screen.dart';
 import '../../theme/app_theme.dart';
@@ -138,26 +139,18 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
 
   void _openLive() {
     final a = _artist!;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => SongListScreen(
-        title: 'En vivo',
+    context.router.openSongList(SongListArgs(title: 'En vivo',
         subtitle: a.name,
         stream: _svc.liveSongs(a.name).asStream(),
-        emptyMessage: 'No encontré presentaciones en vivo.',
-      ),
-    ));
+        emptyMessage: 'No encontré presentaciones en vivo.',));
   }
 
   void _openAlbum(AlbumInfo al) {
     final a = _artist!;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => SongListScreen(
-        title: al.title,
+    context.router.openSongList(SongListArgs(title: al.title,
         subtitle: ArtistLogic.albumSubtitle(a.name, al),
         stream: _svc.albumTracks(al, a.name).asStream(),
-        emptyMessage: 'No pude cargar este disco.',
-      ),
-    ));
+        emptyMessage: 'No pude cargar este disco.',));
   }
 
   @override

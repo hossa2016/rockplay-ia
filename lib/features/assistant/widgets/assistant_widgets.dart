@@ -408,13 +408,10 @@ extension _AssistantWidgets on _AssistantScreenState {
             ),
           if (r.songs.length > 3)
             InkWell(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => SongListScreen(
-                        title: r.title,
+              onTap: () => context.router.openSongList(SongListArgs(title: r.title,
                         subtitle: '${thousands(r.songs.length)} canciones',
                         songs: r.songs,
-                        emptyMessage: 'Lista vacía.',
-                      ))),
+                        emptyMessage: 'Lista vacía.',)),
               child: Container(
                 height: 48,
                 alignment: Alignment.centerLeft,

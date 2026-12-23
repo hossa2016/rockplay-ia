@@ -163,10 +163,7 @@ extension _SearchSections on _SearchScreenState {
         chip('Canciones', filter == 1, () => _vm.setFilter(1)),
         chip('Artistas', filter == 2, () => _vm.setFilter(2)),
         chip('Letra', false, _byLyric),
-        chip('Emisoras', false, () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-                builder: (_) =>
-                    RadioScreen(initialQuery: _controller.text.trim())))),
+        chip('Emisoras', false, () => context.router.openRadio(_controller.text.trim())),
       ]),
     );
   }
@@ -184,8 +181,7 @@ extension _SearchSections on _SearchScreenState {
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => ArtistScreen(name: a.name))),
+          onTap: () => context.router.openArtist(a.name),
           child: Container(
             constraints: const BoxConstraints(minHeight: 80),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -304,8 +300,7 @@ extension _SearchSections on _SearchScreenState {
             subtitle: Text('Escucha cómo nació cada género, con datos narrados',
                 style: TextStyle(color: context.palette.textDim)),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const LessonsScreen())),
+            onTap: () => context.router.open<void>(RoutePath.lessons),
           ),
         ),
         if (s.history.isNotEmpty) ...[

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../data/repositories/mode_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/dispose_with.dart';
@@ -354,8 +355,7 @@ class MusicModeScreen extends StatelessWidget {
                       () => _pickGenres(context)),
                 ),
                 _row(context, 'Conciertos', 'Filtra por tus géneros en la pantalla de conciertos',
-                    () => Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const ConcertsScreen()))),
+                    () => context.router.openConcerts()),
                 ValueListenableBuilder<String>(
                   valueListenable: _m(context).brand,
                   builder: (context, b, _) => _row(context, 'Nombre en pantalla', b,

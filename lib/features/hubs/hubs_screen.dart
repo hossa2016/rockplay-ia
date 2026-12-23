@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../rehearsal/rehearsal_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
@@ -28,16 +29,16 @@ class LiveHubScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Hub(title: 'En vivo', intro: 'Conciertos de tu ciudad, tu previa, tu quiniela y tu pasaporte.', items: [
       _HubItem(Icons.event_rounded, 'Conciertos', 'Agenda de bares y salas cerca de ti',
-          () => const ConcertsScreen()),
+          RoutePath.concerts),
       _HubItem(Icons.emoji_events_rounded, 'Quiniela',
           'Adivina el setlist del próximo concierto de tus bandas', null,
           action: _openQuiniela),
       _HubItem(Icons.inbox_rounded, 'Buzón de flyers',
-          'Conciertos que compartiste desde otras apps', () => const FlyersScreen()),
+          'Conciertos que compartiste desde otras apps', RoutePath.flyers),
       _HubItem(Icons.auto_awesome_rounded, 'Tu año en vivo',
-          'Tus conciertos del año en una tarjeta para compartir', () => const YearLiveScreen()),
+          'Tus conciertos del año en una tarjeta para compartir', RoutePath.yearLive),
       _HubItem(Icons.badge_outlined, 'Mi pasaporte', 'Los conciertos a los que fuiste, con sellos',
-          () => const PassportScreen()),
+          RoutePath.passport),
       _HubItem(Icons.record_voice_over_rounded, 'Escuchar la agenda del finde',
           'El locutor cuenta qué suena los próximos 4 días', null,
           action: (c) async => _repo(c).sayWeekend()),
@@ -51,7 +52,7 @@ class LiveHubScreen extends StatelessWidget {
 /// La quiniela vivía escondida en Conciertos › Previa: se abre la del
 /// próximo concierto de tus bandas.
 Future<void> _openQuiniela(BuildContext context) async {
-  final nav = Navigator.of(context);
+  final nav = context.router;
   final m = ScaffoldMessenger.of(context);
   final repo = _repo(context);
   final next = HubLogic.nextConcert(await repo.myConcerts(), repo.now());
@@ -59,12 +60,11 @@ Future<void> _openQuiniela(BuildContext context) async {
     m.showSnackBar(const SnackBar(
         content: Text('No hay conciertos próximos de tus bandas. '
             'Busca uno en Conciertos y ábrelo para hacer tu quiniela.')));
-    await nav.push(MaterialPageRoute<void>(builder: (_) => const ConcertsScreen()));
+    await nav.openConcerts();
     return;
   }
   final c = next;
-  await nav.push(MaterialPageRoute<void>(
-      builder: (_) => PrepScreen(band: c.band, concert: c)));
+  await nav.openPrep(c.band, c);
 }
 
 void _needSong(BuildContext c) =>
@@ -92,9 +92,9 @@ class LearnHubScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Hub(title: 'Aprender', intro: 'Escucha la historia, completa discografías y toca tus canciones.', items: [
       _HubItem(Icons.school_rounded, 'Lecciones de historia', 'Rutas escuchables con datos narrados',
-          () => const LessonsScreen()),
+          RoutePath.lessons),
       _HubItem(Icons.quiz_rounded, 'Trivia del riff',
-          'Riff del día, igual para todos: 15 segundos para adivinar', () => const TriviaScreen()),
+          'Riff del día, igual para todos: 15 segundos para adivinar', RoutePath.trivia),
       _HubItem(Icons.piano_rounded, 'Modo ensayo',
           'Con la canción que suena: tonalidad, acordes, metrónomo, bucle y velocidad', null,
           action: (c) async {
@@ -115,18 +115,17 @@ class LabHubScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Hub(title: 'Laboratorio', intro: 'Funciones experimentales. Funcionan, pero no están en las pantallas principales.', items: [
       _HubItem(Icons.groups_rounded, 'Pogo: escuchar en grupo',
-          'Tus amigos ponen canciones desde su teléfono', () => const PogoScreen()),
+          'Tus amigos ponen canciones desde su teléfono', RoutePath.pogo),
       _HubItem(Icons.account_tree_rounded, 'Árbol del riff',
           'Las raíces y herederos del artista que suena', null, action: (c) async {
         final s = _repo(c).current();
         if (!HubLogic.hasArtist(s)) return _needSong(c);
-        await Navigator.of(c).push(
-            MaterialPageRoute<void>(builder: (_) => RiffTreeScreen(artist: s!.artist)));
+        await c.router.openRiffTree(s!.artist);
       }),
       _HubItem(Icons.tune_rounded, 'Afinador de distorsión', 'Perillas para mover Tu mix',
-          () => const AmpTunerScreen()),
+          RoutePath.ampTuner),
       _HubItem(Icons.album_rounded, 'Bitácora de discos', 'Tu estantería de discos completos',
-          () => const RecordLogScreen()),
+          RoutePath.recordLog),
     ]);
   }
 }
@@ -134,7 +133,7 @@ class LabHubScreen extends StatelessWidget {
 class _HubItem {
   final IconData icon;
   final String title, subtitle;
-  final Widget Function()? page;
+  final String? page;
   final Future<void> Function(BuildContext)? action;
   const _HubItem(this.icon, this.title, this.subtitle, this.page, {this.action});
 }
@@ -164,8 +163,7 @@ class _Hub extends StatelessWidget {
                     ? const Icon(Icons.chevron_right_rounded)
                     : null,
                 onTap: it.page != null
-                    ? () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => it.page!()))
+                    ? () => context.router.open<void>(it.page!)
                     : it.action == null
                         ? null
                         : () => it.action!(context),
@@ -181,15 +179,14 @@ class _Hub extends StatelessWidget {
 class HomeHubsRow extends StatelessWidget {
   const HomeHubsRow({super.key});
 
-  Widget _card(BuildContext context, IconData i, String t, String s, Widget page) =>
+  Widget _card(BuildContext context, IconData i, String t, String s, String page) =>
       Expanded(
         child: Material(
           color: context.palette.surface,
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => page)),
+            onTap: () => context.router.open<void>(page),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -214,10 +211,10 @@ class HomeHubsRow extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _card(context, Icons.local_fire_department_rounded, 'En vivo',
-              'Conciertos y quiniela', const LiveHubScreen()),
+              'Conciertos y quiniela', RoutePath.liveHub),
           const SizedBox(width: 10),
           _card(context, Icons.school_rounded, 'Aprender',
-              'Historia y discos', const LearnHubScreen()),
+              'Historia y discos', RoutePath.learnHub),
         ]),
       ),
     );

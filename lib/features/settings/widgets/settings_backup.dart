@@ -251,9 +251,8 @@ extension _SettingsBackup on _SettingsHubScreenState {
     return null;
   }
 
-  Future<void> _go(Widget page) async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => page));
+  Future<void> _go(String path) async {
+    await context.router.open<void>(path);
     unawaited(_load());
   }
 

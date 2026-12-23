@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
 
+import '../../core/app_routes.dart';
 import '../../widgets/app_button.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../eq/eq_screen.dart';
@@ -70,14 +71,14 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 st.general
                     ? 'Todos los géneros · Pulso'
                     : 'Solo rock · RockPlay',
-                () => _go(const MusicModeScreen()),
+                () => _go(RoutePath.musicMode),
                 tip: 'Decide si la app es solo de rock o de todos los géneros. Cambia colores, textos, mixes, asistente y conciertos.'),
             _row(Icons.palette_outlined, 'Estilo',
                 st.styleLabel,
                 _pickStyle,
                 tip: 'Cambia el aspecto de toda la app: Cristal, Clásico, Amplificador o Minimal. Tu música y tus listas no cambian.'),
             _row(Icons.vpn_key_rounded, 'Inteligencia artificial', st.aiLabel,
-                () => _go(const AiSettingsScreen()),
+                () => _go(RoutePath.aiKeys),
                 badge: st.aiOn ? null : '!',
                 tip: 'Pega aquí tus claves gratis de Gemini o Groq para que el asistente piense con IA.'),
             _row(Icons.favorite_border_rounded, st.myArtistsLabel,
@@ -86,11 +87,11 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 tip: 'Bandas que cuentan como favoritas desde el primer día.'),
             _row(Icons.psychology_alt_outlined, 'Mi gusto musical',
                 'Lo que te gusta y lo que no, para el asistente',
-                () => _go(const TasteScreen()),
+                () => _go(RoutePath.taste),
                 tip: 'Escribe con tus palabras qué te gusta y qué no quieres oír. El asistente lo tiene en cuenta siempre.'),
             _row(Icons.science_outlined, 'Laboratorio',
                 'Pogo, árbol del riff, afinador de distorsión y bitácora de discos',
-                () => _go(const LabHubScreen()),
+                () => _go(RoutePath.labHub),
                 tip: 'Funciones experimentales que salieron de las pantallas principales.'),
             _row(Icons.filter_alt_outlined, 'Filtros',
                 st.blockedLabel,
@@ -101,7 +102,7 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
           _box([
             _row(Icons.equalizer_rounded, 'Ecualizador',
                 st.eqLabel,
-                () => _go(const EqScreen()),
+                () => _go(RoutePath.eq),
                 tip: 'Ajusta graves y agudos con preajustes; el asistente sugiere el mejor para cada canción.'),
             _switchRow(
                 Icons.volume_up_rounded,
@@ -200,7 +201,7 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
             _row(Icons.storage_rounded, 'Almacenamiento y datos móviles',
                 '${_size(st.cacheBytes)} en uso · Video con datos: '
                 '${st.videoOnMobile ? 'sí' : 'no'}',
-                () => _go(const DataSettingsScreen()),
+                () => _go(RoutePath.data),
                 tip: 'Guarda portadas y datos para no bajarlos otra vez, y aquí decides si ver Video con datos móviles.'),
             _row(Icons.info_outline_rounded, 'De dónde sale la música',
                 'YouTube, radio y tus archivos', _showSources),
@@ -209,19 +210,17 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
           _box([
             _row(Icons.phone_android_rounded, 'Si la música se corta',
                 'Inicio automático y batería (Xiaomi y otros)',
-                () => _go(const PhoneGuideScreen()),
+                () => _go(RoutePath.phoneGuide),
                 tip: 'Pasos para que el teléfono no cierre la app con la pantalla apagada.'),
             _row(Icons.bug_report_outlined, 'Reportar un problema',
                 'Envía el registro de lo que falló (por WhatsApp o correo)',
-                () => _go(const LogScreen()),
+                () => _go(RoutePath.log),
                 tip: 'Abre el registro de errores del teléfono. Lo ves antes de mandarlo y solo sale si tocas «Enviar».'),
             _row(Icons.slideshow_rounded, 'Ver la guía de bienvenida',
                 'Repasa para qué sirve cada parte', () async {
               await _vm.resetTips();
               if (!context.mounted) return;
-              await Navigator.of(context).push(MaterialPageRoute<void>(
-                  fullscreenDialog: true,
-                  builder: (_) => const OnboardingScreen()));
+              await context.router.open<void>(RoutePath.onboarding);
             }),
             _switchRow(Icons.lightbulb_outline_rounded, 'Mostrar explicaciones',
                 'Textos de ayuda bajo cada opción y consejos',

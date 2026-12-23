@@ -19,9 +19,7 @@ extension _HomeDiscover on _HomeTabState {
 
   void _openMix(String title, String subtitle, List<Color> colors,
       Stream<List<Song>> stream) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => SongListScreen(
-        // Afinar vive dentro de Tu mix (antes en la tarjeta de Inicio).
+    context.router.openSongList(SongListArgs(// Afinar vive dentro de Tu mix (antes en la tarjeta de Inicio).
         onTune: title == 'Tu mix'
             ? () async {
                 if (await _tuneMix() && mounted) {
@@ -35,9 +33,7 @@ extension _HomeDiscover on _HomeTabState {
         colors: colors,
         stream: stream,
         emptyMessage:
-            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',
-      ),
-    ));
+            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',));
   }
 
   Future<void> _playMix() async {

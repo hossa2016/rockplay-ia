@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../core/app_navigator.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
@@ -59,8 +60,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           subtitle: Text('${m.plays} escuchas · $more',
               style: TextStyle(color: context.palette.textDim)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => MonthCardScreen(summary: m))),
+          onTap: () => context.router.openMonthCard(m),
         ),
       ),
     );
@@ -138,8 +138,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Wrap(spacing: 8, runSpacing: 8, children: [
                 OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const PassportScreen())),
+                  onPressed: () => context.router.open<void>(RoutePath.passport),
                   icon: const Icon(Icons.badge_outlined),
                   label: const Text('Pasaporte de conciertos'),
                 ),

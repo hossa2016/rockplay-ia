@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Navegación entre pantallas principales en un solo lugar.
+import 'app_routes.dart';
+
+/// Navegación entre pestañas en un solo lugar (las pantallas que se abren
+/// encima van con `context.router`: ver app_routes.dart).
 ///
 /// Cualquier parte de la app pide ir a algo con un método ([searchFor],
 /// [openRadio], [openLibrary]…). Cada pantalla escucha su señal y la
@@ -72,20 +75,9 @@ abstract final class AppNavigator {
     showTab(home);
   }
 
-  // ------------------------------------------------ Páginas registradas
-
-  /// Pantallas que se abren desde widgets compartidos (mini reproductor,
-  /// menú de canción…). Las registra main.dart; así un widget no importa
-  /// la pantalla y no se arma un ciclo de imports.
-  static Widget Function() playerPage = _missing;
-  static Widget Function(String artist) artistPage = (_) => _missing();
-
-  static Widget _missing() => const SizedBox.shrink();
-
   /// Abre la página del artista [name].
   static Future<void> openArtist(BuildContext context, String name) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => artistPage(name)));
+      context.router.openArtist(name);
 
   // ------------------------------------------------ Navegador de la app
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
+import '../../core/app_routes.dart';
 import '../concerts/concerts_screen.dart';
 
 import '../../models/song.dart';
@@ -132,8 +133,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
-                Navigator.of(context).push(MaterialPageRoute<String>(
-                    builder: (_) => ConcertsScreen(focusBand: n.band))).then((band) {
+                context.router.openConcerts(band: n.band).then((band) {
                   if (band != null && band.isNotEmpty) _listenBand(band);
                 });
               },

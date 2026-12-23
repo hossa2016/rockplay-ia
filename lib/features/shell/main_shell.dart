@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_actions/quick_actions.dart';
+import '../../core/app_routes.dart';
 import '../../data/repositories/shell_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/mini_player.dart';
@@ -43,21 +44,20 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
     if (!mounted) return;
     final r = _sh.takeRoute();
     if (r == null) return;
-    final nav = Navigator.of(context);
+    final nav = context.router;
     if (r == 'go:pocket-back') {
       await _sh.restorePocket();
     } else if (r == 'go:pogo') {
-      await nav.push(MaterialPageRoute<void>(builder: (_) => const PogoScreen()));
+      await nav.open<void>(RoutePath.pogo);
     } else if (r == 'go:flyers') {
-      await nav.push(MaterialPageRoute<void>(builder: (_) => const FlyersScreen()));
+      await nav.open<void>(RoutePath.flyers);
     } else if (r.startsWith('go:prep:')) {
       final parts = r.substring(8).split('|');
       final band = parts.first;
       final c = ShellLogic.concertFor(
           await _sh.myConcerts(), band, parts.length < 2 ? null : parts[1]);
       if (!mounted) return;
-      await nav.push(MaterialPageRoute<void>(
-          builder: (_) => PrepScreen(band: band, concert: c)));
+      await nav.openPrep(band, c);
     }
   }
 
@@ -74,10 +74,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
       return;
     }
     _sh.skipIntro();
-    await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-            fullscreenDialog: true,
-            builder: (_) => AlarmRingScreen(alarm: a)));
+    await context.router.openAlarmRing(a);
     _ringOpen = false;
   }
 
@@ -175,9 +172,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
       if (_ringOpen || !mounted) return;
       final seen = await _sh.onboardingSeen();
       if (!seen && mounted) {
-        await Navigator.of(context).push(MaterialPageRoute<void>(
-            fullscreenDialog: true,
-            builder: (_) => const OnboardingScreen()));
+        await context.router.open<void>(RoutePath.onboarding);
         // Primer uso: se piden las bandas para que Tu mix funcione ya.
         if (mounted && await _sh.needsSeedBands() && mounted) {
           await SeedBandsScreen.open(context);

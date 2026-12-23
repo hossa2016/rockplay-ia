@@ -1,3 +1,4 @@
+import '../../core/app_routes.dart';
 import '../../widgets/liquid_glass.dart';
 import '../radio/radio_screen.dart';
 import 'dart:async';
@@ -95,16 +96,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _useSuggestion(name);
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => SongListScreen(
-        title: d.title,
+    context.router.openSongList(SongListArgs(title: d.title,
         subtitle: d.subtitle,
         colors: d.colors,
         stream: ref.read(genreMixProvider)(d),
         emptyMessage:
-            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',
-      ),
-    ));
+            'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',));
   }
 
   /// Buscar por letra: «la que dice algo de una luz que no se apaga…».

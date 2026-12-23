@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_routes.dart';
 import '../../core/format.dart';
 import '../../data/repositories/dj_repository.dart';
 import '../../models/song.dart';
@@ -16,12 +17,21 @@ import '../../theme/swatch.dart';
 /// Abre el mix de un artista en su propia pantalla (antes era una
 /// pestaña de Buscar que repetía el botón «Mix ▸»).
 void openArtistMix(BuildContext context, String artist) {
-  Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => Scaffold(
-      appBar: AppBar(title: Text('Mix de $artist', maxLines: 1, overflow: TextOverflow.ellipsis)),
-      body: DjScreen(artist: artist),
-    ),
-  ));
+  context.router.openArtistMix(artist);
+}
+
+/// El mix de un artista con su barra de título.
+class ArtistMixScreen extends StatelessWidget {
+  const ArtistMixScreen({super.key, required this.artist});
+  final String artist;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+            title: Text('Mix de $artist',
+                maxLines: 1, overflow: TextOverflow.ellipsis)),
+        body: DjScreen(artist: artist),
+      );
 }
 
 class DjScreen extends ConsumerStatefulWidget {

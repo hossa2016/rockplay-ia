@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
 
 import 'features/share/shared_import.dart';
 import 'features/shell/main_shell.dart';
@@ -24,6 +25,8 @@ import 'services/app_log.dart';
 import 'services/key_share.dart';
 import 'features/key_share/key_share_screen.dart';
 import 'core/app_navigator.dart';
+import 'core/app_routes.dart';
+import 'app_router.dart';
 import 'services/cut_diag.dart';
 
 class RockPlayApp extends StatefulWidget {
@@ -51,6 +54,28 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
   }
 
   Timer? _saverTimer;
+
+  // La navegación, una por modo: al cambiar de modo se hace otra (empieza en
+  // Inicio). Con el mismo modo se conserva dónde estabas.
+  late GoRouter _router = _newRouter();
+  String _routerMode = MusicModeService.mode.value.name;
+
+  GoRouter _newRouter() => createRouter(
+        navigatorKey: AppNavigator.rootKey(
+            AppNavigator.currentMode = MusicModeService.mode.value.name),
+        home: (_) => const _IntroGate(),
+      );
+
+  GoRouter _routerFor(String mode) {
+    if (mode != _routerMode) {
+      _routerMode = mode;
+      final old = _router;
+      _router = _newRouter();
+      // Se cierra cuando la pantalla ya dejó de usarla.
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+    return _router;
+  }
 
   Future<void> _refreshSaver() async {
     await AppStyleService.refreshSystemSaver();
@@ -103,8 +128,7 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
         }
       } catch (e) { AppLog.w('app', e); }
       c ??= Concert(band: where.$1, city: '', venue: '', date: where.$2);
-      await nav?.push(MaterialPageRoute<void>(
-          builder: (_) => PrepScreen(band: where.$1, concert: c)));
+      await _router.openPrep(where.$1, c);
       return;
     }
     // Código viejo (sin banda ni fecha): no es un flyer; se carga desde
@@ -113,13 +137,14 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
       await Clipboard.setData(ClipboardData(text: t));
       return;
     }
-    await nav?.push(MaterialPageRoute<void>(builder: (_) => FlyerConfirmScreen(text: t)));
+    await _router.openFlyerConfirm(t);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _saverTimer?.cancel();
+    _router.dispose();
     super.dispose();
   }
 
@@ -136,9 +161,8 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
             AppStyleService.darkGlass,
             AppStyleService.reduceGlass,
           ]),
-      builder: (context, _) => MaterialApp(
-        navigatorKey: AppNavigator.rootKey(
-            AppNavigator.currentMode = MusicModeService.mode.value.name),
+      builder: (context, _) => MaterialApp.router(
+        routerConfig: _routerFor(MusicModeService.mode.value.name),
         title: MusicModeService.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark(),
@@ -164,12 +188,16 @@ class _RockPlayAppState extends State<RockPlayApp> with WidgetsBindingObserver {
               final mq = MediaQuery.of(context);
               return MediaQuery(
                 data: saver ? mq.copyWith(disableAnimations: true) : mq,
-                child: EmbedOverlay(child: child ?? const SizedBox.shrink()),
+                child: EmbedOverlay(
+                    // La llave rearma las pantallas al cambiar de modo; el
+                    // reproductor oculto de YouTube queda fuera y no se corta.
+                    child: KeyedSubtree(
+                        key: ValueKey(_routerMode),
+                        child: child ?? const SizedBox.shrink())),
               );
             },
           ),
         ),
-        home: const _IntroGate(),
       ),
     );
   }

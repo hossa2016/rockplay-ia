@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assistant_viewmodel.dart';
 
+import '../../core/app_routes.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/section_header.dart';
@@ -141,8 +142,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _openSettings() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const AiSettingsScreen()));
+    await context.router.open<void>(RoutePath.aiKeys);
     await _vm.refreshKeys();
   }
 

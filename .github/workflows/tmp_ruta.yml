@@ -1,0 +1,156 @@
+name: Temporal ruta
+on:
+  push:
+    branches: ['claude/go-router']
+permissions:
+  contents: write
+jobs:
+  generar:
+    if: contains(github.event.head_commit.message, '[ruta]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+      - run: |
+          grep -q '^  go_router:' pubspec.yaml || flutter pub add go_router
+          dart fix --apply --code=unused_import | tail -40
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pubspec.yaml pubspec.lock lib
+          git diff --cached --quiet || { git commit -m 'Agrega go_router y quita imports sin uso'; git push origin HEAD:refs/heads/claude/go-router; }
+      - run: flutter analyze lib test || true
+      - run: flutter test 2>&1 | grep -vE '^✅|^##\[group\]✅|^##\[endgroup|available\)' | tail -150
+  emulador:
+    if: contains(github.event.head_commit.message, '[ruta]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Recorrido
+        run: |
+          set -o pipefail
+          grep -q '^  go_router:' pubspec.yaml || flutter pub add go_router > /dev/null
+          cat > lib/main_recorrido.dart <<'DART'
+          import 'dart:async';
+          import 'dart:ui';
+          import 'package:flutter/material.dart';
+          import 'package:flutter_riverpod/flutter_riverpod.dart';
+          import 'package:go_router/go_router.dart';
+          import 'app.dart';
+          import 'app_bootstrap.dart';
+          import 'core/app_navigator.dart';
+          import 'core/app_routes.dart';
+          import 'features/stats/stats_viewmodel.dart';
+          import 'models/song.dart';
+          import 'services/alarm_service.dart';
+          import 'services/app_style.dart';
+          import 'services/concert_service.dart';
+          import 'services/help_settings.dart';
+          import 'services/music_mode.dart';
+          import 'services/rock_history.dart';
+
+          void p(String s) => debugPrint('RES $s');
+          Future<void> w(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
+          Future<void> main() async {
+            WidgetsFlutterBinding.ensureInitialized();
+            await AppBootstrap.run();
+            await HelpSettings.markOnboarding(true);
+            await MusicModeService.set(MusicMode.rock);
+            FlutterError.onError = (d) => p('ERROR ${d.exceptionAsString().split('\n').take(3).join(' | ')}');
+            PlatformDispatcher.instance.onError = (e, s) { p('ERROR suelto $e ${'$s'.split('\n').take(3).join(' ')}'); return true; };
+            runApp(const ProviderScope(child: RockPlayApp()));
+            await w(12000);
+            GoRouter r() => AppNavigator.context!.router;
+            String at() => r().routerDelegate.currentConfiguration.last.matchedLocation;
+            p('en ${at()} puede volver ${r().canPop()}');
+            if (r().canPop()) { r().pop(); await w(1500); p('cerrada la primera, en ${at()}'); }
+            final songs = [Song(title: 'Signos', artist: 'Soda Stereo', videoId: 'a'), Song(title: 'Afuera', artist: 'Caifanes', videoId: 'b')];
+            final c = Concert(band: 'Caifanes', city: 'Bogotá', venue: 'Movistar Arena', date: DateTime.now().add(const Duration(days: 9)));
+            final all = <String, void Function()>{
+              for (final x in [RoutePath.player, RoutePath.eq, RoutePath.followed, RoutePath.stats, RoutePath.liveHub, RoutePath.passport, RoutePath.yearLive, RoutePath.flyers, RoutePath.learnHub, RoutePath.lessons, RoutePath.trivia, RoutePath.labHub, RoutePath.ampTuner, RoutePath.recordLog, RoutePath.settings, RoutePath.musicMode, RoutePath.aiKeys, RoutePath.keySend, RoutePath.keyReceive, RoutePath.taste, RoutePath.seedBands, RoutePath.data, RoutePath.phoneGuide, RoutePath.log, RoutePath.onboarding, RoutePath.pogo])
+                x: () => r().open<Object?>(x).ignore(),
+              RoutePath.artist: () => r().openArtist('Soda Stereo & Cía').ignore(),
+              RoutePath.songList: () => r().openSongList(SongListArgs(title: 'Lista', songs: songs)).ignore(),
+              RoutePath.artistMix: () => r().openArtistMix('Caifanes').ignore(),
+              RoutePath.radio: () => r().openRadio('rock').ignore(),
+              RoutePath.concerts: () => r().openConcerts(band: 'Caifanes').ignore(),
+              RoutePath.prep: () => r().openPrep('Caifanes', c).ignore(),
+              RoutePath.flyerConfirm: () => r().openFlyerConfirm('Caifanes, 12 de marzo, Bogotá').ignore(),
+              RoutePath.lesson: () => LESSON,
+              RoutePath.riffTree: () => r().openRiffTree('Caifanes').ignore(),
+              RoutePath.alarmEdit: () => r().openAlarmEdit().ignore(),
+            };
+            var ok = 0;
+            for (final e in all.entries) {
+              e.value();
+              await w(1600);
+              final got = at();
+              await WidgetsBinding.instance.handlePopRoute();
+              await w(700);
+              final back = at();
+              if (got == e.key && back == '/') { ok++; } else { p('MAL ${e.key}: abrió $got, volvió a $back'); if (back != '/') { r().go('/'); await w(800); } }
+            }
+            p('pantallas bien $ok de ${all.length}');
+            // Cristal: el reproductor sale del mini reproductor.
+            AppStyleService.style.value = AppStyle.cristal; await w(1200);
+            r().openPlayer(from: const Rect.fromLTWH(10, 600, 340, 60)).ignore(); await w(1500);
+            p('cristal reproductor en ${at()}'); r().pop(); await w(900);
+            // Cambiar el estilo dentro de una pantalla no te saca de ella.
+            r().open<void>(RoutePath.settings).ignore(); await w(1200);
+            AppStyleService.style.value = AppStyle.minimal; await w(1200);
+            p('cambio de estilo: sigue en ${at()}');
+            // Cambiar de modo vuelve a Inicio, y de regreso también.
+            r().open<void>(RoutePath.musicMode).ignore(); await w(1200);
+            await MusicModeService.set(MusicMode.general); await w(3000);
+            p('modo pulso en ${at()} puede volver ${r().canPop()}');
+            r().open<void>(RoutePath.settings).ignore(); await w(1200); p('pulso abre ${at()}');
+            await MusicModeService.set(MusicMode.rock); await w(3000);
+            p('modo rock en ${at()} puede volver ${r().canPop()}');
+            AppNavigator.openRadio(); await w(1500); p('pestaña radio ok');
+            p('FIN');
+          }
+          DART
+          python3 - <<'PY'
+          import re
+          s=open('lib/main_recorrido.dart').read()
+          t=open('lib/services/rock_history.dart').read()
+          m=re.search(r'static (?:const |final )?List<Lesson> (?:get )?(\w+)',t) or re.search(r'List<Lesson> (?:get )?(\w+)',t)
+          print('RES lecciones',m and m[0])
+          s=s.replace("              RoutePath.lesson: () => LESSON,\n","")
+          open('lib/main_recorrido.dart','w').write(s)
+          PY
+          sed -i '/excludes += listOf/d' android/app/build.gradle.kts
+          flutter build apk --debug --target-platform android-x64 -t lib/main_recorrido.dart 2>&1 | grep -E 'Built|rror|^lib' | head -40
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          IMG='system-images;android-34;google_apis;x86_64'
+          (yes || true) | sdkmanager --install emulator platform-tools "$IMG" > /dev/null || true
+          echo no | avdmanager create avd -n t -k "$IMG" -d pixel_5 > /dev/null
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.txt 2>&1 &)
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.txt; exit 1; }
+          P=com.rockplayia.rockplay
+          adb install -r build/app/outputs/flutter-apk/app-debug.apk
+          for x in POST_NOTIFICATIONS RECORD_AUDIO READ_MEDIA_AUDIO; do adb shell pm grant $P android.permission.$x || true; done
+          adb logcat -c; (adb logcat > logcat.txt &)
+          # Como lo abre el widget: con un enlace propio que NO es una ruta.
+          adb shell am start -n $P/.MainActivity -a es.antonborri.home_widget.action.LAUNCH -d 'rockplay://nada/de/esto'
+          for i in $(seq 90); do sleep 3; grep -q 'RES FIN' logcat.txt && break; done
+          echo "RES pid $(adb shell pidof $P)"
+          grep -E 'flutter *: RES|FATAL|Fatal signal|\[rutas\]' logcat.txt | sed -E 's/^.*flutter *: //' | cut -c1-420 | sed 's/^/>> /' | head -120
+          adb exec-out screencap -p > f.png; pip install -q pillow --break-system-packages || true
+          python3 -c "
+          from PIL import Image;import base64,io
+          i=Image.open('f.png').convert('RGB');i=i.resize((360,360*i.height//i.width));b=io.BytesIO();i.save(b,'JPEG',quality=60);print('FOTO1 '+base64.b64encode(b.getvalue()).decode())"
