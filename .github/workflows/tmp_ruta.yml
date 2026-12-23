@@ -59,6 +59,7 @@ jobs:
           import 'services/concert_service.dart';
           import 'services/help_settings.dart';
           import 'services/music_mode.dart';
+          import 'services/playback_ui.dart';
           import 'services/rock_history.dart';
 
           void p(String s) => debugPrint('RES $s');
@@ -92,12 +93,14 @@ jobs:
               RoutePath.riffTree: () => r().openRiffTree('Caifanes').ignore(),
               RoutePath.alarmEdit: () => r().openAlarmEdit().ignore(),
             };
+            PlaybackUi.instance.song.value = songs.first;
             var ok = 0;
             for (final e in all.entries) {
               e.value();
               await w(1600);
               final got = at();
-              await WidgetsBinding.instance.handlePopRoute();
+              // En Inicio, «Atrás» cierra la app: no se pulsa.
+              if (got != '/') await WidgetsBinding.instance.handlePopRoute();
               await w(700);
               final back = at();
               if (got == e.key && back == '/') { ok++; } else { p('MAL ${e.key}: abrió $got, volvió a $back'); if (back != '/') { r().go('/'); await w(800); } }
@@ -138,9 +141,9 @@ jobs:
           adb logcat -c; (adb logcat > logcat.txt &)
           # Como lo abre el widget: con un enlace propio que NO es una ruta.
           adb shell am start -n $P/.MainActivity -a es.antonborri.home_widget.action.LAUNCH -d 'rockplay://nada/de/esto'
-          for i in $(seq 90); do sleep 3; grep -q 'RES FIN' logcat.txt && break; done
-          echo "RES pid $(adb shell pidof $P)"
-          grep -E 'flutter *: RES|FATAL|Fatal signal|\[rutas\]' logcat.txt | sed -E 's/^.*flutter *: //' | cut -c1-420 | sed 's/^/>> /' | head -120
+          for i in $(seq 120); do sleep 3; grep -q 'RES FIN' logcat.txt && break; done
+          echo "RES pid $(adb shell pidof $P || true)"
+          grep -E 'flutter *: RES|FATAL|Fatal signal|\[rutas\]|Process com.rockplayia|finishing|am_finish|has died' logcat.txt | sed -E 's/^.*flutter *: //' | cut -c1-420 | sed 's/^/>> /' | head -120
           adb exec-out screencap -p > f.png; pip install -q pillow --break-system-packages || true
           python3 -c "
           from PIL import Image;import base64,io
