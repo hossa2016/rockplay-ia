@@ -280,7 +280,7 @@ extension _PlayerLayout on _PlayerScreenState {
             final s = pb.song.value;
             if (s != null) unawaited(_px.shareSong(s));
           case 'eq':
-            context.router.open<void>(RoutePath.eq);
+            unawaited(context.router.open<void>(RoutePath.eq));
         }
       },
       itemBuilder: (_) => [

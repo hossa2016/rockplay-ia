@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../models/song.dart';
 import '../services/alarm_service.dart';
-import '../services/concert/concert_model.dart';
+import '../services/concert_service.dart';
 import '../services/rock_history.dart';
 
 /// Direcciones de todas las pantallas. Qué pantalla abre cada una está en
@@ -82,14 +82,14 @@ class SongListArgs {
   final VoidCallback? onTune;
 }
 
-class PrepArgs {
-  const PrepArgs(this.band, this.concert);
+class PrepRouteArgs {
+  const PrepRouteArgs(this.band, this.concert);
   final String band;
   final Concert? concert;
 }
 
-class FlyerArgs {
-  const FlyerArgs(this.text);
+class FlyerRouteArgs {
+  const FlyerRouteArgs(this.text);
   final String text;
 }
 
@@ -130,10 +130,10 @@ extension AppRoutes on GoRouter {
       push<String>(_with(RoutePath.concerts, 'banda', band));
 
   Future<void> openPrep(String band, Concert? concert) =>
-      push<void>(RoutePath.prep, extra: PrepArgs(band, concert));
+      push<void>(RoutePath.prep, extra: PrepRouteArgs(band, concert));
 
   Future<void> openFlyerConfirm(String text) =>
-      push<void>(RoutePath.flyerConfirm, extra: FlyerArgs(text));
+      push<void>(RoutePath.flyerConfirm, extra: FlyerRouteArgs(text));
 
   Future<void> openLesson(Lesson lesson) =>
       push<void>(RoutePath.lesson, extra: lesson);

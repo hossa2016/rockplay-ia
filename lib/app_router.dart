@@ -105,15 +105,15 @@ GoRouter createRouter({
             (_, s) =>
                 ConcertsScreen(focusBand: s.uri.queryParameters['banda'])),
         _page(RoutePath.prep, (_, s) {
-          final a = s.extra! as PrepArgs;
+          final a = s.extra! as PrepRouteArgs;
           return PrepScreen(band: a.band, concert: a.concert);
-        }, ok: _has<PrepArgs>),
+        }, ok: _has<PrepRouteArgs>),
         _page(RoutePath.passport, (_, __) => const PassportScreen()),
         _page(RoutePath.yearLive, (_, __) => const YearLiveScreen()),
         _page(RoutePath.flyers, (_, __) => const FlyersScreen()),
         _page(RoutePath.flyerConfirm,
-            (_, s) => FlyerConfirmScreen(text: (s.extra! as FlyerArgs).text),
-            ok: _has<FlyerArgs>),
+            (_, s) => FlyerConfirmScreen(text: (s.extra! as FlyerRouteArgs).text),
+            ok: _has<FlyerRouteArgs>),
 
         // Aprender
         _page(RoutePath.learnHub, (_, __) => const LearnHubScreen()),

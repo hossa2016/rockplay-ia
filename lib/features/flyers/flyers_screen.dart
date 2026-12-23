@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -80,7 +82,7 @@ class _FlyerConfirmScreenState extends ConsumerState<FlyerConfirmScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Guardado en tu buzón de flyers. Te aviso la víspera.')));
-    context.router.pushReplacement(RoutePath.flyers);
+    unawaited(context.router.pushReplacement<void>(RoutePath.flyers));
   }
 
   @override
