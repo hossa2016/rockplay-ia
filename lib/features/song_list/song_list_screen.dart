@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../data/repositories/song_list_repository.dart';
 import '../../models/song.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../widgets/mini_player.dart';
 import '../../widgets/music_card.dart';
 import '../../widgets/player_route.dart';
@@ -102,90 +103,128 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
     playSongs(context, l, 0, source: widget.title);
   }
 
+  /// Volver, afinar, compartir y borrar.
+  Widget _bar() => Row(
+    children: [
+      IconButton(
+        tooltip: 'Volver',
+        icon: const Icon(Icons.arrow_back_rounded),
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
+      const Spacer(),
+      if (widget.onTune != null)
+        IconButton(
+          tooltip: 'Afinar Tu mix',
+          icon: const Icon(Icons.tune_rounded),
+          onPressed: widget.onTune,
+        ),
+      if (_songs.isNotEmpty)
+        IconButton(
+          tooltip: 'Compartir lista',
+          icon: const Icon(Icons.share_rounded),
+          onPressed: () =>
+              ref.read(songListRepositoryProvider).share(widget.title, _songs),
+        ),
+      if (widget.onDeleteList != null)
+        IconButton(
+          tooltip: 'Borrar lista',
+          icon: const Icon(Icons.delete_outline_rounded),
+          onPressed: widget.onDeleteList,
+        ),
+    ],
+  );
+
+  /// Título, cuántas canciones y los botones.
+  List<Widget> _info() => [
+      Text(widget.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.displaySmall),
+      if (widget.subtitle.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(widget.subtitle,
+            style: TextStyle(color: context.palette.textDim)),
+      ],
+      const SizedBox(height: 6),
+      Text(
+        _loading
+            ? '${thousands(_songs.length)} canciones · cargando más…'
+            : '${thousands(_songs.length)} canciones',
+        style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
+      ),
+      const SizedBox(height: 14),
+      Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          FilledButton.icon(
+            onPressed: _songs.isEmpty
+                ? null
+                : () => playSongs(context, _songs, 0, source: widget.title),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Reproducir'),
+          ),
+          OutlinedButton.icon(
+            onPressed: _songs.isEmpty ? null : _shuffle,
+            icon: const Icon(Icons.shuffle_rounded),
+            label: const Text('Aleatorio'),
+          ),
+        ],
+      ),
+      ];
+
   Widget _header() {
+    final tint = (widget._colors ?? context.palette.cardWine).first;
+    // Cristal: el color de la lista entra suave sobre el fondo vivo y los
+    // datos van en una tarjeta de vidrio, como TU MIX en Inicio.
+    if (glassOn(context)) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              tint.withValues(alpha: 0.55),
+              tint.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(children: [
+            _bar(),
+            const SizedBox(height: 6),
+            GlassCardBox(
+              radius: context.look.r(AppRadius.xl),
+              hero: true,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _info(),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            (widget._colors ?? context.palette.cardWine).first,
-            context.palette.bg
-          ],
+          colors: [tint, context.palette.bg],
         ),
       ),
       child: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Volver',
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                const Spacer(),
-                if (widget.onTune != null)
-                  IconButton(
-                    tooltip: 'Afinar Tu mix',
-                    icon: const Icon(Icons.tune_rounded),
-                    onPressed: widget.onTune,
-                  ),
-                if (_songs.isNotEmpty)
-                  IconButton(
-                    tooltip: 'Compartir lista',
-                    icon: const Icon(Icons.share_rounded),
-                    onPressed: () =>
-                        ref.read(songListRepositoryProvider).share(widget.title, _songs),
-                  ),
-                if (widget.onDeleteList != null)
-                  IconButton(
-                    tooltip: 'Borrar lista',
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: widget.onDeleteList,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(widget.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.displaySmall),
-            if (widget.subtitle.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(widget.subtitle,
-                  style: TextStyle(color: context.palette.textDim)),
-            ],
-            const SizedBox(height: 6),
-            Text(
-              _loading
-                  ? '${thousands(_songs.length)} canciones · cargando más…'
-                  : '${thousands(_songs.length)} canciones',
-              style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: _songs.isEmpty
-                      ? null
-                      : () => playSongs(context, _songs, 0, source: widget.title),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Reproducir'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _songs.isEmpty ? null : _shuffle,
-                  icon: const Icon(Icons.shuffle_rounded),
-                  label: const Text('Aleatorio'),
-                ),
-              ],
-            ),
-          ],
+          children: [_bar(), const SizedBox(height: 6), ..._info()],
         ),
       ),
     );
@@ -193,8 +232,9 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.palette.bg,
+    final glass = glassOn(context);
+    final page = Scaffold(
+      backgroundColor: glass ? Colors.transparent : context.palette.bg,
       bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: ListView.builder(
         padding: const EdgeInsets.only(bottom: 24),
@@ -234,5 +274,10 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
         },
       ),
     );
+    if (!glass) return page;
+    return Stack(fit: StackFit.expand, children: [
+      const LiquidBackdrop(),
+      page,
+    ]);
   }
 }
