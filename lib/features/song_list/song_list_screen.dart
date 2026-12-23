@@ -136,41 +136,48 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
 
   /// Título, cuántas canciones y los botones.
   List<Widget> _info() => [
-      Text(widget.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.displaySmall),
-      if (widget.subtitle.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text(widget.subtitle,
-            style: TextStyle(color: context.palette.textDim)),
-      ],
-      const SizedBox(height: 6),
-      Text(
-        _loading
-            ? '${thousands(_songs.length)} canciones · cargando más…'
-            : '${thousands(_songs.length)} canciones',
-        style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
-      ),
-      const SizedBox(height: 14),
-      Wrap(
-        spacing: 10,
-        runSpacing: 8,
-        children: [
-          FilledButton.icon(
-            onPressed: _songs.isEmpty
-                ? null
-                : () => playSongs(context, _songs, 0, source: widget.title),
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Reproducir'),
-          ),
-          OutlinedButton.icon(
-            onPressed: _songs.isEmpty ? null : _shuffle,
-            icon: const Icon(Icons.shuffle_rounded),
-            label: const Text('Aleatorio'),
-          ),
+        Text(widget.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.displaySmall),
+        if (widget.subtitle.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(widget.subtitle,
+              style: TextStyle(color: context.palette.textDim)),
         ],
-      ),
+        const SizedBox(height: 6),
+        Text(
+          _loading
+              ? '${thousands(_songs.length)} canciones · cargando más…'
+              : '${thousands(_songs.length)} canciones',
+          style: TextStyle(color: context.palette.textDim, fontSize: AppType.caption),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: _songs.isEmpty
+                  ? null
+                  : () => playSongs(context, _songs, 0, source: widget.title),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Reproducir'),
+            ),
+            OutlinedButton.icon(
+              // Sobre el vidrio, blanco: el color del modo casi no se leía.
+              style: glassOn(context)
+                  ? OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.text,
+                      side: BorderSide(
+                          color: glassEdge(context, context.palette.outline)))
+                  : null,
+              onPressed: _songs.isEmpty ? null : _shuffle,
+              icon: const Icon(Icons.shuffle_rounded),
+              label: const Text('Aleatorio'),
+            ),
+          ],
+        ),
       ];
 
   Widget _header() {
