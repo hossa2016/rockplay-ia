@@ -131,9 +131,27 @@ class _Backdrop extends StatelessWidget {
       ]);
 }
 
+/// El tema de la app. Botones y filtros usan la letra del teléfono sin
+/// nombrarla; en las pruebas hay que decir cuál es o salen bloques.
+ThemeData _theme() {
+  final base = AppTheme.dark();
+  final button = base.filledButtonTheme.style!;
+  final label = button.textStyle!.resolve(const {})!;
+  return base.copyWith(
+    filledButtonTheme: FilledButtonThemeData(
+      style: button.copyWith(
+          textStyle:
+              WidgetStatePropertyAll(label.copyWith(fontFamily: 'Roboto'))),
+    ),
+    chipTheme: base.chipTheme.copyWith(
+        labelStyle:
+            base.chipTheme.labelStyle!.copyWith(fontFamily: 'Roboto')),
+  );
+}
+
 Widget _app(Widget home) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark(),
+      theme: _theme(),
       locale: const Locale('es', 'CO'),
       supportedLocales: const [Locale('es', 'CO'), Locale('es')],
       localizationsDelegates: const [
