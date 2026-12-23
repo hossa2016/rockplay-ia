@@ -9,4 +9,7 @@
     <exclude domain="file" path="rockplay_log.txt" />
     <exclude domain="file" path="prefs_big/assistant_chat_v1.json" />
     <exclude domain="file" path="prefs_big/g_assistant_chat_v1.json" />
+    <!-- La base (trae el chat): viajan sus archivos de respaldo. -->
+    <exclude domain="file" path="db/" />
+    <exclude domain="file" path="prefs_big_antes_de_db/" />
 </full-backup-content>

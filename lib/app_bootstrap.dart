@@ -17,6 +17,7 @@ import 'services/intro_day.dart';
 import 'services/auto_browse.dart';
 import 'services/habit_reminders.dart';
 import 'services/pocket_mode.dart';
+import 'services/prefs.dart';
 import 'services/prefs_janitor.dart';
 import 'services/music_mode.dart';
 import 'services/playback_service.dart';
@@ -68,6 +69,8 @@ abstract final class AppBootstrap {
     unawaited(
         Future<void>.delayed(const Duration(seconds: 20), ReleaseWatch.check));
     unawaited(ModeCleanup.fixTitles());
+    // Archivos de respaldo de la base de datos (historial, listas…).
+    unawaited(Future<void>.delayed(const Duration(seconds: 30), Prefs.backup));
     // Barras del sistema: en Cristal la de navegación es transparente (se ve
     // el vidrio de abajo); se actualiza al cambiar de modo o de estilo.
     void systemBars() =>
