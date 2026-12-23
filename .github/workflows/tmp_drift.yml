@@ -31,6 +31,7 @@ jobs:
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.txt; exit 1; }
           echo "RES android $(adb shell getprop ro.build.version.release)"
           sed -i '/excludes += listOf/d' android/app/build.gradle.kts
+          sed -i '0,/<intent-filter>/s||<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>\n            <intent-filter>|' android/app/src/main/AndroidManifest.xml
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null
           mkdir -p integration_test
           cat > integration_test/a_test.dart <<'DART'
