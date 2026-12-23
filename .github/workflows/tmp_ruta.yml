@@ -141,13 +141,15 @@ jobs:
           P=com.rockplayia.rockplay
           adb install -r build/app/outputs/flutter-apk/app-debug.apk
           for x in POST_NOTIFICATIONS RECORD_AUDIO READ_MEDIA_AUDIO; do adb shell pm grant $P android.permission.$x || true; done
+          adb shell svc wifi disable; adb shell svc data disable; adb shell wm size 540x1170; adb shell wm density 220; sleep 5
           adb logcat -c; (adb logcat > logcat.txt &)
           # Como lo abre el widget: con un enlace propio que NO es una ruta.
           adb shell am start -n $P/.MainActivity -a es.antonborri.home_widget.action.LAUNCH -d 'rockplay://nada/de/esto' --ez enable-software-rendering true
           for i in $(seq 120); do sleep 3; grep -q 'RES FIN' logcat.txt && break; pgrep -f qemu-system > /dev/null || { echo 'RES emulador caído'; break; }; done
           echo "RES pid $(adb shell pidof $P || true)"
           grep -E 'flutter *: RES|FATAL|Fatal signal|\[rutas\]|Process com.rockplayia|finishing|am_finish|has died' logcat.txt | sed -E 's/^.*flutter *: //' | cut -c1-420 | sed 's/^/>> /' | head -120
-          tail -15 emu.txt | cut -c1-250 | sed 's/^/>> emu /'; free -m | sed 's/^/>> /'
+          sudo dmesg | tail -12 | cut -c1-220 | sed 's/^/>> dmesg /'; coredumpctl list 2>/dev/null | tail -3 | sed 's/^/>> core /'
+          tail -4 emu.txt | cut -c1-250 | sed 's/^/>> emu /'; free -m | sed 's/^/>> /'
           adb exec-out screencap -p > f.png; pip install -q pillow --break-system-packages || true
           python3 -c "
           from PIL import Image;import base64,io
