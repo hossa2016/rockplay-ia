@@ -123,6 +123,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('inicio'), findsOneWidget);
     expect(t.takeException(), isNull);
+    await t.pump(const Duration(seconds: 20)); // guarda el registro
   });
 
   test('los datos de una pantalla se recuerdan mientras se usan', () {

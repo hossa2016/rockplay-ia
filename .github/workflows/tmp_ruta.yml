@@ -88,7 +88,7 @@ jobs:
               RoutePath.concerts: () => r().openConcerts(band: 'Caifanes').ignore(),
               RoutePath.prep: () => r().openPrep('Caifanes', c).ignore(),
               RoutePath.flyerConfirm: () => r().openFlyerConfirm('Caifanes, 12 de marzo, Bogotá').ignore(),
-              RoutePath.lesson: () => LESSON,
+              RoutePath.lesson: () => r().openLesson(RockHistory.lessons.first).ignore(),
               RoutePath.riffTree: () => r().openRiffTree('Caifanes').ignore(),
               RoutePath.alarmEdit: () => r().openAlarmEdit().ignore(),
             };
@@ -122,15 +122,6 @@ jobs:
             p('FIN');
           }
           DART
-          python3 - <<'PY'
-          import re
-          s=open('lib/main_recorrido.dart').read()
-          t=open('lib/services/rock_history.dart').read()
-          m=re.search(r'static (?:const |final )?List<Lesson> (?:get )?(\w+)',t) or re.search(r'List<Lesson> (?:get )?(\w+)',t)
-          print('RES lecciones',m and m[0])
-          s=s.replace("              RoutePath.lesson: () => LESSON,\n","")
-          open('lib/main_recorrido.dart','w').write(s)
-          PY
           sed -i '/excludes += listOf/d' android/app/build.gradle.kts
           flutter build apk --debug --target-platform android-x64 -t lib/main_recorrido.dart 2>&1 | grep -E 'Built|rror|^lib' | head -40
           sudo chmod 666 /dev/kvm
