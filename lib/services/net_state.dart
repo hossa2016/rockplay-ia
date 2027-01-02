@@ -23,6 +23,12 @@ class NetState {
     }, onError: (Object e) => AppLog.w('net_state', e));
   }
 
+  /// Deja de escuchar (pruebas o cierre).
+  static Future<void> stop() async {
+    await _sub?.cancel();
+    _sub = null;
+  }
+
   /// Cambia el estado (y lo anota cuando cambia).
   static void set(bool v) {
     if (online.value == v) return;
