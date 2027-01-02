@@ -130,6 +130,12 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 st.autoContinue,
                 _vm.setAutoContinue),
             _switchRow(
+                Icons.bluetooth_audio_rounded,
+                'Seguir al volver el audífono',
+                'Si se desconecta y vuelve en 5 min, la música sigue',
+                st.btResume,
+                _vm.setBtResume),
+            _switchRow(
                 Icons.download_for_offline_outlined,
                 'Guardar lo que escucho',
                 'Lo que suena completo queda sin internet',

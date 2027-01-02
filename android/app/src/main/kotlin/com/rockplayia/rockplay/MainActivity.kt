@@ -466,6 +466,29 @@ class MainActivity : AudioServiceActivity() {
                     // miniatura en Recientes.
                     // Pide el PIN, patrón o huella del teléfono (antes de
                     // compartir las claves). Sin bloqueo configurado: pasa.
+                    // Para el informe de reproducción: lo que explica los
+                    // cortes en Xiaomi (ahorro, restricción, WebView).
+                    "deviceInfo" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                        fun prop(k: String): String = try {
+                            val c = Class.forName("android.os.SystemProperties")
+                            c.getMethod("get", String::class.java).invoke(null, k) as String
+                        } catch (e: Exception) { "" }
+                        val rom = prop("ro.mi.os.version.name").ifEmpty {
+                            prop("ro.miui.ui.version.name") }.let { if (it.isEmpty()) "" else "HyperOS/MIUI $it" }
+                        val wv = if (android.os.Build.VERSION.SDK_INT >= 26)
+                            android.webkit.WebView.getCurrentWebViewPackage()?.let { "${it.packageName} ${it.versionName}" }
+                            else null
+                        result.success(mapOf(
+                            "model" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+                            "rom" to rom,
+                            "webview" to (wv ?: "?"),
+                            "powerSave" to pm.isPowerSaveMode,
+                            "ignoresBattery" to pm.isIgnoringBatteryOptimizations(packageName),
+                            "bgRestricted" to (if (android.os.Build.VERSION.SDK_INT >= 28) am.isBackgroundRestricted else false),
+                        ))
+                    }
                     "confirmDevice" -> {
                         val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
                         if (!km.isDeviceSecure) {

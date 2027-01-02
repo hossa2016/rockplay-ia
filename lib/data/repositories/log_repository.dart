@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -30,9 +31,15 @@ abstract interface class LogRepository {
 /// Datos del teléfono que van arriba del reporte.
 class LogDevice {
   final String app, os, mode;
+  /// Modelo, HyperOS, WebView y ahorro de batería (vacío si no se supo).
+  final String extra;
   final DateTime now;
   const LogDevice(
-      {required this.app, required this.os, required this.mode, required this.now});
+      {required this.app,
+      required this.os,
+      required this.mode,
+      required this.now,
+      this.extra = ''});
 }
 
 class AppLogRepository implements LogRepository {
@@ -51,7 +58,23 @@ class AppLogRepository implements LogRepository {
     } catch (e) {
       AppLog.w('log_repository', e);
     }
+    var extra = '';
+    try {
+      final m = await const MethodChannel('rockplay/capture')
+          .invokeMapMethod<String, Object?>('deviceInfo');
+      if (m != null) {
+        String yes(Object? v) => v == true ? 'sí' : v == false ? 'no' : '?';
+        extra = 'Equipo: ${m['model'] ?? '?'} · ${m['rom'] ?? ''}\n'
+            'WebView: ${m['webview'] ?? '?'}\n'
+            'Ahorro de batería: ${yes(m['powerSave'])} · '
+            'Sin restricción de batería para la app: ${yes(m['ignoresBattery'])} · '
+            'Segundo plano restringido: ${yes(m['bgRestricted'])}';
+      }
+    } catch (e) {
+      AppLog.w('log_repository', e);
+    }
     return LogDevice(
+      extra: extra,
       app: app,
       os: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
       mode: MusicModeService.general ? 'Pulso' : 'Rock',

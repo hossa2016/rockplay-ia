@@ -52,6 +52,8 @@ class _FakeSettings extends Fake implements SettingsRepository {
   @override
   bool get autoContinue => true;
   @override
+  bool get btResume => true;
+  @override
   bool get autoSave => false;
   @override
   bool get pocketMode => false;
