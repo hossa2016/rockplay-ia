@@ -15,7 +15,6 @@ class KeyShare {
   KeyShare._();
 
   static const String prefix = 'rpk2.';
-  static const String _prefixV1 = 'rpk1.';
 
   /// Cuánto sirve un código nuevo.
   static const Duration lifetime = Duration(hours: 24);
