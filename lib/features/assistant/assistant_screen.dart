@@ -158,9 +158,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 4, 6),
+              // Título del mismo tamaño que Mi música y Buscar.
+              padding: const EdgeInsets.fromLTRB(20, 18, 4, 10),
               child: Row(children: [
-                _avatar(36),
+                _avatar(40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -170,7 +171,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(context.look.title('Asistente'),
-                            style: context.type.oswald(20)),
+                            style: Theme.of(context).textTheme.displaySmall),
                       ),
                       Text(_vm.guideName,
                           maxLines: 1,

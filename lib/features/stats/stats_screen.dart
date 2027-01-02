@@ -8,6 +8,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import 'stats_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Lo que más escuchas: artistas y canciones por semana, mes o siempre.
 class StatsScreen extends ConsumerStatefulWidget {
@@ -111,7 +112,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final artists = st.artists;
     final songs = st.songs;
     final plays = st.plays;
-    return Scaffold(
+    return GlassPage(child: Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
@@ -245,6 +246,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

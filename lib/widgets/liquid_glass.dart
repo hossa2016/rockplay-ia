@@ -725,3 +725,30 @@ class GlassPanel extends StatelessWidget {
     );
   }
 }
+
+/// Pantalla secundaria con el fondo vivo del estilo Cristal detrás (antes
+/// Ajustes, Artista, Radio, Conciertos y Tus números salían en negro liso y
+/// la app parecía de dos estilos). Fuera de Cristal no cambia nada.
+class GlassPage extends StatelessWidget {
+  final Widget child;
+  const GlassPage({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!glassOn(context)) return child;
+    final t = Theme.of(context);
+    return Stack(fit: StackFit.expand, children: [
+      const LiquidBackdrop(),
+      Theme(
+        data: t.copyWith(
+          scaffoldBackgroundColor: Colors.transparent,
+          appBarTheme: t.appBarTheme.copyWith(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+          ),
+        ),
+        child: child,
+      ),
+    ]);
+  }
+}

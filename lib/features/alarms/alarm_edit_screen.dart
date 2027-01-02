@@ -14,6 +14,7 @@ import '../../data/repositories/alarm_edit_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/undo.dart';
+import '../../widgets/pressable.dart';
 
 /// Crear o editar una alarma: hora, días, qué suena, volumen que sube y
 /// tono de respaldo.
@@ -205,7 +206,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
+      child: Pressable(scale: 0.96, child: GestureDetector(
         onTap: () {
           HapticFeedback.selectionClick();
           tap();
@@ -213,8 +214,9 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fast),
           width: w,
-          height: 44,
-          constraints: const BoxConstraints(minWidth: 44),
+          // 48 dp como el resto de la app (antes 44).
+          height: 48,
+          constraints: const BoxConstraints(minWidth: 48),
           padding: EdgeInsets.symmetric(horizontal: w == null ? 16 : 0),
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -228,7 +230,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                   fontSize: AppType.bodySm,
                   color: on ? Colors.white : context.palette.textDim)),
         ),
-      ),
+      )),
     );
   }
 

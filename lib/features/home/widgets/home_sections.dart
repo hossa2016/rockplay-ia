@@ -527,6 +527,13 @@ extension _HomeSections on _HomeTabState {
   }
 
   /// Recordatorio de la copia de seguridad (cada 30 días).
+  /// Oculta [child] mientras se muestra el aviso de música cortada.
+  Widget _quietWhenStop(Widget child) => ValueListenableBuilder<String?>(
+        valueListenable: _hx(context).lastStop,
+        builder: (context, v, _) =>
+            v != null && v.contains('|') ? const SizedBox.shrink() : child,
+      );
+
   Widget _backupNotice() {
     // Se recalcula al hacer una copia (BackupService.done).
     return ValueListenableBuilder<int>(

@@ -5,6 +5,7 @@ import '../../core/app_navigator.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import 'riff_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// Árbol del riff: de quién viene el sonido de un artista y a quién influyó,
 /// con un mix «de raíces» o «de herederos».
@@ -69,7 +70,7 @@ class _RiffTreeScreenState extends ConsumerState<RiffTreeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Árbol del riff · ${widget.artist}')),
       body: a.isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : (t == null || t.isEmpty)
               ? Center(
                   child: Padding(
