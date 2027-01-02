@@ -301,6 +301,15 @@ void main() {
     });
   }
 
+  testWidgets('Mi música › Listas · cristal', (t) async {
+    _phone(t, style: AppStyle.cristal);
+    await t.pumpWidget(_library());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.text('Listas'));
+    await t.pump(const Duration(milliseconds: 600));
+    await _shot(t, 'mi_musica_listas_cristal');
+  });
+
   // Las pantallas que se abren encima (Ajustes, Artista, Radio,
   // Conciertos, Tus números) llevan el fondo vivo en Cristal.
   for (final style in const [AppStyle.clasico, AppStyle.cristal]) {
