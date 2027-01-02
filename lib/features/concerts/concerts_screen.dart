@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import 'concerts_viewmodel.dart';
 import '../../widgets/dispose_with.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Cuadrito con mes y día.
 class ConcertDateBox extends StatelessWidget {
@@ -134,10 +135,10 @@ class ConcertsScreen extends ConsumerWidget {
     final vm = ref.read(concertsViewModelProvider(focusBand).notifier);
     final f = v.filters;
     final list = v.list;
-    return Scaffold(
-      backgroundColor: context.palette.bg,
+    return GlassPage(child: Scaffold(
+      backgroundColor: glassOn(context) ? Colors.transparent : context.palette.bg,
       appBar: AppBar(
-        backgroundColor: context.palette.bg,
+        backgroundColor: glassOn(context) ? Colors.transparent : context.palette.bg,
         title: const AppTitle('Conciertos'),
         actions: [
           IconButton(
@@ -256,7 +257,7 @@ class ConcertsScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 
   static Widget _genreChips(String selected, void Function(String) onPick) {

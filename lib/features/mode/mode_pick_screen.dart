@@ -34,10 +34,13 @@ class _ModePickScreenState extends State<ModePickScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
             children: [
-              const Row(children: [
-                _PulseBadge(size: 36),
-                SizedBox(width: 10),
-                Text('Bienvenido',
+              Row(children: [
+                // El ícono sigue lo que marcas (antes salía siempre Pulso).
+                _pick == MusicMode.rock
+                    ? const _RockBadge(size: 36)
+                    : const _PulseBadge(size: 36),
+                const SizedBox(width: 10),
+                const Text('Te damos la bienvenida',
                     style: TextStyle(
                         fontFamily: 'SpaceGrotesk',
                         fontSize: AppType.subhead,

@@ -186,7 +186,36 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
   void _go(int i) {
     HapticFeedback.selectionClick();
     ScaffoldMessenger.of(context).clearSnackBars();
+    // Tocar la pestaña en la que ya estás sube al principio (como en
+    // Spotify o YouTube Music).
+    if (i == _tab) {
+      _toTop(i);
+      return;
+    }
     setState(() => _tab = lastTab = i);
+  }
+
+  final List<GlobalKey> _tabKeys = List.generate(4, (_) => GlobalKey());
+
+  /// Busca la primera lista vertical de la pestaña y la sube al inicio.
+  void _toTop(int i) {
+    final root = _tabKeys[i].currentContext;
+    if (root == null) return;
+    ScrollableState? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e is StatefulElement && e.state is ScrollableState) {
+        final s = e.state as ScrollableState;
+        if (s.position.axis == Axis.vertical && s.position.pixels > 0) {
+          found = s;
+          return;
+        }
+      }
+      e.visitChildren(visit);
+    }
+    (root as Element).visitChildren(visit);
+    found?.position.animateTo(0,
+        duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
   }
 
   @override
@@ -234,28 +263,8 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
               selectedIndex: _tab,
               onDestinationSelected: _go,
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Inicio',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.search_rounded),
-                  selectedIcon: Icon(Icons.search_rounded),
-                  label: 'Buscar',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.library_music_outlined),
-                  selectedIcon: Icon(Icons.library_music_rounded),
-                  label: 'Mi música',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.auto_awesome_outlined),
-                  selectedIcon: Icon(Icons.auto_awesome_rounded),
-                  label: 'Asistente',
-                ),
-              ],
+              // Las mismas pestañas que la isla de Cristal.
+              destinations: _destinations,
             ))),
             ),
           ],
@@ -269,7 +278,9 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
   Widget _tabBox(int i, Widget Function() make) {
     if (i == _tab) _built.add(i);
     if (!_built.contains(i)) return const SizedBox.shrink();
-    return TickerMode(enabled: i == _tab, child: make());
+    return KeyedSubtree(
+        key: _tabKeys[i],
+        child: TickerMode(enabled: i == _tab, child: make()));
   }
 
   /// Cristal: sombra de fondo detrás del mini reproductor y la barra, para
@@ -284,11 +295,12 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
           end: Alignment.bottomCenter,
           colors: [
             context.palette.bg.withValues(alpha: 0),
-            context.palette.bg.withValues(alpha: 0.9),
-            context.palette.bg,
+            context.palette.bg.withValues(alpha: 0.35),
+            context.palette.bg.withValues(alpha: 0.6),
           ],
-          // Opaco abajo: los títulos ya no se transparentan bajo la barra.
-          stops: const [0, 0.2, 0.45],
+          // Más suave que antes (era opaca a mitad de la isla y el vidrio
+          // no se notaba): el desenfoque real ya impide leer lo de atrás.
+          stops: const [0, 0.4, 1],
         ),
       ),
       child: bar,
@@ -326,10 +338,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-        child: GlassSheen(
-          radius: 30,
-          above: true,
-          child: GlassPanel(
+        child: GlassPanel(
           radius: 30,
           grouped: true,
           solid: true,
@@ -343,7 +352,11 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
             context: context,
             removeBottom: true,
             removeTop: true,
-            child: Column(
+            // El reflejo va debajo de los íconos y el texto (antes los
+            // cubría y se veían lavados), pero sobre el vidrio.
+            child: GlassSheen(
+              radius: 30,
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const MiniPlayer(inIsland: true),

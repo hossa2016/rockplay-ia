@@ -5,6 +5,7 @@ import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import 'lessons_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// Lecciones de historia: rutas escuchables con un dato narrado por el
 /// locutor antes de cada canción, y el progreso guardado.
@@ -63,7 +64,7 @@ class LessonScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(lesson.title)),
       body: s == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : s.isEmpty
               ? Center(
                   child: Padding(

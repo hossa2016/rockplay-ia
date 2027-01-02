@@ -192,18 +192,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   // 4 pestañas que caben en pantalla. «Guardadas» junta Mis
                   // MP3 y Descargadas (con un selector adentro).
                   labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  // Con letra grande el texto se achica en vez de cortarse
-                  // («Guardada»).
+                  // Con letra grande las pestañas crecen en alto y el texto
+                  // pasa a dos líneas (antes se achicaba por debajo del
+                  // tamaño normal).
                   tabs: [
                     for (final t in const ['Favoritos', 'Listas', 'Guardadas', 'Historial'])
                       Tab(
-                          height: 48,
-                          child: Dense(
-                            max: 1.0,
-                            child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(t, maxLines: 1)),
-                          )),
+                          height: rowHeight(context, 48, text: 20),
+                          child: Text(t,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis)),
                   ],
                 )),
               ),

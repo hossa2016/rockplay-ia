@@ -292,6 +292,26 @@ void main() {
     });
   }
 
+  // Las pantallas que se abren encima (Ajustes, Artista, Radio,
+  // Conciertos, Tus números) llevan el fondo vivo en Cristal.
+  for (final style in const [AppStyle.clasico, AppStyle.cristal]) {
+    testWidgets('pantalla secundaria · ${style.name}', (t) async {
+      _phone(t, style: style);
+      await t.pumpWidget(_app(GlassPage(
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Ajustes')),
+          body: ListView(children: [
+            for (final s in const ['Estilo', 'Ecualizador', 'Claves de IA'])
+              Card(child: ListTile(title: Text(s))),
+          ]),
+        ),
+      )));
+      expect(find.byType(LiquidBackdrop),
+          style == AppStyle.cristal ? findsOneWidget : findsNothing);
+      await _shot(t, 'secundaria_${style.name}');
+    });
+  }
+
   testWidgets('primera vez: elegir modo', (t) async {
     _phone(t);
     await t.pumpWidget(ProviderScope(

@@ -5,6 +5,8 @@ import '../../core/app_navigator.dart';
 import '../radio/radio_screen.dart';
 import '../../theme/app_theme.dart';
 import 'search_screen.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/pressable.dart';
 
 /// Pestaña Buscar: canciones, mix de artista o radio en vivo.
 class SearchHub extends StatefulWidget {
@@ -48,7 +50,7 @@ class _SearchHubState extends State<SearchHub> {
       child: Semantics(
         button: true,
         selected: on,
-        child: GestureDetector(
+        child: Pressable(scale: 0.96, child: GestureDetector(
           onTap: () {
             if (_mode != i) HapticFeedback.selectionClick();
             setState(() => _mode = i);
@@ -73,7 +75,7 @@ class _SearchHubState extends State<SearchHub> {
                       fontWeight: on ? FontWeight.w800 : FontWeight.w500,
                       color: on ? Colors.white : context.palette.textDim)),
           ),
-        ),
+        )),
       ),
     );
   }
@@ -86,8 +88,11 @@ class _SearchHubState extends State<SearchHub> {
         bottom: false,
         child: Column(
           children: [
+            // Mismo encabezado grande que Mi música (antes Buscar no tenía
+            // título y la jerarquía «saltaba» al cambiar de pestaña).
+            const PageHeader(title: 'Buscar'),
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: context.palette.surface,

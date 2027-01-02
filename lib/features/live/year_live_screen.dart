@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/card_share.dart';
 import 'live_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// «Tu año en vivo»: los conciertos del año (pasaporte), los puntos de la
 /// quiniela y lo que más escuchaste, en una tarjeta para compartir.
@@ -17,7 +18,7 @@ class YearLiveScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text('Tu $year en vivo')),
       body: y == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : ListView(padding: const EdgeInsets.all(20), children: [
               Text('${y.stamps.length}',
                   style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, height: 1)),
