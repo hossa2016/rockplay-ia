@@ -10,7 +10,7 @@ import 'app_log.dart';
 /// aparte. Sin esa clave el código no sirve, y a las 24 horas vence.
 ///
 /// Los códigos «rpk1.» (clave de 8 caracteres, sin vencimiento) de versiones
-/// anteriores se siguen pudiendo abrir.
+/// anteriores ya no se aceptan.
 class KeyShare {
   KeyShare._();
 
