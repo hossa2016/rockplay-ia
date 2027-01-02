@@ -28,6 +28,7 @@ import 'package:rockplay/widgets/state_views.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cargar_fuentes.dart';
+import 'package:rockplay/data/repositories/concert_peek_repository.dart';
 
 // Pruebas de capturas: dibujan cada pantalla y la comparan, píxel por píxel,
 // con la imagen aprobada de `imagenes/`. Si algo cambia de aspecto sin
@@ -220,6 +221,7 @@ Widget _search(MusicMode mode) => ProviderScope(
         artistLookupProvider.overrideWithValue((_) async => null),
         searchHistoryStoreProvider.overrideWithValue(_MemHistory()),
         suggestProvider.overrideWithValue((_) async => const []),
+        concertPeekRepositoryProvider.overrideWithValue(_NoConcerts()),
         localHitsProvider.overrideWith((ref, q) => const []),
       ],
       child: _app(const _Backdrop(SearchScreen())),
@@ -238,6 +240,13 @@ Widget _library() => ProviderScope(
       ],
       child: _app(const _Backdrop(LibraryScreen())),
     );
+
+class _NoConcerts implements ConcertPeekRepository {
+  @override
+  Future<int> myBandsWithConcerts() async => 0;
+  @override
+  Future<List<Concert>> forBand(String band, {int max = 3}) async => const [];
+}
 
 void main() {
   setUpAll(cargarFuentes);

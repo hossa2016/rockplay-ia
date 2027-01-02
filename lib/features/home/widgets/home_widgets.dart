@@ -241,7 +241,7 @@ class _ArtistCollageState extends State<_ArtistCollage> {
 
 
 /// Qué dibuja la miniatura de un acceso rápido.
-enum _TileArt { none, mix, favorites, releases, mp3, download }
+enum _TileArt { none, mix, favorites, releases, mp3, download, concerts }
 
 /// Acceso rápido de Inicio (2 × 3): miniatura de 56 dp + título.
 class _QuickGridTile extends StatelessWidget {
@@ -303,6 +303,14 @@ class _QuickGridTile extends StatelessWidget {
               ),
             ),
           ]),
+        );
+      case _TileArt.concerts:
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(gradient: context.palette.heroGradient),
+          child: Icon(Icons.confirmation_number_rounded,
+              color: context.palette.amber),
         );
       case _TileArt.mp3:
       case _TileArt.download:

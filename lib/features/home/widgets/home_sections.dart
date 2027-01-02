@@ -166,6 +166,18 @@ extension _HomeSections on _HomeTabState {
             },
           ));
         }
+        // Conciertos, siempre a un toque (antes estaba dentro de «En vivo»).
+        tiles.insert(
+            tiles.isEmpty ? 0 : 1,
+            _QuickGridTile(
+              label: _concertBands > 0
+                  ? 'Conciertos\n$_concertBands de tus bandas'
+                  : 'Conciertos',
+              art: _TileArt.concerts,
+              onTap: () => context.router.openConcerts().then((band) {
+                if (band != null && band.isNotEmpty) _listenBand(band);
+              }),
+            ));
         // Sin historial: 2 × 2.
         final shown = tiles.length >= 6 ? tiles.take(6).toList() : tiles.take(4).toList();
         return Padding(

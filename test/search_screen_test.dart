@@ -8,12 +8,20 @@ import 'package:rockplay/features/search/search_viewmodel.dart';
 import 'package:rockplay/features/search/search_screen.dart';
 import 'package:rockplay/services/music_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rockplay/data/repositories/concert_peek_repository.dart';
 
 class _MemHistory extends SearchHistoryStore {
   @override
   Future<List<String>> load() async => const ['Nirvana'];
   @override
   Future<void> save(List<String> l) async {}
+}
+
+class _NoConcerts implements ConcertPeekRepository {
+  @override
+  Future<int> myBandsWithConcerts() async => 0;
+  @override
+  Future<List<Concert>> forBand(String band, {int max = 3}) async => const [];
 }
 
 void main() {
@@ -29,6 +37,7 @@ void main() {
         artistLookupProvider.overrideWithValue((_) async => null),
         searchHistoryStoreProvider.overrideWithValue(_MemHistory()),
         suggestProvider.overrideWithValue((_) async => const []),
+        concertPeekRepositoryProvider.overrideWithValue(_NoConcerts()),
         localHitsProvider.overrideWith((ref, q) => const []),
       ],
       child: const MaterialApp(home: SearchScreen()),
