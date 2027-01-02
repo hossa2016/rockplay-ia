@@ -330,7 +330,7 @@ extension _LibraryLists on _LibraryScreenState {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
         // Un solo botón: crear vacía, con IA o importar (antes 3 filas).
-        ListTile(
+        GlassRow(inner: const EdgeInsets.symmetric(horizontal: 10), child: ListTile(
           contentPadding: EdgeInsets.zero,
           minVerticalPadding: 8,
           leading: Container(
@@ -359,7 +359,7 @@ extension _LibraryLists on _LibraryScreenState {
               onPressed: _importList,
             ),
           ]),
-        ),
+        )),
         // Mismo estilo de estado vacío que Favoritos e Historial.
         if (d.lists.isEmpty && d.others.isEmpty)
           Padding(
@@ -375,7 +375,7 @@ extension _LibraryLists on _LibraryScreenState {
           ),
         // Las listas del otro modo no desaparecen: se ven y se pueden traer.
         if (d.others.isNotEmpty)
-          ListTile(
+          GlassRow(inner: const EdgeInsets.symmetric(horizontal: 10), child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.swap_horiz_rounded, color: context.palette.textDim),
             title: Text(
@@ -385,9 +385,9 @@ extension _LibraryLists on _LibraryScreenState {
                 style: TextStyle(
                     color: context.palette.redText, fontWeight: FontWeight.w700)),
             onTap: () => _showOthers(d.others),
-          ),
+          )),
         for (final p in d.lists)
-          ListTile(
+          GlassRow(inner: const EdgeInsets.symmetric(horizontal: 10), child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: SizedBox(
               width: 52,
@@ -443,11 +443,11 @@ extension _LibraryLists on _LibraryScreenState {
                   Navigator.of(context).pop();
                   await _deleteList(p);
                 },)),
-          ),
+          )),
         // Al final: se usa poco.
         // Artistas que sigues: antes no había dónde verlos.
         if (followed > 0)
-          ListTile(
+          GlassRow(inner: const EdgeInsets.symmetric(horizontal: 10), child: ListTile(
             contentPadding: EdgeInsets.zero,
             minVerticalPadding: 8,
             leading: Container(
@@ -468,7 +468,7 @@ extension _LibraryLists on _LibraryScreenState {
               await context.router.open<void>(RoutePath.followed);
               ref.invalidate(followedArtistsProvider);
             },
-          ),
+          )),
       ],
     );
   }

@@ -242,8 +242,8 @@ extension _OfflineWidgets on OfflineScreenState {
       itemBuilder: (context, i) {
         final g = names[i];
         final label = g.label;
-        return ListTile(
-          minTileHeight: rowH,
+        return GlassRow(child: ListTile(
+          minTileHeight: glassOn(context) ? rowH - 6 : rowH,
           // Álbumes con su portada (sacada del MP3 o de internet).
           leading: byAlbum
               ? (g.cover != null
@@ -274,7 +274,7 @@ extension _OfflineWidgets on OfflineScreenState {
             _vm.openGroup(g.key, label);
             if (_sc.hasClients) _sc.jumpTo(0);
           },
-        );
+        ));
       },
     );
     final head = Padding(
