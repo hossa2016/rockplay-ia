@@ -22,6 +22,7 @@ import 'radio_now.dart';
 import 'file_store.dart';
 import 'song_fix.dart';
 import 'auto_continue.dart';
+import 'bt_resume.dart';
 import 'auto_browse.dart';
 import 'radio_service.dart';
 import 'data_saver.dart';
@@ -313,6 +314,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
   // Sin red (o red muy lenta): la canción espera en vez de saltarse y se
   // reintenta sola cuando vuelve internet.
   bool _netWaiting = false;
+  // Audífono Bluetooth: el último conectado y la espera para reanudar.
+  String? _lastBt;
+  final BtResumeLogic _btWait = BtResumeLogic();
   void Function()? _netUnlisten;
   Timer? _netPoll;
   int _netTriesIdx = -1;
@@ -325,6 +329,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> play() async {
     _wantPlay = true;
+    _btWait.clear();
     _interrupted = false;
     _callWait = false;
     _interruptedAt = null;
@@ -358,6 +363,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<void> pause() async {
     final app = _pauseFromApp;
     _pauseFromApp = false;
+    // Tu pausa cancela «seguir al volver el audífono».
+    if (app) _btWait.clear();
     _stopWanting(
         app
             ? 'botón de la app'

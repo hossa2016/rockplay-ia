@@ -100,4 +100,26 @@ void main() {
     expect(fake.synced, 1);
     expect(fake.shared, contains('nueva línea'));
   });
+
+  test('informe de reproducción: solo lo de la música y los datos del teléfono', () {
+    final lines = [
+      '2027-01-01 10:00:00 I [audio] Pausa: la pidió Android',
+      '2027-01-01 10:00:01 I [asistente] lista lista',
+      '2027-01-01 10:00:02 E [asistente] clave rechazada',
+      '2027-01-01 10:00:03 W [embed] error 150',
+      '2027-01-01 10:00:04 I [salto] «One» a los 5 s',
+    ];
+    expect(LogLogic.isPlayback(lines[0]), isTrue);
+    expect(LogLogic.isPlayback(lines[1]), isFalse);
+    final d = LogDevice(
+        app: 'RockPlay', os: 'android 15', mode: 'Rock',
+        now: DateTime(2027), extra: 'WebView: 131');
+    final r = LogLogic.playbackReport(d, lines);
+    expect(r, contains('WebView: 131'));
+    final play = r.split('== Otros errores ==').first;
+    expect(play, contains('Pausa: la pidió Android'));
+    expect(play, contains('error 150'));
+    expect(play, isNot(contains('lista lista')));
+    expect(r.split('== Otros errores ==').last, contains('clave rechazada'));
+  });
 }

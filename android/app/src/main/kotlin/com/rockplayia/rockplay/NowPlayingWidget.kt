@@ -78,6 +78,8 @@ class NowPlayingWidget : HomeWidgetProvider() {
                 R.id.np_play, media(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 71))
             views.setOnClickPendingIntent(
                 R.id.np_next, media(android.view.KeyEvent.KEYCODE_MEDIA_NEXT, 72))
+            views.setOnClickPendingIntent(
+                R.id.np_prev, media(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS, 73))
             appWidgetManager.updateAppWidget(id, views)
         }
     }
