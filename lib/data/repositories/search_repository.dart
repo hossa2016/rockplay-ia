@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/song.dart';
 import '../../services/artist_info_service.dart';
 import '../../services/deezer_service.dart';
+import '../../services/download_service.dart';
 import '../../services/lyrics_service.dart';
 import '../../services/mix_service.dart';
 import '../../services/music_api_service.dart';
@@ -26,6 +27,10 @@ final songSearchProvider = Provider.autoDispose<SongSearch>((ref) {
   ref.onDispose(api.dispose);
   return (q) => api.searchStream(q, max: 300);
 });
+
+/// Canciones guardadas en el teléfono (para oírlas sin internet).
+final downloadedSongsProvider =
+    Provider<List<Song> Function()>((ref) => () => DownloadService.instance.songs);
 
 /// Sugerencias mientras se escribe (Deezer).
 /// Mix de un género o ánimo (70 canciones, 4 por artista, en orden).

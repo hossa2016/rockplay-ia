@@ -100,6 +100,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             'No se pudo armar el mix. Revisa tu conexión e inténtalo de nuevo.',));
   }
 
+  void _openDownloaded() {
+    final songs = ref.read(downloadedSongsProvider)();
+    context.router.openSongList(SongListArgs(
+      title: 'Descargadas',
+      subtitle: '${songs.length} canciones · suenan sin internet',
+      songs: songs,
+    ));
+  }
+
   /// Buscar por letra: «la que dice algo de una luz que no se apaga…».
   Future<void> _byLyric() async {
     final q = _controller.text.trim();
@@ -170,6 +179,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onAction: _search,
           isError: true,
         ),
+        // Sin internet: lo guardado en el teléfono suena igual.
+        if (ref.read(downloadedSongsProvider)().isNotEmpty)
+          Center(
+            child: TextButton.icon(
+              onPressed: _openDownloaded,
+              icon: const Icon(Icons.download_done_rounded),
+              label: const Text('Oír lo descargado'),
+            ),
+          ),
       ]);
     }
     if (!s.searched) return _intro(s);

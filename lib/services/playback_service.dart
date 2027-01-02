@@ -1,3 +1,4 @@
+import 'net_state.dart';
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
@@ -72,6 +73,8 @@ class PlaybackService implements PlayerController {
     unawaited(LoudnessService.instance.load());
     // El índice de «Sin internet» se carga sin frenar el arranque.
     unawaited(DownloadService.instance.load());
+    // Avisos de red: el reproductor espera sin internet y sigue al volver.
+    NetState.start();
     _handler = await AudioService.init<RockPlayAudioHandler>(
       builder: () => RockPlayAudioHandler(_s),
       config: const AudioServiceConfig(
