@@ -38,6 +38,7 @@ import 'player/volume_mixer.dart';
 import 'cut_diag.dart';
 import 'audio_engine.dart';
 import 'net_state.dart';
+import 'skip_memory.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -502,6 +503,13 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> skipToNext() async {
+    // Saltada en los primeros 30 s: el asistente la evitará después.
+    if (_index >= 0 &&
+        _index < _songs.length &&
+        _wantPlay &&
+        _engine.position < const Duration(seconds: 30)) {
+      unawaited(SkipMemory.instance.add(_songs[_index]));
+    }
     if (hasNextTrack) {
       await _startAt(_index + 1);
     } else if (_s.repeat.value == 1 && _songs.isNotEmpty) {

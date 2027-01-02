@@ -51,9 +51,21 @@ class AiBudget {
   /// Tope de hoy. Con la clave de un amigo el locutor gasta menos: esa
   /// cuota gratis la comparten varios teléfonos.
   static int limitOf(AiFeature f) {
-    if (f == AiFeature.locutor && AiSettings.instance.fromFriend) return 15;
+    // Con la clave de un amigo, topes mucho más bajos: Google y Groq
+    // cuentan el cupo gratis por clave (proyecto), no por teléfono, así
+    // que lo comparten todos los que la usan.
+    if (AiSettings.instance.fromFriend) return friendLimits[f] ?? 8;
     return limits[f] ?? 40;
   }
+
+  static const Map<AiFeature, int> friendLimits = {
+    AiFeature.asistente: 12,
+    AiFeature.locutor: 5,
+    AiFeature.letras: 12,
+    AiFeature.conciertos: 8,
+    AiFeature.ensayo: 8,
+    AiFeature.otros: 10,
+  };
 
   /// ¿Queda cupo hoy para este uso? (no gasta nada)
   static Future<bool> has(AiFeature f) async {
@@ -155,8 +167,32 @@ class AiClient {
   static const List<String> _groqFallbacks = [
     'openai/gpt-oss-120b',
     'openai/gpt-oss-20b',
-    'qwen/qwen3.6-27b',
+    'qwen/qwen3.8-27b',
   ];
+
+  // Proveedor que ya dijo «se acabó el cupo de hoy»: no se le vuelve a
+  // preguntar hasta mañana (antes cada lista esperaba su rechazo).
+  static final Map<String, String> _dayOut = {};
+  static String get _today {
+    final d = DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  static void _noteFailure(String who, AiFailure e) {
+    if (AiFailure.limitIn(e.reason) == AiLimit.day ||
+        e.reason == 'clave rechazada') {
+      _dayOut[who] = _today;
+    }
+  }
+
+  static void _checkDayOut(String who) {
+    if (_dayOut[who] == _today) {
+      throw AiFailure(who, AiFailure.perDay);
+    }
+  }
+
+  /// Para las pruebas.
+  static void resetDayOut() => _dayOut.clear();
 
   /// Todas las peticiones piden JSON: con 0,45 las respuestas se salen
   /// menos del formato y se parecen más a lo pedido (antes 0,8).
@@ -169,6 +205,7 @@ class AiClient {
       Duration budget = const Duration(seconds: 40)}) async {
     final s = AiSettings.instance;
     if (s.groqKey.trim().isEmpty) throw const AiFailure('Groq', 'sin clave');
+    _checkDayOut('Groq');
     // Solo se descuenta si hay respuesta: un fallo de Gemini más el
     // reintento en Groq contaba doble.
     if (!await AiBudget.has(feature)) {
@@ -181,28 +218,38 @@ class AiClient {
         if (m != s.groqModel) m,
     ];
     AiFailure? last;
+    // El plan gratis permite ~8.000 tokens por minuto y cuenta también el
+    // máximo de respuesta que se pide: con 9.000 fallaba siempre (413).
+    var maxOut = 3500;
     for (final model in models) {
       final left = deadline.difference(DateTime.now());
       if (left < const Duration(seconds: 3)) break;
       try {
-        final r = await _groqOnce(model, system, msgs, left);
+        final r = await _groqOnce(model, system, msgs, left, maxOut);
         unawaited(AiBudget.take(feature));
         return r;
       } on AiFailure catch (e) {
         last = e;
-        // Prueba otro modelo si este no existe, fue retirado o agotó su
-        // cupo (en Groq los límites son por modelo).
+        if (e.reason == tooLarge) maxOut = 2000;
+        // Prueba otro modelo si este no existe, fue retirado, la petición
+        // fue muy grande o agotó su cupo (en Groq los límites son por
+        // modelo).
         if (e.reason != 'modelo no encontrado' &&
+            e.reason != tooLarge &&
             AiFailure.limitIn(e.reason) == AiLimit.none) {
           rethrow;
         }
       }
     }
-    throw last ?? const AiFailure('Groq', 'sin conexión o tardó demasiado');
+    final f = last ?? const AiFailure('Groq', 'sin conexión o tardó demasiado');
+    _noteFailure('Groq', f);
+    throw f;
   }
 
+  static const String tooLarge = 'petición muy grande';
+
   Future<String> _groqOnce(String model, String system, List<AiMessage> msgs,
-      Duration timeout) async {
+      Duration timeout, int maxOut) async {
     final s = AiSettings.instance;
     try {
       final r = await http
@@ -215,7 +262,7 @@ class AiClient {
             body: jsonEncode({
               'model': model,
               'temperature': _temperature,
-              'max_completion_tokens': 9000,
+              'max_completion_tokens': maxOut,
               'response_format': {'type': 'json_object'},
               if (model.startsWith('openai/gpt-oss')) 'reasoning_effort': 'low',
               'messages': [
@@ -247,34 +294,48 @@ class AiClient {
     }
   }
 
+  /// [schema]: forma del JSON que se espera (Gemini la respeta; menos
+  /// respuestas rotas).
   Future<String> gemini(String system, List<AiMessage> msgs,
       {AiFeature feature = AiFeature.otros,
-      Duration budget = const Duration(seconds: 30)}) async {
+      Duration budget = const Duration(seconds: 30),
+      Map<String, dynamic>? schema}) async {
     final s = AiSettings.instance;
     if (s.geminiKey.trim().isEmpty) {
       throw const AiFailure('Gemini', 'sin clave');
     }
+    _checkDayOut('Gemini');
     if (!await AiBudget.has(feature)) {
       throw const AiFailure('Gemini', 'tope diario de este uso alcanzado');
     }
     final deadline = DateTime.now().add(budget);
     String r;
     try {
-      r = await _geminiOnce(system, msgs, budget);
+      try {
+        r = await _geminiOnce(system, msgs, budget, schema);
+      } on AiFailure catch (e) {
+        // 503 = servidor saturado: un reintento suele bastar (si queda
+        // tiempo).
+        final left = deadline.difference(DateTime.now());
+        if (e.reason != 'error 503' || left < const Duration(seconds: 6)) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(seconds: 2));
+        r = await _geminiOnce(
+            system, msgs, left - const Duration(seconds: 2), schema);
+      }
     } on AiFailure catch (e) {
-      // 503 = servidor saturado: un reintento suele bastar (si queda tiempo).
-      final left = deadline.difference(DateTime.now());
-      if (e.reason != 'error 503' || left < const Duration(seconds: 6)) rethrow;
-      await Future<void>.delayed(const Duration(seconds: 2));
-      r = await _geminiOnce(system, msgs, left - const Duration(seconds: 2));
+      _noteFailure('Gemini', e);
+      rethrow;
     }
     unawaited(AiBudget.take(feature));
     return r;
   }
 
-  Future<String> _geminiOnce(
-      String system, List<AiMessage> msgs, Duration timeout) async {
+  Future<String> _geminiOnce(String system, List<AiMessage> msgs,
+      Duration timeout, Map<String, dynamic>? schema) async {
     final s = AiSettings.instance;
+    final model = s.geminiModel;
     try {
       final r = await http
           .post(
@@ -302,6 +363,13 @@ class AiClient {
               'generationConfig': {
                 'temperature': _temperature,
                 'responseMimeType': 'application/json',
+                'maxOutputTokens': 8192,
+                if (schema != null) 'responseSchema': schema,
+                // Razonar poco: responde más rápido y gasta menos cupo (los
+                // Flash nuevos razonan por defecto).
+                'thinkingConfig': model.contains('2.5')
+                    ? {'thinkingBudget': 0}
+                    : {'thinkingLevel': 'low'},
               },
             }),
           )
@@ -314,17 +382,51 @@ class AiClient {
                 : _why(r.statusCode));
       }
       final j = jsonDecode(utf8.decode(r.bodyBytes));
-      final t = j['candidates'][0]['content']['parts'][0]['text'];
-      if (t is! String || t.trim().isEmpty) {
-        throw const AiFailure('Gemini', 'respuesta vacía');
-      }
-      return t;
+      return geminiText(j);
     } on AiFailure {
       rethrow;
     } catch (err) {
       AppLog.w('ai_client', err);
       throw const AiFailure('Gemini', 'sin conexión o tardó demasiado');
     }
+  }
+
+  /// Texto de una respuesta de Gemini, o el motivo real si no lo hay
+  /// (antes un bloqueo o un corte salía como «sin conexión»).
+  static String geminiText(dynamic j) {
+    final block = j is Map ? j['promptFeedback']?['blockReason'] : null;
+    if (block != null) throw const AiFailure('Gemini', 'bloqueada por el filtro');
+    final cands = j is Map ? j['candidates'] : null;
+    if (cands is! List || cands.isEmpty) {
+      throw const AiFailure('Gemini', 'respuesta vacía');
+    }
+    final c0 = cands.first;
+    final finish = c0 is Map ? '${c0['finishReason'] ?? ''}' : '';
+    if (finish == 'SAFETY' ||
+        finish == 'RECITATION' ||
+        finish == 'PROHIBITED_CONTENT' ||
+        finish == 'BLOCKLIST') {
+      throw const AiFailure('Gemini', 'bloqueada por el filtro');
+    }
+    final parts = c0 is Map ? c0['content']?['parts'] : null;
+    final buf = StringBuffer();
+    if (parts is List) {
+      for (final p in parts) {
+        // Las partes de «pensamiento» no son la respuesta.
+        if (p is Map && p['thought'] != true && p['text'] is String) {
+          buf.write(p['text']);
+        }
+      }
+    }
+    final t = buf.toString();
+    if (t.trim().isEmpty) {
+      throw AiFailure('Gemini',
+          finish == 'MAX_TOKENS' ? 'respuesta cortada' : 'respuesta vacía');
+    }
+    if (finish == 'MAX_TOKENS' && !t.trimRight().endsWith('}')) {
+      throw const AiFailure('Gemini', 'respuesta cortada');
+    }
+    return t;
   }
 
   static String _why(int code) {
@@ -334,6 +436,7 @@ class AiClient {
     // 400 es una petición mal formada (antes se confundía con un modelo
     // retirado y se probaban los demás modelos en vano).
     if (code == 400) return 'petición no válida';
+    if (code == 413) return tooLarge;
     return 'error $code';
   }
 }

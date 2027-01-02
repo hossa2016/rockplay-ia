@@ -390,6 +390,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   ),
                 ],
                 const SizedBox(height: 12),
+                // Privacidad: qué sale del teléfono al usar la IA gratis.
+                Text(
+                  'Privacidad: al pedir una lista se envían tus artistas más '
+                  'oídos y lo que escribes. En el plan gratis, Google y Groq '
+                  'pueden usar esos textos para mejorar sus productos y '
+                  'revisarlos personas. Si no quieres enviar tu historial, '
+                  'apaga «Aprender de lo que escucho» en Tus números.',
+                  style: TextStyle(
+                      color: context.palette.textDim,
+                      height: 1.45,
+                      fontSize: AppType.caption),
+                ),
+                const SizedBox(height: 12),
                 _AiUsage(vm: _vm),
                 const SizedBox(height: 16),
                 _shareCard(),

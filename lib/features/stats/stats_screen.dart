@@ -214,7 +214,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               title: const Text('Aprender de lo que escucho'),
               subtitle: Text(
-                  'Usa tus escuchas para personalizar listas y mixes. No sale de tu teléfono, salvo nombres de artistas al pedir una lista a la IA.',
+                  'Usa tus escuchas y lo que saltas para personalizar listas y mixes. No sale de tu teléfono, salvo nombres de artistas al pedir una lista a la IA (en el plan gratis, Google o Groq pueden revisarlos).',
                   style: TextStyle(color: context.palette.textDim)),
               value: st.learn,
               onChanged: _vm.setLearn,
