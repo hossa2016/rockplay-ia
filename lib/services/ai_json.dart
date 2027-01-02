@@ -19,7 +19,8 @@ class AiJson {
       {AiFeature feature = AiFeature.otros}) async {
     if (!await available()) return null;
     final msgs = [AiMessage(true, user)];
-    const t = Duration(seconds: 15);
+    // 25 s: una letra entera para traducir no cabía en 15.
+    const t = Duration(seconds: 25);
     final tries = <Future<String> Function()>[
       () => AiClient.instance.gemini(system, msgs, feature: feature, budget: t),
       () => AiClient.instance.groq(system, msgs, feature: feature, budget: t),

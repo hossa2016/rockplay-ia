@@ -312,13 +312,17 @@ class AssistantViewModel extends Notifier<AssistantState> {
           'Amplía la lista "${cur.title}" con ${room > 40 ? 40 : room} canciones más, distintas a las '
               'que ya tienes: ${cur.songs.take(40).map((s) => '${s.artist} - ${s.title}').join('; ')}',
           const <AiMessage>[]);
-      final seen = {
-        for (final s in cur.songs) '${s.artist}|${s.title}'.toLowerCase()
-      };
+      // Comparación sin mayúsculas, paréntesis ni «remaster»: antes
+      // «Song» y «Song (Remastered)» entraban las dos.
+      String k(Song s) => '${s.artist}|${s.title}'
+          .toLowerCase()
+          .replaceAll(RegExp(r'\(.*?\)|\[.*?\]|\s-\s.*$'), '')
+          .replaceAll(RegExp(r'[^a-z0-9áéíóúüñ|]'), '');
+      final seen = {for (final s in cur.songs) k(s)};
       var added = 0;
       for (final s in r.songs) {
         if (cur.songs.length >= mx) break;
-        if (seen.add('${s.artist}|${s.title}'.toLowerCase())) {
+        if (seen.add(k(s))) {
           cur.songs.add(s);
           added++;
         }

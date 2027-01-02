@@ -195,7 +195,7 @@ extension _LibraryLists on _LibraryScreenState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-                'Pega el enlace de una lista pública de YouTube, o una canción por línea: «Artista - Canción». También sirve el CSV de TuneMyMusic (para traer listas de Spotify).',
+                'Pega el enlace de una lista pública de YouTube o de Spotify, o una canción por línea: «Artista - Canción». También sirve el CSV de TuneMyMusic.',
                 style: TextStyle(color: context.palette.textDim, fontSize: AppType.label)),
             const SizedBox(height: 12),
             TextField(

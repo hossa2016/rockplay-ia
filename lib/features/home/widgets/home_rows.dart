@@ -20,7 +20,7 @@ extension _HomeRows on _HomeTabState {
           return Semantics(
             button: true,
             selected: on,
-            child: GestureDetector(
+            child: Pressable(scale: 0.96, child: GestureDetector(
             onTap: () {
               if (!on) HapticFeedback.selectionClick();
               _vm.setDisc(i);
@@ -60,7 +60,7 @@ extension _HomeRows on _HomeTabState {
                   ),
               ]),
             ),
-          ));
+          )));
         },
       ),
     ));

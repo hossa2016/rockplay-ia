@@ -14,6 +14,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import 'artist_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Ficha de artista: foto, biografía, lo más escuchado y discos.
 class ArtistScreen extends ConsumerStatefulWidget {
@@ -155,7 +156,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
   @override
   Widget build(BuildContext context) {
     final a = _artist;
-    return Scaffold(
+    return GlassPage(child: Scaffold(
       // Lo que suena sigue a la mano (antes esta página no lo mostraba).
       bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: SafeArea(
@@ -364,7 +365,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                     ],
                   ),
       ),
-    );
+    ));
   }
 
   static String _fmt(int n) {

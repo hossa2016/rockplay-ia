@@ -159,6 +159,18 @@
             </intent-filter>
         </receiver>
     
+        <!-- Ajustes rápidos: «¿Qué suena?» -->
+        <service
+            android:name=".ListenTile"
+            android:exported="true"
+            android:icon="@drawable/qs_ic_listen"
+            android:label="¿Qué suena?"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".NowPlayingWidget"
             android:exported="true"

@@ -158,6 +158,29 @@ void main() {
           StallAction.none);
       expect(w.stuck, 0);
     });
+
+    test('con la pantalla apagada recarga a ~1 y ~2 min, y luego cada ~1 min', () {
+      final w = StallWatchdog();
+      const p = Duration(seconds: 30);
+      final reloads = <int>[];
+      for (var i = 1; i <= 60; i++) {
+        final a = w.check(watching: true, pos: p, playing: false, away: true);
+        if (a == StallAction.awayReload) reloads.add(i);
+        expect(a == StallAction.skip, isFalse);
+      }
+      expect(reloads, [15, 30, 45, 60]);
+    });
+
+    test('si el video avanza fuera de la app, la cuenta vuelve a cero', () {
+      final w = StallWatchdog();
+      var p = const Duration(seconds: 30);
+      for (var i = 0; i < 14; i++) {
+        w.check(watching: true, pos: p, playing: false, away: true);
+      }
+      p += const Duration(seconds: 2);
+      w.check(watching: true, pos: p, playing: true, away: true);
+      expect(w.awayStuck, 0);
+    });
   });
 
   group('VolumeMixer', () {

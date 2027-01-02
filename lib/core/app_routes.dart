@@ -19,6 +19,7 @@ abstract final class RoutePath {
   static const eq = '/ecualizador';
   static const followed = '/artistas-seguidos';
   static const stats = '/tus-numeros';
+  static const friends = '/con-amigos';
   static const monthCard = '/tarjeta-mes';
 
   static const liveHub = '/en-vivo';
@@ -137,6 +138,10 @@ extension AppRoutes on GoRouter {
 
   Future<void> openLesson(Lesson lesson) =>
       push<void>(RoutePath.lesson, extra: lesson);
+
+  /// [code]: un código de gusto (rpt1) o de banda (rpb1) que llegó.
+  Future<void> openFriends({String? code}) =>
+      push<void>(_with(RoutePath.friends, 'codigo', code));
 
   Future<void> openRiffTree(String artist) =>
       push<void>(_with(RoutePath.riffTree, 'nombre', artist));

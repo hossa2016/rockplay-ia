@@ -16,17 +16,23 @@ extension _Carga on RockPlayAudioHandler {
     final local = index >= 0 &&
         index < _songs.length &&
         DownloadService.instance.fileFor(_songs[index]) != null;
+    // El turno se toma antes de cualquier espera: si tocas otra canción
+    // mientras tanto, gana la última que tocaste (antes podía ganar la
+    // primera al venir de la radio).
+    final mine = ++_gen;
     if (!local) {
       if (!_useEmbed) {
         // Venía sonando un archivo guardado: se detiene antes del video.
         try {
           await _fileEngine.release();
         } catch (e) { AppLog.w('audio_handler', e); }
+        if (mine != _gen) return;
       }
       _useEmbed = true;
       return _startEmbed(index);
     }
     await _leaveRadio();
+    if (mine != _gen || index >= _songs.length) return;
     if (_useEmbed) {
       _useEmbed = false;
       // Suena un archivo: se suelta el video.
@@ -377,9 +383,10 @@ extension _Carga on RockPlayAudioHandler {
     if (index >= 0 && index < _songs.length && _songs[index].isRadio) {
       return _startRadio(index);
     }
-    await _leaveRadio();
-    _clearNetWait();
     final gen = ++_gen;
+    _clearNetWait();
+    await _leaveRadio();
+    if (gen != _gen || index < 0 || index >= _songs.length) return;
     _setIndex(index);
     // Título o artista dudoso (canal de letras, «♫Lyrics»): se corrige al
     // empezar a sonar, no solo al guardar en el historial.

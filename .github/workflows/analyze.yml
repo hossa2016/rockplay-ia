@@ -1,7 +1,7 @@
 name: Analizar
 on:
   push:
-    branches: ['wip/**', 'claude/**']
+    branches: ['wip/**', 'claude/**', 'main']
   pull_request:
   workflow_dispatch:
 jobs:

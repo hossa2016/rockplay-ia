@@ -268,6 +268,7 @@ class MainActivity : AudioServiceActivity() {
     // Red: avisa a la app cuando se va o vuelve internet (para esperar en
     // vez de saltar canciones, y reintentar al volver).
     private var netCb: android.net.ConnectivityManager.NetworkCallback? = null
+    private var confirmPending: MethodChannel.Result? = null
 
     private fun startNet(sink: EventChannel.EventSink) {
         stopNet()
@@ -463,6 +464,48 @@ class MainActivity : AudioServiceActivity() {
                     }
                     // Pantalla con secretos (QR de claves): sin capturas ni
                     // miniatura en Recientes.
+                    // Pide el PIN, patrón o huella del teléfono (antes de
+                    // compartir las claves). Sin bloqueo configurado: pasa.
+                    // Para el informe de reproducción: lo que explica los
+                    // cortes en Xiaomi (ahorro, restricción, WebView).
+                    "deviceInfo" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                        fun prop(k: String): String = try {
+                            val c = Class.forName("android.os.SystemProperties")
+                            c.getMethod("get", String::class.java).invoke(null, k) as String
+                        } catch (e: Exception) { "" }
+                        val rom = prop("ro.mi.os.version.name").ifEmpty {
+                            prop("ro.miui.ui.version.name") }.let { if (it.isEmpty()) "" else "HyperOS/MIUI $it" }
+                        val wv = if (android.os.Build.VERSION.SDK_INT >= 26)
+                            android.webkit.WebView.getCurrentWebViewPackage()?.let { "${it.packageName} ${it.versionName}" }
+                            else null
+                        result.success(mapOf(
+                            "model" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+                            "rom" to rom,
+                            "webview" to (wv ?: "?"),
+                            "powerSave" to pm.isPowerSaveMode,
+                            "ignoresBattery" to pm.isIgnoringBatteryOptimizations(packageName),
+                            "bgRestricted" to (if (android.os.Build.VERSION.SDK_INT >= 28) am.isBackgroundRestricted else false),
+                        ))
+                    }
+                    "confirmDevice" -> {
+                        val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                        if (!km.isDeviceSecure) {
+                            result.success(true)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            val i = km.createConfirmDeviceCredentialIntent(
+                                "Compartir tus claves", "Confirma que eres tú")
+                            if (i == null) {
+                                result.success(true)
+                            } else {
+                                confirmPending = result
+                                @Suppress("DEPRECATION")
+                                startActivityForResult(i, REQ_CONFIRM)
+                            }
+                        }
+                    }
                     "secure" -> {
                         val f = android.view.WindowManager.LayoutParams.FLAG_SECURE
                         if (call.argument<Boolean>("on") == true) window.addFlags(f)
@@ -520,6 +563,11 @@ class MainActivity : AudioServiceActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_CONFIRM) {
+            confirmPending?.success(resultCode == Activity.RESULT_OK)
+            confirmPending = null
+            return
+        }
         if (requestCode != REQ) return
         val r = pending ?: return
         pending = null
@@ -544,6 +592,7 @@ class MainActivity : AudioServiceActivity() {
 
     companion object {
         const val REQ = 4711
+        const val REQ_CONFIRM = 4712
         private val ICONS = listOf("Original", "Rojo", "Dorado", "Bn", "Cristal")
         // Páginas donde corre KEEP_VISIBLE_JS: solo las del reproductor de
         // YouTube. La página base de youtube_player_iframe es

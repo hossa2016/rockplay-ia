@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import 'taste_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// «Mi gusto musical»: lo que te gusta y lo que no, con tus palabras, y lo
 /// que la app aprendió de lo que escuchas. Lo usa el asistente.
@@ -50,7 +51,7 @@ class _TasteScreenState extends ConsumerState<TasteScreen> {
     return Scaffold(
       appBar: AppBar(title: AppTitle('Mi gusto musical')),
       body: data == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               children: [

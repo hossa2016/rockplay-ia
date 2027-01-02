@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_routes.dart';
 import '../../theme/app_theme.dart';
 import 'flyers_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// Llega un texto compartido: se lee y se confirma antes de guardarlo.
 class FlyerConfirmScreen extends ConsumerStatefulWidget {
@@ -135,7 +136,7 @@ class FlyersScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Buzón de flyers')),
       body: l == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : ListView(padding: const EdgeInsets.all(16), children: [
               Text(
                   'En Instagram, WhatsApp o el navegador, comparte el texto del flyer y elige «RockPlay IA». Queda aquí y te aviso la víspera.',

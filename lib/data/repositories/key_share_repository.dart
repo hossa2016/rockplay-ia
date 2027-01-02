@@ -37,6 +37,8 @@ abstract interface class KeyShareRepository {
 
   /// Sin capturas ni miniatura en Recientes mientras se ve la clave.
   Future<void> secure(bool on);
+  /// PIN, patrón o huella del teléfono (true sin bloqueo configurado).
+  Future<bool> confirmDevice();
   void warn(Object e);
 }
 
@@ -91,6 +93,16 @@ class AppKeyShareRepository implements KeyShareRepository {
       'Claves de RockPlay IA. En la app: Ajustes › Claves del asistente › '
       'Recibir claves › Pegar código. La clave te la digo en persona o '
       'por otro medio (no por este chat).\n\n$code');
+
+  @override
+  Future<bool> confirmDevice() async {
+    try {
+      return await _win.invokeMethod<bool>('confirmDevice') ?? true;
+    } catch (e) {
+      AppLog.w('key_share', e);
+      return true;
+    }
+  }
 
   @override
   Future<void> secure(bool on) async {

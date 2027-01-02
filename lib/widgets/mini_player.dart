@@ -66,7 +66,10 @@ class _MiniBody extends StatelessWidget {
         future: _tintFor(song),
         initialData: CoverColor.peek(SongArtwork.peek(song)),
         builder: (context, snap) => _glassWrap(context, snap.data, inIsland, AnimatedContainer(
-          duration: const Duration(milliseconds: 500),
+          // Sin animación del tinte con «Reducir movimiento».
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 500),
           // Cristal: el vidrio (GlassPanel) pone el fondo y el borde.
           decoration: context.look.glass
               ? BoxDecoration(

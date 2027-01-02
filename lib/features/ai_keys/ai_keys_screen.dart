@@ -39,6 +39,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _secure(true);
     // Los campos se llenan con lo guardado: al abrir y tras recibir claves.
     ref.listenManual<AiKeysState>(aiKeysViewModelProvider, (prev, next) {
       if (next.ready && !identical(prev?.saved, next.saved)) _fill(next.saved);
@@ -70,8 +71,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         geminiModel: _geminiModel.text,
       );
 
+  /// Sin capturas ni miniatura en Recientes mientras se ven las claves.
+  static void _secure(bool on) {
+    const MethodChannel('rockplay/capture')
+        .invokeMethod<bool>('secure', {'on': on})
+        .catchError((Object _) => false);
+  }
+
   @override
   void dispose() {
+    _secure(false);
     _groq.dispose();
     _gemini.dispose();
     _tavily.dispose();
@@ -389,6 +398,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                     style: TextStyle(color: context.palette.amber, height: 1.4),
                   ),
                 ],
+                const SizedBox(height: 12),
+                // Privacidad: qué sale del teléfono al usar la IA gratis.
+                Text(
+                  'Privacidad: al pedir una lista se envían tus artistas más '
+                  'oídos y lo que escribes. En el plan gratis, Google y Groq '
+                  'pueden usar esos textos para mejorar sus productos y '
+                  'revisarlos personas. Si no quieres enviar tu historial, '
+                  'apaga «Aprender de lo que escucho» en Tus números.',
+                  style: TextStyle(
+                      color: context.palette.textDim,
+                      height: 1.45,
+                      fontSize: AppType.caption),
+                ),
                 const SizedBox(height: 12),
                 _AiUsage(vm: _vm),
                 const SizedBox(height: 16),

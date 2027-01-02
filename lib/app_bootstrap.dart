@@ -30,6 +30,9 @@ import 'services/source_config.dart';
 import 'services/home_widget_sync.dart';
 import 'services/play_history.dart';
 import 'services/cut_diag.dart';
+import 'services/band_feed.dart';
+
+AppLifecycleListener? _backupOnPause;
 
 /// El arranque de la app, en orden y documentado (antes estaba todo en
 /// main() y el orden entre los ~30 servicios era implícito).
@@ -67,6 +70,10 @@ abstract final class AppBootstrap {
     unawaited(ModeCleanup.fixTitles());
     // Archivos de respaldo de la base de datos (historial, listas…).
     unawaited(Future<void>.delayed(const Duration(seconds: 30), Prefs.backup));
+    // Y cada vez que sales de la app: si la base tarda en abrir la próxima
+    // vez, los archivos de respaldo ya tienen lo último (antes podían ser
+    // de la sesión anterior y se perdían favoritos o listas).
+    _backupOnPause ??= AppLifecycleListener(onPause: () => unawaited(Prefs.backup()));
     // Barras del sistema: en Cristal la de navegación es transparente (se ve
     // el vidrio de abajo); se actualiza al cambiar de modo o de estilo.
     void systemBars() =>
@@ -102,6 +109,7 @@ abstract final class AppBootstrap {
         await PlaybackService.instance.init();
         PlaybackUi.instance.start();
         HomeWidgetSync.instance.start();
+        unawaited(BandFeed.instance.start());
         PlayHistory.instance.start();
         unawaited(DjVoice.instance.init());
         unawaited(PocketMode.instance.init());

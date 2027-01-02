@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 import '../models/song.dart';
@@ -14,6 +17,59 @@ class ImportService {
   }
 
   static bool isYoutube(String text) => _playlistId(text) != null;
+
+  /// Id de una lista o álbum de Spotify en un enlace
+  /// (open.spotify.com/playlist/… o /album/…, también con /intl-es/).
+  static (String, String)? spotifyId(String text) {
+    final m = RegExp(
+            r'open\.spotify\.com/(?:intl-[a-z]{2}(?:-[A-Za-z]{2})?/)?(playlist|album)/([A-Za-z0-9]{22})')
+        .firstMatch(text);
+    return m == null ? null : (m.group(1)!, m.group(2)!);
+  }
+
+  static bool isSpotify(String text) => spotifyId(text) != null;
+
+  /// Lee una lista pública de Spotify desde su página para incrustar (sin
+  /// cuenta ni claves): nombre, canción y artistas. Se reproducen buscando
+  /// cada una en YouTube, como las de texto. Trae hasta 100.
+  static Future<(String, List<Song>)> spotify(String kind, String id) async {
+    final r = await http
+        .get(Uri.parse('https://open.spotify.com/embed/$kind/$id'), headers: {
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
+          '(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
+      'Accept-Language': 'es-CO,es;q=0.9',
+    }).timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) throw Exception('Spotify ${r.statusCode}');
+    return spotifyFromHtml(r.body);
+  }
+
+  /// Aparte para probarlo sin red.
+  static (String, List<Song>) spotifyFromHtml(String html) {
+    final m = RegExp(
+            r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', dotAll: true)
+        .firstMatch(html);
+    if (m == null) throw const FormatException('sin datos');
+    final j = jsonDecode(m.group(1)!);
+    final ent = j['props']?['pageProps']?['state']?['data']?['entity'];
+    if (ent is! Map) throw const FormatException('sin lista');
+    final name = '${ent['name'] ?? ent['title'] ?? 'Lista de Spotify'}';
+    final out = <Song>[];
+    for (final t in (ent['trackList'] as List? ?? const [])) {
+      if (t is! Map) continue;
+      final title = '${t['title'] ?? ''}'.trim();
+      final artist = '${t['subtitle'] ?? ''}'
+          .replaceAll('\u00a0', ' ')
+          .split(RegExp(r'\s*,\s*'))
+          .first
+          .trim();
+      if (title.isEmpty) continue;
+      out.add(Song(
+          title: title,
+          artist: artist,
+          query: artist.isEmpty ? title : '$artist $title'));
+    }
+    return (name, out);
+  }
 
   /// Separador de un CSV (;, coma o tab) o null si no es CSV.
   static String? _sepOf(String line) {
@@ -52,6 +108,8 @@ class ImportService {
 
   /// (nombre sugerido, canciones)
   static Future<(String, List<Song>)> parse(String text) async {
+    final sp = spotifyId(text);
+    if (sp != null) return spotify(sp.$1, sp.$2);
     final id = _playlistId(text);
     if (id != null) {
       final yt = YoutubeExplode();

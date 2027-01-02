@@ -29,13 +29,13 @@ void main() {
         isNull);
   });
 
-  test('los códigos rpk1 de antes se siguen abriendo', () async {
-    // Así los armaba la versión anterior: las claves sin vencimiento.
+  test('los códigos rpk1 de antes ya no se aceptan', () async {
+    // Así los armaba la versión anterior: clave corta y sin vencimiento.
     final box = await KeyVault.seal(jsonEncode(keys), 'ABCDEFGH');
     final code =
         'rpk1.${base64Url.encode(utf8.encode(jsonEncode(box))).replaceAll('=', '')}';
     expect(KeyShare.find('hola $code'), code);
-    expect(await KeyShare.unpack(code, 'ABCD-EFGH'), keys);
+    expect(await KeyShare.unpack(code, 'ABCD-EFGH'), isNull);
   });
 
   test('clave corta: 12 caracteres fáciles de dictar', () {

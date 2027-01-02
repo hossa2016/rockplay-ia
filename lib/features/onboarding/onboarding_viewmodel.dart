@@ -16,7 +16,7 @@ class OnboardingLogic {
   static List<OnboardingPage> pages(OnboardingRepository r) => [
         (
           icon: Icons.home_rounded,
-          title: 'Bienvenido a ${r.appName}',
+          title: 'Te damos la bienvenida a ${r.appName}',
           text:
               'Arriba tienes tus accesos rápidos y Tu mix, armado con lo que más escuchas: un toque y suena. Debajo, tus mixes del día, lo último que oíste y los próximos conciertos.',
         ),

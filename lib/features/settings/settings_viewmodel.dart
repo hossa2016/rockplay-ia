@@ -25,6 +25,7 @@ class SettingsState {
   final String station;
   final int blockedCount;
   final bool autoContinue;
+  final bool btResume;
   final bool autoSave;
   final bool pocketMode;
   final bool batterySaver;
@@ -60,6 +61,7 @@ class SettingsState {
     required this.station,
     required this.blockedCount,
     required this.autoContinue,
+    this.btResume = true,
     required this.autoSave,
     required this.pocketMode,
     required this.batterySaver,
@@ -141,6 +143,7 @@ class SettingsViewModel extends Notifier<SettingsState> {
       station: r.station,
       blockedCount: r.blockedNames.length,
       autoContinue: r.autoContinue,
+      btResume: r.btResume,
       autoSave: r.autoSave,
       pocketMode: r.pocketMode,
       batterySaver: r.batterySaver,
@@ -182,6 +185,7 @@ class SettingsViewModel extends Notifier<SettingsState> {
   Future<void> setStation(String name, int every) =>
       _repo.setStation(name, every);
   Future<void> setAutoContinue(bool v) => _repo.setAutoContinue(v);
+  Future<void> setBtResume(bool v) => _repo.setBtResume(v);
   Future<String?> setAutoSave(bool v) => _repo.setAutoSave(v);
   Future<void> setPocketMode(bool v) => _repo.setPocketMode(v);
   Future<void> setConcertNightOn(bool v) => _repo.setConcertNightOn(v);

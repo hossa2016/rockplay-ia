@@ -22,6 +22,7 @@ import 'radio_now.dart';
 import 'file_store.dart';
 import 'song_fix.dart';
 import 'auto_continue.dart';
+import 'bt_resume.dart';
 import 'auto_browse.dart';
 import 'radio_service.dart';
 import 'data_saver.dart';
@@ -38,6 +39,7 @@ import 'player/volume_mixer.dart';
 import 'cut_diag.dart';
 import 'audio_engine.dart';
 import 'net_state.dart';
+import 'skip_memory.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -312,6 +314,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
   // Sin red (o red muy lenta): la canción espera en vez de saltarse y se
   // reintenta sola cuando vuelve internet.
   bool _netWaiting = false;
+  // Audífono Bluetooth: el último conectado y la espera para reanudar.
+  String? _lastBt;
+  final BtResumeLogic _btWait = BtResumeLogic();
   void Function()? _netUnlisten;
   Timer? _netPoll;
   int _netTriesIdx = -1;
@@ -324,6 +329,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> play() async {
     _wantPlay = true;
+    _btWait.clear();
     _interrupted = false;
     _callWait = false;
     _interruptedAt = null;
@@ -357,6 +363,8 @@ class RockPlayAudioHandler extends BaseAudioHandler
   Future<void> pause() async {
     final app = _pauseFromApp;
     _pauseFromApp = false;
+    // Tu pausa cancela «seguir al volver el audífono».
+    if (app) _btWait.clear();
     _stopWanting(
         app
             ? 'botón de la app'
@@ -502,6 +510,13 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> skipToNext() async {
+    // Saltada en los primeros 30 s: el asistente la evitará después.
+    if (_index >= 0 &&
+        _index < _songs.length &&
+        _wantPlay &&
+        _engine.position < const Duration(seconds: 30)) {
+      unawaited(SkipMemory.instance.add(_songs[_index]));
+    }
     if (hasNextTrack) {
       await _startAt(_index + 1);
     } else if (_s.repeat.value == 1 && _songs.isNotEmpty) {
@@ -654,7 +669,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> onTaskRemoved() async {
-    // Si no está sonando, cerrar el servicio al quitar la app de recientes.
-    if (!_engine.playing) await stop();
+    // Si no está sonando ni quieres que suene, cerrar el servicio al quitar
+    // la app de recientes. Se mira lo que quieres, no el motor: entre dos
+    // canciones el video aún no suena y antes se cortaba la música.
+    if (!_wantPlay && !_engine.playing) await stop();
   }
 }

@@ -8,6 +8,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import 'stats_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Lo que más escuchas: artistas y canciones por semana, mes o siempre.
 class StatsScreen extends ConsumerStatefulWidget {
@@ -111,7 +112,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final artists = st.artists;
     final songs = st.songs;
     final plays = st.plays;
-    return Scaffold(
+    return GlassPage(child: Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
@@ -214,7 +215,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               title: const Text('Aprender de lo que escucho'),
               subtitle: Text(
-                  'Usa tus escuchas para personalizar listas y mixes. No sale de tu teléfono, salvo nombres de artistas al pedir una lista a la IA.',
+                  'Usa tus escuchas y lo que saltas para personalizar listas y mixes. No sale de tu teléfono, salvo nombres de artistas al pedir una lista a la IA (en el plan gratis, Google o Groq pueden revisarlos).',
                   style: TextStyle(color: context.palette.textDim)),
               value: st.learn,
               onChanged: _vm.setLearn,
@@ -245,6 +246,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
