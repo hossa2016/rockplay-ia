@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../data/repositories/list_suggest_repository.dart';
 import '../../data/repositories/song_list_repository.dart';
 import '../../models/song.dart';
 import '../../theme/app_theme.dart';
@@ -74,6 +75,68 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
     } else {
       _songs = List<Song>.of(widget.songs ?? const <Song>[]);
     }
+    if (widget.playlistId != null) unawaited(_loadSuggest());
+  }
+
+  // «Sugeridas»: solo en listas propias, con al menos 3 canciones.
+  List<Song> _suggest = const [];
+  final Set<String> _added = <String>{};
+
+  Future<void> _loadSuggest() async {
+    if (_songs.length < 3) return;
+    final got =
+        await ref.read(listSuggestRepositoryProvider).suggestFor(_songs);
+    if (mounted && got.isNotEmpty) setState(() => _suggest = got);
+  }
+
+  Future<void> _addSuggested(Song s) async {
+    final id = widget.playlistId;
+    if (id == null) return;
+    final ok = await ref.read(listSuggestRepositoryProvider).add(id, s);
+    if (!mounted) return;
+    if (ok) {
+      setState(() {
+        _added.add(s.matchKey);
+        _songs.add(s);
+      });
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? 'Añadida «${s.title}»'
+            : '«${s.title}» ya estaba en la lista')));
+  }
+
+  Widget _suggestSection() {
+    final left = [for (final s in _suggest) if (!_added.contains(s.matchKey)) s];
+    if (left.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
+          child: Text('Sugeridas',
+              style: Theme.of(context).textTheme.titleLarge),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text('Parecidas a lo que tiene esta lista.',
+              style: TextStyle(
+                  color: context.palette.textDim, fontSize: AppType.label)),
+        ),
+        for (final s in left)
+          MusicCard(
+            song: s,
+            onTap: () => playSongs(context, left, left.indexOf(s),
+                source: 'Sugeridas · ${widget.title}'),
+            trailing: IconButton(
+              tooltip: 'Añadir a la lista',
+              icon: Icon(Icons.add_circle_outline_rounded,
+                  color: context.palette.amber),
+              onPressed: () => _addSuggested(s),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -259,7 +322,7 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
                 message: widget.emptyMessage,
               );
             }
-            return const SizedBox.shrink();
+            return _suggestSection();
           }
           final idx = i - 1;
           final song = _songs[idx];

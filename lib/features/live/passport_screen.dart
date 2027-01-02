@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/card_share.dart';
 import 'live_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// Pasaporte de conciertos: un sello por cada concierto al que fuiste, con
 /// las canciones que sonaron y tu puntaje en la quiniela.
@@ -16,7 +17,7 @@ class PassportScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Mi pasaporte de conciertos')),
       body: l == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : l.isEmpty
               ? Center(
                   child: Padding(

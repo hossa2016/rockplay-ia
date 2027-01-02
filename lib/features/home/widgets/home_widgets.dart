@@ -109,7 +109,7 @@ class _MixCard extends StatelessWidget {
                     children: [
                       const Spacer(),
                       Dense(
-                        max: 1.1,
+                        max: 1.3,
                         child: Text(
                         // El número no queda solo en otro renglón.
                         context.look.title(def.title)
@@ -375,7 +375,7 @@ class _QuickGridTile extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Dense(
-                  max: 1.15,
+                  max: 1.3,
                   child: Text(label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

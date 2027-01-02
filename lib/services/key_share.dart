@@ -10,12 +10,11 @@ import 'app_log.dart';
 /// aparte. Sin esa clave el código no sirve, y a las 24 horas vence.
 ///
 /// Los códigos «rpk1.» (clave de 8 caracteres, sin vencimiento) de versiones
-/// anteriores se siguen pudiendo abrir.
+/// anteriores ya no se aceptan.
 class KeyShare {
   KeyShare._();
 
   static const String prefix = 'rpk2.';
-  static const String _prefixV1 = 'rpk1.';
 
   /// Cuánto sirve un código nuevo.
   static const Duration lifetime = Duration(hours: 24);
@@ -89,7 +88,9 @@ class KeyShare {
     try {
       final c = code.trim();
       final v2 = c.startsWith(prefix);
-      if (!v2 && !c.startsWith(_prefixV1)) return null;
+      // Los códigos viejos «rpk1.» (clave corta y sin vencimiento) ya no se
+      // aceptan: un código olvidado en un chat podía abrirse a la fuerza.
+      if (!v2) return null;
       var raw = c.substring(prefix.length);
       while (raw.length % 4 != 0) {
         raw += '=';

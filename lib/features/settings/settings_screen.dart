@@ -16,6 +16,7 @@ import '../../widgets/dispose_with.dart';
 import 'settings_viewmodel.dart';
 import '../../widgets/scroll_sheet.dart';
 import '../../theme/swatch.dart';
+import '../../widgets/liquid_glass.dart';
 
 part 'widgets/settings_backup.dart';
 part 'widgets/settings_pickers.dart';
@@ -47,7 +48,7 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
   @override
   Widget build(BuildContext context) {
     final st = ref.watch(settingsViewModelProvider);
-    return Scaffold(
+    return GlassPage(child: Scaffold(
       appBar: AppBar(title: AppTitle('Ajustes')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
@@ -128,6 +129,12 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
                 'Al acabar la cola, la música no se detiene',
                 st.autoContinue,
                 _vm.setAutoContinue),
+            _switchRow(
+                Icons.bluetooth_audio_rounded,
+                'Seguir al volver el audífono',
+                'Si se desconecta y vuelve en 5 min, la música sigue',
+                st.btResume,
+                _vm.setBtResume),
             _switchRow(
                 Icons.download_for_offline_outlined,
                 'Guardar lo que escucho',
@@ -275,7 +282,7 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

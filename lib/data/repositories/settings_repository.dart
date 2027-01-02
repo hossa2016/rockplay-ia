@@ -18,6 +18,7 @@ import '../../services/intro_day.dart';
 import '../../services/loudness_service.dart';
 import '../../services/music_mode.dart';
 import '../../services/pocket_mode.dart';
+import '../../services/bt_resume.dart';
 
 export '../../services/app_style.dart' show AppStyle;
 
@@ -79,6 +80,8 @@ abstract interface class SettingsRepository {
   // --- Reproducción
   bool get autoContinue;
   Future<void> setAutoContinue(bool v);
+  bool get btResume;
+  Future<void> setBtResume(bool v);
   bool get autoSave;
 
   /// null si se encendió; si no, el texto del error para mostrar.
@@ -154,6 +157,7 @@ class AppSettingsRepository implements SettingsRepository {
     _dj.every,
     _dj.station,
     AutoContinue.on,
+    BtResume.on,
     AutoSave.instance.on,
     PocketMode.instance.on,
     HabitReminders.on,
@@ -259,6 +263,12 @@ class AppSettingsRepository implements SettingsRepository {
   bool get autoContinue => AutoContinue.on.value;
   @override
   Future<void> setAutoContinue(bool v) => AutoContinue.set(v);
+
+  @override
+  bool get btResume => BtResume.on.value;
+
+  @override
+  Future<void> setBtResume(bool v) => BtResume.set(v);
   @override
   bool get autoSave => AutoSave.instance.on.value;
   @override

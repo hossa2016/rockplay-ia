@@ -9,6 +9,7 @@ import '../../widgets/radio_play.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/tip_card.dart';
+import '../../widgets/liquid_glass.dart';
 
 
 class RadioScreen extends ConsumerStatefulWidget {
@@ -280,11 +281,11 @@ class _RadioScreenState extends ConsumerState<RadioScreen> {
     final list = _body();
     if (widget.embedded) return list;
     // Pantalla suelta (por si se abre fuera de Buscar).
-    return Scaffold(
+    return GlassPage(child: Scaffold(
       appBar: AppBar(title: AppTitle('Radio en vivo')),
       bottomNavigationBar: const MiniPlayer(),
       body: list,
-    );
+    ));
   }
 
   Widget _body() {

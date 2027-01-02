@@ -63,6 +63,14 @@
     </LinearLayout>
 
         <ImageView
+            android:id="@+id/np_prev"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="10dp"
+            android:contentDescription="Anterior"
+            android:src="@drawable/np_ic_prev" />
+
+        <ImageView
             android:id="@+id/np_play"
             android:layout_width="48dp"
             android:layout_height="48dp"

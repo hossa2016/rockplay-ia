@@ -207,10 +207,13 @@ class _HomeTabState extends ConsumerState<HomeTab> {
               padding: const EdgeInsets.only(top: 0, bottom: 24),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  // Como mucho un aviso propio además de la actualización:
+                  // el corte de música manda; si no hay, la guía del
+                  // teléfono o el respaldo (antes podían salir 4 seguidos).
                   _stopNotice(),
                   const UpdateBanner(),
-                  const PhoneGuideNotice(),
-                  _backupNotice(),
+                  _quietWhenStop(const PhoneGuideNotice()),
+                  _quietWhenStop(_backupNotice()),
                   // Primero lo que se usa para poner música ya: seguir
                   // escuchando, tu mix y los conciertos de tus bandas.
                   SectionTitle(

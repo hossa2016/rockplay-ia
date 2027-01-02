@@ -308,6 +308,13 @@ class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
+      // Botones con contorno: borde con 3:1 sobre el fondo (antes 1,4:1 y
+      // «Aleatorio» parecía texto suelto, no un botón).
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(color: AppColors.textFaint, width: 1.2),
+        ),
+      ),
       // Hojas inferiores con las esquinas del estilo.
       // Rayas divisorias casi invisibles (antes salían blancas).
       dividerTheme: DividerThemeData(color: AppColors.outline, thickness: 1, space: 1),

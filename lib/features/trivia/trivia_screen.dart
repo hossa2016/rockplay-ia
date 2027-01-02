@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/card_share.dart';
 import 'trivia_viewmodel.dart';
+import '../../widgets/state_views.dart';
 
 /// «Trivia del riff»: suenan 15 segundos y adivinas la canción.
 class TriviaScreen extends ConsumerStatefulWidget {
@@ -85,7 +86,7 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Trivia del riff')),
       body: s.loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : s.rounds.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(24),

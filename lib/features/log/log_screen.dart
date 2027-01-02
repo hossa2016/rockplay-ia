@@ -20,7 +20,7 @@ class LogScreen extends ConsumerWidget {
     final shown = s.shown;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Registro de errores'),
+        title: const Text('Registro y diagnóstico'),
         actions: [
           IconButton(
             tooltip: 'Borrar',
@@ -34,7 +34,7 @@ class LogScreen extends ConsumerWidget {
           : FloatingActionButton.extended(
               onPressed: vm.send,
               icon: const Icon(Icons.send_rounded),
-              label: const Text('Enviar'),
+              label: Text(s.onlyPlayback ? 'Enviar informe' : 'Enviar'),
             ),
       body: Column(children: [
         ValueListenableBuilder<bool>(
@@ -73,6 +73,12 @@ class LogScreen extends ConsumerWidget {
                     child: Text('${s.errors} errores · ${s.warnings} avisos',
                         style: TextStyle(color: context.palette.textDim)),
                   ),
+                  FilterChip(
+                    label: const Text('Reproducción'),
+                    selected: s.onlyPlayback,
+                    onSelected: vm.setOnlyPlayback,
+                  ),
+                  const SizedBox(width: 6),
                   FilterChip(
                     label: const Text('Solo errores'),
                     selected: s.onlyErrors,

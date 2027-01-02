@@ -1,3 +1,4 @@
+import 'skip_memory.dart';
 import 'dart:convert';
 
 import '../models/song.dart';
@@ -41,7 +42,7 @@ class AssistantResult {
   static String whyKey(Song s) => s.matchKey;
 }
 
-/// Cerebro del asistente: intenta Groq, luego Gemini y, si ninguno responde,
+/// Cerebro del asistente: intenta Gemini, luego Groq y, si ninguno responde,
 /// usa reglas simples con los mixes y artistas que ya conoce la app.
 class AssistantService {
   AssistantService._();
@@ -83,6 +84,11 @@ Reglas:
       if (fav.isNotEmpty) {
         b.write('Artistas de sus favoritos e historial: ');
         b.writeln(fav.take(12).join(', '));
+      }
+      final skipped = await SkipMemory.instance.recent();
+      if (skipped.isNotEmpty) {
+        b.write('Canciones que saltó hace poco (no las incluyas): ');
+        b.writeln(skipped.join('; '));
       }
     } catch (e) { AppLog.w('assistant_service', e); }
     final h = DateTime.now().hour;
@@ -154,6 +160,37 @@ Reglas:
         if (a.trim().isNotEmpty && seen.add(TextNorm.key(a))) a
     ];
     return (songs, unique);
+  }
+
+  /// Forma del JSON que se le pide a Gemini.
+  static const Map<String, dynamic> _schema = {
+    'type': 'OBJECT',
+    'properties': {
+      'reply': {'type': 'STRING'},
+      'title': {'type': 'STRING'},
+      'songs': {
+        'type': 'ARRAY',
+        'items': {
+          'type': 'OBJECT',
+          'properties': {
+            'artist': {'type': 'STRING'},
+            'title': {'type': 'STRING'},
+            'why': {'type': 'STRING'},
+          },
+          'required': ['artist', 'title'],
+        },
+      },
+    },
+    'required': ['reply', 'title', 'songs'],
+  };
+
+  /// Sin repetidas (por artista y título normalizados), en el mismo orden.
+  static List<Song> dedupe(List<Song> songs) {
+    final seen = <String>{};
+    return [
+      for (final s in songs)
+        if (seen.add(songKey(s.artist, s.title))) s
+    ];
   }
 
   static String songKey(String artist, String title) =>
@@ -286,7 +323,9 @@ Reglas:
     ];
     final tries = <MapEntry<String, Future<String> Function()>>[
       MapEntry('Gemini', () => AiClient.instance.gemini(sys, msgs,
-          feature: AiFeature.asistente, budget: const Duration(seconds: 28))),
+          feature: AiFeature.asistente,
+          budget: const Duration(seconds: 28),
+          schema: _schema)),
       MapEntry('Groq', () => AiClient.instance.groq(sys, msgs,
           feature: AiFeature.asistente, budget: const Duration(seconds: 30))),
     ];
@@ -314,8 +353,18 @@ Reglas:
             }
           }
           final v = await verify(list);
-          if (v.$1.length >= 3) {
-            list = v.$1;
+          // Tras corregir los nombres con Deezer, dos distintas pueden ser
+          // la misma canción: se quitan las repetidas.
+          final confirmed = dedupe(v.$1);
+          if (confirmed.length < 3 && v.$2 > 0) {
+            // Deezer respondió y casi nada existe: esa respuesta no sirve
+            // (antes se devolvía entera, con las inventadas).
+            notes.add('${t.key}: canciones que no existen');
+            AppLog.i('asistente', '${t.key}: ${v.$2} canciones inventadas; pruebo otra vía');
+            continue;
+          }
+          if (confirmed.length >= 3) {
+            list = confirmed;
             if (discover) {
               // Con los nombres ya corregidos por Deezer.
               final n = [

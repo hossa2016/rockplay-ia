@@ -103,6 +103,21 @@ extension _Inicio on RockPlayAudioHandler {
       }
     };
     eb.onError = (m) => _onEmbedError(m);
+    // Pausa de Android con la pantalla apagada: si es una llamada (no da el
+    // sonido), se espera a que cuelgues en vez de sonar encima.
+    eb.onForeignPause = () {
+      unawaited(() async {
+        if (!await _askFocus()) {
+          AppLog.i('audio', 'Pausa de Android durante una llamada: espero.');
+          if (_wantPlay && !_interrupted) _markCall();
+          return;
+        }
+        if (_wantPlay && !_interrupted) {
+          AppLog.i('audio', 'Pausa de Android sin llamada: reanudo.');
+          unawaited(eb.resumeNow());
+        }
+      }());
+    };
     _syncWatchdog();
     try {
       final session = await AudioSession.instance;
@@ -141,9 +156,44 @@ extension _Inicio on RockPlayAudioHandler {
         }
       });
       // Audífonos desconectados: pausar (no seguir por el parlante).
+      // Si era Bluetooth y vuelve el mismo en 5 min, se sigue solo.
       session.becomingNoisyEventStream.listen((_) {
-        if (_wantPlay) AppLog.i('audio', 'Se desconectaron los audífonos');
-        if (_wantPlay) unawaited(pause());
+        if (!_wantPlay) return;
+        final bt = _lastBt;
+        AppLog.i('audio', bt == null
+            ? 'Se desconectaron los audífonos'
+            : 'Se desconectó «$bt» (¿se quedó sin batería?)');
+        unawaited(pause());
+        if (bt != null && BtResume.on.value) {
+          _btWait.noisy(bt, DateTime.now());
+          unawaited(StopLog.record(
+              'Se desconectó «$bt» (¿se apagó o se quedó sin batería?). Si vuelve en 5 minutos, sigo sonando.'));
+        }
+      });
+      unawaited(BtResume.load());
+      Future<void> seeBt() async {
+        try {
+          final ds = await session.getDevices(includeInputs: false);
+          for (final d in ds) {
+            if (BtResume.isBt(d.type.name) && d.name.trim().isNotEmpty) {
+              _lastBt = d.name.trim();
+              return;
+            }
+          }
+        } catch (e) { AppLog.w('audio_handler', e); }
+      }
+      unawaited(seeBt());
+      session.devicesChangedEventStream.listen((e) {
+        for (final d in e.devicesAdded) {
+          if (!d.isOutput || !BtResume.isBt(d.type.name)) continue;
+          final name = d.name.trim();
+          if (name.isNotEmpty) _lastBt = name;
+          if (!_wantPlay && BtResume.on.value &&
+              _btWait.back(name, DateTime.now())) {
+            AppLog.i('audio', 'Volvió «$name»: sigo sonando');
+            unawaited(play());
+          }
+        }
       });
     } catch (e) { AppLog.w('audio_handler', e); }
 
