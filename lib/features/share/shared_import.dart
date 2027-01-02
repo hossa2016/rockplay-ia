@@ -6,6 +6,8 @@ import '../../models/song.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import '../../widgets/progress_dialog.dart';
+import '../../data/repositories/friends_repository.dart';
+import '../../core/app_routes.dart';
 
 /// Lo que un amigo te pasó por WhatsApp y compartiste con RockPlay: una
 /// lista «rpl1.…», una lista de YouTube o un video suelto. Antes todo eso
@@ -39,6 +41,13 @@ class SharedImport {
   static Future<bool> handle(BuildContext context, String text) async {
     final repo = ProviderScope.containerOf(context, listen: false)
         .read(sharedImportRepositoryProvider);
+    // Código de gusto o de banda de un amigo: a «Con amigos».
+    final friends = ProviderScope.containerOf(context, listen: false)
+        .read(friendsRepositoryProvider);
+    if (friends.tasteCode(text) != null || friends.bandCode(text) != null) {
+      await context.router.openFriends(code: text.trim());
+      return true;
+    }
     final code = repo.listCode(text);
     if (code != null) {
       final r = repo.unpack(code);
@@ -54,7 +63,7 @@ class SharedImport {
     // largo que de paso trae un enlace de YouTube sigue siendo un flyer.
     if (repo.isYoutubeList(text) && justLink(text)) {
       final m = ScaffoldMessenger.of(context);
-      final (_, close) = showProgress(context, 'Leyendo la lista de YouTube…');
+      final (_, close) = showProgress(context, 'Leyendo la lista…');
       try {
         final (name, songs) = await repo.readYoutubeList(text);
         close();

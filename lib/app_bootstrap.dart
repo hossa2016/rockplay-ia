@@ -30,6 +30,7 @@ import 'services/source_config.dart';
 import 'services/home_widget_sync.dart';
 import 'services/play_history.dart';
 import 'services/cut_diag.dart';
+import 'services/band_feed.dart';
 
 AppLifecycleListener? _backupOnPause;
 
@@ -108,6 +109,7 @@ abstract final class AppBootstrap {
         await PlaybackService.instance.init();
         PlaybackUi.instance.start();
         HomeWidgetSync.instance.start();
+        unawaited(BandFeed.instance.start());
         PlayHistory.instance.start();
         unawaited(DjVoice.instance.init());
         unawaited(PocketMode.instance.init());

@@ -156,6 +156,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               PageHeader(
                 title: 'Mi música',
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    tooltip: 'Con amigos',
+                    icon: Icon(Icons.groups_rounded, color: context.palette.amber),
+                    onPressed: () => context.router.openFriends(),
+                  ),
                   // Con etiqueta: antes era solo un ícono y pasaba inadvertido.
                   TextButton.icon(
                     style: TextButton.styleFrom(foregroundColor: context.palette.amber),

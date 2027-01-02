@@ -42,6 +42,7 @@ import 'services/alarm_service.dart';
 import 'services/app_log.dart';
 import 'services/rock_history.dart';
 import 'widgets/player_route.dart';
+import 'features/friends/friends_screen.dart';
 
 /// Todas las pantallas de la app y su dirección. Para abrir una:
 /// `context.router` (ver lib/core/app_routes.dart).
@@ -94,6 +95,8 @@ GoRouter createRouter({
         _page(RoutePath.eq, (_, __) => const EqScreen()),
         _page(RoutePath.followed, (_, __) => const FollowedArtistsScreen()),
         _page(RoutePath.stats, (_, __) => const StatsScreen()),
+        _page(RoutePath.friends, (_, s) =>
+            FriendsScreen(code: s.uri.queryParameters['codigo'] ?? '')),
         _page(RoutePath.monthCard,
             (_, s) => MonthCardScreen(summary: s.extra! as MonthSummary),
             ok: _has<MonthSummary>),

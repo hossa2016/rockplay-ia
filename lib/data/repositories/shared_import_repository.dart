@@ -32,7 +32,8 @@ class AppSharedImportRepository implements SharedImportRepository {
   (String, List<Song>)? unpack(String code) => ListShare.unpack(code);
 
   @override
-  bool isYoutubeList(String text) => ImportService.isYoutube(text);
+  bool isYoutubeList(String text) =>
+      ImportService.isYoutube(text) || ImportService.isSpotify(text);
 
   @override
   Future<(String, List<Song>)> readYoutubeList(String text) => ImportService.parse(text);
