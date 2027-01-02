@@ -21,8 +21,8 @@ void main() {
     final rock = OnboardingLogic.pages(_FakeOnb(false));
     final pulso = OnboardingLogic.pages(_FakeOnb(true));
     expect(rock.length, 3);
-    expect(rock.first.title, 'Bienvenido a RockPlay IA');
-    expect(pulso.first.title, 'Bienvenido a Pulso');
+    expect(rock.first.title, 'Te damos la bienvenida a RockPlay IA');
+    expect(pulso.first.title, 'Te damos la bienvenida a Pulso');
     expect(rock.last.text, contains('rock para estudiar de noche'));
     expect(pulso.last.text, contains('salsa para una tarde con amigos'));
   });
