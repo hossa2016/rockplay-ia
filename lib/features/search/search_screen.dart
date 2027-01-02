@@ -246,7 +246,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         fontSize: AppType.title, fontWeight: FontWeight.w800)),
               ),
               for (final (a, t, line) in l)
-                ListTile(
+                GlassRow(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3), child: ListTile(
                   title: Text('$t · $a',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: line.isEmpty
@@ -260,7 +260,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Navigator.of(c).pop();
                     _useSuggestion('$a $t');
                   },
-                ),
+                )),
             ]);
           },
         ),

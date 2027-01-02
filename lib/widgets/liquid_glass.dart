@@ -763,3 +763,35 @@ class _GlassMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+/// Fila de vidrio para listas que no usan MusicCard (listas, artistas,
+/// años, álbumes). Fuera de Cristal devuelve [child] tal cual.
+/// [inner]: margen por dentro, para filas con contentPadding en cero.
+class GlassRow extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets margin;
+  final EdgeInsets inner;
+  const GlassRow({
+    super.key,
+    required this.child,
+    this.margin = const EdgeInsets.symmetric(vertical: 3),
+    this.inner = EdgeInsets.zero,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!glassOn(context)) return child;
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: glassFill(context, context.palette.surface),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
+          side: BorderSide(color: glassEdge(context, context.palette.outline)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: inner, child: child),
+      ),
+    );
+  }
+}

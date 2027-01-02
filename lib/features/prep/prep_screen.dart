@@ -319,7 +319,7 @@ class _PrepScreenState extends ConsumerState<PrepScreen> {
             ..._nightCards(r),
             SectionTitle('Según sus últimos ${r.shows} conciertos'),
             for (var i = 0; i < r.songs.length; i++)
-              ListTile(
+              GlassRow(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3), child: ListTile(
                 leading: SizedBox(
                   width: 28,
                   child: Text('${i + 1}',
@@ -346,7 +346,7 @@ class _PrepScreenState extends ConsumerState<PrepScreen> {
                 ),
                 onTap: () => playSongs(context,
                     _vm.songs(), i),
-              ),
+              )),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text('Datos de setlist.fm. El concierto real puede cambiar.',

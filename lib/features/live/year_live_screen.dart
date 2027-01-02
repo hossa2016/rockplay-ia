@@ -5,6 +5,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/card_share.dart';
 import 'live_viewmodel.dart';
 import '../../widgets/state_views.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// «Tu año en vivo»: los conciertos del año (pasaporte), los puntos de la
 /// quiniela y lo que más escuchaste, en una tarjeta para compartir.
@@ -30,14 +31,14 @@ class YearLiveScreen extends ConsumerWidget {
                     'Todavía no hay sellos este año. Después de un concierto, en Prepárate toca «Fui» para ponerle el sello a tu pasaporte.',
                     style: TextStyle(color: context.palette.textDim, height: 1.4)),
               for (final s in y.stamps)
-                ListTile(
+                GlassRow(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3), child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.confirmation_number_outlined),
                   title: Text(s.band, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(YearLive.subtitle(s),
                       style: TextStyle(color: context.palette.textDim)),
                   trailing: s.points > 0 ? Text('${s.points} pts') : null,
-                ),
+                )),
               const SizedBox(height: 12),
               if (y.cities.length > 1) Text('Ciudades: ${y.cities.join(', ')}'),
               if (y.points > 0) Text('Puntos de quiniela: ${y.points}'),

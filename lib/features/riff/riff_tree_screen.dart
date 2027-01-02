@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import 'riff_viewmodel.dart';
 import '../../widgets/state_views.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Árbol del riff: de quién viene el sonido de un artista y a quién influyó,
 /// con un mix «de raíces» o «de herederos».
@@ -51,7 +52,7 @@ class _RiffTreeScreenState extends ConsumerState<RiffTreeScreen> {
               style: TextStyle(color: context.palette.textDim)),
         ),
       for (final e in l)
-        ListTile(
+        GlassRow(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3), child: ListTile(
           contentPadding: const EdgeInsets.only(left: 8),
           title: Text(e.artist, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: e.why.isEmpty
@@ -59,7 +60,7 @@ class _RiffTreeScreenState extends ConsumerState<RiffTreeScreen> {
               : Text(e.why, style: TextStyle(color: context.palette.textDim)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => AppNavigator.openArtist(context, e.artist),
-        ),
+        )),
     ]);
   }
 

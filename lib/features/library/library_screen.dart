@@ -317,7 +317,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
               : ListView(
                   children: [
                     for (final a in _l)
-                      ListTile(
+                      GlassRow(child: ListTile(
                         minVerticalPadding: 12,
                         // Foto del artista (círculo de 40 dp).
                         leading: FutureBuilder<ArtistInfo?>(
@@ -357,7 +357,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                           },
                           child: const Text('Dejar de seguir'),
                         ),
-                      ),
+                      )),
                   ],
                 ),
     );
