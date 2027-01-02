@@ -38,6 +38,10 @@ class EmbedBridge {
 
   void Function()? onEnded;
   void Function(String message)? onError;
+  /// Android pausó el video fuera de la app sin que nadie lo pidiera. El
+  /// reproductor decide (si es una llamada no se reanuda). Sin él, se
+  /// reanuda como antes.
+  void Function()? onForeignPause;
   void Function(bool playing)? onPlaying;
   void Function(Duration position, Duration? duration)? onTick;
   Timer? _timer;
@@ -154,8 +158,13 @@ class EmbedBridge {
             DateTime.now().difference(_pausedAt!) < const Duration(seconds: 3);
         if (v.playerState == PlayerState.paused && !ours && _wanted != false) {
           // Lo pausó Android al ocultar la ventana: se muestra y sigue.
-          CutDiag.log('app', 'pausa que nadie pidió: la app reanuda');
-          unawaited(_resume());
+          CutDiag.log('app', 'pausa que nadie pidió');
+          final h = onForeignPause;
+          if (h != null) {
+            h();
+          } else {
+            unawaited(_resume());
+          }
         }
       }
       _last = v.playerState;
@@ -331,6 +340,9 @@ class EmbedBridge {
   /// Antes se esperaba 0,4 s antes de dar «play» y el corte duraba 1-2 s:
   /// ahora se da «play» de inmediato, a la vez que se vuelve a mostrar la
   /// ventana, y solo si sigue en pausa se repite a los 0,4 s.
+  /// Reanuda tras una pausa de Android (lo llama el reproductor).
+  Future<void> resumeNow() => _resume();
+
   Future<void> _resume() async {
     try {
       unawaited(_ch.invokeMethod<bool>('reshowVideo').catchError((Object e) {

@@ -93,6 +93,25 @@ extension _Vigilante on RockPlayAudioHandler {
     }
     if (action == StallAction.none) return;
     final vid = _songs[_index].videoId;
+    if (action == StallAction.awayReload) {
+      // Pantalla apagada y el video quieto ~1 min: si Android no da el
+      // sonido es una llamada (esperar); si no, recargar donde iba.
+      unawaited(() async {
+        if (!await _askFocus()) {
+          if (_wantPlay && !_interrupted) _markCall();
+          return;
+        }
+        if (_interrupted || !_wantPlay || vid.isEmpty) return;
+        if (!NetState.online.value && !await NetState.check()) {
+          AppLog.i('audio', 'Pantalla apagada sin red: espero la red.');
+          _waitNet(_index, _gen);
+          return;
+        }
+        AppLog.i('audio', 'Pantalla apagada: el video no avanzaba; lo recargo en ${pos.inSeconds} s.');
+        eb.load(vid, start: pos.inMilliseconds / 1000.0);
+      }());
+      return;
+    }
     if (action == StallAction.askFocus) {
       // ~8 s quieta. Si Android no da el sonido, hay una llamada: esperar
       // en vez de recargar y saltar canciones.

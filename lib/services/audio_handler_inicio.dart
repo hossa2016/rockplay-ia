@@ -103,6 +103,21 @@ extension _Inicio on RockPlayAudioHandler {
       }
     };
     eb.onError = (m) => _onEmbedError(m);
+    // Pausa de Android con la pantalla apagada: si es una llamada (no da el
+    // sonido), se espera a que cuelgues en vez de sonar encima.
+    eb.onForeignPause = () {
+      unawaited(() async {
+        if (!await _askFocus()) {
+          AppLog.i('audio', 'Pausa de Android durante una llamada: espero.');
+          if (_wantPlay && !_interrupted) _markCall();
+          return;
+        }
+        if (_wantPlay && !_interrupted) {
+          AppLog.i('audio', 'Pausa de Android sin llamada: reanudo.');
+          unawaited(eb.resumeNow());
+        }
+      }());
+    };
     _syncWatchdog();
     try {
       final session = await AudioSession.instance;

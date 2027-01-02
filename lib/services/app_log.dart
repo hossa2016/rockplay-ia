@@ -57,6 +57,10 @@ class AppLog {
       _flush = Timer(const Duration(seconds: 2), save);
     } else if (level == 'W' && !(_flush?.isActive ?? false)) {
       _flush = Timer(const Duration(seconds: 15), save);
+    } else if (level == 'I' && !(_flush?.isActive ?? false)) {
+      // También lo informativo (pausas, audífonos, red, vigilante): si
+      // HyperOS cierra la app, esas líneas son las que explican el corte.
+      _flush = Timer(const Duration(seconds: 5), save);
     }
   }
 

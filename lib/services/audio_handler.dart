@@ -654,7 +654,9 @@ class RockPlayAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> onTaskRemoved() async {
-    // Si no está sonando, cerrar el servicio al quitar la app de recientes.
-    if (!_engine.playing) await stop();
+    // Si no está sonando ni quieres que suene, cerrar el servicio al quitar
+    // la app de recientes. Se mira lo que quieres, no el motor: entre dos
+    // canciones el video aún no suena y antes se cortaba la música.
+    if (!_wantPlay && !_engine.playing) await stop();
   }
 }

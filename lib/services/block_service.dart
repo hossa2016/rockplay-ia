@@ -295,6 +295,9 @@ class SkipLog {
     final mm = t.minute.toString().padLeft(2, '0');
     entries.insert(0, '$hh:$mm  $s');
     if (entries.length > 40) entries.removeRange(40, entries.length);
+    // Al registro guardado también: antes vivía solo en memoria y se
+    // perdía si el sistema cerraba la app.
+    AppLog.i('salto', s);
   }
 }
 
