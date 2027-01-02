@@ -394,7 +394,8 @@ class AiClient {
   /// Texto de una respuesta de Gemini, o el motivo real si no lo hay
   /// (antes un bloqueo o un corte salía como «sin conexión»).
   static String geminiText(dynamic j) {
-    final block = j is Map ? j['promptFeedback']?['blockReason'] : null;
+    dynamic at(dynamic m, String k) => m is Map ? m[k] : null;
+    final block = at(at(j, 'promptFeedback'), 'blockReason');
     if (block != null) throw const AiFailure('Gemini', 'bloqueada por el filtro');
     final cands = j is Map ? j['candidates'] : null;
     if (cands is! List || cands.isEmpty) {
@@ -408,7 +409,7 @@ class AiClient {
         finish == 'BLOCKLIST') {
       throw const AiFailure('Gemini', 'bloqueada por el filtro');
     }
-    final parts = c0 is Map ? c0['content']?['parts'] : null;
+    final parts = at(at(c0, 'content'), 'parts');
     final buf = StringBuffer();
     if (parts is List) {
       for (final p in parts) {
