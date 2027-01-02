@@ -447,9 +447,9 @@ extension _HomeSections on _HomeTabState {
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: context.palette.surface,
+            color: glassFill(context, context.palette.surface),
             borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-            border: Border.all(color: context.palette.outline),
+            border: Border.all(color: glassEdge(context, context.palette.outline)),
           ),
           child: Row(
             children: [

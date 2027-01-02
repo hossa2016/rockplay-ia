@@ -28,7 +28,7 @@ class ConcertDateBox extends StatelessWidget {
       width: size,
       height: size * 1.15,
       decoration: BoxDecoration(
-        color: context.palette.surfaceWarm,
+        color: glassFill(context, context.palette.surfaceWarm),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
       ),
       child: date == null
@@ -384,9 +384,9 @@ class _ConcertCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-        border: Border.all(color: context.palette.outline),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

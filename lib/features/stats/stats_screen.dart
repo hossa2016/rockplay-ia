@@ -48,7 +48,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Material(
-        color: context.palette.surfaceHigh,
+        color: glassFill(context, context.palette.surfaceHigh),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
         clipBehavior: Clip.antiAlias,
         child: ListTile(

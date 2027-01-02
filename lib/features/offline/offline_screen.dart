@@ -18,6 +18,7 @@ import '../../widgets/state_views.dart';
 import '../../core/app_navigator.dart';
 import '../../core/back_handle.dart';
 import '../../core/format.dart';
+import '../../widgets/liquid_glass.dart';
 
 part 'widgets/offline_actions.dart';
 part 'widgets/offline_widgets.dart';

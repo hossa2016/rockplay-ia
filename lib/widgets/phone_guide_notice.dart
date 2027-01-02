@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_routes.dart';
 import '../services/phone_guide.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 
 /// Aviso de una sola vez en Inicio, solo en Xiaomi/Redmi/POCO: lleva a la
 /// guía «Si la música se corta».
@@ -37,9 +38,9 @@ class _PhoneGuideNoticeState extends State<PhoneGuideNotice> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
         decoration: BoxDecoration(
-          color: context.palette.surface,
+          color: glassFill(context, context.palette.surface),
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-          border: Border.all(color: context.palette.outline),
+          border: Border.all(color: glassEdge(context, context.palette.outline)),
         ),
         child: Row(children: [
           Icon(Icons.phone_android_rounded, color: context.palette.amber),

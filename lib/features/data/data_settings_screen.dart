@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import 'data_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Ajustes de datos y caché.
 class DataSettingsScreen extends ConsumerWidget {
@@ -23,9 +24,9 @@ class DataSettingsScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: context.palette.surface,
+              color: glassFill(context, context.palette.surface),
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-              border: Border.all(color: context.palette.outline),
+              border: Border.all(color: glassEdge(context, context.palette.outline)),
             ),
             child: Row(children: [
               Expanded(

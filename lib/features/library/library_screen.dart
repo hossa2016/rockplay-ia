@@ -26,6 +26,7 @@ import '../../widgets/dispose_with.dart';
 import '../../core/format.dart';
 import '../../core/app_navigator.dart';
 import '../../core/back_handle.dart';
+import '../../widgets/liquid_glass.dart';
 
 part 'widgets/library_lists.dart';
 
@@ -175,9 +176,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: context.palette.surface,
+                  color: glassFill(context, context.palette.surface),
                   borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                  border: Border.all(color: context.palette.outline),
+                  border: Border.all(color: glassEdge(context, context.palette.outline)),
                 ),
                 child: Dense(child: TabBar(
                   dividerColor: Colors.transparent,
@@ -328,7 +329,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                                   ? Container(
                                       width: 40,
                                       height: 40,
-                                      color: context.palette.surfaceHigh,
+                                      color: glassFill(context, context.palette.surfaceHigh),
                                       child: Icon(Icons.person_rounded,
                                           size: 22, color: context.palette.textDim))
                                   : SizedBox(

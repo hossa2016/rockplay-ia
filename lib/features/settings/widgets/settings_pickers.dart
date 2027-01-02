@@ -213,7 +213,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: context.palette.surfaceHigh,
+          color: glassFill(context, context.palette.surfaceHigh),
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
         ),
         child: Icon(icon, size: 22),
@@ -268,9 +268,9 @@ extension _SettingsPickers on _SettingsHubScreenState {
 
   Widget _box(List<Widget> rows) => Container(
         decoration: BoxDecoration(
-          color: context.palette.surface,
+          color: glassFill(context, context.palette.surface),
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-          border: Border.all(color: context.palette.outline),
+          border: Border.all(color: glassEdge(context, context.palette.outline)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
@@ -294,7 +294,7 @@ extension _SettingsPickers on _SettingsHubScreenState {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: context.palette.surfaceHigh,
+                color: glassFill(context, context.palette.surfaceHigh),
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
               ),
               child: Icon(icon, size: 22),

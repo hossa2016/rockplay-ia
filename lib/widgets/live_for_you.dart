@@ -5,6 +5,7 @@ import '../services/concert_service.dart';
 import '../services/radar_service.dart';
 import '../theme/app_theme.dart';
 import '../services/app_log.dart';
+import 'liquid_glass.dart';
 
 /// El concierto que ya se muestra arriba (para no repetirlo más abajo).
 final ValueNotifier<Concert?> liveForYouShown = ValueNotifier<Concert?>(null);
@@ -58,7 +59,7 @@ class _LiveForYouState extends State<LiveForYou> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Material(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           side: BorderSide(color: context.palette.amberLine),

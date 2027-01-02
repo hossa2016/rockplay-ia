@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/app_log.dart';
 import '../services/update_check.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 
 /// Aviso en Inicio cuando hay una versión nueva publicada en GitHub.
 class UpdateBanner extends StatefulWidget {
@@ -42,9 +43,9 @@ class _UpdateBannerState extends State<UpdateBanner> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
-              color: context.palette.surface,
+              color: glassFill(context, context.palette.surface),
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-              border: Border.all(color: context.palette.outline),
+              border: Border.all(color: glassEdge(context, context.palette.outline)),
             ),
             child: Row(children: [
               Icon(Icons.system_update_rounded, color: context.palette.red),

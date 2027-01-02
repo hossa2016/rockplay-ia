@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/undo.dart';
 import '../../widgets/pressable.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Crear o editar una alarma: hora, días, qué suena, volumen que sube y
 /// tono de respaldo.
@@ -445,9 +446,9 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
           const SizedBox(height: 14),
           Container(
             decoration: BoxDecoration(
-              color: context.palette.surface,
+              color: glassFill(context, context.palette.surface),
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-              border: Border.all(color: context.palette.outline),
+              border: Border.all(color: glassEdge(context, context.palette.outline)),
             ),
             child: Column(children: [
               SwitchListTile(

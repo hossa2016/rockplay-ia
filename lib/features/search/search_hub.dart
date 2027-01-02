@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import 'search_screen.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/pressable.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Pestaña Buscar: canciones, mix de artista o radio en vivo.
 class SearchHub extends StatefulWidget {
@@ -95,9 +96,9 @@ class _SearchHubState extends State<SearchHub> {
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: context.palette.surface,
+                color: glassFill(context, context.palette.surface),
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                border: Border.all(color: context.palette.outline),
+                border: Border.all(color: glassEdge(context, context.palette.outline)),
               ),
               child: Dense(child: IntrinsicHeight(child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/dispose_with.dart';
 import '../../widgets/section_header.dart';
 import 'ai_keys_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Claves gratuitas de Groq y Gemini. Se guardan solo en este teléfono.
 class AiSettingsScreen extends ConsumerStatefulWidget {
@@ -153,9 +154,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         decoration: BoxDecoration(
-          color: context.palette.surface,
+          color: glassFill(context, context.palette.surface),
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.md)),
-          border: Border.all(color: context.palette.outline),
+          border: Border.all(color: glassEdge(context, context.palette.outline)),
         ),
         child: Row(children: [
           Icon(Icons.check_circle_rounded, color: context.palette.amber, size: 20),
@@ -183,9 +184,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-        border: Border.all(color: context.palette.outline),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +316,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -598,7 +599,7 @@ class _AiUsage extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: context.palette.surface,
+            color: glassFill(context, context.palette.surface),
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Column(

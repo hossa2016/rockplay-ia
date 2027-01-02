@@ -13,6 +13,7 @@ import '../../widgets/player_route.dart';
 import '../../widgets/section_header.dart';
 import 'prep_viewmodel.dart';
 import '../../theme/swatch.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// «Prepárate»: el setlist probable de la banda (setlist.fm) para llegar al
 /// concierto sabiéndote las canciones, con la cuenta regresiva.
@@ -453,7 +454,7 @@ class _PrepScreenState extends ConsumerState<PrepScreen> {
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: context.palette.surface,
+                color: glassFill(context, context.palette.surface),
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

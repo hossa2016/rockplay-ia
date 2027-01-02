@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import 'cover_art.dart';
 import '../services/playback_ui.dart';
 import 'song_actions.dart';
+import 'liquid_glass.dart';
 
 /// Fila de canción con portada, resaltada si es la que suena.
 class MusicCard extends StatelessWidget {
@@ -58,8 +59,21 @@ class MusicCard extends StatelessWidget {
                     label: pb.playing.value ? 'Sonando' : 'En pausa',
                     child: PlayingBars(playing: pb.playing.value))
                 : const SizedBox.shrink());
+        // Cristal: cada fila es una lámina de vidrio (antes las filas eran
+        // planas y Mi música, Buscar y las listas no se veían de Cristal).
+        final glass = glassOn(context);
+        final rr = BorderRadius.circular(context.look.r(AppRadius.md));
         final card = Material(
-          color: Colors.transparent,
+          color: glass
+              ? glassFill(context, context.palette.surface)
+              : Colors.transparent,
+          shape: glass
+              ? RoundedRectangleBorder(
+                  borderRadius: rr,
+                  side: BorderSide(
+                      color: glassEdge(context, context.palette.outline)))
+              : null,
+          clipBehavior: glass ? Clip.antiAlias : Clip.none,
           child: InkWell(
             onTap: onTap,
             onLongPress:
@@ -127,7 +141,12 @@ class MusicCard extends StatelessWidget {
             ),
           ),
         );
-        if (!actions) return card;
+        final tile = glass
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                child: card)
+            : card;
+        if (!actions) return tile;
         return Dismissible(
           key: ValueKey<String>('mc-${song.videoId}-${song.title}-${song.artist}'),
           direction: DismissDirection.startToEnd,
@@ -159,7 +178,7 @@ class MusicCard extends StatelessWidget {
               const CustomSemanticsAction(label: 'Sonar a continuación'): () =>
                   PlaybackService.instance.queuePlayNext(song),
             },
-            child: card,
+            child: tile,
           ),
         );
       },

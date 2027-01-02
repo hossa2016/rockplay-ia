@@ -6,6 +6,7 @@ import '../rehearsal/rehearsal_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/player_route.dart';
 import 'hubs_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 HubRepository _repo(BuildContext c) =>
     ProviderScope.containerOf(c, listen: false).read(hubRepositoryProvider);
@@ -171,7 +172,7 @@ class HomeHubsRow extends StatelessWidget {
   Widget _card(BuildContext context, IconData i, String t, String s, String page) =>
       Expanded(
         child: Material(
-          color: context.palette.surface,
+          color: glassFill(context, context.palette.surface),
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

@@ -457,7 +457,7 @@ class _QuickSkeleton extends StatelessWidget {
           Shimmer(
             child: Container(
               decoration: BoxDecoration(
-                color: context.palette.surfaceHigh,
+                color: glassFill(context, context.palette.surfaceHigh),
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.sm)),
               ),
             ),
