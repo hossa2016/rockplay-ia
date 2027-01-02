@@ -22,6 +22,7 @@ import '../../data/repositories/search_repository.dart';
 import 'search_viewmodel.dart';
 import '../../core/format.dart';
 import '../../core/app_navigator.dart';
+import '../../data/repositories/concert_peek_repository.dart';
 
 part 'widgets/search_sections.dart';
 
@@ -58,6 +59,114 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     AppNavigator.searchQuery.removeListener(_wantQuery);
     _controller.dispose();
     super.dispose();
+  }
+
+  // Próximos conciertos de la banda que buscaste (de los ya guardados).
+  String _concertFor = '';
+  List<Concert> _concerts = const [];
+
+  void _watchConcerts(SearchState s) {
+    final q = s.searched ? s.query.trim() : '';
+    if (q == _concertFor) return;
+    _concertFor = q;
+    if (q.isEmpty) {
+      if (_concerts.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _concerts = const []);
+        });
+      }
+      return;
+    }
+    ref.read(concertPeekRepositoryProvider).forBand(q).then((l) {
+      if (mounted && _concertFor == q) setState(() => _concerts = l);
+    }).catchError((Object _) {});
+  }
+
+  Widget _bandConcerts() {
+    if (_concerts.isEmpty) return const SizedBox.shrink();
+    final band = _concertFor;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Material(
+        color: context.palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
+          side: BorderSide(color: context.palette.amber, width: 1.2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.router.openConcerts(band: band),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.confirmation_number_rounded,
+                    size: 18, color: context.palette.amber),
+                const SizedBox(width: 8),
+                Text('Próximos conciertos',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: context.palette.amber)),
+              ]),
+              const SizedBox(height: 6),
+              for (final c in _concerts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(children: [
+                    SizedBox(
+                      width: 44,
+                      child: c.date == null
+                          ? Text('Por\nconf.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: AppType.caption,
+                                  color: context.palette.amber))
+                          : Column(children: [
+                              Text(kMonthsShort[c.date!.month - 1].toUpperCase(),
+                                  style: TextStyle(
+                                      fontSize: AppType.caption,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.palette.amber)),
+                              Text('${c.date!.day}',
+                                  style: const TextStyle(
+                                      fontSize: AppType.bodyLg,
+                                      fontWeight: FontWeight.w800)),
+                            ]),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.venue.isEmpty ? c.band : c.venue,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(
+                                [c.city, if (c.date == null) c.when]
+                                    .where((x) => x.isNotEmpty)
+                                    .join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    color: context.palette.textDim,
+                                    fontSize: AppType.label)),
+                          ]),
+                    ),
+                  ]),
+                ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('Ver todos →',
+                    style: TextStyle(
+                        fontSize: AppType.label,
+                        color: context.palette.amber)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   void _wantQuery() {
@@ -220,6 +329,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   alignment: Alignment.topCenter,
                   child: _artistRow(s),
                 ),
+              _bandConcerts(),
               const TipCard(
                   id: 'buscar_resultados',
                   text: 'Mantén pulsada una canción para más opciones.'),
@@ -301,6 +411,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(searchViewModelProvider);
+    _watchConcerts(s);
     final general = ref.watch(isGeneralProvider);
     return Scaffold(
       backgroundColor: Colors.transparent,

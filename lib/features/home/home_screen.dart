@@ -31,6 +31,7 @@ import '../../widgets/update_banner.dart';
 import '../../widgets/phone_guide_notice.dart';
 import '../../widgets/scroll_sheet.dart';
 import '../../theme/swatch.dart';
+import '../../data/repositories/concert_peek_repository.dart';
 
 part 'widgets/home_widgets.dart';
 part 'widgets/home_sections.dart';
@@ -80,6 +81,18 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     _homeScroll.addListener(_onHomeScroll);
     _hx(context).loadStops();
     _hx(context).loadRecents();
+    unawaited(_loadConcertBands());
+  }
+
+  // Cuántas de tus bandas tienen conciertos (para el acceso «Conciertos»).
+  int _concertBands = 0;
+
+  Future<void> _loadConcertBands() async {
+    try {
+      final n =
+          await ref.read(concertPeekRepositoryProvider).myBandsWithConcerts();
+      if (mounted && n != _concertBands) setState(() => _concertBands = n);
+    } catch (_) {}
   }
 
   @override
