@@ -11,6 +11,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/section_header.dart';
 import 'eq_viewmodel.dart';
 import '../../theme/swatch.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Ecualizador de 10 bandas con preajustes de rock y sugerencia del asistente.
 class EqScreen extends ConsumerStatefulWidget {
@@ -35,14 +36,14 @@ class _EqScreenState extends ConsumerState<EqScreen> {
     eq = ref.watch(eqViewModelProvider);
     final on = eq.enabled;
     return Scaffold(
-      backgroundColor: context.palette.bg,
+      backgroundColor: glassOn(context) ? Colors.transparent : context.palette.bg,
       appBar: AppBar(title: AppTitle('Ecualizador')),
       // Interruptor abajo, al alcance del pulgar.
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Material(
-            color: context.palette.surface,
+            color: glassFill(context, context.palette.surface),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               side: BorderSide(color: on ? rockRed : context.palette.outline),
@@ -214,7 +215,7 @@ class _EqScreenState extends ConsumerState<EqScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: context.palette.outline),
+                border: Border.all(color: glassEdge(context, context.palette.outline)),
               ),
               child: Text(s.source,
                   style: TextStyle(fontSize: AppType.micro, color: context.palette.textDim)),
@@ -280,9 +281,9 @@ class _EqScreenState extends ConsumerState<EqScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-        border: Border.all(color: context.palette.outline),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
       ),
       child: SizedBox(
         height: 220,
@@ -350,9 +351,9 @@ extension on _EqScreenState {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-        border: Border.all(color: context.palette.outline),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
       ),
       child: Column(children: [
         for (final row in const [

@@ -43,6 +43,7 @@ import 'services/app_log.dart';
 import 'services/rock_history.dart';
 import 'widgets/player_route.dart';
 import 'features/friends/friends_screen.dart';
+import 'widgets/liquid_glass.dart';
 
 /// Todas las pantallas de la app y su dirección. Para abrir una:
 /// `context.router` (ver lib/core/app_routes.dart).
@@ -63,7 +64,7 @@ GoRouter createRouter({
           AppLog.w('rutas', 'No existe ${state.uri.path}'),
       extraCodec: ExtraKeeper(),
       routes: [
-        _page(RoutePath.home, (c, _) => home(c)),
+        _page(RoutePath.home, (c, _) => home(c), glass: false),
         GoRoute(
           path: RoutePath.player,
           pageBuilder: (_, s) => playerPage(
@@ -99,7 +100,7 @@ GoRouter createRouter({
             FriendsScreen(code: s.uri.queryParameters['codigo'] ?? '')),
         _page(RoutePath.monthCard,
             (_, s) => MonthCardScreen(summary: s.extra! as MonthSummary),
-            ok: _has<MonthSummary>),
+            ok: _has<MonthSummary>, glass: false),
 
         // En vivo
         _page(RoutePath.liveHub, (_, __) => const LiveHubScreen()),
@@ -152,9 +153,9 @@ GoRouter createRouter({
             (_, s) => AlarmEditScreen(alarm: _extra<Alarm>(s))),
         _page(RoutePath.alarmRing,
             (_, s) => AlarmRingScreen(alarm: s.extra! as Alarm),
-            ok: _has<Alarm>, dialog: true),
+            ok: _has<Alarm>, dialog: true, glass: false),
         _page(RoutePath.onboarding, (_, __) => const OnboardingScreen(),
-            dialog: true),
+            dialog: true, glass: false),
       ],
     );
 
@@ -171,6 +172,7 @@ GoRoute _page<T>(
   Widget Function(BuildContext, GoRouterState) build, {
   bool Function(GoRouterState)? ok,
   bool dialog = false,
+  bool glass = true,
 }) =>
     GoRoute(
       path: path,
@@ -179,7 +181,9 @@ GoRoute _page<T>(
         key: s.pageKey,
         name: path,
         fullscreenDialog: dialog,
-        child: build(c, s),
+        // Cristal: toda pantalla que se abre encima lleva el fondo vivo
+        // (antes había que acordarse pantalla por pantalla y faltaban 25).
+        child: glass ? GlassPage(child: build(c, s)) : build(c, s),
       ),
     );
 

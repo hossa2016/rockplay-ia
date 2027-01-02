@@ -134,7 +134,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: Material(
-            color: context.palette.surface,
+            color: glassFill(context, context.palette.surface),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
               side: BorderSide(color: context.palette.outline),

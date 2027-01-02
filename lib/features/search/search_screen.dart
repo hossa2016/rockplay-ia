@@ -88,7 +88,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Material(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
           side: BorderSide(color: context.palette.amber, width: 1.2),

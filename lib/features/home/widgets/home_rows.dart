@@ -32,7 +32,7 @@ extension _HomeRows on _HomeTabState {
               decoration: BoxDecoration(
                 color: on ? context.palette.redBtn : context.palette.surfaceHigh,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
-                border: on ? null : Border.all(color: context.palette.outline),
+                border: on ? null : Border.all(color: glassEdge(context, context.palette.outline)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(labels[i],
@@ -135,9 +135,9 @@ extension _HomeRows on _HomeTabState {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             decoration: BoxDecoration(
-              color: context.palette.surface,
+              color: glassFill(context, context.palette.surface),
               borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-              border: Border.all(color: context.palette.outline),
+              border: Border.all(color: glassEdge(context, context.palette.outline)),
             ),
             child: Row(children: [
               Icon(Icons.backup_rounded, color: context.palette.amber),

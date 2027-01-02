@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 
 /// Mensaje de estado (vacío / error / intro) con icono, título y acción.
 /// Es el único estilo de estado de la app. [compact] = versión en línea
@@ -35,9 +36,9 @@ class StateMessage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(
               AppSpace.lg, AppSpace.md, AppSpace.sm, AppSpace.md),
           decoration: BoxDecoration(
-            color: context.palette.surface,
+            color: glassFill(context, context.palette.surface),
             borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-            border: Border.all(color: context.palette.outline),
+            border: Border.all(color: glassEdge(context, context.palette.outline)),
           ),
           child: Row(children: [
             Container(
@@ -95,8 +96,8 @@ class StateMessage extends StatelessWidget {
               height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: context.palette.surfaceHigh,
-                border: Border.all(color: context.palette.outline),
+                color: glassFill(context, context.palette.surfaceHigh),
+                border: Border.all(color: glassEdge(context, context.palette.outline)),
               ),
               child: Icon(icon, size: 38, color: tint),
             ),

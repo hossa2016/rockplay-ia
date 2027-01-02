@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/section_header.dart';
 import 'key_share_viewmodel.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Muestra tus claves del asistente como un QR cifrado, para que un amigo
 /// las cargue en su teléfono sin tener que crear cuentas.
@@ -289,7 +290,7 @@ class _KeyShareReceiveScreenState extends ConsumerState<KeyShareReceiveScreen> {
                   }
                 },
                 errorBuilder: (context, error) => Container(
-                  color: context.palette.surface,
+                  color: glassFill(context, context.palette.surface),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(16),
                   child: Text(

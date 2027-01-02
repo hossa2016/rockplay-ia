@@ -68,7 +68,7 @@ extension _OfflineWidgets on OfflineScreenState {
                     height: 88,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: context.palette.surfaceHigh,
+                      color: glassFill(context, context.palette.surfaceHigh),
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: context.palette.amber),
                     ),
@@ -252,7 +252,7 @@ extension _OfflineWidgets on OfflineScreenState {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: context.palette.surfaceHigh,
+                        color: glassFill(context, context.palette.surfaceHigh),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Icon(Icons.album_rounded,

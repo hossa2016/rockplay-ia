@@ -736,10 +736,14 @@ class GlassPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!glassOn(context)) return child;
+    // Ya hay un fondo vivo más arriba (la ruta lo pone): no se repite.
+    if (context.findAncestorWidgetOfExactType<_GlassMark>() != null) {
+      return child;
+    }
     final t = Theme.of(context);
     return Stack(fit: StackFit.expand, children: [
       const LiquidBackdrop(),
-      Theme(
+      _GlassMark(child: Theme(
         data: t.copyWith(
           scaffoldBackgroundColor: Colors.transparent,
           appBarTheme: t.appBarTheme.copyWith(
@@ -748,7 +752,14 @@ class GlassPage extends StatelessWidget {
           ),
         ),
         child: child,
-      ),
+      )),
     ]);
   }
+}
+
+class _GlassMark extends StatelessWidget {
+  final Widget child;
+  const _GlassMark({required this.child});
+  @override
+  Widget build(BuildContext context) => child;
 }

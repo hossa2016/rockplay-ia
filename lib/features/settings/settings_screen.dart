@@ -229,9 +229,9 @@ class _SettingsHubScreenState extends ConsumerState<SettingsHubScreen> {
             padding: const EdgeInsets.only(top: 20),
             child: Container(
               decoration: BoxDecoration(
-                color: context.palette.surface,
+                color: glassFill(context, context.palette.surface),
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                border: Border.all(color: context.palette.outline),
+                border: Border.all(color: glassEdge(context, context.palette.outline)),
               ),
               clipBehavior: Clip.antiAlias,
               child: Theme(

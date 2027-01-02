@@ -26,6 +26,7 @@ import '../../widgets/dispose_with.dart';
 import '../../core/format.dart';
 import '../../core/app_navigator.dart';
 import '../../core/back_handle.dart';
+import '../../widgets/liquid_glass.dart';
 
 part 'widgets/library_lists.dart';
 
@@ -175,9 +176,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: context.palette.surface,
+                  color: glassFill(context, context.palette.surface),
                   borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-                  border: Border.all(color: context.palette.outline),
+                  border: Border.all(color: glassEdge(context, context.palette.outline)),
                 ),
                 child: Dense(child: TabBar(
                   dividerColor: Colors.transparent,
@@ -197,17 +198,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   // 4 pestañas que caben en pantalla. «Guardadas» junta Mis
                   // MP3 y Descargadas (con un selector adentro).
                   labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  // Con letra grande las pestañas crecen en alto y el texto
-                  // pasa a dos líneas (antes se achicaba por debajo del
-                  // tamaño normal).
+                  // Un solo renglón: la palabra nunca se parte («Guardada/s»).
+                  // Con letra grande crece; solo si no cabe, esa pestaña se
+                  // achica lo justo.
                   tabs: [
                     for (final t in const ['Favoritos', 'Listas', 'Guardadas', 'Historial'])
                       Tab(
-                          height: rowHeight(context, 48, text: 20),
-                          child: Text(t,
-                              maxLines: 2,
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.ellipsis)),
+                          height: rowHeight(context, 48, text: 12),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(t, maxLines: 1, softWrap: false))),
                   ],
                 )),
               ),
@@ -329,7 +329,7 @@ class _FollowedArtistsScreenState extends State<FollowedArtistsScreen> {
                                   ? Container(
                                       width: 40,
                                       height: 40,
-                                      color: context.palette.surfaceHigh,
+                                      color: glassFill(context, context.palette.surfaceHigh),
                                       child: Icon(Icons.person_rounded,
                                           size: 22, color: context.palette.textDim))
                                   : SizedBox(

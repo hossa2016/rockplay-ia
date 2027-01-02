@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/phone_repository.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Ajustes › Ayuda › Si la música se corta: 3 pasos para que el sistema no
 /// cierre la app en segundo plano (sobre todo en Xiaomi).
@@ -75,9 +76,9 @@ class _Step extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
-        border: Border.all(color: context.palette.outline),
+        border: Border.all(color: glassEdge(context, context.palette.outline)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CircleAvatar(

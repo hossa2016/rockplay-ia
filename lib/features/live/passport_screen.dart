@@ -5,6 +5,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/card_share.dart';
 import 'live_viewmodel.dart';
 import '../../widgets/state_views.dart';
+import '../../widgets/liquid_glass.dart';
 
 /// Pasaporte de conciertos: un sello por cada concierto al que fuiste, con
 /// las canciones que sonaron y tu puntaje en la quiniela.
@@ -65,7 +66,7 @@ class _StampCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.surface,
+        color: glassFill(context, context.palette.surface),
         borderRadius: BorderRadius.circular(context.look.r(AppRadius.lg)),
         border: Border.all(color: context.palette.amber.withValues(alpha: 0.5)),
       ),

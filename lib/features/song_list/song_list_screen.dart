@@ -344,10 +344,7 @@ class _SongListScreenState extends ConsumerState<SongListScreen> {
         },
       ),
     );
-    if (!glass) return page;
-    return Stack(fit: StackFit.expand, children: [
-      const LiquidBackdrop(),
-      page,
-    ]);
+    // El fondo vivo lo pone la ruta (GlassPage no se repite).
+    return GlassPage(child: page);
   }
 }

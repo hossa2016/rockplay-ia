@@ -337,7 +337,7 @@ extension _LibraryLists on _LibraryScreenState {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: context.palette.surfaceHigh,
+              color: glassFill(context, context.palette.surfaceHigh),
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(color: context.palette.redText),
             ),
@@ -454,7 +454,7 @@ extension _LibraryLists on _LibraryScreenState {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: context.palette.surfaceHigh,
+                color: glassFill(context, context.palette.surfaceHigh),
                 borderRadius: BorderRadius.circular(context.look.r(AppRadius.sm)),
               ),
               child: Icon(Icons.notifications_active_rounded,
