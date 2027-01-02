@@ -39,6 +39,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _secure(true);
     // Los campos se llenan con lo guardado: al abrir y tras recibir claves.
     ref.listenManual<AiKeysState>(aiKeysViewModelProvider, (prev, next) {
       if (next.ready && !identical(prev?.saved, next.saved)) _fill(next.saved);
@@ -70,8 +71,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         geminiModel: _geminiModel.text,
       );
 
+  /// Sin capturas ni miniatura en Recientes mientras se ven las claves.
+  static void _secure(bool on) {
+    const MethodChannel('rockplay/capture')
+        .invokeMethod<bool>('secure', {'on': on})
+        .catchError((Object _) => false);
+  }
+
   @override
   void dispose() {
+    _secure(false);
     _groq.dispose();
     _gemini.dispose();
     _tavily.dispose();

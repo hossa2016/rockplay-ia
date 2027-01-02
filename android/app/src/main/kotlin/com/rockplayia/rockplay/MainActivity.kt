@@ -268,6 +268,7 @@ class MainActivity : AudioServiceActivity() {
     // Red: avisa a la app cuando se va o vuelve internet (para esperar en
     // vez de saltar canciones, y reintentar al volver).
     private var netCb: android.net.ConnectivityManager.NetworkCallback? = null
+    private var confirmPending: MethodChannel.Result? = null
 
     private fun startNet(sink: EventChannel.EventSink) {
         stopNet()
@@ -463,6 +464,25 @@ class MainActivity : AudioServiceActivity() {
                     }
                     // Pantalla con secretos (QR de claves): sin capturas ni
                     // miniatura en Recientes.
+                    // Pide el PIN, patrón o huella del teléfono (antes de
+                    // compartir las claves). Sin bloqueo configurado: pasa.
+                    "confirmDevice" -> {
+                        val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                        if (!km.isDeviceSecure) {
+                            result.success(true)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            val i = km.createConfirmDeviceCredentialIntent(
+                                "Compartir tus claves", "Confirma que eres tú")
+                            if (i == null) {
+                                result.success(true)
+                            } else {
+                                confirmPending = result
+                                @Suppress("DEPRECATION")
+                                startActivityForResult(i, REQ_CONFIRM)
+                            }
+                        }
+                    }
                     "secure" -> {
                         val f = android.view.WindowManager.LayoutParams.FLAG_SECURE
                         if (call.argument<Boolean>("on") == true) window.addFlags(f)
@@ -520,6 +540,11 @@ class MainActivity : AudioServiceActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_CONFIRM) {
+            confirmPending?.success(resultCode == Activity.RESULT_OK)
+            confirmPending = null
+            return
+        }
         if (requestCode != REQ) return
         val r = pending ?: return
         pending = null
@@ -544,6 +569,7 @@ class MainActivity : AudioServiceActivity() {
 
     companion object {
         const val REQ = 4711
+        const val REQ_CONFIRM = 4712
         private val ICONS = listOf("Original", "Rojo", "Dorado", "Bn", "Cristal")
         // Páginas donde corre KEEP_VISIBLE_JS: solo las del reproductor de
         // YouTube. La página base de youtube_player_iframe es

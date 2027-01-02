@@ -89,7 +89,9 @@ class KeyShare {
     try {
       final c = code.trim();
       final v2 = c.startsWith(prefix);
-      if (!v2 && !c.startsWith(_prefixV1)) return null;
+      // Los códigos viejos «rpk1.» (clave corta y sin vencimiento) ya no se
+      // aceptan: un código olvidado en un chat podía abrirse a la fuerza.
+      if (!v2) return null;
       var raw = c.substring(prefix.length);
       while (raw.length % 4 != 0) {
         raw += '=';

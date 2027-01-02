@@ -44,6 +44,11 @@ class _KeyShareSendScreenState extends ConsumerState<KeyShareSendScreen> {
   }
 
   Future<void> _load() async {
+    // Antes de mostrar el código: el PIN, patrón o huella del teléfono.
+    if (!await _repo.confirmDevice()) {
+      if (mounted) Navigator.of(context).maybePop();
+      return;
+    }
     _all = await _repo.myKeys();
     if (_all.isEmpty) {
       if (mounted) setState(() => _empty = true);

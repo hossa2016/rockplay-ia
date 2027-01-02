@@ -30,8 +30,23 @@ class AppLog {
 
   /// Las URL van sin «?…»: las de googlevideo traen la IP del teléfono y
   /// el registro se envía por chat.
-  static String clean(String msg) => msg.replaceAllMapped(
-      RegExp(r'(https?://[^\s?#]+)\?[^\s]*'), (m) => '${m.group(1)}?…');
+  /// También se tapan las claves (Gemini, Groq, Tavily, Apify, «Bearer»),
+  /// los códigos para compartir claves o listas y los tokens de Pogo y
+  /// Cast que van en la ruta: el registro se manda por WhatsApp.
+  static String clean(String msg) => msg
+      .replaceAllMapped(
+          RegExp(r'(https?://[^\s?#]+)\?[^\s]*'), (m) => '${m.group(1)}?…')
+      .replaceAll(RegExp(r'AIza[0-9A-Za-z_\-]{20,}'), 'AIza…')
+      .replaceAll(RegExp(r'gsk_[0-9A-Za-z]{16,}'), 'gsk_…')
+      .replaceAll(RegExp(r'tvly-[0-9A-Za-z\-]{10,}'), 'tvly-…')
+      .replaceAll(RegExp(r'apify_api_[0-9A-Za-z]{10,}'), 'apify_api_…')
+      .replaceAll(RegExp(r'Bearer\s+\S+', caseSensitive: false), 'Bearer …')
+      .replaceAllMapped(RegExp(r'\b(rp[kl][0-9])\.[A-Za-z0-9_\-]{12,}'),
+          (m) => '${m.group(1)}.…')
+      .replaceAllMapped(
+          RegExp(r'(https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/(?:c/)?)[A-Za-z0-9_\-]{12,}'),
+          (m) => '${m.group(1)}…')
+      .replaceAll(RegExp(r'[A-Za-z0-9_\-]{40,}'), '…');
 
   static void _add(String level, String tag, String msg) {
     msg = clean(msg);

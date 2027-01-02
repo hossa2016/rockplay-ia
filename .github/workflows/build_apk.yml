@@ -17,6 +17,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Publicar pide la aprobación del dueño (entorno «release» en GitHub):
+    # nada llega a los teléfonos de los amigos sin que lo autorices.
+    environment: release
+    env:
+      # Huella SHA-256 del certificado de firma de siempre. Si el secreto de
+      # firma cambia por error, la publicación se detiene (los amigos no
+      # podrían actualizar: «App no instalada»).
+      CERT_SHA256: 1cb2d33338631d5e4273ce3fb207665d5d74aaa0fc528587dd13581e62514013
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,8 +52,24 @@ jobs:
       # Todo lo de Android (manifiesto, widget, alarma, íconos, arranque) ya
       # está en la carpeta android/ del repo: no se regenera en cada build.
       - run: flutter pub get --enforce-lockfile
+      # Lo mismo que «Analizar»: antes un cambio directo en main se
+      # publicaba sin revisar los avisos.
+      - name: Análisis
+        run: flutter analyze --no-fatal-infos lib
       - name: Pruebas de lógica
         run: flutter test
+      # Número de compilación que nunca retrocede: si el workflow se vuelve
+      # a crear, su contador empieza en 1 y Android no dejaría actualizar.
+      - name: Número de compilación
+        id: num
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV=$(gh api "repos/${{ github.repository }}/releases/tags/ultima" --jq '.name' 2>/dev/null | grep -oE 'compilación [0-9]+' | grep -oE '[0-9]+' || true)
+          N=${{ github.run_number }}
+          if [ -n "$PREV" ] && [ "$N" -le "$PREV" ]; then N=$((PREV + 1)); fi
+          echo "build=$N" >> "$GITHUB_OUTPUT"
+          echo "Compilación $N (anterior: ${PREV:-ninguna})"
       - name: Clave de firma (desde los Secrets del repo, no del código)
         env:
           KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
@@ -57,22 +81,35 @@ jobs:
           fi
           echo "$KS_B64" | base64 -d > android/app/release.keystore
       # android/app/build.gradle.kts lee la contraseña de esta variable.
-      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --obfuscate --split-debug-info=build/symbols
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ steps.num.outputs.build }} --obfuscate --split-debug-info=build/symbols
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+      - name: Comprobar la firma
+        run: |
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          GOT=$("$SIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}' | tr 'A-F' 'a-f')
+          echo "Firma: $GOT"
+          if [ "$GOT" != "$CERT_SHA256" ]; then
+            echo "::error::La APK quedó firmada con otro certificado ($GOT). No se publica: los amigos no podrían actualizar."
+            exit 1
+          fi
       - name: Publicar APK en Releases (no gasta el espacio de Actions)
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ steps.num.outputs.build }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk RockPlayIA.apk
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          TITLE="RockPlay IA v$VER (compilación ${{ github.run_number }})"
+          TITLE="RockPlay IA v$VER (compilación $BUILD)"
           REPO="${{ github.repository }}"
           # Notas: los cambios desde la versión anterior (títulos de los
           # commits, sin las uniones de PR).
           PREV=$(gh api "repos/$REPO/git/ref/tags/ultima" --jq '.object.sha' 2>/dev/null || true)
           {
-            echo "Compilación ${{ github.run_number }} · commit ${GITHUB_SHA::7}"
+            echo "Compilación $BUILD · commit ${GITHUB_SHA::7}"
+            echo
+            echo "Huella de la firma (SHA-256): $CERT_SHA256"
+            echo "SHA-256 de la APK: $(sha256sum RockPlayIA.apk | cut -d' ' -f1)"
             echo
             if [ -n "$PREV" ] && git cat-file -e "$PREV" 2>/dev/null; then
               echo "Cambios desde la versión anterior:"
@@ -82,7 +119,7 @@ jobs:
           } > notas.md
           # Símbolos para leer los errores de la APK ofuscada (se guardan
           # las últimas 10 compilaciones).
-          SYM="simbolos-${{ github.run_number }}.zip"
+          SYM="simbolos-$BUILD.zip"
           (cd build && zip -qr "../$SYM" symbols)
           if ! gh release view ultima >/dev/null 2>&1; then
             gh release create ultima RockPlayIA.apk "$SYM" --target "${{ github.sha }}" \
@@ -98,8 +135,12 @@ jobs:
           gh release upload ultima RockPlayIA-nueva.apk --clobber
           OLD=$(gh api "repos/$REPO/releases/tags/ultima" --jq '.assets[] | select(.name=="RockPlayIA.apk") | .id')
           NEW=$(gh api "repos/$REPO/releases/tags/ultima" --jq '.assets[] | select(.name=="RockPlayIA-nueva.apk") | .id')
+          # Primero se aparta la vieja con otro nombre y enseguida la nueva
+          # toma el suyo: el enlace casi no queda sin APK (antes daba error
+          # unos segundos al borrar primero).
+          if [ -n "$OLD" ]; then gh api -X PATCH "repos/$REPO/releases/assets/$OLD" -f name=RockPlayIA-vieja.apk >/dev/null; fi
+          gh api -X PATCH "repos/$REPO/releases/assets/$NEW" -f name=RockPlayIA.apk >/dev/null
           if [ -n "$OLD" ]; then gh api -X DELETE "repos/$REPO/releases/assets/$OLD"; fi
-          gh api -X PATCH "repos/$REPO/releases/assets/$NEW" -f name=RockPlayIA.apk
           # Versión normal (no «de prueba») y la más reciente del repo.
           gh release edit ultima --title "$TITLE" --notes-file notas.md --prerelease=false --latest
           gh release upload ultima "$SYM" --clobber
