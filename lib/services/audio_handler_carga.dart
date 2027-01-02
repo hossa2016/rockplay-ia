@@ -7,6 +7,7 @@ extension _Carga on RockPlayAudioHandler {
       {Duration? resumeAt, bool fresh = false}) async {
     _wantPlay = true;
     _wd.reset();
+    _clearNetWait();
     final live = index >= 0 && index < _songs.length && _songs[index].isRadio;
     _vol.fadeIn = !live && resumeAt == null;
     _vol.edge = _vol.fadeIn ? 0.3 : 1;
@@ -143,11 +144,24 @@ extension _Carga on RockPlayAudioHandler {
     final song = _songs[idx];
     if (song.videoId.isEmpty || _handledErrFor == song.videoId) return;
     _handledErrFor = song.videoId;
+    if (!await NetState.check()) {
+      // Sin red el video «falla», pero no es malo: se espera la red y se
+      // vuelve a cargar el mismo, sin marcarlo para siempre.
+      if (gen != _gen || idx != _index) return;
+      _handledErrFor = '';
+      _waitNet(idx, gen);
+      return;
+    }
     _badIds.add(song.videoId);
     unawaited(BadVideos.add(song.videoId, title: song.title, artist: song.artist));
     final suffix = _rec.nextAltSuffix(idx);
 
     if (suffix != null) {
+      // Mientras busca otra versión: que se vea y que el vigilante no la
+      // dé por atascada (antes recargaba el video bloqueado y saltaba).
+      _resolving = true;
+      _s.status.add('Buscando otra versión…');
+      _broadcast();
       final base = RockPlayAudioHandler._cleanQuery(song.query.isNotEmpty
           ? song.query
           : '${song.title} ${song.artist}');
@@ -162,6 +176,8 @@ extension _Carga on RockPlayAudioHandler {
         } catch (e) { AppLog.w('audio_handler', e); }
       }
       if (gen != _gen || idx != _index) return;
+      _resolving = false;
+      _s.status.add(null);
       if (id != null) {
         final alt = song.withVideoId(id);
         _replaceSong(idx, alt);
@@ -203,6 +219,7 @@ extension _Carga on RockPlayAudioHandler {
   /// Modo YouTube IFrame: solo busca el videoId y se lo pasa al WebView.
   /// Emisora en vivo: just_audio reproduce la transmisión directamente.
   Future<void> _startRadio(int index) async {
+    _clearNetWait();
     final gen = ++_gen;
     _setIndex(index);
     _s.error.add(null);
@@ -245,15 +262,101 @@ extension _Carga on RockPlayAudioHandler {
         mediaItem.add(_item(_songs[index], index));
       });
       unawaited(_player.play());
+      _radioRetries = 0;
       _broadcast();
     } catch (err) {
       AppLog.w('audio_handler_carga', err);
       if (gen != _gen) return;
       _resolving = false;
       _s.status.add(null);
+      if (_wantPlay && _retryRadio(index, gen)) return;
       _emitError('No se pudo conectar con la emisora.');
       _broadcast();
     }
+  }
+
+  /// La emisora se cayó o no conectó: sin red, espera a que vuelva; con
+  /// red, reintenta sola hasta 3 veces (a los 3, 6 y 12 s). false = ya se
+  /// intentó bastante.
+  bool _retryRadio(int index, int gen) {
+    if (!NetState.online.value) {
+      _waitNet(index, gen, radio: true);
+      return true;
+    }
+    if (_radioRetries >= 3) {
+      _radioRetries = 0;
+      return false;
+    }
+    final wait = Duration(seconds: 3 << _radioRetries);
+    _radioRetries++;
+    _s.status.add('Reconectando la emisora…');
+    _broadcast();
+    AppLog.i('audio', 'Radio: reintento $_radioRetries en ${wait.inSeconds} s');
+    Future<void>.delayed(wait, () {
+      if (gen != _gen || index != _index || !_wantPlay) return;
+      _startRadio(index);
+    });
+    return true;
+  }
+
+  /// Sin red o red muy lenta: se queda en esta canción (sin saltar) con el
+  /// aviso «Sin conexión», y la vuelve a intentar cuando vuelve internet o,
+  /// si la red estaba pero lenta, cada 15 s.
+  void _waitNet(int index, int gen, {bool radio = false}) {
+    _clearNetWait();
+    _netWaiting = true;
+    _resolving = false;
+    _embedPlaying = false;
+    _s.playing.add(false);
+    _s.status.add(NetState.online.value
+        ? 'La red está muy lenta. Reintento en unos segundos…'
+        : 'Sin conexión. Sigo cuando vuelva la red.');
+    _broadcast();
+    AppLog.i('audio', 'Esperando la red para «${index < _songs.length ? _songs[index].title : '?'}»');
+    void go() {
+      _clearNetWait();
+      if (gen != _gen || index != _index || !_wantPlay ||
+          index >= _songs.length) {
+        _s.status.add(null);
+        return;
+      }
+      _s.status.add(null);
+      if (radio) {
+        unawaited(_startRadio(index));
+      } else {
+        unawaited(_startEmbed(index));
+      }
+    }
+
+    void onNet() {
+      if (NetState.online.value) go();
+    }
+
+    NetState.online.addListener(onNet);
+    _netUnlisten = () => NetState.online.removeListener(onNet);
+    _netPoll = Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (await NetState.check()) go();
+    });
+  }
+
+  void _clearNetWait() {
+    _netUnlisten?.call();
+    _netUnlisten = null;
+    _netPoll?.cancel();
+    _netPoll = null;
+    if (_netWaiting) {
+      _netWaiting = false;
+      _s.status.add(null);
+    }
+  }
+
+  /// Cuántas veces seguidas esta canción falló por red (con red lenta).
+  int _bumpNetTries(int index) {
+    if (_netTriesIdx != index) {
+      _netTriesIdx = index;
+      _netTries = 0;
+    }
+    return ++_netTries;
   }
 
   /// Venía sonando una emisora: se apaga el modo radio antes de otra cosa.
@@ -275,6 +378,7 @@ extension _Carga on RockPlayAudioHandler {
       return _startRadio(index);
     }
     await _leaveRadio();
+    _clearNetWait();
     final gen = ++_gen;
     _setIndex(index);
     // Título o artista dudoso (canal de letras, «♫Lyrics»): se corrige al
@@ -309,6 +413,8 @@ extension _Carga on RockPlayAudioHandler {
         _s.status.add('Cargando…');
         String? id;
         Object? lastErr;
+        var netErrs = 0;
+        var tries = 0;
         final dbg = <String>[];
         for (final qq in [
           q,
@@ -317,13 +423,16 @@ extension _Carga on RockPlayAudioHandler {
         ]) {
           // Instancia nueva por intento: evita conexiones colgadas.
           final api = MusicApiService();
+          tries++;
           try {
             id = await api
                 .findEmbeddable(qq, _badIds)
-                .timeout(const Duration(seconds: 25));
+                .timeout(const Duration(seconds: 15));
             if (id != null) _embedOk.add(id);
+            lastErr = null;
           } catch (e) {
             lastErr = e;
+            if (NetState.isNetError(e)) netErrs++;
           } finally {
             try {
               api.dispose();
@@ -331,12 +440,29 @@ extension _Carga on RockPlayAudioHandler {
           }
           if (gen != _gen) return;
           if (id != null) break;
+          // Primer intento falló por red y no hay internet: no sigue
+          // probando (antes gastaba ~70 s en «Buscando otra versión…»).
+          if (lastErr != null && netErrs == tries && !await NetState.check()) {
+            break;
+          }
+          if (gen != _gen) return;
           dbg.add(lastErr != null
               ? 'error ${lastErr.toString().split('\n').first}'
               : MusicApiService.lastDebug);
           _s.status.add('Buscando otra versión…');
         }
         _s.status.add(null);
+        if (id == null && netErrs > 0 && netErrs == tries) {
+          // Todo falló por red: sin internet, o tan lenta que no responde.
+          // Se espera (hasta 3 veces con red lenta) en vez de saltar.
+          final offline = !NetState.online.value || !await NetState.check();
+          if (gen != _gen) return;
+          if (offline || _bumpNetTries(index) <= 3) {
+            SkipLog.add('«${song.title}»: sin red al buscarla; espero.');
+            _waitNet(index, gen);
+            return;
+          }
+        }
         if (id == null) {
           _resolving = false;
           _s.status.add(null);
@@ -367,11 +493,8 @@ extension _Carga on RockPlayAudioHandler {
       _resolving = false;
       _s.status.add(null);
       SkipLog.add('Buscando «${song.title}» en YouTube: $e');
-      // Sin red: no se queda «sonando» sin sonido (el vigilante reintentaba
-      // para siempre y mantenía el servicio en primer plano).
-      _stopWanting('sin conexión al buscar la canción');
-      _emitError('Se cortó la conexión. Toca ▶ para reintentar.');
-      _broadcast();
+      // Sin red: espera con el aviso y sigue sola cuando vuelva.
+      _waitNet(index, gen);
       return;
     }
     // Comprueba antes de cargar que el video se puede incrustar: así el
@@ -409,15 +532,19 @@ extension _Carga on RockPlayAudioHandler {
   Future<bool> _embeddable(String id, int seconds) =>
       MusicApiService.embeddable(id, seconds);
 
-  Future<String?> _altFind(String q) async {
+  /// (videoId, falló por red). Sin red no es lo mismo que «no existe».
+  Future<(String?, bool)> _altFind(String q) async {
     final api = MusicApiService();
     try {
-      return await api
-          .findEmbeddable(q, _badIds)
-          .timeout(const Duration(seconds: 25));
+      return (
+        await api
+            .findEmbeddable(q, _badIds)
+            .timeout(const Duration(seconds: 20)),
+        false
+      );
     } catch (err) {
       AppLog.w('audio_handler_carga', err);
-      return null;
+      return (null, NetState.isNetError(err));
     } finally {
       try {
         api.dispose();
@@ -430,6 +557,8 @@ extension _Carga on RockPlayAudioHandler {
   /// null = la cola cambió mientras tanto.
   Future<bool?> _prepare(int n, int gen) async {
     if (_songs[n].isRadio) return true;
+    // Sin red no se decide nada: la canción se queda en la cola.
+    if (!NetState.online.value) return null;
     if (DownloadService.instance.fileFor(_songs[n]) != null) return true;
     var s0 = _songs[n];
     final title = s0.title;
@@ -444,6 +573,7 @@ extension _Carga on RockPlayAudioHandler {
       }
     }
     if (gen != _gen) return null;
+    var netFail = false;
     if (!ok) {
       for (final q in [
         '$base topic',
@@ -451,15 +581,21 @@ extension _Carga on RockPlayAudioHandler {
         '$base lyrics',
         base,
       ]) {
-        final id = await _altFind(q);
+        final (id, net) = await _altFind(q);
         if (gen != _gen) return null;
+        if (net) netFail = true;
         if (id != null) {
           s0 = s0.withVideoId(id);
           ok = true;
           break;
         }
+        // Falló por red: no seguir gastando datos en las otras búsquedas.
+        if (net) break;
       }
     }
+    // Con red lenta no se sabe si existe: se deja en la cola (antes se
+    // quitaba y las canciones del mix «desaparecían»).
+    if (!ok && netFail) return null;
     if (gen != _gen || n >= _songs.length || _songs[n].title != title) {
       return null;
     }
@@ -529,6 +665,8 @@ extension _Carga on RockPlayAudioHandler {
   Future<void> _recover() async {
     if (_radio) {
       if (!_resolving) {
+        // Se cayó la emisora: se reconecta sola (o espera la red).
+        if (_wantPlay && _index >= 0 && _retryRadio(_index, _gen)) return;
         _emitError('Se cortó la transmisión. Toca ▶ para reconectar.');
         _broadcast();
       }

@@ -265,8 +265,53 @@ class MainActivity : AudioServiceActivity() {
         takeShare(intent)
     }
 
+    // Red: avisa a la app cuando se va o vuelve internet (para esperar en
+    // vez de saltar canciones, y reintentar al volver).
+    private var netCb: android.net.ConnectivityManager.NetworkCallback? = null
+
+    private fun startNet(sink: EventChannel.EventSink) {
+        stopNet()
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val main = android.os.Handler(mainLooper)
+        fun online(): Boolean {
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+            return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }
+        sink.success(online())
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                main.post { sink.success(true) }
+            }
+            override fun onLost(network: android.net.Network) {
+                // Puede quedar otra red (de Wi-Fi a datos): se pregunta.
+                main.postDelayed({ sink.success(online()) }, 800)
+            }
+        }
+        netCb = cb
+        try {
+            cm.registerDefaultNetworkCallback(cb)
+        } catch (e: Exception) {
+            netCb = null
+        }
+    }
+
+    private fun stopNet() {
+        netCb?.let {
+            try {
+                (getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager)
+                    .unregisterNetworkCallback(it)
+            } catch (e: Exception) {}
+        }
+        netCb = null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "rockplay/net")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(args: Any?, sink: EventChannel.EventSink) = startNet(sink)
+                override fun onCancel(args: Any?) = stopNet()
+            })
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "rockplay/tilt")
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(args: Any?, sink: EventChannel.EventSink) = startTilt(sink)

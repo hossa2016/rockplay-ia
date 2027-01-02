@@ -37,6 +37,7 @@ import 'player/watchdog_switch.dart';
 import 'player/volume_mixer.dart';
 import 'cut_diag.dart';
 import 'audio_engine.dart';
+import 'net_state.dart';
 
 part 'audio_handler_carga.dart';
 part 'audio_handler_cola.dart';
@@ -308,6 +309,16 @@ class RockPlayAudioHandler extends BaseAudioHandler
   final Set<String> _embedOk = <String>{};
   bool _prefBusy = false;
 
+  // Sin red (o red muy lenta): la canción espera en vez de saltarse y se
+  // reintenta sola cuando vuelve internet.
+  bool _netWaiting = false;
+  void Function()? _netUnlisten;
+  Timer? _netPoll;
+  int _netTriesIdx = -1;
+  int _netTries = 0;
+  // Reconexiones seguidas de la radio (se reinicia al sonar).
+  int _radioRetries = 0;
+
   // ------------------------------------------------- Controles (AudioHandler)
 
   @override
@@ -317,6 +328,11 @@ class RockPlayAudioHandler extends BaseAudioHandler
     _callWait = false;
     _interruptedAt = null;
     _wd.reset();
+    if (_netWaiting && _index >= 0 && _index < _songs.length) {
+      // Esperaba la red: se intenta ya.
+      _clearNetWait();
+      return _songs[_index].isRadio ? _startRadio(_index) : _startEmbed(_index);
+    }
     if (_radio) {
       // En vivo: reconecta en vez de reanudar lo que quedó en el búfer.
       if (_index >= 0 && !_resolving) return _startRadio(_index);
@@ -348,6 +364,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
         explicit: app);
     _interrupted = false;
     _callWait = false;
+    _clearNetWait();
     if (_radio) return _player.pause();
     if (_video) {
       _scheduleSave(); // guarda la posición al pausar
@@ -360,6 +377,7 @@ class RockPlayAudioHandler extends BaseAudioHandler
   @override
   Future<void> stop() async {
     _stopWanting('detener', explicit: true);
+    _clearNetWait();
     _gen++;
     _resolving = false;
     _s.status.add(null);
